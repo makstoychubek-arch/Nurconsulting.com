@@ -20,3 +20,13 @@ verify_jwt = false
 # MCP для личного ИИ клиента: вход по личному ключу в адресе, не по сессии сайта. Только чтение своих кабинетов.
 [functions.mcp]
 verify_jwt = false
+
+# Фоновые задачи Алины проверяют служебный запрос внутри обработчика.
+[functions.alina-guardian]
+verify_jwt = false
+
+[functions.alina-nudge]
+verify_jwt = false
+
+[functions.alina-status-watch]
+verify_jwt = false

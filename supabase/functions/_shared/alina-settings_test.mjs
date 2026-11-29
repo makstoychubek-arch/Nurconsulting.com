@@ -1,3 +1,4 @@
+import { TEXT_DEFS } from './alina-templates.ts';
 // Настройки Алины: значения по умолчанию, границы, кэш 30 секунд, сбой базы. Сеть не нужна.
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -8,7 +9,6 @@ let rows = [{ key: 'typing', value: false }, { key: 'pauseMaxSec', value: 99 }, 
 let fail = false, reads = 0;
 const db = { from: () => ({ select: async () => { reads++; return fail ? { data: null, error: new Error('x') } : { data: rows, error: null }; } }) };
 const strip = (f) => stripTypeScriptTypes(readFileSync(new URL(f, import.meta.url), 'utf8').replace(/^import .*\n/gm, '').replace(/^export /gm, ''));
-const TEXT_DEFS = new Function(strip('./alina-templates.ts') + '\nreturn TEXT_DEFS')();
 const normLogin = new Function(strip('./alina-gate.ts') + '\nreturn normLogin')();
 const lib = new Function('getAdminClient', 'TEXT_DEFS', 'normLogin', stripTypeScriptTypes(code) + '\nreturn { ALINA_DEFAULTS, normalizeAlinaSettings, loadAlinaSettings }')(() => db, TEXT_DEFS, normLogin);
 

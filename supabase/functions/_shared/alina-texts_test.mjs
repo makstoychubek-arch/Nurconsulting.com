@@ -1,12 +1,7 @@
 // Тексты Алины: стандартные не изменились, переопределения с сайта, подстановки, чёрный список. Сеть не нужна.
-import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
 import assert from 'node:assert/strict';
-
-const tpl = new Function(stripTypeScriptTypes(readFileSync(new URL('./alina-templates.ts', import.meta.url), 'utf8').replace(/^export /gm, '')) +
-  '\nreturn { TEXT_DEFS, setTextOverrides, fillText, tx, MSG_CLOSED, MSG_ASK_PICKUP, TZ_CASHBACK, tzBarter, msgOpenHuman, msgKey }')();
-const gate = new Function(stripTypeScriptTypes(readFileSync(new URL('./alina-gate.ts', import.meta.url), 'utf8').replace(/^export /gm, '')) +
-  '\nreturn { normLogin, isBlacklisted, gate }')();
+import * as tpl from './alina-templates.ts';
+import * as gate from './alina-gate.ts';
 
 // стандартные тексты
 const ids = tpl.TEXT_DEFS.map((d) => d.id);
@@ -14,9 +9,9 @@ assert.equal(new Set(ids).size, ids.length, 'идентификаторы уни
 for (const d of tpl.TEXT_DEFS) { assert.ok(d.text.trim().length > 5, d.id); for (const v of d.vars) assert.ok(d.text.includes('{' + v + '}'), `${d.id}: подстановка {${v}} есть в стандартном тексте`); assert.ok(!/\$\{/.test(d.text), d.id + ': нет остатков шаблонных строк'); }
 assert.equal(tpl.MSG_CLOSED(), 'На сегодня места закончились 🙌 Напишите завтра — посмотрим');
 assert.equal(tpl.msgOpenHuman('cashback', 'Пижама 2в1'), 'Да, актуально 🙌 по «Пижама 2в1»\nВысылаю ТЗ:'); assert.equal(tpl.msgOpenHuman('barter', null), 'Да, актуально 🙌\nВысылаю ТЗ:');
-assert.match(tpl.msgKey('пижама женская'), /^Ключ для поиска: «пижама женская»\. Найдите по нему/); assert.match(tpl.tzBarter('18.11.2026 до 22:00 МСК'), /Заказать нужно 18\.11\.2026 до 22:00 МСК,/);
-assert.match(tpl.tzBarter(null), /Заказать нужно в указанную дату ДО 22:00 ПО МСК,/);
-assert.ok(tpl.TZ_CASHBACK().startsWith('ТЗ Для ОЗНАКОМЛЕНИЯ'));
+assert.match(tpl.msgKey('пижама женская'), /^Ключ для поиска: «пижама женская»\. Найдите по нему/); assert.match(tpl.tzBarter('18.11.2026 до 22:00 МСК'), /Заказать нужно 18\.11\.2026 до 23:50 МСК,/);
+assert.match(tpl.tzBarter(null), /Заказать нужно в указанную дату до 23:50 МСК,/);
+assert.match(tpl.TZ_CASHBACK(), /Условия кэшбэка сейчас уточняются/);
 console.log('ok   стандартные тексты на месте, подстановки совпадают с шаблонами');
 
 // переопределения

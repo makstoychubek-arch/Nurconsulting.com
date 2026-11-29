@@ -1,10 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
 import assert from 'node:assert/strict';
-const raz = readFileSync(new URL('./alina-razdachi.ts', import.meta.url), 'utf8').replace(/^export /gm, '');
-const ph = readFileSync(new URL('./alina-pajama-photos.ts', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const assets = readFileSync(new URL('./alina-pajama-photo-assets.ts', import.meta.url), 'utf8').replace(/^export /gm, '');
-const lib = new Function(stripTypeScriptTypes(raz + '\n' + assets + '\n' + ph) + '\nreturn { parseModel, pajamaPhotoFor, pajamaPhotosFor, PAJAMA_MODEL_NAMES, matchModels }')();
+import * as photos from './alina-pajama-photos.ts';
+import { matchModels } from './alina-razdachi.ts';
+
+const lib = { ...photos, matchModels };
 assert.equal(lib.PAJAMA_MODEL_NAMES.length, 7);
 assert.deepEqual(lib.parseModel('Пижама 3в1 шоколадный'), { format: '3', color: 'chocolate' });
 assert.deepEqual(lib.parseModel('Пижама 3в1 лапша вишня'), { format: '3', color: 'cherry' });

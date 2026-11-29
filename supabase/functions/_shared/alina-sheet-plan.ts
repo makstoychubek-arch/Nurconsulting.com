@@ -1,3 +1,4 @@
+import { orderDeadlineText } from './alina-booking-policy.ts';
 /**
  * План раздач Elium из Google Sheet «Кэшбэки / Выкупы Элиум».
  *
@@ -545,7 +546,7 @@ function buildOffers(
       plan_slots: planToday,
       used_slots: used,
       slots_left: slotsLeft,
-      order_deadline: dateLabel ? `${dateLabel} до 23:50 МСК` : null,
+      order_deadline: dateLabel ? orderDeadlineText(dateLabel) : null,
       is_open: open,
       status_raw: open ? 'открыто' : (planToday > 0 ? 'места закончились' : 'нет плана на сегодня'),
       tab: b.tab,
@@ -573,7 +574,7 @@ function buildOffers(
           plan_slots: kp,
           used_slots: ku,
           slots_left: left,
-          order_deadline: `${dateLabel} до 23:50 МСК`,
+          order_deadline: orderDeadlineText(dateLabel),
           is_open: left > 0,
           status_raw: left > 0 ? 'открыто' : 'ключ закрыт',
           tab: b.tab,

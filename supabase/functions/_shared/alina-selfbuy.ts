@@ -1,3 +1,4 @@
+import { asksForSearch, isBookingAcceptance, isPriceQuestion, isTermAcceptance, moscowDay, ORDER_DEADLINE, orderDeadlineText, plainReply, wantsTomorrow } from './alina-booking-policy.ts';
 // Алина · бартер / кэшбек с рабочего аккаунта (Telegram Business).
 // Голос = менеджер аккаунта, не «бот Алина». ТЗ + ключ + скрины → таблица.
 
@@ -40,16 +41,16 @@ import {
   syncCampaignFromSheet,
   type SheetPlanOffer,
 } from './alina-sheet-plan.ts';
-import { bookPlace, parseIntegrationDate, takePlaceToday } from './alina-razdachi-sync.ts';
+import { bookPlace, parseIntegrationDate, readBookingAvailability, takePlaceToday } from './alina-razdachi-sync.ts';
 import { PAJAMA_MODEL_NAMES, pajamaPhotosFor } from './alina-pajama-photos.ts';
 import { humanizeReplies } from './alina-humanize.ts';
 import { classifyAnswer, worthClassifying } from './alina-intent.ts';
 import { pickupDateFromText } from './alina-dates.ts';
 import { identifyModelFromPhoto } from './alina-model-vision.ts';
-import { dayApproved } from './alina-dayplan.ts';
+import { approvedBookingDates } from './alina-dayplan.ts';
 import { moveReviewDate, releaseClientPlace } from './alina-razdachi-sync.ts';
 import { BRAND_REPLIES, askedAgainKind, isAck, isBrandQuestion, saysNotReceived } from './alina-guard.ts';
-import { freeSlots, matchModels, nearestFree, normModel, dayClosedOn, isModelBlocked, ruDay, setBlockedModels, setDayClosed, setLateException, setTodayOnly, todayMskKey, tooLateForToday } from './alina-razdachi.ts';
+import { advanceBookingDayOn, freeSlots, matchModels, nearestFree, normModel, dayClosedOn, isModelBlocked, ruDay, setBlockedModels, setDayClosed, setLateException, setTodayOnly, todayOnlyOn, todayMskKey, tooLateForToday } from './alina-razdachi.ts';
 import { getLastRazdachi } from './alina-sheet-plan.ts';
 import {
   analyzeAlinaScreenshot,
@@ -135,6 +136,9 @@ export type AlinaReply = {
     mime?: string;
     filename?: string;
     caption?: string;
+    /** Фото модели без подписи: название модели пишем только в журнал, клиент выбирает ответом (реплаем) на фото. */
+    model?: string;
+    hideCaption?: boolean;
   }[];
   /** Вопрос уходит менеджерам: Telegram-слой отправляет его в группу (песочница только показывает). */
   escalate?: { topic: string; question: string; group: number };
@@ -238,6 +242,19 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
   if (String(opts.username || '').trim()) {
     await admin().from('alina_selfbuy_leads').update({ username: String(opts.username).replace(/^@/, '') }).eq('chat_id', opts.chatId).is('username', null).then(() => undefined, () => undefined);
   }
+  if (!razdachiRowsMode()) {
+    return { replies: ['Проверяю актуальные условия раздачи, скоро напишу вам 🙏'] };
+  }
+  // Заказ оформлен и дата интеграции получена: дальше (отзыв, видео, выдача) ведут люди (владелец, 26 ноября 2026), Алина этому клиенту больше не отвечает.
+  if (razdachiRowsMode()) {
+    try {
+      const { data: lp } = await admin().from('alina_selfbuy_leads').select('status').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      if (['wait_pickup', 'wait_shk', 'wait_review', 'wait_reels', 'done'].includes(String((lp as { status?: string } | null)?.status || ''))) {
+        await logAlinaRawEvent(opts.chatId, 'post_order_ignored', { text: String(opts.text || '').slice(0, 120) });
+        return { replies: [] };
+      }
+    } catch { /* без проверки продолжаем как обычно */ }
+  }
   // ── Алина 2.0: картинка модели вместо названия ───────────────────────────────────────────────────
   // Клиент без заказа в работе присылает фото или скрин пижамы («вот эта»): определяем модель по нашим фото и дальше ведём, как будто он назвал её словами.
   if (razdachiRowsMode() && opts.hasPhoto && opts.photoFileId && opts.botToken) {
@@ -254,6 +271,23 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       }
     } catch (e) { console.warn('[alina2] model photo', e); }
   }
+  const dates = await approvedBookingDates(admin(), opts.nowMs ?? Date.now()).catch(() => ({ todayOpen: false, nextOpen: undefined }));
+  setTodayOnly(true, dates.nextOpen);
+  setDayClosed(!dates.todayOpen);
+
+  // Разовое исключение владельца: пока не истекло, место на сегодня берём и поздно вечером.
+  try {
+    const { data: ex } = await admin().from('alina_settings').select('value').eq('key', 'lateException').maybeSingle();
+    const until = Date.parse(String((ex?.value as { until?: string } | null)?.until || ''));
+    const only = String((ex?.value as { login?: string } | null)?.login || '').replace(/^@/, '').toLowerCase();
+    const me = String(opts.username || '').replace(/^@/, '').toLowerCase();
+    setLateException(Number.isFinite(until) && until > Date.now() && (!only || only === me));
+  } catch { setLateException(false); }
+  // Модели, недоступные на WB (alina_settings.blockedModels): не предлагаем и не бронируем.
+  try {
+    const { data: bm } = await admin().from('alina_settings').select('value').eq('key', 'blockedModels').maybeSingle();
+    setBlockedModels(Array.isArray(bm?.value) ? (bm!.value as string[]) : []);
+  } catch { setBlockedModels([]); }
   // ── Алина 2.0: ожидаемый ответ и понимание коротких ответов ───────────────────────────────────────────
   if (razdachiRowsMode() && (opts.text || '').trim() && !opts.hasPhoto) {
     try {
@@ -267,20 +301,24 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       const { data: lastOut } = await db2.from('alina_selfbuy_events').select('payload, created_at').eq('chat_id', opts.chatId).eq('event_type', 'chat_log')
         .eq('payload->>dir', 'alina').gt('created_at', since(60)).order('created_at', { ascending: false }).limit(3);
       const lastQ = ((lastOut || []) as Array<{ payload: { text?: string } }>).map((x) => String(x.payload?.text || '')).find((t) => /\?\s*(?:[^\p{L}\p{N}]*)$/u.test(t.trim()));
-      let answer: 'yes' | 'no' | 'other' = isYes(opts.text || '') ? 'yes' : isNo(opts.text || '') ? 'no' : 'other';
-      if (answer === 'other' && (pendingEx || lastQ) && worthClassifying(opts.text || '') && !isAck(opts.text || '')) {
+      const bare = plainReply(opts.text || '');
+      let answer: 'yes' | 'no' | 'other' = isBookingAcceptance(bare) ? 'yes' : isNo(bare) ? 'no' : 'other';
+      if (answer === 'other' && (pendingEx || lastQ) && worthClassifying(bare) && !isAck(bare) && !bare.includes('?') &&
+        !/цен|стоим|ссыл|ключ|завтра|позже|спасибо/i.test(bare)) {
         answer = await classifyAnswer(lastQ || String(pendingEx?.payload?.kind || ''), opts.text || '');
         if (answer !== 'other') await logAlinaRawEvent(opts.chatId, 'intent_resolved', { text: (opts.text || '').slice(0, 80), answer });
       }
-      if (pendingEx) {
+      if (pendingEx && !opts.managerContext) {
         if (answer === 'no') await logAlinaRawEvent(opts.chatId, 'expect_done', { ref: pendingEx.id, result: 'no' });
         else if (answer === 'yes') {
           const done = await handleExpectedYes(db2, opts, pendingEx.payload);
-          await logAlinaRawEvent(opts.chatId, 'expect_done', { ref: pendingEx.id, result: 'yes' });
-          if (done) return done;
+          if (done) {
+            if (done.tag !== 'booking_pending') {
+              await logAlinaRawEvent(opts.chatId, 'expect_done', { ref: pendingEx.id, result: 'yes' });
+            }
+            return done;
+          }
         }
-      } else if (answer === 'yes' && !isYes(opts.text || '')) {
-        opts = { ...opts, text: 'Да' }; // шаблон не узнал, а смысл «да»: дальше работает обычная логика
       }
     } catch (e) { console.warn('[alina2] expect', e); }
   }
@@ -301,27 +339,65 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       }
     }
   }
-  // Разовое исключение владельца: пока не истекло, место на сегодня берём и поздно вечером.
-  try {
-    const { data: ex } = await admin().from('alina_settings').select('value').eq('key', 'lateException').maybeSingle();
-    const until = Date.parse(String((ex?.value as { until?: string } | null)?.until || ''));
-    const only = String((ex?.value as { login?: string } | null)?.login || '').replace(/^@/, '').toLowerCase();
-    const me = String(opts.username || '').replace(/^@/, '').toLowerCase();
-    setLateException(Number.isFinite(until) && until > Date.now() && (!only || only === me));
-  } catch { setLateException(false); }
-  // Модели, недоступные на WB (alina_settings.blockedModels): не предлагаем и не бронируем.
-  try {
-    const { data: bm } = await admin().from('alina_settings').select('value').eq('key', 'blockedModels').maybeSingle();
-    setBlockedModels(Array.isArray(bm?.value) ? (bm!.value as string[]) : []);
-  } catch { setBlockedModels([]); }
-  try {
-    const { data } = await admin().from('alina_settings').select('value').eq('key', 'todayOnly').maybeSingle();
-    const scope = data?.value as { day?: string; nextDay?: string } | null;
-    const today = todayMskKey();
-    setTodayOnly(scope?.day === today || scope?.nextDay === today);
-  } catch { setTodayOnly(false); }
-  // План дня должен быть согласован владельцем (ответ «ок» в группе менеджеров), пока нет, места на сегодня не отдаём.
-  try { setDayClosed(razdachiRowsMode() && !(await dayApproved(admin()))); } catch { setDayClosed(false); }
+  // «Эту ищем?» (с фото или без) после ключа: показываем нашу модель из заявки и повторяем, что искать (владелец, 26 ноября 2026).
+  if (razdachiRowsMode() && /(?:эту|эта|такую|это)\s+(?:ищем|искать|ищу|пижам\S*)?\s*\?|эту\s+ищем/i.test((opts.text || '').slice(0, 200))) {
+    try {
+      const db1 = admin();
+      const { data: l1 } = await db1.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      const lead1 = l1 as SelfbuyLead | null;
+      if (lead1 && lead1.product_name && ['key_sent', 'wait_product'].includes(String(lead1.status))) {
+        const mine1 = await resolveLeadArticle(lead1, null).catch(() => null);
+        const photo1 = mine1?.article ? await fetchWbMainPhoto(mine1.article).catch(() => null) : null;
+        if (photo1?.bytes) {
+          await logEvent(db1, lead1.id, opts.chatId, 'main_photo_sent', { text: opts.text });
+          return {
+            replies: [`Ваше место на «${lead1.product_name.replace(/^Пижама\s+/i, '')}», вот главное фото нашего товара 🙌 По фото не ищем: вбейте ключ${lead1.keyword ? ` «${lead1.keyword}»` : ''} в поиск, найдите этот товар и пришлите скрин, чтобы сверху был виден запрос.`],
+            photos: [{ bytes: photo1.bytes, mime: photo1.mime, filename: photo1.filename, caption: '' }],
+          } as never;
+        }
+        // Главного фото WB достать не вышло: показываем свою фото модели, чтобы клиент понял, какой товар ищем.
+        const ph2 = await handleProductPhotoRequest(db1, lead1, null, 'покажите ' + lead1.product_name);
+        if (ph2?.photos?.length) {
+          await logEvent(db1, lead1.id, opts.chatId, 'model_shown', { model: lead1.product_name });
+          return { ...ph2, replies: [`Ваше место на «${lead1.product_name.replace(/^Пижама\s+/i, '')}», вот фото 🙌 Вбейте ключ${lead1.keyword ? ` «${lead1.keyword}»` : ''} в поиск WB, найдите этот товар и пришлите скрин, чтобы сверху был виден запрос.`] } as never;
+        }
+      }
+    } catch (e) { console.warn('[alina] show model', e); }
+  }
+  // Клиент передумал и называет другую модель, пока не заказал (ТЗ/ключ/поиск/корзина): освобождаем прежнюю строку и ведём заново по новой модели.
+  if (razdachiRowsMode() && !opts.photoFileId && (opts.text || '').length <= 80) {
+    try {
+      const db2 = admin();
+      const { data: l2 } = await db2.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      const lead2 = l2 as SelfbuyLead | null;
+      if (lead2?.product_name && ['tz_sent', 'key_sent', 'wait_product', 'wait_cart'].includes(String(lead2.status))) {
+        const hit2 = matchModels(PAJAMA_MODEL_NAMES, opts.text || '');
+        const sheet2 = getLastRazdachi()?.sheet;
+        if (hit2.length === 1 && normModel(hit2[0]) !== normModel(lead2.product_name) && sheet2 &&
+          freeSlots(sheet2, todayMskKey(), 0).some((x) => x.date === todayMskKey() && normModel(x.model) === normModel(hit2[0]))) {
+          const freed = await releaseClientPlace(db2, lead2 as never);
+          if (freed !== null) {
+            await updateLead(db2, lead2.id, { status: 'closed', product_name: null, keyword: null, sheet_row: null, sheet_target: null } as never);
+            await logEvent(db2, lead2.id, opts.chatId, 'model_switched', { from: lead2.product_name, to: hit2[0] });
+          }
+        }
+      }
+    } catch (e) { console.warn('[alina] model switch', e); }
+  }
+  // «Это за отзыв?», «что взамен?»: коротко объясняем суть бартера и сразу зовём выбрать модель (владелец, 26 ноября 2026).
+  if (razdachiRowsMode() && !opts.photoFileId && (opts.text || '').length <= 120 &&
+    /за\s+(?:отзыв|видео|рилс\S*|рэлс|reels)|(?:это|у\s+вас)\s+бартер|что\s+(?:вза[мм]ен|нужно\s+сделать|надо\s+сделать|я\s+должна)|бесплатно\s*\?|в\s+обмен\s+на/i.test(opts.text || '')) {
+    try {
+      const db4 = admin();
+      const { data: l4 } = await db4.from('alina_selfbuy_leads').select('status').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      const st4 = String((l4 as { status?: string } | null)?.status || 'new');
+      if (['new', 'closed', 'ask_ad', 'ask_type'].includes(st4)) {
+        const sheet4 = getLastRazdachi()?.sheet;
+        const names4 = sheet4 ? [...new Set(freeSlots(sheet4, todayMskKey(), 0).filter((x) => x.date === todayMskKey()).map((x) => x.model.replace(/^Пижама\s+/i, '')))] : [];
+        return { replies: [`Да 🙌 Это бартер: пижама за рилс (видео) и отзыв на WB.${names4.length ? ` Сегодня в наличии: ${names4.join(', ')}. Выберите одну модель 🙌` : ''}`], tag: 'models' } as never;
+      }
+    } catch (e) { console.warn('[alina] barter faq', e); }
+  }
   let res = await handleAlinaClientMessageInner(opts);
   // Алина пообещала фото («вот обе», «секунду, отправлю»), а фото в ответе нет: добавляем свои фото моделей, иначе клиент остаётся с пустым обещанием.
   if (razdachiRowsMode() && !(res.photos && res.photos.length) && res.replies.some((x) => x.length < 140 && /вот обе|вот фото|вот они|секунду,?\s*отправлю|сейчас\s+отправлю|пришлю\s+фото|высылаю\s+фото|подписала/i.test(x))) {
@@ -335,13 +411,70 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
     } catch (e) { console.warn('[alina] photo promise', e); }
   }
   // Алина сказала «сегодня мест нет», а в таблице на сегодня места есть (клиент написал неточно: «2 можно?»): вместо отказа называем, что есть сегодня.
-  if (razdachiRowsMode() && !tooLateForToday() && res.replies.length && !(res.photos && res.photos.length) && res.replies.some((x) => /мест[^.!?\n]{0,60}\sнет|нет\s+мест|разобрал|попробуйте\s+завтра|напишите\s+завтра/i.test(x))) {
+  if (razdachiRowsMode() && res.tag !== 'booking' && !tooLateForToday() && res.replies.length && !(res.photos && res.photos.length) && res.replies.some((x) => /мест[^.!?\n]{0,60}\sнет|нет\s+мест|разобрал|попробуйте\s+завтра|напишите\s+завтра/i.test(x))) {
     try {
       const sheet = getLastRazdachi()?.sheet;
       const today = todayMskKey();
       const names = sheet ? [...new Set(freeSlots(sheet, today, 0).filter((x) => x.date === today).map((x) => x.model.replace(/^Пижама\s+/i, '')))] : [];
       if (names.length) res = { ...res, replies: [`Сегодня есть: ${names.join(', ')}. Какую выберете?`], tag: 'models' };
     } catch { /* оставляем ответ как есть */ }
+  }
+  // Клиент назвал только формат («давайте 3в1»): показываем цвета этого формата, а не весь список.
+  if (razdachiRowsMode() && res.replies.length && (res as { tag?: string }).tag === 'models') {
+    const fm = (opts.text || '').match(/(?:^|[^\d])([23])\s?в\s?1(?![а-яa-z])/i);
+    const sheet3 = getLastRazdachi()?.sheet;
+    if (fm && sheet3 && matchModels(PAJAMA_MODEL_NAMES, opts.text || '').length > 1) {
+      const names3 = [...new Set(freeSlots(sheet3, todayMskKey(), 0).filter((x) => x.date === todayMskKey() && normModel(x.model).includes(`${fm[1]}в1`)).map((x) => x.model.replace(/^Пижама\s+[23]в1\s*/i, "")))];
+      // Свободен единственный цвет этого формата: клиент по сути его выбрал, начинаем заявку сразу.
+      if (names3.length === 1 && /^\s*(?:да\S*|хорошо|давайте|хочу|беру|возьму|можно)?[\s,.!]*(?:.{0,15})?[23]\s?в\s?1[\s?.!]*$/i.test(opts.text || '')) {
+        res = await handleAlinaClientMessageInner({ ...opts, text: `Пижама ${fm[1]}в1 ${names3[0]}` });
+      } else
+      if (names3.length) res = { ...res, replies: [names3.length === 1 ? `${fm[1]}в1 сегодня есть один цвет: ${names3[0]}. Берёте? 🙌` : `${fm[1]}в1 сегодня есть: ${names3.join(', ')}. Какой цвет берёте?`] };
+    }
+  }
+  // Список моделей столбиком («• Пижама 3в1 …») может прийти от ИИ со всеми моделями подряд, включая закончившиеся: оставляем только те, что есть сегодня.
+  if (razdachiRowsMode() && res.replies.some((x) => /•\s*Пижама/.test(x))) {
+    try {
+      const sheet6 = getLastRazdachi()?.sheet;
+      const free6 = sheet6 ? [...new Set(freeSlots(sheet6, todayMskKey(), 0).filter((x) => x.date === todayMskKey()).map((x) => x.model))] : [];
+      if (sheet6) {
+        res = { ...res, replies: res.replies.map((x) => {
+          if (!/•\s*Пижама/.test(x)) return x;
+          const asked = [...x.matchAll(/•\s*(Пижама[^\n]*)/g)].map((m) => m[1].trim());
+          const alive = asked.filter((a) => free6.some((f) => normModel(f) === normModel(a)));
+          const short = (n: string) => n.replace(/^Пижама\s+/i, '');
+          if (alive.length) return `Сегодня доступны: ${alive.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌`;
+          return free6.length ? `Этих моделей на сегодня уже нет. Есть: ${free6.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌` : 'На сегодня места закончились 🙏';
+        }) };
+      }
+    } catch { /* оставляем как есть */ }
+  }
+  // «Когда будет 3в1?», «может завтра?»: честно говорим, что броней на другие дни нет, и показываем, что есть сегодня.
+  if (razdachiRowsMode() && todayOnlyOn() && res.replies.length && (res as { tag?: string }).tag === 'models' &&
+    /когда\s+будет|будут\s+ли|в\s+какой\s+день|может\s+завтра|а\s+завтра|на\s+завтра/i.test((opts.text || '').replace(/\s*\(в ответ на[\s\S]*$/, ''))) {
+    res = { ...res, replies: res.replies.map((x, i) => (i === 0 ? `Бронь на другие дни пока не делаем, когда появятся новые места, мы напишем 🙌 ${x}` : x)) };
+  }
+  // Осталась одна модель на сегодня: не просим выбирать из списка, а прямо говорим, что доступна одна (владелец, 26 ноября 2026).
+  if (razdachiRowsMode() && res.replies.length && (res as { tag?: string }).tag === 'models') {
+    try {
+      const sheet5 = getLastRazdachi()?.sheet;
+      const free5 = sheet5 ? [...new Set(freeSlots(sheet5, todayMskKey(), 0).filter((x) => x.date === todayMskKey()).map((x) => x.model))] : [];
+      if (free5.length === 1 && !tooLateForToday()) {
+        const only = free5[0];
+        await logAlinaRawEvent(opts.chatId, 'expect', { kind: 'start_deal', model: only, by: 'one_model' });
+        const left5 = freeSlots(sheet5!, todayMskKey(), 0).filter((x) => x.date === todayMskKey() && normModel(x.model) === normModel(only)).reduce((n, x) => n + x.rows.length, 0);
+        res = { ...res, photos: undefined, replies: [`Сегодня доступна только одна модель: «${only.replace(/^Пижама\s+/i, '')}»${left5 && left5 <= 5 ? ` (осталось мест: ${left5})` : ''} 🙌 Берёте? Напишите «да», и пришлю условия.`] };
+      }
+    } catch { /* оставляем список */ }
+  }
+  // Список моделей для выбора всегда заканчивается просьбой выбрать одну (владелец, 26 ноября 2026): клиенты иначе называют сразу несколько.
+  if (res.replies.length) {
+    const hasPhotos = Boolean(res.photos && res.photos.length);
+    res = { ...res, replies: res.replies.map((x) => ((x.match(/[23]\s?в\s?1/gi) || []).length >= 2 && /\?\s*(?:🙌|🙏|😊)?\s*$/.test(x) && !/выберите\s+(?:одну|1)/i.test(x)) ? `${x.replace(/\s*(?:🙌|🙏|😊)?\s*$/, '')} ${hasPhotos ? 'Выберите одну модель: ответьте (реплаем) на её фото 🙌' : 'Выберите одну модель 🙌'}` : x) };
+  }
+  // Одинокая дата после записи заказа: не молчим, уточняем, о какой дате речь.
+  if (!res.replies.length && !(res.photos && res.photos.length) && !res.react && /^\s*\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\s*$/.test(opts.text || '')) {
+    res = { ...res, replies: [`Уточните, пожалуйста: ${(opts.text || '').trim()} это новая дата интеграции или дата, когда заберёте заказ? 🙌`] };
   }
   // Диагностика: клиент написал по делу, а ответа нет (не «ок/спасибо»). Пишем в журнал, на каком этапе так вышло, чтобы найти причину.
   if (!res.replies.length && !(res.photos && res.photos.length) && !res.react && !res.escalate && !isAck(opts.text || '') && (opts.text || '').trim()) {
@@ -391,6 +524,7 @@ async function handleAlinaClientMessageInner(opts: {
   sourceAccount?: string;
   /** Последние сообщения чата (клиент, менеджер, Алина) для контекста ChatGPT. */
   history?: string;
+  managerContext?: string;
   /** Момент для часов работы (песочница); по умолчанию сейчас. */
   nowMs?: number;
 }): Promise<AlinaReply> {
@@ -492,7 +626,7 @@ async function handleAlinaClientMessageInner(opts: {
 
   // Режим строк: бронь места (ответ на предложение даты или запрос модели, которой сегодня нет).
   if (razdachiRowsMode() && !hasPhoto && ['new', 'closed', 'ask_ad', 'ask_type'].includes(String(lead.status))) {
-    const booked = await handleRowsBooking(db, lead, text);
+    const booked = await handleRowsBooking(db, lead, text, opts.managerContext);
     if (booked) return booked;
   }
 
@@ -509,6 +643,7 @@ async function handleAlinaClientMessageInner(opts: {
     // Эталон: главное фото нашей карточки с WB. Клиенту оно не уходит, нужно только чтобы сверить, наш ли товар на его скрине.
     let reference: { bytes: Uint8Array; mime: string } | null = null;
     const abRefs: { bytes: Uint8Array; mime: string }[] = [];
+    const abVars: { bytes: Uint8Array; mime: string }[] = []; // варианты идущего A/B-теста: первыми в списке эталонов
     let article = expectArticle;
     if (razdachiRowsMode() && (stage === 'product' || stage === 'cart' || stage === 'order')) {
       const mine = await resolveLeadArticle(lead, camp).catch(() => null);
@@ -517,7 +652,7 @@ async function handleAlinaClientMessageInner(opts: {
       if (ref?.bytes) reference = { bytes: ref.bytes, mime: ref.mime || 'image/jpeg' };
       // На скрине может быть не только главное фото, но и следующие кадры галереи карточки: берём ещё 2-е и 3-е как эталоны.
       if (article) {
-        for (const idx of [2, 3]) {
+        for (const idx of [2, 3, 4, 5, 6]) {
           const extra = await fetchWbMainPhoto(article, idx).catch(() => null);
           if (extra?.bytes) abRefs.push({ bytes: extra.bytes, mime: extra.mime || 'image/jpeg' });
         }
@@ -533,7 +668,7 @@ async function handleAlinaClientMessageInner(opts: {
             const res = await fetch(u, { signal: AbortSignal.timeout(8000) }).catch(() => null);
             if (res?.ok) {
               const buf = new Uint8Array(await res.arrayBuffer());
-              if (buf.length > 800) abRefs.push({ bytes: buf, mime: res.headers.get('content-type') || 'image/jpeg' });
+              if (buf.length > 800) abVars.push({ bytes: buf, mime: res.headers.get('content-type') || 'image/jpeg' });
             }
           }
         } catch { /* без A/B-эталонов сверяем по главному фото */ }
@@ -547,7 +682,7 @@ async function handleAlinaClientMessageInner(opts: {
       expectProduct: lead.product_name || camp?.product_name,
       expectArticle: article,
       reference,
-      references: reference ? [reference, ...abRefs] : abRefs,
+      references: [...(reference ? [reference] : []), ...abRefs, ...abVars],
     });
   };
 
@@ -608,7 +743,7 @@ async function handleAlinaClientMessageInner(opts: {
     }
   }
   // Главное фото (владелец, 25 ноября 2026): если клиент просит главное фото карточки, даём настоящее главное фото WB (или по «да» на наше предложение).
-  if (razdachiRowsMode() && !hasPhoto && ['tz_sent', 'key_sent', 'wait_product', 'wait_cart', 'ask_filters'].includes(String(lead.status))) {
+  if (razdachiRowsMode() && !hasPhoto && ['key_sent', 'wait_product', 'wait_cart', 'ask_filters'].includes(String(lead.status))) {
     let wantMain = MAIN_PHOTO_RE.test(text);
     if (!wantMain && isYes(text)) {
       const { data: offer } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'main_photo_offer')
@@ -638,8 +773,7 @@ async function handleAlinaClientMessageInner(opts: {
   // Не находят после ключа → фильтры с карточки (без бренда)
   if (
     lead.status === 'ask_filters' ||
-    ((lead.status === 'key_sent' || lead.status === 'wait_product' || lead.status === 'wait_cart' ||
-      lead.status === 'tz_sent') &&
+    ((lead.status === 'key_sent' || lead.status === 'wait_product' || lead.status === 'wait_cart') &&
       (cantFindProduct(text) || awaitingFiltersYes(lead, text)))
   ) {
     const filt = await handleCantFindFilters(db, lead, camp, text);
@@ -700,12 +834,24 @@ async function handleAlinaClientMessageInner(opts: {
   }
 
   // Запрос ТЗ / ключа в любой момент
-  if (wantsTz(text)) {
+  // Приписку «(в ответ на «…»)» (цитата сообщения, на которое ответил клиент) в запросах ТЗ и ключа не учитываем: «Я забрала» в ответ на «скиньте скрин…» не просьба прислать ТЗ.
+  const bareText = text.replace(/\s*\(в ответ на[\s\S]*$/, '');
+  if (wantsTz(bareText) && (lead.product_name || !razdachiRowsMode())) {
     const deal = (lead.deal_type || resolveDealFromCampaign(camp) || 'cashback') as DealType;
     return r(...tzBundle(deal, camp, lead));
   }
-  if (wantsKey(text)) {
-    return await sendKeyFlow(db, lead, camp, text);
+  if (asksForSearch(bareText) && ['new', 'closed', 'ask_ad', 'ask_type'].includes(String(lead.status))) {
+    const booking = await bookingForLead(db, lead);
+    if (booking && booking.order_day !== todayMskKey()) {
+      return r(`Поиск и заказ начнём ${ruDay(booking.order_day, todayMskKey())}. В этот день пришлю условия.`);
+    }
+    const selected = lead.product_name;
+    return r(selected
+      ? `Вы выбрали «${selected}». Ключ пришлю после условий и вашего согласия.`
+      : 'Какой комплект вы выбрали? Поисковый ключ пришлю после условий и вашего согласия.');
+  }
+  if (asksForSearch(bareText) && lead.status !== 'tz_sent' && !/^фильтр/i.test(bareText)) {
+    return await sendKeyFlow(db, lead, camp, bareText);
   }
 
   // Режим строк: клиент, которому уже сказали «сегодня мест нет», пишет дальше («хорошо», вопрос): не повторяем список мест, а отвечаем по делу.
@@ -722,7 +868,7 @@ async function handleAlinaClientMessageInner(opts: {
   }
 
   // Клиент уже держит строку на сегодня (записан вручную, бронью или после «начинаем?») и отвечает «да» или называет модель: начинаем по его строке, а не «мест нет».
-  if (razdachiRowsMode() && ['new', 'ask_ad', 'ask_type', 'closed'].includes(lead.status) && !lead.deal_type && !hasPhoto && !tooLateForToday() && (isYes(text) || matchModels(PAJAMA_MODEL_NAMES, text).length > 0)) {
+  if (razdachiRowsMode() && ['new', 'ask_ad', 'ask_type', 'closed'].includes(lead.status) && !lead.deal_type && !hasPhoto && !tooLateForToday() && (isYes(text) || /^(?:начать|начн[её]м)[.!\s]*$/i.test(plainReply(text)) || matchModels(PAJAMA_MODEL_NAMES, text).length > 0)) {
     const own = clientRowsToday(lead.username);
     const sh = getLastRazdachi()?.sheet;
     if (own.state === 'ok' && sh && new Set(own.rows.map((x) => normModel(x.model))).size === 1) {
@@ -758,11 +904,19 @@ async function handleAlinaClientMessageInner(opts: {
       const today = todayMskKey();
       const late = tooLateForToday();
       const first = sheet ? freeSlots(sheet, today, 14).find((x) => !late || x.date !== today) : null; // только ближайшая дата, весь план не перечисляем
+      const advanceDay = advanceBookingDayOn();
+      if (sheet && advanceDay && first?.date === advanceDay && !dayClosedOn()) {
+        const models = freeSlots(sheet, today, 14).filter((slot) => slot.date === advanceDay).map((slot) => slot.model);
+        return offerAdvanceBooking(db, lead, advanceDay, models);
+      }
       if (first) {
         if (dayClosedOn()) return { ...r('Сейчас уточняю наличие на сегодня и вернусь к вам в течение дня 🙌'), tag: 'models' as const };
-        return { ...r(`${late ? 'На сегодня уже не успеть: заказ до 23:50 МСК' : 'На сегодня всё занято'} 😔\nБлижайшая дата: ${ruDay(first.date, today)}. Какую модель забронировать?`), tag: 'models' as const };
+        return { ...r(`${late ? 'На сегодня уже не успеть: заказ до ' + ORDER_DEADLINE + ' МСК' : 'На сегодня всё занято'} 😔\nБлижайшая дата: ${ruDay(first.date, today)}. Какую модель забронировать?`), tag: 'models' as const };
       }
     }
+    if (razdachiRowsMode() && dayClosedOn()) return dayWaitReply();
+    if (razdachiRowsMode() && tooLateForToday()) return r('На сегодня уже не успеть: заказ нужно сделать до 23:50 МСК 🙏');
+    if (todayOnlyOn()) return r('На сегодня все места уже заняты 😔 Бронь на другие дни пока не делаем: освободится место на сегодня, напишу вам первой 🙌');
     return r(MSG_CLOSED());
   }
 
@@ -806,7 +960,7 @@ async function handleAlinaClientMessageInner(opts: {
       }
     }
     // Режим строк: условия отправляем только после того, как клиент сам выбрал модель. Не выбираем за него, даже если сегодня открыта одна.
-    if (razdachiRowsMode() && matchModels(PAJAMA_MODEL_NAMES, text).length === 0 && !(isYes(text) && lead.status === 'ask_ad')) {
+    if (razdachiRowsMode() && matchModels(PAJAMA_MODEL_NAMES, text).length === 0) {
       await updateLead(db, lead.id, { status: 'ask_ad' });
       await logEvent(db, lead.id, opts.chatId, 'ask_model', { text, open: choices.map((o) => o.product_name) });
       const names = choices.map((o) => o.product_name || '').filter(Boolean);
@@ -886,7 +1040,7 @@ async function handleAlinaClientMessageInner(opts: {
       }
     }
     // Режим строк: условия отправляем только после того, как клиент сам выбрал модель. Не выбираем за него, даже если сегодня открыта одна.
-    if (razdachiRowsMode() && matchModels(PAJAMA_MODEL_NAMES, text).length === 0 && !(isYes(text) && lead.status === 'ask_ad')) {
+    if (razdachiRowsMode() && matchModels(PAJAMA_MODEL_NAMES, text).length === 0) {
       await updateLead(db, lead.id, { status: 'ask_ad' });
       await logEvent(db, lead.id, opts.chatId, 'ask_model', { text, open: choices.map((o) => o.product_name) });
       const names = choices.map((o) => o.product_name || '').filter(Boolean);
@@ -970,27 +1124,32 @@ async function handleAlinaClientMessageInner(opts: {
 
   // ── tz_sent: ключ сразу или скрин ────────────────────────────────────────
   if (lead.status === 'tz_sent') {
-    if (wantsKey(text) || /готов|ознаком|прочитал|понял|согласн|принима|понятно|ясно|конечно|(?:^|[\s,.:;!?/\\|])(?:да|даа+|ага|угу|окей|ок)(?=$|[\s,.:;!?/\\|])|хорошо|давай|дальше/i.test(text)) {
-      return await sendKeyFlow(db, lead, camp, text);
+    const { data: lastOut } = await db.from('alina_selfbuy_events').select('payload')
+      .eq('chat_id', lead.chat_id).eq('event_type', 'chat_log')
+      .in('payload->>dir', ['alina', 'owner']).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const lastText = String(lastOut?.payload?.text || '');
+    const afterTermsPrompt = lastOut?.payload?.kind === 'tz' ||
+      /если соглас|согласны с условиями|подходят условия|устраивают условия/i.test(lastText) ||
+      /согласны с условиями|подходят условия|устраивают условия/i.test(opts.managerContext || '');
+    const termsAccepted = isTermAcceptance(bareText, afterTermsPrompt);
+    if (termsAccepted) return await sendKeyFlow(db, lead, camp, bareText, true);
+    if (!hasPhoto && isPriceQuestion(bareText)) {
+      const price = Number(lead.order_price || 0);
+      return r(price > 0 ? `В заявке указана сумма ${price} ₽.` : 'Итоговая цена видна в заказе на WB с учётом доставки. По условиям компенсируем сумму оформленного заказа.');
     }
-    if (hasPhoto) {
-      const vision = await readScreen('product');
-      {
-        const verdict = visionVerdict(vision);
-        if (verdict === 'manager') return await visionToManager(lead, vision!);
-        if (verdict === 'reject') return r(visionRejectReply(vision!, 'На скрине не вижу наш товар/ключ. Пришлите поиск с ключом сверху и наш товар 🙌'));
-      }
-      await updateLead(db, lead.id, {
-        status: 'wait_cart',
-        last_client_text: text || '[фото]',
-        screens_done: appendScreen(lead.screens_done, 'product'),
-        notes: visionNote(lead.notes, vision),
-      });
-      await logEvent(db, lead.id, opts.chatId, 'screen_product', { text, hasPhoto, vision });
-      await syncLeadToSheet(db, lead.id);
-      return r(MSG_APPROVED_PRODUCT());
+    if (!hasPhoto && /2\s*в\s*1|с шортами/i.test(bareText) && /шорт|комплект/i.test(bareText) && /2\s*в\s*1/i.test(lead.product_name || '')) {
+      return r('Да, комплект 2 в 1 — футболка и шорты.', ...(asksForSearch(bareText) ? ['Если условия подходят, напишите «согласна», и пришлю ключ.'] : []));
     }
-    return await sendKeyFlow(db, lead, camp, text || 'ключ');
+    if (hasPhoto) return r('Скрин получила. Подтвердите, что согласны с условиями, и продолжим по выбранной модели.');
+    if (asksForSearch(bareText) || /^(?:начать|начн[её]м|продолжить|да|давайте|хорошо|ок)[.!\s]*$/i.test(bareText)) {
+      if (/напишите [«"]согласн|напишите, подходят ли условия/i.test(lastText)) return { replies: [] };
+      return r('Если условия подходят, напишите «согласна», и пришлю ключ.');
+    }
+    if (isAck(bareText)) return { replies: [] };
+    const { brain } = await runBrain();
+    if (brain.via === 'ai' && brain.action === 'reply_only' && brain.reply &&
+      !/ключ|фильтр|https?:/i.test(brain.reply) && !(lead.keyword && brain.reply.toLowerCase().includes(lead.keyword.toLowerCase()))) return r(brain.reply);
+    return r('Подскажите, что уточнить по условиям?');
   }
 
   // ── mid-flow FAQ через мозг (не ломает скрины/реквизиты) ───────────────
@@ -1117,6 +1276,8 @@ async function handleAlinaClientMessageInner(opts: {
       // Поиск, карточка и корзина уже пройдены: повторный такой скрин не повод звать менеджера, молчим. Нужен именно скрин заказа.
       if (vision && vision.via === 'ai' && ['product', 'cart'].includes(String(vision.kind))) return { replies: [] };
       if (vision && vision.via === 'ai' && String(vision.kind) === 'other' && vision.ok !== false) return rAsk('wait_order', 'Пришлите скрин заказа: видны цена, ПВЗ и дата доставки 🙌');
+      // Скрин другого этапа (корзина, бренд в избранном, страница продавца и т.п.): не ругаем «нет нашего товара», мягко просим скрин самого заказа (26 ноября 2026).
+      if (vision && vision.via === 'ai' && String(vision.kind) !== 'order') return rAsk('wait_order', 'Скрин получила 👍 Заказ оформите через 20–30 минут после корзины и пришлите скрин заказа: цена, ПВЗ, дата получения.');
       {
         const verdict = visionVerdict(vision);
         if (verdict === 'manager') return await visionToManager(lead, vision!);
@@ -1153,6 +1314,9 @@ async function handleAlinaClientMessageInner(opts: {
   if (lead.status === 'wait_bank') {
     if (hasPhoto && text.length < 8) {
       return rAsk('wait_bank', 'Реквизиты текстом: телефон + ФИО + банк (СБП).');
+    }
+    if (!looksLikeBank(text) && /^\s*\d[\d\s]{2,6}\s*(?:руб\S*|р|₽)?\.?\s*$/i.test(text.replace(/\s*\(в ответ на[\s\S]*$/, ''))) {
+      return rAsk('wait_bank', 'Спасибо 🙌 Теперь нужны реквизиты одной строкой: телефон + ФИО + банк (СБП).');
     }
     if (!looksLikeBank(text)) {
       // вопрос про реквизиты/кэш — мозг
@@ -1228,7 +1392,8 @@ async function handleAlinaClientMessageInner(opts: {
       });
       await logEvent(db, lead.id, opts.chatId, 'pickup', { text, hasPhoto, vision });
       await syncLeadToSheet(db, lead.id);
-      return r('Отлично! Пришлите, пожалуйста, фото с разрезанными штрихкодами WB 🙌', MSG_REELS_TZ());
+      // Отдельное ТЗ к рилсу не шлём: оно уже в условиях (владелец, 26 ноября 2026); просим фото ШК и черновик отзыва.
+      return r('Отлично! Пришлите, пожалуйста, фото с разрезанными штрихкодами WB и пару фото с коротким текстом отзыва на согласование. Сразу не публикуйте 🙌');
     }
     // «Можно товар забрать 1 числа?»: клиент сообщает, когда заберёт заказ из пункта выдачи. Записываем плановую дату забора и разрешаем (25 ноября 2026).
     if (!hasPhoto && /забра\S*|получ\S*|заберу|пвз|пункт/i.test(text)) {
@@ -1244,10 +1409,24 @@ async function handleAlinaClientMessageInner(opts: {
     if (hasPhoto) return rAsk('wait_pickup', 'Спасибо, получила ✅ Когда заберёте заказ, напишите.');
     if (/заказал|оформил|выкупил/i.test(text)) return r('Заказ у вас уже записан ✅ Когда он придёт в пункт выдачи, я напомню 🙌');
     // Задержка, «не пришло», «нет ссылки» и подобное: коротко отвечаем, дату в таблице меняет менеджер.
+    // Клиент пишет про дату интеграции или ШК, а ответа нет: не молчим (26 ноября 2026).
+    if (!hasPhoto && !isAck(text)) {
+      if (/интеграц|реклам|дат[аыу]\s+выход/i.test(text)) {
+        const di = parseIntegrationDate(text, true);
+        if (di) {
+          await updateLead(db, lead.id, { notes: withInt(lead.notes, di), last_client_text: text });
+          await syncLeadToSheet(db, lead.id);
+          return r(`Записала дату интеграции: ${di} ✅`);
+        }
+        return rAsk('wait_pickup', 'Записала 👍 Если дата изменится, напишите.');
+      }
+      if (/штрихкод|\bшк\b/i.test(text)) return rAsk('wait_pickup', 'Да, фото с разрезанными штрихкодами пришлите, когда заберёте заказ 🙌');
+    }
     if (shouldUseBrain({ text, status: 'wait_pickup', hasPhoto, matchedProduct: false })) {
       const { brain } = await runBrain();
       if (brain.reply) return rAsk('wait_pickup', brain.reply);
     }
+    if (!hasPhoto && !isAck(text) && text.replace(/\s*\(в ответ на[\s\S]*$/, '').trim().length >= 12) return rAsk('wait_pickup', 'Приняла 👍 Когда заберёте заказ, напишите.');
     return { replies: [] };
   }
 
@@ -1261,7 +1440,7 @@ async function handleAlinaClientMessageInner(opts: {
       });
       await logEvent(db, lead.id, opts.chatId, 'shk', { hasPhoto });
       await syncLeadToSheet(db, lead.id);
-      return r('Спасибо ✅ Теперь пришлите отзыв: фото и текст. Публиковать сразу не нужно, сначала согласуем 🙌');
+      return r('Спасибо ✅ Теперь пришлите пару фото с коротким текстом отзыва на согласование. Сразу не публикуйте 🙌');
     }
     if (isAck(text)) return { replies: [] };
     return rAsk('wait_shk', 'Пришлите, пожалуйста, фото с разрезанными штрихкодами WB 🙌');
@@ -1495,7 +1674,7 @@ async function modelsReply(db: SupabaseClient, lead: SelfbuyLead, names: string[
       .eq('payload->>kind', 'photo').gt('created_at', new Date(Date.now() - 24 * 3600_000).toISOString()).limit(20);
     const sent = new Set(((data || []) as Array<{ payload: { text?: string } }>).map((x) => normModel(x.payload?.text || '')));
     photos = pajamaPhotosFor(names).filter((x) => !sent.has(normModel(x.caption)))
-      .map((x) => ({ bytes: x.bytes, mime: x.mime, filename: x.filename, caption: x.caption }));
+      .map((x) => ({ bytes: x.bytes, mime: x.mime, filename: x.filename, caption: x.caption, model: x.caption, hideCaption: true }));
   }
   return { replies: [text], ...(photos.length ? { photos } : {}), tag: 'models' };
 }
@@ -1506,17 +1685,46 @@ function rAsk(status: string, text: string): AlinaReply {
 }
 
 // ── Бронь места в режиме строк (владелец, 24 ноября 2026) ──
-const YES_RE = /^(да|давай|ок|окей|хорошо|конечно|бронируй|бронирую|забронируй|бронь|беру|хочу|можно|согласн\S*|угу|ага|подходит|пойдёт|пойдет)(?![\p{L}\p{N}_])/iu;
 const NO_RE = /^(нет|не надо|не нужно|не хочу|отмена|не подходит|не буду)(?=[\s!.,]|$)/i;
 
 /** План дня ещё не согласован владельцем: клиентам на сегодня говорим одно, без дальних дат. */
 const dayWaitReply = (): AlinaReply => ({ ...r('Сейчас уточняю наличие на сегодня и вернусь к вам в течение дня 🙌'), tag: 'models' as const });
 
+function bookingPending(): AlinaReply {
+  return { ...r('Пока не удалось подтвердить место. Напишите чуть позже, я проверю ещё раз.'), tag: 'booking_pending' };
+}
+
+function bookingReply(model: string, date: string): AlinaReply {
+  const nextStep = date === todayMskKey() ? ' Напишите «начать», и пришлю условия.' : '';
+  return { ...r(`Закрепила «${model}» ✅ Заказ ${orderDeadlineText(date)}.${nextStep}`), tag: 'booking' };
+}
+
+async function bookingForLead(db: SupabaseClient, lead: SelfbuyLead): Promise<{ order_day: string } | null> {
+  const { data, error } = await db.from('alina_sheet_reservations').select('order_day')
+    .eq('lead_id', lead.id).eq('order_day', lead.sheet_target?.split('|')[2] || todayMskKey())
+    .limit(1).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function waitForPlace(db: SupabaseClient, lead: SelfbuyLead, text: string, date: string, model?: string): Promise<AlinaReply> {
+  await logEvent(db, lead.id, lead.chat_id, 'closed_no_slots', { text, model: model || lead.product_name, date });
+  return { ...r(`На ${date.slice(0, 5)} ${model ? `для «${model}» ` : ''}пока нет доступного места. Дам знать, когда появится подходящий вариант.`), tag: 'booking' };
+}
+
 async function offerLater(db: SupabaseClient, lead: SelfbuyLead, model: string, date: string): Promise<AlinaReply> {
-  if (dayClosedOn()) return dayWaitReply();
+  if (date !== todayMskKey() && date !== advanceBookingDayOn()) return await waitForPlace(db, lead, '', date, model);
   await logEvent(db, lead.id, lead.chat_id, 'slot_offer', { model, date });
   const day = ruDay(date, todayMskKey());
+  if (date === advanceBookingDayOn()) return { ...r(`Есть место на ${date.slice(0, 5)} на «${model}». Забронировать?`), tag: 'booking' };
   return { ...r(`На сегодня «${model}» уже нет 😔\nБлижайшее место: ${day}. Забронировать?`), tag: 'models' as const };
+}
+
+async function offerAdvanceBooking(db: SupabaseClient, lead: SelfbuyLead, date: string, models: string[]): Promise<AlinaReply> {
+  if (models.length === 1) return offerLater(db, lead, models[0], date);
+  await logEvent(db, lead.id, lead.chat_id, 'slot_offer', { date });
+  const names = models.map((model) => model.replace(/^Пижама\s+/i, ''));
+  return { ...r(`На ${date.slice(0, 5)} есть места: ${names.join(', ')}. Какую модель забронировать?`), tag: 'booking' };
 }
 
 const SIZE_MISSING_RE = /(?:размер[а-яё]*\s+(?:нет|нету|закончил\S*|кончил\S*|не\s+(?:вижу|остал\S*|хватает))|(?:нет|нету)\s+(?:в\s+наличии\s+)?(?:\S+\s+){0,2}?размер|размер\S*\s+в\s+наличии\s+нет|не\s+(?:вижу|нахожу)\s+(?:свой|мой|нужный)\s+размер)/i;
@@ -1532,7 +1740,7 @@ async function handleSizeMissing(db: SupabaseClient, lead: SelfbuyLead, text: st
 }
 
 /** Клиент просит главное фото карточки. */
-const MAIN_PHOTO_RE = /главн\S*\s+(?:фото\S*|страниц\S*|картинк\S*|карточк\S*)|фото\s+главн\S*|точное\s+фото/i;
+const MAIN_PHOTO_RE = /фото\s+карточк\S*|карточк\S*\s+фото|главн\S*\s+(?:фото\S*|страниц\S*|картинк\S*|карточк\S*)|фото\s+главн\S*|точное\s+фото|как\s+(?:именно\s+|она\s+|он\s+|оно\s+)?выгляд\S*|что\s+(?:именно\s+)?(?:искать|ищем|ищу)|как\s+(?:она|он|оно)\s+(?:выгляд|вид)\S*|(?:пример|образец)\S*\s+(?:фото|того|что)|(?:скин\S*|пришл\S*|покаж\S*|отправ\S*)\s+(?:мне\s+)?(?:\S+\s+)?(?:фото|картинк\S*|пример)/i;
 
 const QTY_RE = /(?:можно|могу|мож\S*|хочу|хотела|возьм\S*|взять)\s+(?:сразу\s+)?(?:две|2(?!\s*в\s*\d)|два|обе|оба|три|3(?!\s*в\s*\d)|несколько|больше\s+одн\S*|ещ[её]\s+одн\S*)\s*(?:модел\S*|костюм\S*|пижам\S*|штук\S*|комплект\S*|шт\b)?|сколько\s+(?:костюм\S*|пижам\S*|модел\S*|штук|комплект\S*)?\s*(?:можно|могу|мне)?\s*(?:взять|заказать|получить)|сколько\s+могу\s+взять|(?:две|2(?!\s*в\s*\d)|два)\s+(?:модел\S*|костюм\S*|пижам\S*)\s+(?:можно|возможн\S*)/i;
 
@@ -1556,8 +1764,8 @@ async function handleQuantityQuestion(db: SupabaseClient, lead: SelfbuyLead): Pr
   return { ...r(`${rule} Сегодня мест уже нет.${laterNames.length ? ` Ближайшие: ${laterNames.join('; ')}.` : ' Других моделей пока нет.'}`), tag: 'models' as const };
 }
 
-async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: string): Promise<AlinaReply | null> {
-  const t = text.trim();
+async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: string, managerContext?: string): Promise<AlinaReply | null> {
+  const t = plainReply(text);
   // Вопрос про забор заказа из пункта выдачи («забрать 1 числа?») это не бронь места, даже если в тексте дата.
   if (/забра\S*|получ\S*|заберу|пвз/i.test(t) && ['wait_bank', 'wait_integration', 'wait_pickup', 'wait_shk', 'wait_review', 'wait_reels', 'done'].includes(String(lead.status))) return null;
   // 1. Ответ на предложение даты
@@ -1566,14 +1774,33 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
     .order('created_at', { ascending: false }).limit(1);
   const last = (ev || [])[0] as { event_type: string; payload: { model?: string; date?: string }; created_at: string } | undefined;
   const dayKey = (d?: string) => { const m = String(d || '').match(/^(\d{2})\.(\d{2})\.(\d{4})$/); return m ? `${m[3]}${m[2]}${m[1]}` : ''; };
+  const advanceDay = advanceBookingDayOn();
+  const today = todayMskKey();
+  const tomorrow = moscowDay(Date.now() + 86_400_000);
+  const asksAdvance = wantsTomorrow(t) || t.includes(tomorrow.slice(0, 5));
+  if (asksAdvance && !advanceDay) return await waitForPlace(db, lead, t, tomorrow);
+  if (managerContext && isBookingAcceptance(t)) {
+    const models = matchModels(PAJAMA_MODEL_NAMES, managerContext);
+    const date = wantsTomorrow(managerContext) || managerContext.includes(tomorrow.slice(0, 5)) ? tomorrow
+      : /сегодня/i.test(managerContext) || managerContext.includes(today.slice(0, 5)) ? today : undefined;
+    if (date && models.length === 1 && /мест|запис|брон/i.test(managerContext) && !/нет мест|нет свобод/i.test(managerContext)) {
+      if (date !== today && date !== advanceDay || date === today && tooLateForToday()) return await waitForPlace(db, lead, t, date);
+      const result = await bookPlace(db, lead, models[0], date);
+      return result === 'claimed' ? bookingReply(models[0], date) :
+        result === 'taken' ? await waitForPlace(db, lead, t, date, models[0]) :
+        r('Место пока не подтверждено. Уточню у менеджера.');
+    }
+  }
   // Бронь и предложение живут сутки и только пока дата не прошла (иначе вчерашнее «закреплено» всплывает в ответ на любое сообщение).
   const fresh = last && Date.now() - Date.parse(last.created_at) < 24 * 3600_000 && dayKey(last.payload?.date) >= dayKey(todayMskKey());
-  if (last?.event_type === 'slot_offer' && fresh && last.payload?.model && last.payload?.date) {
+  if (last?.event_type === 'slot_offer' && fresh && last.payload?.model && last.payload?.date &&
+    (!asksAdvance || last.payload.date === advanceDay)) {
     const { model, date } = last.payload;
-    if (YES_RE.test(t)) {
+    if (isBookingAcceptance(t)) {
+      if (date === today && tooLateForToday() || date !== today && date !== advanceDay) return await waitForPlace(db, lead, t, date, model);
       const res = await bookPlace(db, lead, model!, date!);
       if (res === 'claimed') {
-        return r(`Готово ✅ «${model}» за вами на ${ruDay(date!, todayMskKey())}.`, 'Напишите в этот день, и начнём.');
+        return bookingReply(model, date);
       }
       if (res === 'taken') {
         const sheet = getLastRazdachi()?.sheet;
@@ -1589,19 +1816,21 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
     }
   }
   // Бронь закреплена, клиент отвечает «хорошо / ок / да» или коротким словом: не начинаем заново и не перечисляем места, а коротко подтверждаем.
-  if (last?.event_type === 'slot_booked' && fresh && last.payload?.model && last.payload?.date && !/[?]/.test(t) && t.length <= 40 &&
+  // Только на сегодня: прежняя бронь на другую дату уже не действует (строки перенесены на сегодня), её не повторяем.
+  const staleBook = todayOnlyOn() && last?.event_type === 'slot_booked' && last.payload?.date !== todayMskKey();
+  if (last?.event_type === 'slot_booked' && last.payload?.date === today && /^(?:начать|начн[её]м)[.!\s]*$/i.test(t)) return null;
+  if (last?.event_type === 'slot_booked' && fresh && !staleBook && last.payload?.model && last.payload?.date && !/[?]/.test(t) && t.length <= 40 &&
     !/заброн|закрепит|запиш/i.test(t) && matchModels(PAJAMA_MODEL_NAMES, t).length === 0) {
     if (isAck(t)) return { replies: [] };
     return r(`Ваше место «${last.payload.model}» на ${ruDay(last.payload.date, todayMskKey())} закреплено ✅ Напишите мне в этот день, и сразу начнём.`);
   }
   // Бронь только что закреплена, а клиент просит «забронируйте»: подтверждаем уже сделанное, а не берём другую модель.
-  if (last?.event_type === 'slot_booked' && fresh && /заброн|закрепит|запиш/i.test(t) && last.payload?.model && last.payload?.date) {
+  if (last?.event_type === 'slot_booked' && fresh && !staleBook && /заброн|закрепит|запиш/i.test(t) && last.payload?.model && last.payload?.date) {
     return r(`Уже закрепила за вами «${last.payload.model}» на ${ruDay(last.payload.date, todayMskKey())} ✅`);
   }
-  // 2. Клиент назвал модель, на которую сегодня мест нет
-  const sheet = getLastRazdachi()?.sheet;
-  if (!sheet) return null;
-  const today = todayMskKey();
+  // Прямой вопрос про завтра проверяем по актуальному листу.
+  const sheet = asksAdvance ? await readBookingAvailability(db).catch(() => null) : getLastRazdachi()?.sheet;
+  if (!sheet) return asksAdvance ? bookingPending() : null;
   const late = tooLateForToday();
   // Поздно вечером места «на сегодня» уже не берём: считаем только будущие даты.
   const slots = freeSlots(sheet, today, 14).filter((x) => !late || x.date !== today);
@@ -1615,6 +1844,22 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
     const ctx = (recent || []).map((e) => e.payload as { dir?: string; text?: string }).filter((p) => p?.dir === 'client').map((p) => String(p.text || '')).reverse().join(' ');
     const narrowed = matchModels(models, `${ctx} ${t}`);
     if (narrowed.length === 1) hit = narrowed;
+  }
+  const choosingAdvance = last?.event_type === 'slot_offer' && fresh &&
+    last.payload?.date === advanceDay && !last.payload?.model;
+  if (advanceDay && (asksAdvance || (choosingAdvance && hit.length && !/сегодня/i.test(t)))) {
+    const available = slots.filter((slot) => slot.date === advanceDay).map((slot) => slot.model);
+    const matching = hit.length ? available.filter((model) => hit.some((choice) => normModel(choice) === normModel(model))) : available;
+    if (choosingAdvance && matching.length === 1 && hit.length) {
+      const model = matching[0];
+      const status = await bookPlace(db, lead, model, advanceDay);
+      if (status === 'claimed') return bookingReply(model, advanceDay);
+      if (status === 'failed') return r('Не получилось записать место, уточню у менеджера и вернусь к вам.');
+      return r('Это место уже заняли 🙏 Напишите, если хотите проверить другую модель.');
+    }
+    if (matching.length) return offerAdvanceBooking(db, lead, advanceDay, matching);
+    if (available.length) return offerAdvanceBooking(db, lead, advanceDay, available);
+    return await waitForPlace(db, lead, t, advanceDay, hit.length === 1 ? hit[0] : undefined);
   }
   // «А 3 в 1 появятся?», «когда будет 2 в 1?»: называем для каждой модели этого формата ближайшую дату со свободным местом.
   if (hit.length > 1 && /появ|будет|будут|когда|есть\s+ли|доступн|остал/i.test(t)) {
@@ -1654,6 +1899,11 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
       return { ...r(`На ${ruDay(first.date, today)} есть: ${onDate.map((n) => n.replace(/^Пижама\s+/i, '')).join(', ')}. Какую забронировать?`), tag: 'models' as const };
     }
   }
+  if (hit.length === 0 && isAck(t)) {
+    const { data: lastWait } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id)
+      .eq('event_type', 'closed_no_slots').gt('created_at', sinceIso(1440)).limit(1);
+    if (lastWait?.length) return { replies: [] };
+  }
   if (hit.length !== 1) return null;
   const model = hit[0];
   if (isModelBlocked(model)) {
@@ -1671,14 +1921,14 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
     const seen = new Set<string>();
     const alt = slots.filter((x) => (seen.has(x.model) ? false : (seen.add(x.model), true))).slice(0, 4);
     if (alt.length) return { ...r(`Мест на «${model.replace(/^Пижама\s+/i, '')}» пока нет. Могу предложить: ${alt.map((x) => `${x.model.replace(/^Пижама\s+/i, '')} (${ruDay(x.date, today)})`).join('; ')}. Какую хотите?`), tag: 'models' as const };
-    return r(`Мест на «${model.replace(/^Пижама\s+/i, '')}» пока нет, как появятся, напишу вам 🙌`);
+    return await waitForPlace(db, lead, t, late ? tomorrow : today, model);
   }
   // Клиенту уже называли ближайшую дату и спросили модель: он выбрал, бронируем сразу, без повторного «забронировать?».
   const { data: told } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'chat_log')
     .gt('created_at', sinceIso(90)).like('payload->>kind', 'models').limit(1);
   if (told && told.length) {
     const res = await bookPlace(db, lead, near.model, near.date);
-    if (res === 'claimed') return r(`Готово ✅ «${near.model}» за вами на ${ruDay(near.date, today)}.`, 'Напишите в этот день, и начнём.');
+    if (res === 'claimed') return bookingReply(near.model, near.date);
   }
   return await offerLater(db, lead, near.model, near.date);
 }
@@ -1690,11 +1940,15 @@ async function startDealFromOffer(
   offer: SheetPlanOffer,
   text: string,
 ): Promise<AlinaReply> {
-  if (dayClosedOn()) return dayWaitReply();
-  // Клиент уже занимает строку этой модели на сегодня (его записал менеджер или бронь): места в плане «0», но ему они не нужны, продолжаем с его строкой.
-  const ownRows = clientRowsToday(lead.username);
-  const holdsModel = ownRows.state === 'ok' && ownRows.rows.some((x) => normModel(x.model) === normModel(offer.product_name || ''));
-  if (!holdsModel && (!offer.is_open || (offer.slots_left ?? 0) <= 0)) {
+  const rowsMode = razdachiRowsMode();
+  if (!rowsMode && dayClosedOn()) return dayWaitReply();
+  if (rowsMode) {
+    const named = matchModels(PAJAMA_MODEL_NAMES, text);
+    if (named.length && !named.some((n) => normModel(n) === normModel(offer.product_name || ''))) {
+      await logEvent(db, lead.id, lead.chat_id, 'model_mismatch_blocked', { requested: named, offered: offer.product_name });
+      return r('Вы выбрали другую модель. Проверю для неё свободную дату и пришлю условия именно по ней 🙌');
+    }
+  } else if (!offer.is_open || (offer.slots_left ?? 0) <= 0) {
     const open = await getOpenProductChoices();
     return r(msgColorUnavailable(
       offer.product_name || 'этой модели',
@@ -1702,31 +1956,37 @@ async function startDealFromOffer(
     ));
   }
 
-  if (razdachiRowsMode()) {
-    // Режим строк: место это свободная строка листа, берём её сразу (логин клиента в строку), без предложения.
-    const place = await takePlaceToday(db, lead, offer.product_name || '');
+  if (rowsMode) {
+    // Проверяем фактическую строку даже при нулевом остатке в кэше.
+    const place = await takePlaceToday(db, lead, offer.product_name || '').catch(() => ({ kind: 'unavailable' } as const));
     if (place.kind === 'later') return await offerLater(db, lead, place.model, place.date);
     if (place.kind === 'none') {
       await updateLead(db, lead.id, { status: 'closed' });
-      return r(MSG_CLOSED_FULL());
+      return await waitForPlace(db, lead, text, tooLateForToday() ? moscowDay(Date.now() + 86_400_000) : todayMskKey(), offer.product_name || undefined);
     }
     if (place.kind === 'unavailable') {
       await logAlinaRawEvent(lead.chat_id, 'razdachi_unmatched', { username: lead.username || null, model: offer.product_name });
-      return r('Секунду, уточню у менеджера и вернусь к вам.');
+      return bookingPending();
     }
+    offer = {
+      ...offer,
+      keyword: place.keyword || offer.keyword || (normModel(lead.product_name) === normModel(offer.product_name) ? lead.keyword ?? null : null),
+      order_deadline: orderDeadlineText(place.date),
+    };
   } else if (!(await claimSlot(db, lead, offer, lastPlanAtMs()))) {
     await updateLead(db, lead.id, { status: 'closed' });
     await logEvent(db, lead.id, lead.chat_id, 'slot_lost', { product: offer.product_name, keyword: offer.keyword });
     return r(MSG_CLOSED_FULL());
   }
 
-  let typed = detectDealType(text) || lead.deal_type || resolveDealFromCampaign(camp);
+  // Режим строк «Раздачи Пижам»: только бартер (владелец, 26 ноября 2026), старый тип сделки из прежней заявки не берём.
+  let typed = razdachiRowsMode() ? 'barter' : (detectDealType(text) || lead.deal_type || resolveDealFromCampaign(camp));
   // таблица говорит только кэш — бартер не открываем
-  if (typed === 'barter' && !barterAvailable(camp) && offer.deal_type !== 'barter' &&
+  if (!razdachiRowsMode() && typed === 'barter' && !barterAvailable(camp) && offer.deal_type !== 'barter' &&
     offer.deal_type !== 'both') {
     typed = 'cashback';
   }
-  if (typed === 'barter' && !barterAvailable(camp)) {
+  if (!razdachiRowsMode() && typed === 'barter' && !barterAvailable(camp)) {
     return r(MSG_ONLY_CASHBACK());
   }
   const mode = campaignDealMode(camp);
@@ -1737,7 +1997,7 @@ async function startDealFromOffer(
       ...camp,
       deal_type: mode,
       product_name: offer.product_name || camp.product_name,
-      keyword: offer.keyword || camp.keyword,
+      keyword: rowsMode ? offer.keyword : offer.keyword || camp.keyword,
       order_deadline: offer.order_deadline || camp.order_deadline,
       article: offer.article || camp.article || null,
       slots_left: offer.slots_left ?? camp.slots_left,
@@ -1772,8 +2032,7 @@ async function openDeal(
   const keyword = (
     offer?.keyword ||
     camp?.keyword ||
-    lead.keyword ||
-    Deno.env.get('ALINA_OFFER_KEYWORD') ||
+    (razdachiRowsMode() ? null : lead.keyword || Deno.env.get('ALINA_OFFER_KEYWORD')) ||
     ''
   ).trim();
   const notesExtra = [
@@ -1798,7 +2057,7 @@ async function openDeal(
 
   const replies: string[] = [];
   if (ig) replies.push(MSG_GOT_IG());
-  const tzText = deal === 'barter'
+  const tzText = (deal === 'barter' || razdachiRowsMode())
     ? tzBarter(offer?.order_deadline || camp?.order_deadline)
     : TZ_CASHBACK();
   if (razdachiRowsMode()) {
@@ -1822,7 +2081,12 @@ async function sendKeyFlow(
   lead: SelfbuyLead,
   camp: Campaign | null,
   text: string,
+  acceptedNow = false,
 ): Promise<AlinaReply> {
+  if (razdachiRowsMode() && (!lead.product_name || (!acceptedNow &&
+    !['key_sent', 'wait_product', 'wait_cart', 'wait_order', 'ask_filters'].includes(String(lead.status))))) {
+    return r('Если условия подходят, напишите «согласна», и пришлю ключ по выбранной модели.');
+  }
   // Ключ берём из заявки (он взят из строки графика этой модели); ключ кампании по умолчанию может быть от другой модели.
   let planKey = '';
   if (razdachiRowsMode() && lead.product_name) {
@@ -1837,7 +2101,7 @@ async function sendKeyFlow(
       if (hit?.keyword) planKey = String(hit.keyword).trim();
     } catch { /* ключ заявки как запасной */ }
   }
-  const keyword = (planKey || lead.keyword || camp?.keyword || Deno.env.get('ALINA_OFFER_KEYWORD') || '').trim();
+  const keyword = (planKey || lead.keyword || (!razdachiRowsMode() ? camp?.keyword || Deno.env.get('ALINA_OFFER_KEYWORD') : '') || '').trim();
   if (!keyword) {
     return r('Секунду, ключ уточню и пришлю 🙌');
   }
@@ -1856,8 +2120,8 @@ async function sendKeyFlow(
 }
 
 function tzBundle(deal: DealType, camp: Campaign | null, _lead: SelfbuyLead): string[] {
-  if (deal === 'barter') {
-    return ['ТЗ ещё раз 👇', tzBarter(camp?.order_deadline || null)];
+  if (deal === 'barter' || razdachiRowsMode()) {
+    return ['ТЗ ещё раз 👇', tzBarter(_lead.sheet_target?.split('|')[2] || camp?.order_deadline || null)];
   }
   return ['ТЗ ещё раз 👇', TZ_CASHBACK()];
 }
@@ -1939,6 +2203,7 @@ function wantsKey(text: string): boolean {
 function looksLikeBank(text: string): boolean {
   const t = text.trim();
   if (t.length < 12) return false;
+  if (t.length > 160 || t.replace(/\D/g, '').length < 10) return false; // реквизиты короткие и с номером, длинный разговорный текст не считаем
   const hasPhone = /(\+?\d[\d\s\-()]{8,}\d|\d{10,})/.test(t);
   if (!hasPhone) return false;
   const hasBank =
@@ -2092,30 +2357,36 @@ async function handleExpectedYes(
   const { data: l } = await db.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
   if (!l) return null;
   let lead = l as SelfbuyLead;
+  // Заявка уже идёт (ТЗ, ключ, поиск и дальше): старое ожидание «да» не трогаем, «да» клиента относится к текущему шагу.
+  if (['tz_sent', 'key_sent', 'wait_product', 'wait_cart', 'wait_order', 'wait_size', 'wait_bank', 'wait_integration', 'wait_pickup', 'wait_shk', 'wait_review', 'wait_reels'].includes(String(lead.status))) return null;
   if (!lead.username && opts.username) {
     await db.from('alina_selfbuy_leads').update({ username: String(opts.username).replace(/^@/, '') }).eq('id', lead.id);
     lead = { ...lead, username: String(opts.username).replace(/^@/, '') };
   }
   const today = todayMskKey();
-  const sheet = getLastRazdachi()?.sheet;
   const notInTime = () => r('Вы не успели: это место уже занял другой клиент 🙏');
   if (ex.kind === 'book' && ex.date) {
-    const res = await bookPlace(db, lead, model, ex.date);
-    if (res === 'claimed') return r(`Готово ✅ «${model}» за вами на ${ruDay(ex.date, today)}.`, 'Напишите в этот день, и начнём.');
-    return notInTime();
+    if (ex.date !== today && ex.date !== advanceBookingDayOn() || ex.date === today && tooLateForToday()) {
+      const next = advanceBookingDayOn();
+      if (ex.date === today && next) {
+        const sheet = await readBookingAvailability(db).catch(() => null);
+        if (!sheet) return bookingPending();
+        if (freeSlots(sheet, today, 1).some((slot) => slot.date === next && normModel(slot.model) === normModel(model))) {
+          return await offerLater(db, lead, model, next);
+        }
+      }
+      return await waitForPlace(db, lead, opts.text || '', ex.date === today ? moscowDay(Date.now() + 86_400_000) : ex.date, model);
+    }
+    const res = await bookPlace(db, lead, model, ex.date).catch(() => 'failed' as const);
+    if (res === 'claimed') return bookingReply(model, ex.date);
+    return res === 'taken' ? notInTime() : bookingPending();
   }
-  // start_deal: место на сегодня
-  const own = clientRowsToday(lead.username);
-  const holds = own.state === 'ok' && own.rows.some((x) => normModel(x.model) === normModel(model));
-  const free = Boolean(sheet && freeSlots(sheet, today, 0).some((x) => x.date === today && normModel(x.model) === normModel(model)));
-  if (!holds && !free) return notInTime();
-  if (tooLateForToday()) return r('На сегодня уже не успеть: заказ нужно сделать до 23:50 МСК 🙏 Напишите завтра, поставлю на ближайшую дату.');
-  const keyIdx = sheet?.col.key;
-  const row = sheet?.rows.find((x) => normModel(x.model) === normModel(model) && x.date === today);
-  const offer = {
-    date: null, deal_type: 'barter', product_name: model, keyword: keyIdx != null && row ? String(row.cells[keyIdx] ?? '').trim() || null : null,
-    article: null, cashback_pct: null, plan_slots: 1, used_slots: 0, slots_left: 1, order_deadline: null, is_open: true, status_raw: null, tab: '', row_index: 0,
-  } as unknown as SheetPlanOffer;
+  if (ex.date && ex.date !== today) return null;
+  const offer: SheetPlanOffer = {
+    date: null, deal_type: 'barter', product_name: model, keyword: null,
+    article: null, cashback_pct: null, plan_slots: 0, used_slots: 0, slots_left: 0,
+    order_deadline: orderDeadlineText(today), is_open: false, status_raw: null, tab: '', row_index: 0,
+  };
   return await startDealFromOffer(db, lead, null, offer, 'Да');
 }
 
@@ -2212,7 +2483,7 @@ async function handleProductPhotoRequest(
     if (!shots.length) return r('Фото пришлю чуть позже, передала менеджеру 🙌');
     return {
       replies: ask ? [ask] : [],
-      photos: shots.map((x) => ({ bytes: x.bytes, mime: x.mime, filename: x.filename, caption: x.caption })),
+      photos: shots.map((x) => ({ bytes: x.bytes, mime: x.mime, filename: x.filename, caption: x.caption, model: x.caption, hideCaption: true })),
     };
   }
   const choices = await getOpenProductChoices();
@@ -2255,7 +2526,7 @@ async function handleProductPhotoRequest(
     if (ok.length) {
       return {
         replies: ['Выберите модель, которая нравится, и напишите мне 🙌'],
-        photos: ok.map((x) => ({ url: x.photo!.url, bytes: x.photo!.bytes, mime: x.photo!.mime, filename: x.photo!.filename, caption: x.o.product_name! })),
+        photos: ok.map((x) => ({ url: x.photo!.url, bytes: x.photo!.bytes, mime: x.photo!.mime, filename: x.photo!.filename, caption: x.o.product_name!, model: x.o.product_name!, hideCaption: true })),
       };
     }
   }
@@ -2270,7 +2541,7 @@ async function handleProductPhotoRequest(
     matched.ambiguous[0] ||
     (allOffers.length === 1 ? allOffers[0] : null);
   if (!offer?.article) {
-    return r('Секунду, уточните модель (фонарь/вырез и цвет) — пришлю фото с WB 🙌');
+    return r('Уточните модель и цвет пижамы — покажу макет 🙌');
   }
 
   const photo = await fetchWbMainPhoto(offer.article);
@@ -2387,6 +2658,7 @@ async function handleCantFindFilters(
   text: string,
 ): Promise<AlinaReply | null> {
   const round = filterRoundDone(lead);
+  let wantFilters = false; // клиент прямо просит фильтры: отправляем их (владелец, 26 ноября 2026)
   const waiting = lead.status === 'ask_filters' || /\bawait_filters\b/.test(lead.notes || '');
 
   // Ответ на «отправить фильтры?»
@@ -2412,13 +2684,15 @@ async function handleCantFindFilters(
   } else if (cantFindProduct(text)) {
     // Просьба «добавьте фильтры» это не «не нашла»: фильтров у нас нет, место не освобождаем, напоминаем про ключ и главное фото (25 ноября 2026).
     const bare = text.replace(/\s*\(в ответ на[\s\S]*$/, '');
-    if (/фильтр/i.test(bare) && !/не\s+(?:наш|могу|получа|нахо)/i.test(bare)) {
-      return r(`Фильтры не нужны: вбейте ключ${lead.keyword ? ` «${lead.keyword}»` : ''} в поиск и найдите наш товар, главное фото было выше 🙌`, 'Скрин пришлите, когда найдёте.');
-    }
-    if (round >= 0) {
+    if (/фильтр/i.test(bare) && !/не\s+(?:наш|могу|получа|нахо)/i.test(bare)) wantFilters = true;
+    if (round >= 0 && !wantFilters) {
       // Лесенка (владелец, 25 ноября 2026): фильтров нет вообще: сразу главное фото с подписью «по фото не ищем» карточки → извиняемся и освобождаем место другим.
+      // Фото считаем только по текущей модели: после последнего ТЗ (клиент мог сменить модель, и фото прежней не в счёт).
+      const { data: lastTz } = await db.from('alina_selfbuy_events').select('created_at').eq('chat_id', lead.chat_id).eq('event_type', 'tz_sent')
+        .order('created_at', { ascending: false }).limit(1);
+      const photoSince = Math.max(Date.now() - 12 * 3600_000, lastTz?.[0]?.created_at ? Date.parse(lastTz[0].created_at as string) : 0);
       const { data: sentPhoto } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'main_photo_sent')
-        .gt('created_at', new Date(Date.now() - 12 * 3600_000).toISOString()).limit(1);
+        .gt('created_at', new Date(photoSince).toISOString()).limit(1);
       if (!sentPhoto || !sentPhoto.length) {
         const mine = await resolveLeadArticle(lead, camp).catch(() => null);
         const photo = mine?.article ? await fetchWbMainPhoto(mine.article).catch(() => null) : null;
@@ -2432,14 +2706,14 @@ async function handleCantFindFilters(
       }
       // Фото уже отправляли (или его нет), а товар всё равно не находят: извиняемся и сразу отдаём место другим.
       const { data: done } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'not_found_released')
-        .gt('created_at', new Date(Date.now() - 12 * 3600_000).toISOString()).limit(1);
+        .gt('created_at', new Date(photoSince).toISOString()).limit(1);
       if (done && done.length) return { replies: [] };
       const row = await releaseClientPlace(db, lead).catch(() => null);
       await updateLead(db, lead.id, { status: 'closed', sheet_row: null, last_client_text: text });
       await logEvent(db, lead.id, lead.chat_id, 'not_found_released', { text, row });
       return r('Извините, не получилось помочь найти товар 🙏 Освобождаю ваше место, чтобы его смогли занять другие. Если захотите попробовать ещё раз в другой день, напишите.');
     }
-    if (round === 1) {
+    if (round === 1 || wantFilters) {
       // сразу вторая пачка без повторного «хотите?»
     } else {
       // первый раз — спросить
@@ -2462,7 +2736,7 @@ async function handleCantFindFilters(
       status: 'ask_filters',
       notes: `${lead.notes || ''}\nawait_filters`.trim(),
     });
-    return r('Уточните модель (фонарь/вырез и цвет) — и скину фильтры 🙌');
+    return r('Уточните модель и цвет пижамы — и скину фильтры 🙌');
   }
 
   const all = await fetchWbSearchFilters(resolved.article);
