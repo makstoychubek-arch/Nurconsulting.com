@@ -1,3 +1,5 @@
+import { HUMAN_PAUSE_MS, ORDER_DEADLINE_MIN, waitlistOfferText } from '../_shared/alina-booking-policy.ts';
+import { dayApproved } from '../_shared/alina-dayplan.ts';
 // Алина 2.0, «страж»: каждые 3 минуты (1) ловит клиентов, которым Алина не ответила дольше 4 минут, и сообщает в группу менеджеров;
 // (2) лист ожидания: если на сегодня освободилось место, предлагает его первому из тех, кому утром или днём отказали «мест нет» (10 минут на ответ, потом следующему).
 // Настройки: alina_settings.guardian {watchdog: true, waitlist: 'off'|'dry'|'live'}. По умолчанию страж включён, лист ожидания в режиме 'dry' (только пишет в журнал, что предложил бы). Только сервис.
@@ -19,6 +21,8 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
     if (!await isServiceAuthorized(req, serviceKey)) return json({ ok: false, error: 'Unauthorized' }, 401);
     const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', serviceKey);
+    // Бот на паузе (telegram_bots.is_enabled = false, владелец, 26 ноября 2026): сами клиентам не пишем.
+    { const { data: bp } = await admin.from('telegram_bots').select('is_enabled').eq('id', 'alina').maybeSingle(); if (bp && bp.is_enabled === false) return json({ ok: true, paused: true }); }
     const token = (Deno.env.get('ALINA_BOT_TOKEN') || '').trim();
     const now = Date.now();
     const msk = new Date(now + 3 * 3600_000);
@@ -59,7 +63,7 @@ Deno.serve(async (req) => {
     }
 
     // ── 2. Лист ожидания ─────────────────────────────────────────────────────────────────────────────
-    if (cfg.waitlist !== 'off' && hm >= 8 * 60 && hm < 20 * 60 + 30) {
+    if (cfg.waitlist !== 'off' && hm >= 8 * 60 && hm < ORDER_DEADLINE_MIN - 10 && await dayApproved(admin)) {
         const sa = await secretOrEnv('GOOGLE_SERVICE_ACCOUNT_JSON');
         const gtoken = sa ? await googleAccessToken(sa).catch(() => '') : '';
         const res = gtoken ? await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(`'${TAB}'!A1:Z2000`)}?valueRenderOption=FORMATTED_VALUE`, { headers: { Authorization: `Bearer ${gtoken}` }, signal: AbortSignal.timeout(20000) }).catch(() => null) : null;
@@ -73,17 +77,20 @@ Deno.serve(async (req) => {
             const models = [...new Set(free.map((r) => r.model))];
             const holders = new Set(sheet.rows.filter((r) => r.date === today && r.tg).map((r) => r.tg));
             const dayStart = new Date(Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate()) - 3 * 3600_000).toISOString();
-            for (const model of models.slice(0, 1)) {
+            for (const model of models) {
+                if (out.offer || out.offer_dry) break;
                 const { data: recent } = await admin.from('alina_selfbuy_events').select('chat_id, created_at, payload').in('event_type', ['waitlist_offer', 'waitlist_offer_dry'])
                     .gt('created_at', dayStart).order('created_at', { ascending: false }).limit(60);
                 const offers = (recent || []) as Array<{ chat_id: number; created_at: string; payload: { model?: string } }>;
                 const lastForModel = offers.find((o) => normModel(String(o.payload?.model || '')) === normModel(model));
                 if (lastForModel && now - Date.parse(lastForModel.created_at) < 10 * 60_000) { out.waiting = `${model}: ждём ответа ${lastForModel.chat_id}`; continue; }
-                const triedChats = new Set(offers.filter((o) => normModel(String(o.payload?.model || '')) === normModel(model)).map((o) => o.chat_id));
-                const { data: cand } = await admin.from('alina_selfbuy_events').select('chat_id, created_at').eq('event_type', 'closed_no_slots')
-                    .gt('created_at', dayStart).order('created_at', { ascending: true }).limit(80);
+                const triedChats = new Set(offers.map((o) => o.chat_id));
+                const { data: cand } = await admin.from('alina_selfbuy_events').select('chat_id, created_at, payload').eq('event_type', 'closed_no_slots')
+                    .gt('created_at', new Date(Date.parse(dayStart) - 86_400_000).toISOString()).order('created_at', { ascending: true }).limit(80);
                 const seenChat = new Set<number>();
-                for (const c of (cand || []) as Array<{ chat_id: number; created_at: string }>) {
+                for (const c of (cand || []) as Array<{ chat_id: number; created_at: string; payload?: { date?: string; model?: string } }>) {
+                    if (c.payload?.date ? c.payload.date !== today : c.created_at < dayStart) continue;
+                    if (c.payload?.model && normModel(c.payload.model) !== normModel(model)) continue;
                     if (seenChat.has(c.chat_id) || triedChats.has(c.chat_id)) continue;
                     seenChat.add(c.chat_id);
                     const { data: lead } = await admin.from('alina_selfbuy_leads').select('username, status').eq('chat_id', c.chat_id).order('updated_at', { ascending: false }).limit(1).maybeSingle();
@@ -92,11 +99,17 @@ Deno.serve(async (req) => {
                     if (holders.has(normTg(l.username))) continue;
                     const { data: booked } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', c.chat_id).eq('event_type', 'slot_booked').gt('created_at', c.created_at).limit(1);
                     if (booked && booked.length) continue;
+                    const [manual, requested] = await Promise.all([
+                        admin.from('alina_selfbuy_events').select('id').eq('chat_id', c.chat_id).eq('event_type', 'chat_log')
+                            .eq('payload->>dir', 'owner').gt('created_at', c.created_at).limit(1),
+                        admin.from('alina_selfbuy_events').select('id').eq('chat_id', c.chat_id)
+                            .eq('event_type', 'human_requested').gt('created_at', new Date(now - HUMAN_PAUSE_MS).toISOString()).limit(1),
+                    ]);
+                    if (manual.error || requested.error || manual.data?.length || requested.data?.length) continue;
                     // клиент уже отказался или сам ушёл: не беспокоим
                     const { data: lastC } = await admin.from('alina_selfbuy_events').select('payload').eq('chat_id', c.chat_id).eq('event_type', 'chat_log').eq('payload->>dir', 'client').order('created_at', { ascending: false }).limit(1).maybeSingle();
                     if (/^(нет|не надо|не нужно|отмена|стоп)\b|не\s+актуально/i.test(String((lastC as { payload?: { text?: string } } | null)?.payload?.text || ''))) continue;
-                    const short = model.replace(/^Пижама\s+/i, '');
-                    const text = `Освободилось место на сегодня: ${short} 🙌 Заказать нужно сегодня до 22:00 МСК. Берёте?`;
+                    const text = waitlistOfferText(model);
                     if (cfg.waitlist !== 'live') {
                         await admin.from('alina_selfbuy_events').insert({ chat_id: c.chat_id, event_type: 'waitlist_offer_dry', payload: { model, username: l.username, text } });
                         out.offer_dry = { chat_id: c.chat_id, username: l.username, model };
@@ -109,7 +122,7 @@ Deno.serve(async (req) => {
                     if (sr?.ok) {
                         await admin.from('alina_selfbuy_events').insert([
                             { chat_id: c.chat_id, event_type: 'waitlist_offer', payload: { model, username: l.username } },
-                            { chat_id: c.chat_id, event_type: 'expect', payload: { kind: 'start_deal', model } },
+                            { chat_id: c.chat_id, event_type: 'expect', payload: { kind: 'start_deal', model, date: today } },
                             { chat_id: c.chat_id, event_type: 'chat_log', payload: { dir: 'alina', text, by: 'waitlist', mid: sr?.result?.message_id ?? null } },
                         ]);
                         out.offer = { chat_id: c.chat_id, username: l.username, model };

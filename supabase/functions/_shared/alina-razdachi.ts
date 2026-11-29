@@ -1,3 +1,4 @@
+import { ORDER_DEADLINE_MIN } from './alina-booking-policy.ts';
 /**
  * Лист «Раздачи» как единственный источник для Алины.
  * Каждая заранее размеченная строка (модель, дата, ТГ блогера) это место этого человека. Лимит модели на дату равен числу таких строк.
@@ -296,16 +297,13 @@ let blockedModels = new Set<string>();
 export const setBlockedModels = (names: string[]): void => { blockedModels = new Set(names.map((n) => normModel(n))); };
 export const isModelBlocked = (name: string): boolean => blockedModels.has(normModel(name));
 
-let todayOnly = false;
-export const setTodayOnly = (value: boolean): void => { todayOnly = value; };
-
 export function freeSlots(sheet: RazSheet, today: string, horizon = 14): FreeSlot[] {
   const map = new Map<string, FreeSlot>();
   for (const r of sheet.rows) {
     if (!isFreeRow(r)) continue;
     if (isModelBlocked(r.model)) continue;
     const n = daysBetween(today, r.date);
-    if (n < 0 || n > (todayOnly ? 0 : horizon)) continue;
+    if (n < 0 || n > horizon || (todayOnly && n > 0 && r.date !== advanceBookingDay)) continue;
     const k = normModel(r.model) + '|' + r.date;
     const s = map.get(k) ?? { model: r.model, date: r.date, rows: [] };
     s.rows.push(r);
@@ -364,7 +362,7 @@ export async function claimFreeRow(
   const cells = await readRow();
   if (!cells) return { status: 'failed', row: target.row };
   if (normModel(cells[sheet.col.model]) !== normModel(target.model) || normDate(cells[sheet.col.date]) !== target.date) return { status: 'moved', row: target.row };
-  if (String(cells[sheet.col.tg] ?? '').trim() !== '') return { status: 'taken', row: target.row };
+  if (String(cells[sheet.col.tg] ?? '').trim() !== '' || STARTED_FIELDS.some((key) => sheet.col[key] != null && String(cells[sheet.col[key]] ?? '').trim())) return { status: 'taken', row: target.row };
   const updates = [{ range: `${q}!${colLetter(sheet.col.tg)}${target.row}`, value: `@${tg}` }];
   if (sheet.col.status != null && String(cells[sheet.col.status] ?? '').trim() === '') updates.push({ range: `${q}!${colLetter(sheet.col.status)}${target.row}`, value: 'Записан' });
   if (sheet.col.responsible != null && String(cells[sheet.col.responsible] ?? '').trim() === '') {
@@ -376,8 +374,31 @@ export async function claimFreeRow(
   return { status: normTg(after[sheet.col.tg]) === normTg(tg) ? 'claimed' : 'taken', row: target.row };
 }
 
+/** Сначала закрепляем строку в реестре, затем пишем в Google Sheets. */
+export async function claimReservedRow(
+  io: SheetIO,
+  tab: string,
+  sheet: RazSheet,
+  row: RazRow,
+  tg: string,
+  reservation: {
+    acquire(): Promise<'reserved' | 'taken' | 'failed'>;
+    release(): Promise<void>;
+  },
+): Promise<'claimed' | 'taken' | 'failed'> {
+  const acquired = await reservation.acquire();
+  if (acquired !== 'reserved') return acquired;
+  const result = await claimFreeRow(io, tab, sheet, row, tg);
+  if (result.status === 'taken' || result.status === 'moved') {
+    await reservation.release();
+    return 'taken';
+  }
+  // При неопределённом результате Google держим назначение до сверки.
+  return result.status === 'claimed' ? 'claimed' : 'failed';
+}
+
 // С 23:50 МСК места на сегодня закрыты: предлагаем ближайшую следующую дату.
-export const TODAY_CUTOFF_MIN = 23 * 60 + 50;
+export const TODAY_CUTOFF_MIN = ORDER_DEADLINE_MIN;
 export function mskMinutes(now = Date.now()): number {
   const d = new Date(now + 3 * 3600_000);
   return d.getUTCHours() * 60 + d.getUTCMinutes();
@@ -390,4 +411,13 @@ export const lateExceptionOn = (): boolean => lateException;
 let dayClosed = false;
 export const setDayClosed = (v: boolean): void => { dayClosed = v; };
 export const dayClosedOn = (): boolean => dayClosed && !lateException;
+/** Только на сегодня (владелец, 26 ноября 2026): броней на другие даты нет, места показываем и отдаём только на сегодня (alina_settings.todayOnly {day}). */
+let todayOnly = false;
+let advanceBookingDay: string | undefined;
+export const setTodayOnly = (v: boolean, advanceDay?: string): void => {
+  todayOnly = v;
+  advanceBookingDay = advanceDay;
+};
+export const advanceBookingDayOn = (): string | undefined => advanceBookingDay;
+export const todayOnlyOn = (): boolean => todayOnly && !advanceBookingDay;
 export const tooLateForToday = (now = Date.now()): boolean => !lateException && (dayClosed || mskMinutes(now) >= TODAY_CUTOFF_MIN);

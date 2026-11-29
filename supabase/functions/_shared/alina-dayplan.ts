@@ -1,3 +1,4 @@
+import { moscowDay } from './alina-booking-policy.ts';
 // Утреннее согласование плана дня (владелец, 25 ноября 2026): Алина в 09:00 МСК пишет в группу менеджеров план мест на сегодня;
 // пока владелец не ответит реплаем «ок», места на сегодня клиентам не отдаём. Состояние: alina_settings.dayPlan { day, status, message_id }.
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -22,6 +23,16 @@ export function isDayPlanApproved(plan: DayPlan, day: string): boolean {
 async function readPlan(db: SupabaseClient): Promise<DayPlan> {
   const { data } = await db.from('alina_settings').select('value').eq('key', 'dayPlan').maybeSingle();
   return ((data as { value?: DayPlan } | null)?.value) || {};
+}
+
+export function bookingDates(plan: DayPlan, now = Date.now()): { todayOpen: boolean; nextOpen?: string } {
+  const today = moscowDay(now);
+  const tomorrow = moscowDay(now + 86_400_000);
+  return { todayOpen: isDayPlanApproved(plan, today), nextOpen: isDayPlanApproved(plan, tomorrow) ? tomorrow : undefined };
+}
+
+export async function approvedBookingDates(db: SupabaseClient, now = Date.now()) {
+  return bookingDates(await readPlan(db), now);
 }
 
 /** План на сегодня (по МСК) согласован? Если база не отвечает, не блокируем клиентов. */

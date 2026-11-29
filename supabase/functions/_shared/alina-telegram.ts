@@ -1,3 +1,4 @@
+import { HUMAN_PAUSE_MS, humanPauseActive, ownerPauseActive } from './alina-booking-policy.ts';
 import { getAdminClient } from './alina-db.ts';
 import { parseAlinaBusinessUpdate } from './alina-business-update.ts';
 import { handleAlinaClientMessage, logAlinaRawEvent, type AlinaReply } from './alina-selfbuy.ts';
@@ -21,14 +22,16 @@ export async function processAlinaTelegramUpdate(
         return;
     }
     const admin = getAdminClient();
-    // Журнал переписки для обучения Алины (режим наблюдения): что пишет клиент и что отвечает владелец вручную, с временем. Работает и при выключенной Алине.
+    // Журнал переписки сохраняет точный порядок реплик для передачи диалога между владельцем и Алиной.
+    let incomingAt = new Date().toISOString();
     try {
         const who = message.kind === 'owner' ? 'owner' : 'client';
         const text = message.kind === 'owner' ? message.ownerText : message.text;
-        await admin.from('alina_selfbuy_events').insert({
+        const { data: logged } = await admin.from('alina_selfbuy_events').insert({
             event_type: 'chat_log', chat_id: message.chatId,
             payload: { dir: who, text: String(text || '').slice(0, 1500), username: message.kind === 'client' ? message.username || null : null, update_id: message.updateId },
-        });
+        }).select('created_at').maybeSingle();
+        incomingAt = logged?.created_at ?? incomingAt;
     } catch { /* журнал не должен мешать ответу */ }
     const { data: bot, error: botError } = await admin.from('telegram_bots')
         .select('is_enabled, deleted_at').eq('id', botId).maybeSingle();
@@ -58,10 +61,15 @@ export async function processAlinaTelegramUpdate(
     if (error) throw new Error('Alina event storage is unavailable');
 
     // Несколько сообщений подряд: ждём, пока человек допишет, и отвечаем один раз на всё (владелец, 24 ноября 2026).
+    // Быстрый темп (alina_settings.fastPacing, владелец 26 ноября 2026): в загруженный день очередь важнее «человеческих» пауз.
+    try {
+        const { data: fp } = await admin.from('alina_settings').select('value').eq('key', 'fastPacing').maybeSingle();
+        fastPacing = (fp as { value?: unknown } | null)?.value === true;
+    } catch { fastPacing = false; }
     let text = message.text;
     const useBurst = !message.photoFileId && (message.text || '').trim() && claimed?.created_at;
     if (useBurst) {
-        await pacing.sleep(pacing.burstMs);
+        await pacing.sleep(fastPacing ? Math.min(pacing.burstMs, 2500) : pacing.burstMs);
         const hasNewer = async () => {
             const { data } = await admin.from('alina_selfbuy_events').select('id')
                 .eq('chat_id', message.chatId).eq('event_type', 'telegram_delivery').gt('created_at', claimed!.created_at).limit(1);
@@ -97,22 +105,49 @@ export async function processAlinaTelegramUpdate(
         await admin.from('alina_selfbuy_events').insert({ event_type: 'burst_handled', chat_id: message.chatId, payload: { update_id: message.updateId, parts: rows.length } });
     }
 
-    if (message.kind === 'client' && message.replyText) text = withReplyContext(text || '', message.replyText);
+    // Реплай на фото модели без подписи: название модели берём из журнала по номеру сообщения.
+    let replyCtx = message.replyText;
+    if (message.kind === 'client' && !replyCtx && (message as { replyToMessageId?: number }).replyToMessageId) {
+        try {
+            const { data: rr } = await admin.from('alina_selfbuy_events').select('payload').eq('chat_id', message.chatId).eq('event_type', 'chat_log')
+                .eq('payload->>dir', 'alina').eq('payload->>mid', String((message as { replyToMessageId?: number }).replyToMessageId)).limit(1);
+            replyCtx = String((rr?.[0]?.payload as { text?: string } | undefined)?.text || '').slice(0, 200) || undefined;
+        } catch { /* без контекста реплая */ }
+    }
+    if (message.kind === 'client' && replyCtx) text = withReplyContext(text || '', replyCtx);
     const budget = { spent: 0 };
 
-    // Ручной режим: если владелец сам пишет по делу в этом чате (последние 5 минут) или клиент уже позвал человека (последние 3 часа), Алина молчит.
-    // Одно приветствие владельца («Здравствуйте») ручным режимом не считается: на ответ блогера Алина продолжает сама.
-    const since5 = new Date(Date.now() - 2 * 60_000).toISOString(); // владелец написал по делу: Алина молчит 2 минуты
-    const since3h = new Date(Date.now() - 3 * 3600_000).toISOString();
+    // Если владелец ответил после сообщения клиента, это его ход: не перебиваем.
+    // Если владелец задал вопрос до ответа клиента, Алина подхватывает ответ с контекстом вопроса.
+    const since30m = new Date(Date.now() - 30 * 60_000).toISOString();
+    const since3h = new Date(Date.now() - HUMAN_PAUSE_MS).toISOString();
     const [ownerLog, handoff] = await Promise.all([
-        admin.from('alina_selfbuy_events').select('payload').eq('chat_id', message.chatId).eq('event_type', 'chat_log').eq('payload->>dir', 'owner').gt('created_at', since5).limit(10),
-        admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'human_requested').gt('created_at', since3h).limit(1),
+        admin.from('alina_selfbuy_events').select('payload, created_at').eq('chat_id', message.chatId)
+            .eq('event_type', 'chat_log').eq('payload->>dir', 'owner').gt('created_at', since30m)
+            .order('created_at', { ascending: false }).limit(10),
+        admin.from('alina_selfbuy_events').select('created_at').eq('chat_id', message.chatId)
+            .eq('event_type', 'human_requested').gt('created_at', since3h).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     ]);
-    // Приветствие и отправленные владельцем фильтры ручным режимом не считаются: дальше разговор подхватывает Алина.
-    const ownerBusy = (ownerLog.data || []).some((x: { payload: { text?: string } }) => { const t = String(x.payload?.text || ''); return !isGreetingOnly(t) && !/фильтр/i.test(t); });
-    if (ownerBusy || handoff.data?.length) {
+    const ownerMessages = (ownerLog.data || []) as Array<{ created_at: string; payload: { text?: string } }>;
+    const latestOwner = ownerMessages.find((entry) => {
+        const ownerText = String(entry.payload?.text || '').trim();
+        return ownerText && !isGreetingOnly(ownerText);
+    });
+    if ((handoff.data && humanPauseActive(handoff.data.created_at, Date.now())) || (latestOwner && ownerPauseActive(latestOwner.created_at, incomingAt))) {
         await logAlinaRawEvent(message.chatId, 'muted_human', { update_id: message.updateId });
         return;
+    }
+    let managerContext: string | undefined;
+    if (!message.replyText && latestOwner && latestOwner.created_at < incomingAt && Date.now() - Date.parse(latestOwner.created_at) < 10 * 60_000) {
+        const ownerText = String(latestOwner.payload.text || '').trim();
+        if (/[?？]$/.test(ownerText) || /(?:модел|услов|мест|заказ|[23]\s*в\s*1)/i.test(ownerText)) {
+            const { data: lastBot } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId)
+                .eq('event_type', 'chat_log').eq('payload->>dir', 'alina').gt('created_at', latestOwner.created_at).limit(1);
+            if (!lastBot?.length) {
+                managerContext = ownerText.slice(0, 300);
+                text = withReplyContext(text || '', managerContext);
+            }
+        }
     }
 
     // Штаны (владелец, 25 ноября 2026): раздача штанов закончена, клиенты пишут про них («получили» и т. п.). Алина про штаны молчит и не предлагает пижамы,
@@ -167,6 +202,7 @@ export async function processAlinaTelegramUpdate(
             ...message,
             text,
             history,
+            managerContext,
             hasPhoto: Boolean(message.photoFileId),
             botToken: token,
             sourceAccount: 'business',
@@ -201,7 +237,7 @@ export async function processAlinaTelegramUpdate(
         }
         // Ответ про наличие моделей (5 минут) и повторный вопрос в том же шаге (3 минуты): второй раз не отправляем, чтобы не было дублей.
         if (tag === 'models' || (tag && tag.startsWith('ask:'))) {
-            const windowMs = tag === 'models' ? 5 * 60_000 : 3 * 60_000;
+            const windowMs = tag === 'models' ? 90_000 : 3 * 60_000; // список моделей повторно можно через 1,5 минуты: новый вопрос клиента не глушим
             const { data: shown } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'chat_log')
                 .eq('payload->>dir', 'alina').eq('payload->>kind', tag).gt('created_at', new Date(Date.now() - windowMs).toISOString()).limit(1);
             if (shown && shown.length) {
@@ -211,7 +247,7 @@ export async function processAlinaTelegramUpdate(
         }
         for (const photo of photos || []) {
             const photoMid = await sendPhoto(token, message, photo);
-            if (photoMid !== null) await logAlinaRawEvent(message.chatId, 'chat_log', { dir: 'alina', kind: 'photo', text: String(photo.caption || '').slice(0, 300), mid: photoMid });
+            if (photoMid !== null) await logAlinaRawEvent(message.chatId, 'chat_log', { dir: 'alina', kind: 'photo', text: String(photo.model || photo.caption || '').slice(0, 300), mid: photoMid });
             if (photoMid === null) {
                 const fallback = [photo.caption, photo.url].filter(Boolean).join('\n');
                 if (fallback && !await sendText(token, message, fallback)) {
@@ -354,12 +390,13 @@ export function joinBurst(parts: { text?: string; photo?: boolean }[], own: stri
     const texts = parts.filter((p) => !p.photo).map((p) => String(p.text || '').trim()).filter(Boolean);
     return texts.length ? texts.join('\n') : own;
 }
+let fastPacing = false;
 export function humanPauseMs(text: string, first: boolean): number {
     const base = 1200 + text.length * 40 + (first ? 1500 : 0);
-    return Math.min(9000, Math.round(base * (0.85 + Math.random() * 0.3)));
+    return Math.min(fastPacing ? 2500 : 6000, Math.round(base * (0.85 + Math.random() * 0.3)));
 }
 async function humanPause(token: string, message: ClientUpdate, text: string, first: boolean, budget: { spent: number }): Promise<void> {
-    const left = 25_000 - budget.spent;
+    const left = (fastPacing ? 6_000 : 16_000) - budget.spent;
     if (left <= 0) return;
     const ms = Math.min(left, humanPauseMs(text, first));
     budget.spent += ms;
@@ -400,7 +437,7 @@ async function sendPhoto(
     const form = new FormData();
     form.set('chat_id', String(message.chatId));
     form.set('business_connection_id', message.connectionId);
-    if (photo.caption) form.set('caption', photo.caption);
+    if (photo.caption && !photo.hideCaption) form.set('caption', photo.caption);
     if (photo.bytes) {
         form.set('photo', new Blob([new Uint8Array(photo.bytes)], { type: photo.mime }), photo.filename || 'product.jpg');
     } else if (photo.url) {
