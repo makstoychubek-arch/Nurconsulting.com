@@ -41,7 +41,7 @@ import {
   syncCampaignFromSheet,
   type SheetPlanOffer,
 } from './alina-sheet-plan.ts';
-import { bookPlace, parseIntegrationDate, takePlaceToday } from './alina-razdachi-sync.ts';
+import { bookPlace, parseIntegrationDate, readBookingAvailability, takePlaceToday } from './alina-razdachi-sync.ts';
 import { PAJAMA_MODEL_NAMES, pajamaPhotosFor } from './alina-pajama-photos.ts';
 import { humanizeReplies } from './alina-humanize.ts';
 import { classifyAnswer, worthClassifying } from './alina-intent.ts';
@@ -275,6 +275,19 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
   setTodayOnly(true, dates.nextOpen);
   setDayClosed(!dates.todayOpen);
 
+  // Разовое исключение владельца: пока не истекло, место на сегодня берём и поздно вечером.
+  try {
+    const { data: ex } = await admin().from('alina_settings').select('value').eq('key', 'lateException').maybeSingle();
+    const until = Date.parse(String((ex?.value as { until?: string } | null)?.until || ''));
+    const only = String((ex?.value as { login?: string } | null)?.login || '').replace(/^@/, '').toLowerCase();
+    const me = String(opts.username || '').replace(/^@/, '').toLowerCase();
+    setLateException(Number.isFinite(until) && until > Date.now() && (!only || only === me));
+  } catch { setLateException(false); }
+  // Модели, недоступные на WB (alina_settings.blockedModels): не предлагаем и не бронируем.
+  try {
+    const { data: bm } = await admin().from('alina_settings').select('value').eq('key', 'blockedModels').maybeSingle();
+    setBlockedModels(Array.isArray(bm?.value) ? (bm!.value as string[]) : []);
+  } catch { setBlockedModels([]); }
   // ── Алина 2.0: ожидаемый ответ и понимание коротких ответов ───────────────────────────────────────────
   if (razdachiRowsMode() && (opts.text || '').trim() && !opts.hasPhoto) {
     try {
@@ -300,7 +313,9 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
         else if (answer === 'yes') {
           const done = await handleExpectedYes(db2, opts, pendingEx.payload);
           if (done) {
-            await logAlinaRawEvent(opts.chatId, 'expect_done', { ref: pendingEx.id, result: 'yes' });
+            if (done.tag !== 'booking_pending') {
+              await logAlinaRawEvent(opts.chatId, 'expect_done', { ref: pendingEx.id, result: 'yes' });
+            }
             return done;
           }
         }
@@ -324,19 +339,6 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       }
     }
   }
-  // Разовое исключение владельца: пока не истекло, место на сегодня берём и поздно вечером.
-  try {
-    const { data: ex } = await admin().from('alina_settings').select('value').eq('key', 'lateException').maybeSingle();
-    const until = Date.parse(String((ex?.value as { until?: string } | null)?.until || ''));
-    const only = String((ex?.value as { login?: string } | null)?.login || '').replace(/^@/, '').toLowerCase();
-    const me = String(opts.username || '').replace(/^@/, '').toLowerCase();
-    setLateException(Number.isFinite(until) && until > Date.now() && (!only || only === me));
-  } catch { setLateException(false); }
-  // Модели, недоступные на WB (alina_settings.blockedModels): не предлагаем и не бронируем.
-  try {
-    const { data: bm } = await admin().from('alina_settings').select('value').eq('key', 'blockedModels').maybeSingle();
-    setBlockedModels(Array.isArray(bm?.value) ? (bm!.value as string[]) : []);
-  } catch { setBlockedModels([]); }
   // «Эту ищем?» (с фото или без) после ключа: показываем нашу модель из заявки и повторяем, что искать (владелец, 26 ноября 2026).
   if (razdachiRowsMode() && /(?:эту|эта|такую|это)\s+(?:ищем|искать|ищу|пижам\S*)?\s*\?|эту\s+ищем/i.test((opts.text || '').slice(0, 200))) {
     try {
@@ -1688,6 +1690,10 @@ const NO_RE = /^(нет|не надо|не нужно|не хочу|отмена
 /** План дня ещё не согласован владельцем: клиентам на сегодня говорим одно, без дальних дат. */
 const dayWaitReply = (): AlinaReply => ({ ...r('Сейчас уточняю наличие на сегодня и вернусь к вам в течение дня 🙌'), tag: 'models' as const });
 
+function bookingPending(): AlinaReply {
+  return { ...r('Пока не удалось подтвердить место. Напишите чуть позже, я проверю ещё раз.'), tag: 'booking_pending' };
+}
+
 function bookingReply(model: string, date: string): AlinaReply {
   const nextStep = date === todayMskKey() ? ' Напишите «начать», и пришлю условия.' : '';
   return { ...r(`Закрепила «${model}» ✅ Заказ ${orderDeadlineText(date)}.${nextStep}`), tag: 'booking' };
@@ -1822,9 +1828,9 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
   if (last?.event_type === 'slot_booked' && fresh && !staleBook && /заброн|закрепит|запиш/i.test(t) && last.payload?.model && last.payload?.date) {
     return r(`Уже закрепила за вами «${last.payload.model}» на ${ruDay(last.payload.date, todayMskKey())} ✅`);
   }
-  // 2. Клиент назвал модель, на которую сегодня мест нет
-  const sheet = getLastRazdachi()?.sheet;
-  if (!sheet) return null;
+  // Прямой вопрос про завтра проверяем по актуальному листу.
+  const sheet = asksAdvance ? await readBookingAvailability(db).catch(() => null) : getLastRazdachi()?.sheet;
+  if (!sheet) return asksAdvance ? bookingPending() : null;
   const late = tooLateForToday();
   // Поздно вечером места «на сегодня» уже не берём: считаем только будущие даты.
   const slots = freeSlots(sheet, today, 14).filter((x) => !late || x.date !== today);
@@ -1934,18 +1940,15 @@ async function startDealFromOffer(
   offer: SheetPlanOffer,
   text: string,
 ): Promise<AlinaReply> {
-  if (dayClosedOn()) return dayWaitReply();
-  if (razdachiRowsMode()) {
+  const rowsMode = razdachiRowsMode();
+  if (!rowsMode && dayClosedOn()) return dayWaitReply();
+  if (rowsMode) {
     const named = matchModels(PAJAMA_MODEL_NAMES, text);
     if (named.length && !named.some((n) => normModel(n) === normModel(offer.product_name || ''))) {
       await logEvent(db, lead.id, lead.chat_id, 'model_mismatch_blocked', { requested: named, offered: offer.product_name });
       return r('Вы выбрали другую модель. Проверю для неё свободную дату и пришлю условия именно по ней 🙌');
     }
-  }
-  // Клиент уже занимает строку этой модели на сегодня (его записал менеджер или бронь): места в плане «0», но ему они не нужны, продолжаем с его строкой.
-  const ownRows = clientRowsToday(lead.username);
-  const holdsModel = ownRows.state === 'ok' && ownRows.rows.some((x) => normModel(x.model) === normModel(offer.product_name || ''));
-  if (!holdsModel && (!offer.is_open || (offer.slots_left ?? 0) <= 0)) {
+  } else if (!offer.is_open || (offer.slots_left ?? 0) <= 0) {
     const open = await getOpenProductChoices();
     return r(msgColorUnavailable(
       offer.product_name || 'этой модели',
@@ -1953,9 +1956,9 @@ async function startDealFromOffer(
     ));
   }
 
-  if (razdachiRowsMode()) {
-    // Режим строк: место это свободная строка листа, берём её сразу (логин клиента в строку), без предложения.
-    const place = await takePlaceToday(db, lead, offer.product_name || '');
+  if (rowsMode) {
+    // Проверяем фактическую строку даже при нулевом остатке в кэше.
+    const place = await takePlaceToday(db, lead, offer.product_name || '').catch(() => ({ kind: 'unavailable' } as const));
     if (place.kind === 'later') return await offerLater(db, lead, place.model, place.date);
     if (place.kind === 'none') {
       await updateLead(db, lead.id, { status: 'closed' });
@@ -1963,8 +1966,13 @@ async function startDealFromOffer(
     }
     if (place.kind === 'unavailable') {
       await logAlinaRawEvent(lead.chat_id, 'razdachi_unmatched', { username: lead.username || null, model: offer.product_name });
-      return r('Секунду, уточню у менеджера и вернусь к вам.');
+      return bookingPending();
     }
+    offer = {
+      ...offer,
+      keyword: place.keyword || offer.keyword || (normModel(lead.product_name) === normModel(offer.product_name) ? lead.keyword ?? null : null),
+      order_deadline: orderDeadlineText(place.date),
+    };
   } else if (!(await claimSlot(db, lead, offer, lastPlanAtMs()))) {
     await updateLead(db, lead.id, { status: 'closed' });
     await logEvent(db, lead.id, lead.chat_id, 'slot_lost', { product: offer.product_name, keyword: offer.keyword });
@@ -1989,7 +1997,7 @@ async function startDealFromOffer(
       ...camp,
       deal_type: mode,
       product_name: offer.product_name || camp.product_name,
-      keyword: offer.keyword || camp.keyword,
+      keyword: rowsMode ? offer.keyword : offer.keyword || camp.keyword,
       order_deadline: offer.order_deadline || camp.order_deadline,
       article: offer.article || camp.article || null,
       slots_left: offer.slots_left ?? camp.slots_left,
@@ -2024,8 +2032,7 @@ async function openDeal(
   const keyword = (
     offer?.keyword ||
     camp?.keyword ||
-    lead.keyword ||
-    Deno.env.get('ALINA_OFFER_KEYWORD') ||
+    (razdachiRowsMode() ? null : lead.keyword || Deno.env.get('ALINA_OFFER_KEYWORD')) ||
     ''
   ).trim();
   const notesExtra = [
@@ -2357,36 +2364,29 @@ async function handleExpectedYes(
     lead = { ...lead, username: String(opts.username).replace(/^@/, '') };
   }
   const today = todayMskKey();
-  const sheet = getLastRazdachi()?.sheet;
   const notInTime = () => r('Вы не успели: это место уже занял другой клиент 🙏');
-  // Только на сегодня: старое предложение брони на другую дату не выполняем, «да» ведёт к месту на сегодня (если оно есть).
   if (ex.kind === 'book' && ex.date) {
     if (ex.date !== today && ex.date !== advanceBookingDayOn() || ex.date === today && tooLateForToday()) {
-      return await waitForPlace(db, lead, opts.text || '', ex.date, model);
+      const next = advanceBookingDayOn();
+      if (ex.date === today && next) {
+        const sheet = await readBookingAvailability(db).catch(() => null);
+        if (!sheet) return bookingPending();
+        if (freeSlots(sheet, today, 1).some((slot) => slot.date === next && normModel(slot.model) === normModel(model))) {
+          return await offerLater(db, lead, model, next);
+        }
+      }
+      return await waitForPlace(db, lead, opts.text || '', ex.date === today ? moscowDay(Date.now() + 86_400_000) : ex.date, model);
     }
-    const res = await bookPlace(db, lead, model, ex.date);
+    const res = await bookPlace(db, lead, model, ex.date).catch(() => 'failed' as const);
     if (res === 'claimed') return bookingReply(model, ex.date);
-    return res === 'taken' ? notInTime() : r('Запись места пока не подтверждена. Уточню у менеджера.');
+    return res === 'taken' ? notInTime() : bookingPending();
   }
-  // start_deal: место на сегодня
   if (ex.date && ex.date !== today) return null;
-  const own = clientRowsToday(lead.username);
-  const holds = own.state === 'ok' && own.rows.some((x) => normModel(x.model) === normModel(model));
-  const free = Boolean(sheet && freeSlots(sheet, today, 0).some((x) => x.date === today && normModel(x.model) === normModel(model)));
-  if (!holds && !free) return notInTime();
-  if (tooLateForToday()) {
-    const next = advanceBookingDayOn();
-    if (next && sheet && freeSlots(sheet, today, 1).some((entry) => entry.date === next && normModel(entry.model) === normModel(model))) {
-      return await offerLater(db, lead, model, next);
-    }
-    return await waitForPlace(db, lead, opts.text || '', moscowDay(Date.now() + 86_400_000), model);
-  }
-  const keyIdx = sheet?.col.key;
-  const row = sheet?.rows.find((x) => normModel(x.model) === normModel(model) && x.date === today);
-  const offer = {
-    date: null, deal_type: 'barter', product_name: model, keyword: keyIdx != null && row ? String(row.cells[keyIdx] ?? '').trim() || null : null,
-    article: null, cashback_pct: null, plan_slots: 1, used_slots: 0, slots_left: 1, order_deadline: null, is_open: true, status_raw: null, tab: '', row_index: 0,
-  } as unknown as SheetPlanOffer;
+  const offer: SheetPlanOffer = {
+    date: null, deal_type: 'barter', product_name: model, keyword: null,
+    article: null, cashback_pct: null, plan_slots: 0, used_slots: 0, slots_left: 0,
+    order_deadline: orderDeadlineText(today), is_open: false, status_raw: null, tab: '', row_index: 0,
+  };
   return await startDealFromOffer(db, lead, null, offer, 'Да');
 }
 

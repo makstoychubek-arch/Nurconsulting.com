@@ -7,12 +7,12 @@ import { secretOrEnv } from './integration-secrets.ts';
 import { googleAccessToken } from './alina-google-auth.ts';
 import { getLastRazdachi, resolveActiveSheet } from './alina-sheet-plan.ts';
 import {
+  advanceBookingDayOn,
   colLetter,
   claimFreeRow,
   claimReservedRow,
   findClientRows,
   freeSlots,
-  nearestFree,
   normModel,
   normTg,
   parseRazdachiSheet,
@@ -179,7 +179,7 @@ export async function syncLeadToRazdachiRow(db: SupabaseClient, leadId: string):
   const active = await resolveActiveSheet(db);
   const saJson = await secretOrEnv('GOOGLE_SERVICE_ACCOUNT_JSON');
   const cached = getLastRazdachi();
-  if (!active?.sheet_id || !saJson || !cached || cached.sheetId !== active.sheet_id) {
+  if (!active?.sheet_id || !saJson) {
     await event('razdachi_skip', { reason: 'sheet_unavailable' });
     return;
   }
@@ -188,19 +188,27 @@ export async function syncLeadToRazdachiRow(db: SupabaseClient, leadId: string):
   const stored = lead.sheet_target?.startsWith(TARGET_PREFIX) ? lead.sheet_target.split('|') : null;
   const tab = stored?.[1] || (active.cabinet_key === 'mars' ? 'Раздачи Пижам' : (Deno.env.get('ALINA_LEADS_TAB') || 'Раздачи').trim());
   const date = stored?.[2] || todayMskKey();
-  const sheet: RazSheet = cached.sheet;
-  const candidates = sheet.rows.filter((r) =>
-    r.tg === tg && r.date === date && normModel(r.model) === normModel(lead.product_name)
-  );
-  if (!candidates.length && !stored) {
-    await event('razdachi_unmatched', { username: tg, model: lead.product_name, date });
-    return;
-  }
-
   try {
     const token = await googleAccessToken(saJson);
+    const io = sheetIO(active.sheet_id, token);
+    let sheet = cached?.sheetId === active.sheet_id ? cached.sheet : null;
+    if (!sheet) {
+      const values = await io.read(`'${tab.replace(/'/g, "''")}'!A1:AZ2000`);
+      sheet = values ? parseRazdachiSheet(values) : null;
+    }
+    if (!sheet) {
+      await event('razdachi_skip', { reason: 'sheet_unavailable' });
+      return;
+    }
+    const candidates = sheet.rows.filter((r) =>
+      r.tg === tg && r.date === date && normModel(r.model) === normModel(lead.product_name)
+    );
+    if (!candidates.length && !stored) {
+      await event('razdachi_unmatched', { username: tg, model: lead.product_name, date });
+      return;
+    }
     const res = await writeClientRow(
-      sheetIO(active.sheet_id, token), tab, sheet,
+      io, tab, sheet,
       { tg, model: lead.product_name, date, hintRow: lead.sheet_row ?? candidates[0]?.row },
       { ...leadFields(lead), ...(lead.order_price ? { pickup_plan: (lead.notes || '').match(/забор:(\d{2}\.\d{2}\.\d{4})/)?.[1] || addDaysKey(date, 3), review_date: addDaysKey(date, 3), payout_plan: addDaysKey(date, 3) } : {}) },
     );
@@ -220,18 +228,36 @@ export async function syncLeadToRazdachiRow(db: SupabaseClient, leadId: string):
 
 // ── Места и бронь (владелец, 24 ноября 2026) ──
 export type PlaceResult =
-  | { kind: 'have' | 'claimed'; row: number; date: string }
+  | { kind: 'have' | 'claimed'; row: number; date: string; keyword: string | null }
   | { kind: 'later'; date: string; model: string }
   | { kind: 'none' }
   | { kind: 'unavailable' };
 
-async function placeCtx(db: SupabaseClient) {
+async function placeSource(db: SupabaseClient) {
   const active = await resolveActiveSheet(db);
   const saJson = await secretOrEnv('GOOGLE_SERVICE_ACCOUNT_JSON');
-  const cached = getLastRazdachi();
-  if (!active?.sheet_id || !saJson || !cached || cached.sheetId !== active.sheet_id) return null;
+  if (!active?.sheet_id || !saJson) return null;
   const tab = active.cabinet_key === 'mars' ? 'Раздачи Пижам' : (Deno.env.get('ALINA_LEADS_TAB') || 'Раздачи').trim();
-  return { sheet: cached.sheet, tab, sheetId: active.sheet_id, saJson };
+  return { tab, sheetId: active.sheet_id, saJson };
+}
+
+async function placeCtx(db: SupabaseClient) {
+  const source = await placeSource(db);
+  const cached = getLastRazdachi();
+  return source && cached?.sheetId === source.sheetId ? { ...source, sheet: cached.sheet } : null;
+}
+
+async function readBookingSheet(db: SupabaseClient) {
+  const source = await placeSource(db);
+  if (!source) return null;
+  const io = sheetIO(source.sheetId, await googleAccessToken(source.saJson));
+  const fresh = await io.read(`'${source.tab.replace(/'/g, "''")}'!A1:AZ2000`);
+  const sheet = fresh && parseRazdachiSheet(fresh);
+  return sheet ? { ...source, io, sheet } : null;
+}
+
+export async function readBookingAvailability(db: SupabaseClient): Promise<RazSheet | null> {
+  return (await readBookingSheet(db))?.sheet ?? null;
 }
 
 async function claimRegisteredRow(
@@ -261,88 +287,92 @@ async function claimRegisteredRow(
   return result;
 }
 
-async function claimOn(db: SupabaseClient, lead: Lead, model: string, date: string, today: string): Promise<'claimed' | 'taken' | 'failed' | { row: number }> {
-  const ctx = await placeCtx(db);
-  const tg = normTg(lead.username);
-  if (!ctx || !tg) return 'failed';
-  const io = sheetIO(ctx.sheetId, await googleAccessToken(ctx.saJson));
-  const fresh = await io.read(`'${ctx.tab.replace(/'/g, "''")}'!A1:AZ2000`);
-  const sheet = fresh && parseRazdachiSheet(fresh);
-  if (!sheet) return 'failed';
+type RowBooking =
+  | { kind: 'claimed' | 'have'; row: number; target: string; keyword: string | null }
+  | { kind: 'taken'; next: { model: string; date: string } | undefined }
+  | { kind: 'failed' };
 
+async function claimOn(db: SupabaseClient, lead: Lead, model: string, date: string): Promise<RowBooking> {
+  const tg = normTg(lead.username);
+  if (!tg || !model) return { kind: 'failed' };
+  const ctx = await readBookingSheet(db);
+  if (!ctx) return { kind: 'failed' };
+  const { io, sheet, tab } = ctx;
+  const today = todayMskKey();
   const k = normModel(model);
-  const target = `${TARGET_PREFIX}${ctx.tab}|${date}`;
+  const slots = freeSlots(sheet, today, 14).filter((slot) => normModel(slot.model) === k);
+  const next = slots.find((slot) => slot.date !== today && slot.date !== date);
+  const taken = { kind: 'taken', next } as const;
+  if (date === today ? tooLateForToday() : date !== advanceBookingDayOn()) return taken;
+  const target = `${TARGET_PREFIX}${tab}|${date}`;
+  const success = (row: RazSheet['rows'][number], kind: 'claimed' | 'have'): RowBooking => {
+    const cached = getLastRazdachi();
+    const cachedRow = cached?.sheetId === ctx.sheetId
+      ? cached.sheet.rows.find((entry) => entry.row === row.row && entry.date === date && normModel(entry.model) === k)
+      : undefined;
+    if (cachedRow) cachedRow.tg = tg;
+    const keyword = sheet.col.key == null ? null : String(row.cells[sheet.col.key] ?? '').trim() || null;
+    return { kind, row: row.row, target, keyword };
+  };
   const own = sheet.rows.find((r) => r.tg === tg && r.date === date && normModel(r.model) === k);
   if (own) {
     const { data: registered, error } = await db.from('alina_sheet_reservations').upsert(
       { sheet_target: target, sheet_row: own.row, lead_id: lead.id, order_day: date },
       { onConflict: 'sheet_target,sheet_row', ignoreDuplicates: true },
     ).select('lead_id').maybeSingle();
-    if (error) return 'failed';
+    if (error) return { kind: 'failed' };
     if (!registered) {
       const existing = await db.from('alina_sheet_reservations').select('lead_id')
         .eq('sheet_target', target).eq('sheet_row', own.row).maybeSingle();
-      if (existing.error || existing.data?.lead_id !== lead.id) return 'failed';
+      if (existing.error || existing.data?.lead_id !== lead.id) return { kind: 'failed' };
     }
-    return { row: own.row };
+    return success(own, 'have');
   }
 
-  const free = freeSlots(sheet, today, 14).find((x) => x.date === date && normModel(x.model) === k);
+  const free = slots.find((slot) => slot.date === date);
   const { data: pending, error: lookupError } = await db.from('alina_sheet_reservations').select('sheet_row')
     .eq('sheet_target', target).eq('lead_id', lead.id).eq('order_day', date).maybeSingle();
-  if (lookupError) return 'failed';
+  if (lookupError) return { kind: 'failed' };
   if (pending) {
     const previous = free?.rows.find((row) => row.row === pending.sheet_row);
-    if (!previous) return 'failed';
-    const retry = await claimFreeRow(io, ctx.tab, sheet, previous, tg);
-    if (retry.status !== 'claimed') return 'failed';
-    const cached = ctx.sheet.rows.find((row) => row.row === previous.row);
-    if (cached) cached.tg = tg;
+    if (!previous) return { kind: 'failed' };
+    const retry = await claimFreeRow(io, tab, sheet, previous, tg);
+    if (retry.status !== 'claimed') return { kind: 'failed' };
     await db.from('alina_selfbuy_events').insert({ lead_id: lead.id, chat_id: lead.chat_id ?? null, event_type: 'slot_booked', payload: { model, date, row: previous.row } });
-    return 'claimed';
+    return success(previous, 'claimed');
   }
   for (const row of (free?.rows ?? []).slice(0, 3)) {
-    const result = await claimRegisteredRow(db, io, ctx.tab, sheet, lead, row, tg);
+    const result = await claimRegisteredRow(db, io, tab, sheet, lead, row, tg);
     if (result === 'taken') continue;
-    if (result === 'claimed') {
-      const cached = ctx.sheet.rows.find((entry) => entry.row === row.row);
-      if (cached) cached.tg = tg;
-    }
-    return result;
+    return result === 'claimed' ? success(row, 'claimed') : { kind: 'failed' };
   }
-  return 'taken';
+  return taken;
 }
 
 /** Берёт место на сегодня сразу; если мест нет, возвращает ближайшую дату со свободным местом. */
 export async function takePlaceToday(db: SupabaseClient, lead: Lead, model: string): Promise<PlaceResult> {
-  const ctx = await placeCtx(db);
-  if (!ctx || !normTg(lead.username)) return { kind: 'unavailable' };
   const today = todayMskKey();
-  // С 23:50 МСК на сегодня не берём: предлагаем ближайшую следующую дату.
-  if (tooLateForToday()) {
-    const next = freeSlots(getLastRazdachi()?.sheet ?? ctx.sheet, today, 14).find((x) => x.date !== today && normModel(x.model) === normModel(model));
-    return next ? { kind: 'later', date: next.date, model: next.model } : { kind: 'none' };
+  const result = await claimOn(db, lead, model, today);
+  if (result.kind === 'failed') return { kind: 'unavailable' };
+  if (result.kind === 'taken') {
+    return result.next ? { kind: 'later', model: result.next.model, date: result.next.date } : { kind: 'none' };
   }
-  const r = await claimOn(db, lead, model, today, today);
-  if (typeof r === 'object') return { kind: 'have', row: r.row, date: today };
-  if (r === 'claimed') {
-    if (lateExceptionOn()) {
-      // Исключение разовое: место взято, выключаем его и не трогаем этого клиента автосбросом и напоминаниями.
-      await db.from('alina_settings').delete().eq('key', 'lateException').then(() => undefined, () => undefined);
-      const { data: sk } = await db.from('alina_settings').select('value').eq('key', 'nudgeSkip').maybeSingle();
-      const list = Array.isArray(sk?.value) ? (sk!.value as string[]) : [];
-      const me = String(lead.username || '').replace(/^@/, '').toLowerCase();
-      if (me && !list.map((x) => String(x).toLowerCase()).includes(me)) {
-        await db.from('alina_settings').upsert({ key: 'nudgeSkip', value: [...list, me] }).then(() => undefined, () => undefined);
-      }
-      setLateException(false);
+  const { error } = await db.from('alina_selfbuy_leads').update({
+    sheet_target: result.target, sheet_row: result.row,
+  }).eq('id', lead.id);
+  if (error) return { kind: 'unavailable' };
+  if (result.kind === 'claimed' && lateExceptionOn()) {
+    // Исключение разовое: место взято, выключаем его и не трогаем этого клиента автосбросом и напоминаниями.
+    await db.from('alina_settings').delete().eq('key', 'lateException').then(() => undefined, () => undefined);
+    const { data: sk } = await db.from('alina_settings').select('value').eq('key', 'nudgeSkip').maybeSingle();
+    const list = Array.isArray(sk?.value) ? (sk!.value as string[]) : [];
+    const me = String(lead.username || '').replace(/^@/, '').toLowerCase();
+    if (me && !list.map((x) => String(x).toLowerCase()).includes(me)) {
+      await db.from('alina_settings').upsert({ key: 'nudgeSkip', value: [...list, me] }).then(() => undefined, () => undefined);
     }
-    const row = getLastRazdachi()?.sheet.rows.find((x) => x.tg === normTg(lead.username) && x.date === today && normModel(x.model) === normModel(model));
-    return { kind: 'claimed', row: row?.row ?? 0, date: today };
+    setLateException(false);
   }
-  if (r === 'failed') return { kind: 'unavailable' };
-  const near = nearestFree(getLastRazdachi()?.sheet ?? ctx.sheet, model, today, 14);
-  return near ? { kind: 'later', date: near.date, model: near.model } : { kind: 'none' };
+  return { kind: result.kind, row: result.row, date: today, keyword: result.keyword };
 }
 
 /**
@@ -396,15 +426,10 @@ export async function moveReviewDate(db: SupabaseClient, lead: Lead, newDate: st
 
 /** Бронь на выбранную дату по согласию клиента. */
 export async function bookPlace(db: SupabaseClient, lead: Lead, model: string, date: string): Promise<'claimed' | 'taken' | 'failed'> {
-  const today = todayMskKey();
-  if (date === today && tooLateForToday()) return 'taken';
-  const result = await claimOn(db, lead, model, date, today);
-  if (result !== 'claimed' && typeof result !== 'object') return result;
-  const place = await db.from('alina_sheet_reservations').select('sheet_target,sheet_row')
-    .eq('lead_id', lead.id).eq('order_day', date).like('sheet_target', 'razdachi|%').limit(1).maybeSingle();
-  if (place.error || !place.data) return 'failed';
+  const result = await claimOn(db, lead, model, date);
+  if (result.kind === 'taken' || result.kind === 'failed') return result.kind;
   const { error } = await db.from('alina_selfbuy_leads').update({
-    product_name: model, sheet_target: place.data.sheet_target, sheet_row: place.data.sheet_row,
+    product_name: model, keyword: result.keyword, sheet_target: result.target, sheet_row: result.row,
   }).eq('id', lead.id);
   return error ? 'failed' : 'claimed';
 }
