@@ -84,7 +84,7 @@ export async function analyzeAlinaScreenshot(opts: {
   /** Все актуальные эталоны: главное фото сейчас и варианты идущего A/B-теста (главное фото в карточке меняется). */
   references?: { bytes: Uint8Array; mime: string }[] | null;
 }): Promise<VisionResult> {
-  const refs = (opts.references && opts.references.length ? opts.references : opts.reference ? [opts.reference] : []).slice(0, 6);
+  const refs = (opts.references && opts.references.length ? opts.references : opts.reference ? [opts.reference] : []).slice(0, 11);
   const empty: VisionResult = {
     ok: null,
     kind: opts.stage,
@@ -107,8 +107,10 @@ export async function analyzeAlinaScreenshot(opts: {
   if (!apiKey) return empty;
   if (!await llmBudgetOk()) return empty; // бюджет месяца израсходован
 
+  // Скрины поиска и корзины сверяем с эталонами: тут нужна сильная модель (mini путал наш товар, 26 ноября 2026).
+  const strong = opts.stage === 'product' || opts.stage === 'cart' || opts.stage === 'order';
   const model = (Deno.env.get('OPENAI_VISION_MODEL') ||
-    Deno.env.get('OPENAI_MODEL') ||
+    (strong ? 'gpt-4o' : Deno.env.get('OPENAI_MODEL')) ||
     'gpt-4o-mini').trim();
   const baseUrl = (Deno.env.get('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1')
     .replace(/\/$/, '');
@@ -124,7 +126,7 @@ export async function analyzeAlinaScreenshot(opts: {
     product:
       'Скрин поиска WB/Ozon: строка запроса сверху + карточки. Нужен наш товар в выдаче и ключ в строке поиска.',
     cart: 'Скрин корзины: наш товар + конкуренты (2–3), желательно бренд в избранном.',
-    order: 'Скрин оформленного заказа: цена, размер вещи (size), ПВЗ/город, дата получения.',
+    order: 'Скрин оформленного заказа: цена, размер вещи (size), ПВЗ/город, дата получения. Это может быть список «Заказы / Покупки / В пути»: наш товар там мелкая миниатюра с подписью (например «Пижама 3 в 1», размер 44, цена, статус «Оформлен / не оплачен»). Если среди заказов есть пижама нашего формата (2 в 1 или 3 в 1), считай has_our_product=true и бери из неё цену, размер и дату; строка «К оплате» это итог по всем заказам, не цена пижамы.',
     pickup: 'Скрин получения / ПВЗ / статус «получен».',
     review: 'Черновик или опубликованный отзыв / фото товара / ШК.',
     other: 'Определи, что на скрине.',

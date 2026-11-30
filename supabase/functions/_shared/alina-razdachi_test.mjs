@@ -205,8 +205,8 @@ const rowsCount = (g) => g.length;
   assert.deepEqual(lib.matchModels(models, 'Интересует модель со штанами').sort(), ['Пижама 3в1 молочный', 'Пижама 3в1 шоколадный']);
   console.log('ok   «со штанами» это 3в1');
 }
-assert.equal(lib.mskMinutes(Date.parse('2026-11-24T17:30:00Z')), 20 * 60 + 30);
-assert.equal(lib.tooLateForToday(Date.parse('2026-11-24T17:29:00Z')), false);
-assert.equal(lib.tooLateForToday(Date.parse('2026-11-24T17:30:00Z')), true);
-console.log('ok   после 20:30 МСК на сегодня не берём');
+assert.equal(lib.mskMinutes(Date.parse('2026-11-24T20:50:00Z')), 23 * 60 + 50);
+assert.equal(lib.tooLateForToday(Date.parse('2026-11-24T20:49:00Z')), false);
+assert.equal(lib.tooLateForToday(Date.parse('2026-11-24T20:50:00Z')), true);
+console.log('ok   после 23:50 МСК на сегодня не берём');
 console.log('PASS: alina-razdachi');

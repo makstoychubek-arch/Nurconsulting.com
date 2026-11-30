@@ -298,6 +298,7 @@ export const isModelBlocked = (name: string): boolean => blockedModels.has(normM
 
 let todayOnly = false;
 export const setTodayOnly = (value: boolean): void => { todayOnly = value; };
+export const todayOnlyOn = (): boolean => todayOnly;
 
 export function freeSlots(sheet: RazSheet, today: string, horizon = 14): FreeSlot[] {
   const map = new Map<string, FreeSlot>();
@@ -327,7 +328,7 @@ const COLOR_WORDS: [RegExp, string][] = [
 /** Какие из моделей клиент имеет в виду: по формату («3в1», «2 в 1», «три в одном») и цвету. Пусто, если модель не названа. */
 export function matchModels(models: string[], text: string): string[] {
   const t = ' ' + normModel(text).replace(/(^|\s)три в одном(?=\s|$)/g, '$13в1').replace(/(^|\s)два в одном(?=\s|$)/g, '$12в1').replace(/([23]) в одном/g, '$1в1') + ' ';
-  const fmt = (t.match(/([23])в1/) || [])[1] || (/штан|брюк/.test(t) ? '3' : /шорт/.test(t) ? '2' : '');
+  const fmt = (t.match(/([23])в1/) || [])[1] || (/штан|брюк|длинн/.test(t) ? '3' : /шорт/.test(t) ? '2' : '');
   const colors = COLOR_WORDS.filter(([re]) => re.test(t)).map(([, c]) => c);
   if (!fmt && !colors.length) return [];
   const uniq = [...new Map(models.map((m) => [normModel(m), m])).values()];
@@ -390,4 +391,5 @@ export const lateExceptionOn = (): boolean => lateException;
 let dayClosed = false;
 export const setDayClosed = (v: boolean): void => { dayClosed = v; };
 export const dayClosedOn = (): boolean => dayClosed && !lateException;
+/** Только на сегодня (владелец, 26 ноября 2026): броней на другие даты нет, места показываем и отдаём только на сегодня (alina_settings.todayOnly {day}). */
 export const tooLateForToday = (now = Date.now()): boolean => !lateException && (dayClosed || mskMinutes(now) >= TODAY_CUTOFF_MIN);
