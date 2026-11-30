@@ -251,6 +251,26 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       }
     } catch { /* без проверки продолжаем как обычно */ }
   }
+  // У клиента уже есть место на сегодня (бронь с вчера или запись менеджера), а он ещё не начал: на любое сообщение сразу начинаем заявку,
+  // а не пишем «забронировано, напишите в этот день» и «мест нет» по кругу (владелец, 30 ноября 2026).
+  if (razdachiRowsMode() && !opts.photoFileId && (opts.text || '').trim()) {
+    try {
+      const dbs = admin();
+      const { data: ls2 } = await dbs.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      const lead2 = ls2 as SelfbuyLead | null;
+      if (lead2 && ['new', 'closed', 'ask_ad', 'ask_type'].includes(String(lead2.status)) && lead2.username && !tooLateForToday() && !dayClosedOn()) {
+        const own = clientRowsToday(lead2.username);
+        const bare = (opts.text || '').replace(/\s*\(в ответ на[\s\S]*$/, '').trim();
+        if (own.state === 'ok' && own.rows.length === 1 && !NO_RE.test(bare) && !/менеджер|стоп|отмен|не\s+хочу/i.test(bare)) {
+          const named = matchModels(PAJAMA_MODEL_NAMES, bare);
+          if (!named.length || named.some((m) => normModel(m) === normModel(own.rows[0].model))) {
+            await logAlinaRawEvent(opts.chatId, 'own_place_start', { model: own.rows[0].model, text: bare.slice(0, 80) });
+            return await startDealToday(dbs, lead2, own.rows[0].model);
+          }
+        }
+      }
+    } catch (e) { console.warn('[alina] own place start', e); }
+  }
   // ── Алина 2.0: картинка модели вместо названия ───────────────────────────────────────────────────
   // Клиент без заказа в работе присылает фото или скрин пижамы («вот эта»): определяем модель по нашим фото и дальше ведём, как будто он назвал её словами.
   if (razdachiRowsMode() && opts.hasPhoto && opts.photoFileId && opts.botToken) {
@@ -1740,6 +1760,7 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
     if (YES_RE.test(t)) {
       const res = await bookPlace(db, lead, model!, date!);
       if (res === 'claimed') {
+        if (date === todayMskKey() && !tooLateForToday()) return await startDealToday(db, lead, model!);
         return r(`Готово ✅ «${model}» за вами на ${ruDay(date!, todayMskKey())}.`, 'Напишите в этот день, и начнём.');
       }
       if (res === 'taken') {
@@ -1760,7 +1781,8 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
   const staleBook = todayOnlyOn() && last?.event_type === 'slot_booked' && last.payload?.date !== todayMskKey();
   if (last?.event_type === 'slot_booked' && fresh && !staleBook && last.payload?.model && last.payload?.date && !/[?]/.test(t) && t.length <= 40 &&
     !/заброн|закрепит|запиш/i.test(t) && matchModels(PAJAMA_MODEL_NAMES, t).length === 0) {
-    if (isAck(t)) return { replies: [] };
+    if (isAck(t) && last.payload.date !== todayMskKey()) return { replies: [] };
+    if (last.payload.date === todayMskKey() && !tooLateForToday()) return await startDealToday(db, lead, String(last.payload.model));
     return r(`Ваше место «${last.payload.model}» на ${ruDay(last.payload.date, todayMskKey())} закреплено ✅ Напишите мне в этот день, и сразу начнём.`);
   }
   // Бронь только что закреплена, а клиент просит «забронируйте»: подтверждаем уже сделанное, а не берём другую модель.
@@ -1847,7 +1869,7 @@ async function handleRowsBooking(db: SupabaseClient, lead: SelfbuyLead, text: st
     .gt('created_at', sinceIso(90)).like('payload->>kind', 'models').limit(1);
   if (told && told.length) {
     const res = await bookPlace(db, lead, near.model, near.date);
-    if (res === 'claimed') return r(`Готово ✅ «${near.model}» за вами на ${ruDay(near.date, today)}.`, 'Напишите в этот день, и начнём.');
+    if (res === 'claimed') return near.date === today && !tooLateForToday() ? await startDealToday(db, lead, near.model) : r(`Готово ✅ «${near.model}» за вами на ${ruDay(near.date, today)}.`, 'Напишите в этот день, и начнём.');
   }
   return await offerLater(db, lead, near.model, near.date);
 }
@@ -2275,7 +2297,7 @@ async function handleExpectedYes(
   // Только на сегодня: старое предложение брони на другую дату не выполняем, «да» ведёт к месту на сегодня (если оно есть).
   if (ex.kind === 'book' && ex.date && !(todayOnlyOn() && ex.date !== today)) {
     const res = await bookPlace(db, lead, model, ex.date);
-    if (res === 'claimed') return r(`Готово ✅ «${model}» за вами на ${ruDay(ex.date, today)}.`, 'Напишите в этот день, и начнём.');
+    if (res === 'claimed') return ex.date === today && !tooLateForToday() ? await startDealToday(db, lead, model) : r(`Готово ✅ «${model}» за вами на ${ruDay(ex.date, today)}.`, 'Напишите в этот день, и начнём.');
     return notInTime();
   }
   // start_deal: место на сегодня
@@ -2284,6 +2306,13 @@ async function handleExpectedYes(
   const free = Boolean(sheet && freeSlots(sheet, today, 0).some((x) => x.date === today && normModel(x.model) === normModel(model)));
   if (!holds && !free) return notInTime();
   if (tooLateForToday()) return r('На сегодня уже не успеть: заказ нужно сделать до 23:50 МСК 🙏 Напишите завтра, поставлю на ближайшую дату.');
+  return await startDealToday(db, lead, model);
+}
+
+/** Сразу начинаем заявку на сегодня по модели (ТЗ и дальше): место уже за клиентом или свободно. Вместо «забронировано, напишите в этот день». */
+async function startDealToday(db: SupabaseClient, lead: SelfbuyLead, model: string): Promise<AlinaReply> {
+  const today = todayMskKey();
+  const sheet = getLastRazdachi()?.sheet;
   const keyIdx = sheet?.col.key;
   const row = sheet?.rows.find((x) => normModel(x.model) === normModel(model) && x.date === today);
   const offer = {
