@@ -119,11 +119,21 @@ export async function processAlinaTelegramUpdate(
     const since5 = new Date(Date.now() - 2 * 60_000).toISOString(); // владелец написал по делу: Алина молчит 2 минуты
     const since3h = new Date(Date.now() - 3 * 3600_000).toISOString();
     const [ownerLog, handoff] = await Promise.all([
-        admin.from('alina_selfbuy_events').select('payload').eq('chat_id', message.chatId).eq('event_type', 'chat_log').eq('payload->>dir', 'owner').gt('created_at', since5).limit(10),
+        admin.from('alina_selfbuy_events').select('payload, created_at').eq('chat_id', message.chatId).eq('event_type', 'chat_log').eq('payload->>dir', 'owner').gt('created_at', since5).limit(10),
         admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'human_requested').gt('created_at', since3h).limit(1),
     ]);
     // Приветствие и отправленные владельцем фильтры ручным режимом не считаются: дальше разговор подхватывает Алина.
-    const ownerBusy = (ownerLog.data || []).some((x: { payload: { text?: string } }) => { const t = String(x.payload?.text || ''); return !isGreetingOnly(t) && !/фильтр/i.test(t); });
+    let ownerBusy = (ownerLog.data || []).some((x: { payload: { text?: string } }) => { const t = String(x.payload?.text || ''); return !isGreetingOnly(t) && !/фильтр/i.test(t); });
+    // Первое сообщение владельца в чате («Здравствуйте, есть пижамы актуально?») без предшествующей переписки с клиентом: это приглашение, а не ручной разговор, ответ клиента ведёт Алина
+    // (30 ноября: пятеро ответили «да» в первые 2 минуты и остались без ответа 15 минут).
+    if (ownerBusy && !handoff.data?.length) {
+        const oldest = (ownerLog.data || []).map((x: { created_at?: string }) => String(x.created_at || '')).filter(Boolean).sort()[0];
+        if (oldest) {
+            const { data: before } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'chat_log').eq('payload->>dir', 'client')
+                .lt('created_at', oldest).gt('created_at', new Date(Date.parse(oldest) - 6 * 3600_000).toISOString()).limit(1);
+            if (!before || !before.length) ownerBusy = false;
+        }
+    }
     if (ownerBusy || handoff.data?.length) {
         await logAlinaRawEvent(message.chatId, 'muted_human', { update_id: message.updateId });
         return;

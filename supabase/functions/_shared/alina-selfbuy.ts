@@ -438,7 +438,9 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       if (shRaz) {
         setTodayOnly(true);
         const freeToday = freeSlots(shRaz, today, 0).reduce((n, x) => n + x.rows.length, 0);
-        if (freeToday <= 3) {
+        // Лист мог не прочитаться (в кэше нет строк на сегодня): тогда «0 свободных» ложное, следующую дату не открываем (30 ноября, 19:20: открылось при 19 свободных местах).
+        const rowsToday = shRaz.rows.filter((x) => x.date === today).length;
+        if (rowsToday >= 5 && freeToday <= 3) {
           lock = false;
           await admin().from('alina_settings').upsert({ key: 'todayOpen', value: { day: today, at: new Date().toISOString(), free: freeToday } }).then(() => undefined, () => undefined);
           await logAlinaRawEvent(0, 'today_opened', { free: freeToday });
