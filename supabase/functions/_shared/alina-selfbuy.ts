@@ -504,7 +504,7 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       if (['new', 'closed', 'ask_ad', 'ask_type'].includes(st4)) {
         const sheet4 = getLastRazdachi()?.sheet;
         const names4 = sheet4 ? [...new Set(freeSlots(sheet4, todayMskKey(), 0).filter((x) => x.date === todayMskKey()).map((x) => x.model.replace(/^Пижама\s+/i, '')))] : [];
-        return { replies: [`Да 🙌 Это бартер: пижама за рилс (видео) и отзыв на WB.${names4.length ? ` Сегодня в наличии: ${names4.join(', ')}. Выберите одну модель 🙌` : ''}`], tag: 'models' } as never;
+        return { replies: [`Да 🙌 Это бартер: пижама за рилс (видео) и отзыв на WB.${names4.length === 1 ? ` ${oneModelText(names4[0])}` : names4.length ? ` Сегодня в наличии: ${names4.join(', ')}. Выберите одну модель 🙌` : ''}`], tag: 'models' } as never;
       }
     } catch (e) { console.warn('[alina] barter faq', e); }
   }
@@ -526,7 +526,7 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       const sheet = getLastRazdachi()?.sheet;
       const today = todayMskKey();
       const names = sheet ? [...new Set(freeSlots(sheet, today, 0).filter((x) => x.date === today).map((x) => x.model.replace(/^Пижама\s+/i, '')))] : [];
-      if (names.length) res = { ...res, replies: [`Сегодня есть: ${names.join(', ')}. Какую выберете?`], tag: 'models' };
+      if (names.length) res = { ...res, replies: [names.length === 1 ? oneModelText(names[0]) : `Сегодня есть: ${names.join(', ')}. Какую выберете?`], tag: 'models' };
     } catch { /* оставляем ответ как есть */ }
   }
   // Клиент назвал только формат («давайте 3в1»): показываем цвета этого формата, а не весь список.
@@ -553,8 +553,9 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
           const asked = [...x.matchAll(/•\s*(Пижама[^\n]*)/g)].map((m) => m[1].trim());
           const alive = asked.filter((a) => free6.some((f) => normModel(f) === normModel(a)));
           const short = (n: string) => n.replace(/^Пижама\s+/i, '');
+          if (alive.length === 1) return oneModelText(alive[0]);
           if (alive.length) return `Сегодня доступны: ${alive.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌`;
-          return free6.length ? `Этих моделей на сегодня уже нет. Есть: ${free6.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌` : 'На сегодня места закончились 🙏';
+          return free6.length === 1 ? `Этих моделей на сегодня уже нет. ${oneModelText(free6[0])}` : free6.length ? `Этих моделей на сегодня уже нет. Есть: ${free6.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌` : 'На сегодня места закончились 🙏';
         }) };
       }
     } catch { /* оставляем как есть */ }
@@ -1777,11 +1778,14 @@ async function alreadySent(db: SupabaseClient, chatId: number, kind: 'tz' | 'key
   return rows.some((x) => named.some((m) => normModel(m) === normModel(x.payload?.text || '')));
 }
 
+/** Когда сегодня доступна одна модель, так и пишем (владелец, 30 ноября 2026), а не «выберите модель». */
+const oneModelText = (name: string): string => `Сегодня доступна только одна модель: «${String(name).replace(/^Пижама\s*/i, '')}» 🙌 Берёте? Напишите «да», и пришлю условия.`;
+
 /** Ответ «что доступно»: одна короткая строка и фото этих моделей (только те, что ещё не отправляли). Помечен tag, второй раз за 5 минут не уйдёт. */
 async function modelsReply(db: SupabaseClient, lead: SelfbuyLead, names: string[]): Promise<AlinaReply> {
   const short = (n: string) => n.replace(/^Пижама\s*/i, '');
   const text = names.length === 1
-    ? `Сегодня в раздаче «${short(names[0])}». Подойдёт?`
+    ? oneModelText(names[0])
     : names.length ? `Сегодня доступны: ${names.map(short).join(', ')}. Какая нравится?` : 'Какая модель вас интересует?';
   let photos: NonNullable<AlinaReply['photos']> = [];
   if (names.length && names.length <= 4) {
@@ -2522,14 +2526,14 @@ async function handleProductPhotoRequest(
     let ask = '';
     if (!shots.length) {
       shots = pajamaPhotosFor(open);
-      ask = 'Выберите модель, которая нравится, и напишите мне 🙌';
+      ask = shots.length === 1 ? oneModelText(shots[0].caption) : 'Выберите модель, которая нравится, и напишите мне 🙌';
     }
     if (!shots.length) {
       // Поздно вечером «открытых на сегодня» нет: показываем модели, у которых есть свободные места в ближайшие дни.
       const sheet = getLastRazdachi()?.sheet;
       const freeModels = sheet ? [...new Set(freeSlots(sheet, todayMskKey(), 14).map((x) => x.model))] : [];
       shots = pajamaPhotosFor(freeModels);
-      ask = 'Выберите модель, которая нравится, и напишите мне 🙌';
+      ask = shots.length === 1 ? oneModelText(shots[0].caption) : 'Выберите модель, которая нравится, и напишите мне 🙌';
     }
     await logEvent(db, lead.id, lead.chat_id, 'product_photo', { text, own: shots.map((x) => x.caption) });
     if (!shots.length) return r('Фото пришлю чуть позже, передала менеджеру 🙌');
@@ -2577,7 +2581,7 @@ async function handleProductPhotoRequest(
     await logEvent(db, lead.id, lead.chat_id, 'product_photo_all', { text, total: uniq.length, sent: ok.length });
     if (ok.length) {
       return {
-        replies: ['Выберите модель, которая нравится, и напишите мне 🙌'],
+        replies: [ok.length === 1 ? oneModelText(ok[0].o.product_name!) : 'Выберите модель, которая нравится, и напишите мне 🙌'],
         photos: ok.map((x) => ({ url: x.photo!.url, bytes: x.photo!.bytes, mime: x.photo!.mime, filename: x.photo!.filename, caption: x.o.product_name!, model: x.o.product_name!, hideCaption: true })),
       };
     }
