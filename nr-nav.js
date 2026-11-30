@@ -415,7 +415,7 @@
         // Логотипы вместо названий: одноцветные (цвет берут у кнопки), WB и Ozon словами-знаками, «Вместе» двумя пересекающимися кругами.
         var LOGO = {
             wb: '<svg viewBox="0 0 30 14" aria-hidden="true"><text x="15" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">WB</text></svg>',
-            ozon: '<svg viewBox="0 0 40 14" aria-hidden="true"><text x="20" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">ozon</text></svg>',
+            ozon: '<svg viewBox="0 0 42 14" aria-hidden="true"><text x="21" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">Ozon</text></svg>',
             all: '<svg viewBox="0 0 26 14" aria-hidden="true"><circle cx="9" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
         };
         var cur = 'wb', subs = [];
