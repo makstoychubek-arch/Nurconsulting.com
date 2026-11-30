@@ -3395,6 +3395,22 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-s
 /* РНП: подпись строки в одну строку, стрелка раскрытия не переносится (от владельца, 30 ноября 2026) */
 @media (min-width: 769px) { html body .rnp-sheet-table td.rnp-metric-col, html body .rnp-sheet-table td.rnp-metric-col .rnp-split-toggle { white-space: nowrap; } }
 
+/* «Общий» и «Σ Общее»: полоса группы вместо ленты фото (литраж — цена до ПВЗ у каждого артикула, остаток и средняя цена справа). Высота как у шапки артикула. */
+.rnp-gs{display:flex;align-items:center;gap:14px;height:112px;padding:8px 16px;border:1px solid var(--accent);border-radius:22px;background:transparent;color:var(--text-primary,inherit);overflow:hidden;font-variant-numeric:tabular-nums}
+.rnp-gs-list{flex:1;min-width:0;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+.rnp-gs-list::-webkit-scrollbar{display:none}
+.rnp-gs-art{flex:none;display:flex;align-items:center;gap:7px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0 14px;border-right:1px solid var(--border-strong)}
+.rnp-gs-art:last-child{border-right:0}
+.rnp-gs-ph{width:34px;height:46px;border-radius:7px;overflow:hidden;background:var(--bg-secondary);flex:none}
+.rnp-gs-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.rnp-gs-tx b{display:block;font-size:14px;font-weight:900;line-height:1.15;white-space:nowrap}
+.rnp-gs-tx small{display:block;font-size:10px;color:var(--text-muted);white-space:nowrap}
+.rnp-gs-sum{flex:none;min-width:160px;padding-left:16px;border-left:1px solid var(--border-strong);display:flex;flex-direction:column;gap:1px}
+.rnp-gs-sum i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.rnp-gs-sum b{font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+.rnp-gs-sum b small{font-size:10px;font-weight:700;color:var(--text-muted);margin-left:3px}
+.rnp-gs-sum strong{font-size:13px;font-weight:900}
+@media (max-width:768px){.rnp-gs{height:auto;flex-direction:column;align-items:stretch;padding:10px}.rnp-gs-sum{border-left:0;padding-left:0;border-top:1px solid var(--border-strong);padding-top:8px}}
 /* ═══════════ Левое меню: тонкий столбик с выездом при наведении (вариант 2, макет утверждён владельцем 30 ноября 2026) ═══════════
    html.nr-rail-min (запоминается в nr_rail_min): меню 64px с иконками. Мышь на меню: оно плавно раскрывается поверх страницы (страница не двигается).
    Кнопка в углу меню (#nr-rail-tog) переключает: «Свернуть» в раскрытом виде, «Закрепить» в свёрнутом. Только на ПК, на телефоне меню как было.

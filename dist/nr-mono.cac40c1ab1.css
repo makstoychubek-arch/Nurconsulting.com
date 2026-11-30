@@ -3366,6 +3366,12 @@ html[data-nr-privacy] .rnp-gh-li > span { filter: blur(9px) !important; -webkit-
 .ap-seg button.on { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); }
 @media (max-width: 760px) { .ap-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* Раздачи: кабинет без раздач, карточка вместо пустой сетки (30 ноября 2026) */
+.gv-zero { max-width: 460px; margin: 12vh auto 0; padding: 36px 32px; border: 1px solid var(--line, rgba(128,128,128,.35)); border-radius: 26px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.gv-zero-t { font-size: 22px; font-weight: 900; letter-spacing: -.01em; }
+.gv-zero-s { font-size: 13px; line-height: 1.5; color: var(--text-muted, #888); }
+.gv-zero .gv-add { margin-top: 8px; }
+
 /* «Кампании»: фото в своей колонке (не наезжает на название), название шире, плашка динамики под цифрой (правка 19 ноября) */
 @media (min-width: 769px) {
   html body #adv-pulse .adp2-tc { width: 66px; padding-left: 12px; }
@@ -3388,3 +3394,57 @@ html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-spark-col { font-size: inhe
 html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-data-col { padding-inline: 0 !important; text-overflow: clip; }
 /* РНП: подпись строки в одну строку, стрелка раскрытия не переносится (от владельца, 30 ноября 2026) */
 @media (min-width: 769px) { html body .rnp-sheet-table td.rnp-metric-col, html body .rnp-sheet-table td.rnp-metric-col .rnp-split-toggle { white-space: nowrap; } }
+
+/* «Общий» и «Σ Общее»: полоса группы вместо ленты фото (литраж — цена до ПВЗ у каждого артикула, остаток и средняя цена справа). Высота как у шапки артикула. */
+.rnp-gs{display:flex;align-items:center;gap:14px;height:112px;padding:8px 16px;border:1px solid var(--accent);border-radius:22px;background:transparent;color:var(--text-primary,inherit);overflow:hidden;font-variant-numeric:tabular-nums}
+.rnp-gs-list{flex:1;min-width:0;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+.rnp-gs-list::-webkit-scrollbar{display:none}
+.rnp-gs-art{flex:none;display:flex;align-items:center;gap:7px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0 14px;border-right:1px solid var(--border-strong)}
+.rnp-gs-art:last-child{border-right:0}
+.rnp-gs-ph{width:34px;height:46px;border-radius:7px;overflow:hidden;background:var(--bg-secondary);flex:none}
+.rnp-gs-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.rnp-gs-tx b{display:block;font-size:14px;font-weight:900;line-height:1.15;white-space:nowrap}
+.rnp-gs-tx small{display:block;font-size:10px;color:var(--text-muted);white-space:nowrap}
+.rnp-gs-sum{flex:none;min-width:160px;padding-left:16px;border-left:1px solid var(--border-strong);display:flex;flex-direction:column;gap:1px}
+.rnp-gs-sum i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.rnp-gs-sum b{font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+.rnp-gs-sum b small{font-size:10px;font-weight:700;color:var(--text-muted);margin-left:3px}
+.rnp-gs-sum strong{font-size:13px;font-weight:900}
+@media (max-width:768px){.rnp-gs{height:auto;flex-direction:column;align-items:stretch;padding:10px}.rnp-gs-sum{border-left:0;padding-left:0;border-top:1px solid var(--border-strong);padding-top:8px}}
+/* ═══════════ Левое меню: тонкий столбик с выездом при наведении (вариант 2, макет утверждён владельцем 30 ноября 2026) ═══════════
+   html.nr-rail-min (запоминается в nr_rail_min): меню 64px с иконками. Мышь на меню: оно плавно раскрывается поверх страницы (страница не двигается).
+   Кнопка в углу меню (#nr-rail-tog) переключает: «Свернуть» в раскрытом виде, «Закрепить» в свёрнутом. Только на ПК, на телефоне меню как было.
+   Ширина меню задаётся одной переменной --nr-rail-w (каркас выше), страница и шапка следуют за ней с той же анимацией. */
+@media (min-width: 769px) {
+  html body .sidebar-rail { transition: width .4s cubic-bezier(.32,.72,0,1), min-width .4s cubic-bezier(.32,.72,0,1), max-width .4s cubic-bezier(.32,.72,0,1), margin-right .4s cubic-bezier(.32,.72,0,1), box-shadow .4s ease; position: relative; z-index: 4; }
+  html body .main-rail, html body.flyout-expanded .main-rail, html#nr-root.nr-f-dash body .main-rail { transition: margin-left .4s cubic-bezier(.32,.72,0,1) !important; }
+  html body header.glass.app-header:not(#nr-x), html body.flyout-expanded header.glass.app-header:not(#nr-x) { transition: left .4s cubic-bezier(.32,.72,0,1) !important; }
+  html.nr-rail-min { --nr-rail-w: 64px; }
+  html.nr-rail-min body .sidebar-rail { padding-left: 8px !important; padding-right: 8px !important; overflow: hidden; }
+  html.nr-rail-min body .sidebar-rail:hover, html.nr-rail-min body.flyout-expanded .sidebar-rail {
+    width: 184px !important; min-width: 184px !important; max-width: 184px !important; margin-right: -120px !important;
+    background: var(--surface-solid, #1c1c1c) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1px 0 var(--g-hi), 22px 0 50px -14px var(--g-sh) !important; padding-left: 10px !important; padding-right: 10px !important;
+  }
+  /* раскрытое меню лежит выше шапки страницы (шапка выше меню по слою), иначе заголовок перехватывает мышь и меню не нажать */
+  html.nr-rail-min body .dashboard-app-shell:has(.sidebar-app:hover) { z-index: 10080; }
+  /* подписи гаснут и уезжают влево, пока меню тонкое */
+  html body .sidebar-rail :is(.rail-btn-lbl, .rail-logo-name, .rail-user > .min-w-0, .rail-btn .nav-beta-badge) { transition: opacity .25s ease, transform .35s cubic-bezier(.32,.72,0,1), max-width .35s cubic-bezier(.32,.72,0,1); }
+  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) :is(.rail-btn-lbl, .rail-user > .min-w-0, .rail-btn .nav-beta-badge) { opacity: 0; transform: translateX(-10px); pointer-events: none; }
+  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-logo-name { opacity: 0; max-width: 0; padding-left: 0 !important; padding-right: 0 !important; margin: 0; border-color: transparent !important; overflow: hidden; }
+  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-logo { gap: 0; }
+  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-user { padding-left: 7px; }
+  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-bottom-icons { flex-direction: column; gap: 2px; }
+  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-bottom-icons > * { margin: 0 auto; }
+  /* кнопка свернуть / закрепить */
+  html body .nr-rail-tog { position: absolute; z-index: 5; top: 10px; right: 10px; width: 28px; height: 28px; padding: 0; border: 1px solid var(--g-line, rgba(128,128,128,.35)); border-radius: 9px; background: var(--surface-solid, transparent); color: var(--text-secondary, #8b8b92); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .25s ease, background .15s ease, color .15s ease; }
+  html body .nr-rail-tog svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  html body .nr-rail-tog .nr-rt-pin { display: none; }
+  html.nr-rail-min body .nr-rail-tog .nr-rt-pin { display: block; }
+  html.nr-rail-min body .nr-rail-tog .nr-rt-col { display: none; }
+  html body .sidebar-rail:hover .nr-rail-tog, html body .nr-rail-tog:focus-visible { opacity: 1; }
+  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .nr-rail-tog { opacity: 0; pointer-events: none; }
+  html body .nr-rail-tog:hover { background: var(--sel, rgba(128,128,128,.14)); color: var(--text-primary); }
+}
+@media (max-width: 768px) { html body .nr-rail-tog { display: none; } }
+@media (prefers-reduced-motion: reduce) { html body .sidebar-rail, html body .main-rail, html body header.glass.app-header:not(#nr-x) { transition-duration: .01ms !important; } }
