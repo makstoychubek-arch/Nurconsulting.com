@@ -70,7 +70,7 @@
 
     var state = {
         sb: null, cab: '', host: null, loaded: false, active: false,
-        slots: [], articles: [], size: MIN_ROWS, sheet: null, syncing: false,
+        slots: [], articles: [], size: MIN_ROWS, sheet: null, syncing: false, started: false,
         anchor: null, sel: null, drag: false, fill: null, edit: null, q: '', queue: Promise.resolve(),
     };
 
@@ -304,6 +304,13 @@
 
     function paint() {
         if (!state.host) return;
+        // Кабинет без раздач: вместо пустой сетки карточка «Раздач пока нет» с кнопкой, как в А/Б тестах. Таблица появляется по кнопке.
+        if (!state.sheet && !state.started && !state.slots.some(Boolean)) {
+            state.host.innerHTML = '<div class="gv-wrap"><div class="gv-zero"><div class="gv-zero-t">Раздач пока нет</div>'
+                + '<div class="gv-zero-s">Добавьте первую раздачу: блогера, товар и дату заказа. Дальше таблица считает выплаты и сроки сама.</div>'
+                + '<button type="button" class="gv-add" data-act="add">+ Добавить раздачу</button></div></div>';
+            return;
+        }
         var sc = state.host.querySelector('.gv-scroll');
         var sx = sc ? sc.scrollLeft : 0, sy = sc ? sc.scrollTop : 0;
         var fmt = fmtVars(state.sheet && state.sheet.format);
@@ -771,6 +778,7 @@
     }
 
     async function addRow() {
+        if (!state.started) { state.started = true; paint(); }
         var r = 0;
         while (state.slots[r]) r++;
         ensureSize(r);
@@ -890,7 +898,7 @@
         bindOnce();
         if (changed || !state.loaded) {
             // Сразу показываем прошлые данные кабинета (или пустую таблицу), свежие подставятся следом без «Загрузка…».
-            state.anchor = null; state.sel = null;
+            state.anchor = null; state.sel = null; state.started = false;
             var cachedSheet = false; try { cachedSheet = root.localStorage.getItem('nr_give_sheet_' + opts.cabinetId) === '1'; } catch (e) { /* без кэша */ }
             COLS = cachedSheet ? SHEET_COLS : LEGACY_COLS; state.sheet = cachedSheet ? (state.sheet || { enabled: true }) : null;
             var hit = readCache(opts.cabinetId);
