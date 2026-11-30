@@ -327,10 +327,11 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
     const { data: bm } = await admin().from('alina_settings').select('value').eq('key', 'blockedModels').maybeSingle();
     setBlockedModels(Array.isArray(bm?.value) ? (bm!.value as string[]) : []);
   } catch { setBlockedModels([]); }
-  // Только на сегодня, без броней (alina_settings.todayOnly {day: 'ДД.ММ.ГГГГ'}): действует только в указанный день.
   try {
-    const { data: to } = await admin().from('alina_settings').select('value').eq('key', 'todayOnly').maybeSingle();
-    setTodayOnly(String((to?.value as { day?: string } | null)?.day || '') === todayMskKey());
+    const { data } = await admin().from('alina_settings').select('value').eq('key', 'todayOnly').maybeSingle();
+    const scope = data?.value as { day?: string; nextDay?: string } | null;
+    const today = todayMskKey();
+    setTodayOnly(scope?.day === today || scope?.nextDay === today);
   } catch { setTodayOnly(false); }
   // План дня должен быть согласован владельцем (ответ «ок» в группе менеджеров), пока нет, места на сегодня не отдаём.
   try { setDayClosed(razdachiRowsMode() && !(await dayApproved(admin()))); } catch { setDayClosed(false); }
@@ -891,7 +892,7 @@ async function handleAlinaClientMessageInner(opts: {
       const first = sheet ? freeSlots(sheet, today, 14).find((x) => !late || x.date !== today) : null; // только ближайшая дата, весь план не перечисляем
       if (first) {
         if (dayClosedOn()) return { ...r('Сейчас уточняю наличие на сегодня и вернусь к вам в течение дня 🙌'), tag: 'models' as const };
-        return { ...r(`${late ? 'На сегодня уже не успеть: заказ до 22:00 МСК' : 'На сегодня всё занято'} 😔\nБлижайшая дата: ${ruDay(first.date, today)}. Какую модель забронировать?`), tag: 'models' as const };
+        return { ...r(`${late ? 'На сегодня уже не успеть: заказ до 23:50 МСК' : 'На сегодня всё занято'} 😔\nБлижайшая дата: ${ruDay(first.date, today)}. Какую модель забронировать?`), tag: 'models' as const };
       }
     }
     if (todayOnlyOn()) return r('На сегодня все места уже заняты 😔 Бронь на другие дни пока не делаем: освободится место на сегодня, напишу вам первой 🙌');
@@ -1314,7 +1315,13 @@ async function handleAlinaClientMessageInner(opts: {
 
   // ── wait_integration: ждём дату выхода интеграции ────────────────────────
   if (lead.status === 'wait_integration') {
-    if (hasPhoto) return rAsk('wait_integration', 'Спасибо, получила ✅ Подскажите дату выхода интеграции, например 28.11 или «завтра» 🙌');
+    // Дату интеграции спрашиваем один раз в сутки: если уже спрашивали, а клиент пишет о другом (отзыв, видео, оплата), Алина молчит, дальше ведут люди (26–30 ноября 2026).
+    const askedIntRecently = async (): Promise<boolean> => {
+      const { data: a } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'chat_log')
+        .eq('payload->>dir', 'alina').ilike('payload->>text', '%интеграц%').gt('created_at', new Date(Date.now() - 24 * 3600_000).toISOString()).limit(1);
+      return Boolean(a && a.length);
+    };
+    if (hasPhoto) return (await askedIntRecently()) ? { replies: [] } : rAsk('wait_integration', 'Спасибо, получила ✅ Подскажите дату выхода интеграции, например 28.11 или «завтра» 🙌');
     const d = parseIntegrationDate(text, true);
     // Вторая часть реквизитов (ФИО отдельным сообщением): дописываем к реквизитам, дату не переспрашиваем
     const isPhone = /^\+?\d[\d\s\-()]{9,}$/.test(text.trim()) && text.replace(/\D/g, '').length >= 10;
@@ -1323,7 +1330,7 @@ async function handleAlinaClientMessageInner(opts: {
       await syncLeadToSheet(db, lead.id);
       return { replies: [] };
     }
-    if (!d) return rAsk('wait_integration', 'Спасибо, получила ✅ Подскажите дату выхода интеграции, например 28.11 или «завтра» 🙌');
+    if (!d) return (await askedIntRecently()) ? { replies: [] } : rAsk('wait_integration', 'Спасибо, получила ✅ Подскажите дату выхода интеграции, например 28.11 или «завтра» 🙌');
     await updateLead(db, lead.id, { status: 'wait_pickup', notes: withInt(lead.notes, d), last_client_text: text });
     await logEvent(db, lead.id, opts.chatId, 'integration_done', { date: d });
     await syncLeadToSheet(db, lead.id);
@@ -1560,7 +1567,7 @@ function placesFactFor(username?: string | null): string | null {
     : ['свободных мест в ближайшие 14 дней нет'];
   const tg = (username || '').replace(/^@/, '').toLowerCase();
   const mine = sheet.rows.filter((x) => tg && x.tg === tg && x.date >= '' && x.date.length === 10).map((x) => `${x.model} ${ruDay(x.date, today)}`);
-  return [`свободные места: ${lines.join('; ')}${tooLateForToday() ? ' (после 20:30 МСК на сегодня уже не берём: заказ нужно сделать до 22:00 МСК)' : ''}`, mine.length ? `у клиента уже закреплено: ${mine.join('; ')}` : 'у клиента пока нет закреплённых мест'].join('\n');
+  return [`свободные места: ${lines.join('; ')}${tooLateForToday() ? ' (места на сегодня закрыты)' : ''}`, mine.length ? `у клиента уже закреплено: ${mine.join('; ')}` : 'у клиента пока нет закреплённых мест'].join('\n');
 }
 
 /** Клиент назвал другую модель после скрина заказа: заводим отдельную заявку (одна на клиента и модель). */
@@ -2268,7 +2275,7 @@ async function handleExpectedYes(
   const holds = own.state === 'ok' && own.rows.some((x) => normModel(x.model) === normModel(model));
   const free = Boolean(sheet && freeSlots(sheet, today, 0).some((x) => x.date === today && normModel(x.model) === normModel(model)));
   if (!holds && !free) return notInTime();
-  if (tooLateForToday()) return r('На сегодня уже не успеть: заказ нужно сделать до 22:00 МСК 🙏 Напишите завтра, поставлю на ближайшую дату.');
+  if (tooLateForToday()) return r('На сегодня уже не успеть: заказ нужно сделать до 23:50 МСК 🙏 Напишите завтра, поставлю на ближайшую дату.');
   const keyIdx = sheet?.col.key;
   const row = sheet?.rows.find((x) => normModel(x.model) === normModel(model) && x.date === today);
   const offer = {
