@@ -253,6 +253,38 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       }
     } catch { /* без проверки продолжаем как обычно */ }
   }
+  // Клиент присылает ссылку на карточку WB («Это ваша?»): сверяем артикул с нашим, а не принимаем цифры за реквизиты (30 ноября: ответ «Это реквизиты для выплаты?» и молчание).
+  if (razdachiRowsMode() && (opts.text || '').trim() && !opts.photoFileId) {
+    try {
+      const mLink = /wildberries\.ru\/catalog\/(\d{6,})/i.exec(opts.text || '');
+      if (mLink) {
+        const dbl = admin();
+        const { data: ll } = await dbl.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+        const leadL = ll as SelfbuyLead | null;
+        if (leadL && ['tz_sent', 'key_sent', 'wait_product', 'ask_filters', 'wait_cart', 'wait_order'].includes(String(leadL.status))) {
+          const art = mLink[1];
+          // Артикулы наших моделей: из заявки, из графика, а если их там нет, из этого списка (проверено по карточкам WB 30 ноября 2026).
+          const KNOWN_ARTICLES: Record<string, string> = { 'пижама 2в1 шоколадный': '1939871819', 'пижама 3в1 шоколадный': '1939974887' };
+          const noteArt = (leadL.notes || '').match(/\[арт\s*(\d{6,})\]/)?.[1];
+          const mineRaw = await resolveLeadArticle(leadL, null).catch(() => null);
+          const ownArt = noteArt || KNOWN_ARTICLES[normModel(leadL.product_name || '')] || mineRaw?.article || '';
+          const mine = ownArt ? { article: ownArt, product: leadL.product_name } : null;
+          const snapL = await fetchSheetPlan(false).catch(() => null);
+          const otherName = Object.entries(KNOWN_ARTICLES).find(([, a]) => a === art)?.[0] || '';
+          const other = (snapL && snapL.ok ? snapL.offers.find((o) => String(o.article || '') === art) : null) || (otherName ? { product_name: otherName } : null);
+          await logAlinaRawEvent(opts.chatId, 'wb_link_check', { article: art, mine: mine?.article ?? null, ours: mine?.article === art, other: other?.product_name || null });
+          const kw = leadL.keyword ? ` «${leadL.keyword}»` : '';
+          if (mine?.article === art) {
+            return { replies: [`Да, это наш товар 👍 Найдите его в поиске по ключу${kw} и пришлите скрин: сверху запрос, ниже наш товар.`] };
+          }
+          if (other) {
+            return { replies: [`Это другая наша модель, вам нужна другая: ${leadL.product_name || 'ваша модель из заявки'}. Вбейте ключ${kw}, найдите её и пришлите скрин: сверху запрос, ниже наш товар 🙌`] };
+          }
+          return { replies: [`По ссылке не могу сверить. Вбейте ключ${kw}, найдите товар и пришлите скрин: сверху запрос, ниже наш товар 🙌`] };
+        }
+      }
+    } catch (e) { console.warn('[alina] wb link', e); }
+  }
   // Клиент сам отдаёт место («хорошо, отдавайте другим», «освободите моё место»): освобождаем строку, благодарим и ничего не предлагаем (30 ноября 2026).
   if (razdachiRowsMode() && (opts.text || '').trim() && !opts.photoFileId) {
     try {
