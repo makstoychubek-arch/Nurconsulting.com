@@ -23,7 +23,7 @@ async function run(rowsData, check) {
         await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); NrMp.set('ozon'); showTab('rnp'); });
         await page.waitForFunction(() => [...document.querySelectorAll('#tab-rnp tr')].some((r) => /^Реализация/.test((r.children[0] || {}).innerText || '')), null, { timeout: 20000 });
         await page.evaluate(() => RNP.pick('general')); await page.waitForTimeout(1200);
-        await page.evaluate(() => { RNP.toggleSplit('comm_after'); RNP.toggleSplit('other_net_sum'); }); await page.waitForTimeout(1200);
+        await page.evaluate(() => { RNP.toggleSplit('comm_after'); RNP.toggleSplit('other_disp'); }); await page.waitForTimeout(1200);
         const sum = (label) => page.evaluate((src) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => new RegExp(src).test(((x.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim())); if (!r) return null; return [...r.querySelectorAll('td.rnp-day-col')].map((t) => Number(t.textContent.replace(/\s/g, '').replace('−', '-').replace(',', '.'))).filter((v) => isFinite(v)).reduce((a, b) => a + b, 0); }, label.source);
         const labels = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp table tr')].map((r) => ((r.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim()));
         await check({ sum, labels, page });

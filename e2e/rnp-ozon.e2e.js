@@ -29,7 +29,7 @@ const RPCS = { is_super_admin: true, ozon_rnp_articles: [art], ozon_finance_dail
         assert.strictEqual(oth, 5 * 300, 'прочие удержания: ' + oth);
         assert.strictEqual(ad, 5 * 250, 'реклама в расходах = списания Ozon (250/день), а не статистика (200): ' + ad);
         assert.strictEqual(pay, 5 * (7800 - 1500 - 10 - 0 - 300 - 250), '«К выводу» Ozon: ' + pay);
-        await page.evaluate(() => RNP.toggleSplit('other_net_sum')); await page.waitForTimeout(700);
+        await page.evaluate(() => RNP.toggleSplit('other_disp')); await page.waitForTimeout(700);
         const labels = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp table tr')].map((r) => ((r.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim()));
         for (const need of ['Premium Pro и отзывы', 'Бонусы продавца', 'Перемещение и вывоз', 'Прочее и возмещения']) assert.ok(labels.includes(need), 'у Ozon есть вид «' + need + '»: ' + labels.slice(0, 40).join(' | '));
         assert.ok(!labels.includes('Подписка «Джем»') && !labels.includes('Утилизация товара'), 'WB-шных видов у Ozon нет');

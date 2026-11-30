@@ -218,13 +218,14 @@ const RNP = (() => {
             { key: 'wb_commission',      label: 'Комиссия',                         type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'comm_pct_real',      label: 'Комиссия %',                       type: 'pct',  src: 'calc' },
             { key: 'acquiring_sum',      label: 'Эквайринг',                        type: 'som',  src: 'auto',  hm: 'cost' },
+            { key: 'acq_pct',            label: 'Эквайринг %',                      type: 'pct',  src: 'calc' },
             { key: 'to_transfer',        label: 'К перечислению',                   type: 'som',  src: 'auto',  bold: true, articleOnly: true },
             { key: 'to_transfer_unit',   label: 'От WB на единицу',                 type: 'som',  src: 'calc',  articleOnly: true },
             { key: 'delivery_sum',       label: 'Логистика',                        type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'storage_sum',        label: 'Хранение',                         type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'acceptance_sum',     label: 'Приёмка и обработка',              type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'penalty_sum',        label: 'Штрафы',                           type: 'som',  src: 'auto',  hm: 'cost' },
-            { key: 'other_net_sum',      label: 'Прочие удержания',                 type: 'som',  src: 'auto',  cabinetOnly: true },
+            { key: 'other_disp',         label: 'Прочие удержания',                 type: 'som',  src: 'auto',  cabinetOnly: true },
             { key: 'ad_charged',         label: 'Реклама (РК)',                     type: 'som',  src: 'promo', hm: 'cost' },
             { key: 'ff_sum',             label: 'Фулфилмент',                       type: 'som',  src: 'calc',  hm: 'cost' },
             { key: 'tax_sum',            label: 'Налог',                            type: 'som',  src: 'calc',  hm: 'cost' },
@@ -1501,15 +1502,20 @@ const RNP = (() => {
     let _ffExtra = {};        // доп. услуги ФФ по дням (₽)
     /** Название блока: «Баланс WB» в режиме Ozon читается как «Баланс Ozon». */
     function _secLabel(sec) { return sec.id === 'balance' && _mp() === 'ozon' ? 'Баланс Ozon' : sec.label; }
+    const _PER_UNIT_KEYS = new Set(['net_payout_unit', 'log_per_unit', 'storage_per_unit', 'ad_per_unit', 'ff_per_unit']);
     function _sectionRows(sec, art) {
         return sec.rows.filter(m => {
             if (_mp() === 'ozon' && _OZ_HIDE.has(m.key)) return false;
             if (m.cabinetOnly && art && art.nm_id !== -1) return false;
+            if (m.key === 'acceptance_sum' && (!art || art.nm_id === -1)) return false; // в «Общем» приёмка внутри «Прочих удержаний»
             if (m.articleOnly && art && art.nm_id === -1) return false;
             if (m.ozonOnly && _mp() === 'wb') return false;
             if (m.ozOnly && _mp() !== 'ozon') return false;
             if (m.key === 'comm_after' && !(_mp() === 'ozon' && _ozHasComp)) return false;
             // «Комиссия %» спрятана: раскрывается нажатием на «Комиссия» (макет владельца, 30 ноября 2026)
+            // «Эквайринг %» и строки «на единицу» спрятаны: раскрываются нажатием на «Эквайринг» и «К выводу» (от владельца, 30 ноября 2026)
+            if (m.key === 'acq_pct' && !_splitOpen.has('acq_pct')) return false;
+            if (_PER_UNIT_KEYS.has(m.key) && !_splitOpen.has('unit_rows')) return false;
             if (m.key === 'comm_pct_real' && !(_splitOpen.has('comm_pct') || (_mp() === 'ozon' && _splitOpen.has('comm_after')))) return false;
             if (m.key === 'wb_commission' && _mp() === 'ozon' && _ozHasComp) return false;
             if (m.key === 'ff_sum' && (!_ffShow || _mp() === 'ozon')) return false;
@@ -3286,11 +3292,12 @@ const RNP = (() => {
         compensation_sum: ['Компенсации WB (плюс)', 'Добровольные компенсации при возврате. Входят в «К перечислению».'],
         additional_sum: ['Доплаты WB (плюс)', 'Дополнительные выплаты WB из финотчёта; прибавляются при расчёте «К выводу».'],
         to_withdraw: ['К выводу', 'По всему кабинету, как «Итого к оплате» в отчёте реализации WB: к перечислению + доплаты − доставка − хранение − обработка − штрафы − прочие удержания. Считается по всему кабинету.'],
-        other_net_sum: ['Прочие удержания и доплаты', 'Удержания маркетплейса по финотчёту (подписки, утилизация, услуги поставок и т. п.) минус доплаты и компенсации. Расход показывается положительным числом. У Ozon эквайринг входит в комиссию.'],
+        other_disp: ['Прочие удержания', 'Приёмка и обработка вместе с удержаниями маркетплейса по финотчёту (подписки, утилизация, услуги поставок и т. п.) минус доплаты и компенсации. Расход показывается положительным числом. У Ozon эквайринг входит в комиссию.'],
         deduction_sum: ['Прочие удержания', 'Удержания WB по артикулу из финотчёта (реклама WB на уровне кабинета сюда не входит).'],
         cost_price_val: ['Себестоимость', '(Продажи − возвраты) × себестоимость единицы из карточки артикула.'],
         to_transfer: ['К перечислению', 'Сколько WB переводит вам за проданные штуки этого артикула, до логистики, хранения, штрафов и рекламы: реализация минус комиссия и эквайринг (по финотчёту).'],
         to_transfer_unit: ['От WB на единицу', 'К перечислению от WB ÷ проданные штуки: сколько WB отдаёт с одной вещи до всех расходов.'],
+        acq_pct: ['Эквайринг %', 'Доля эквайринга (комиссия банка за приём платежей) от реализации: эквайринг ÷ реализация × 100.'],
         comm_pct_real: ['Комиссия %', 'Процент комиссии WB от цены продавца (цена после вашей скидки, до скидок WB): (цена продавца − эквайринг − к перечислению) ÷ цена продавца. В него входит и процент ваших опций из «Конструктора тарифов». Это не сумма «Комиссии» ÷ «Реализации»: реализация считается по цене покупателя, она ниже.'],
         net_payout_unit: ['К выводу на единицу', 'К выводу ÷ проданные штуки: сколько остаётся с одной вещи после всех расходов WB, до себестоимости.'],
         net_payout: ['К выводу', 'Реализация − комиссия − эквайринг − логистика − хранение − приёмка − штрафы − прочие удержания − реклама (− фулфилмент и налог, если включены). Себестоимость ещё не вычтена: она идёт следующей строкой, затем прибыль.'],
@@ -6680,7 +6687,8 @@ const RNP = (() => {
             { key: 'ded_other', label: 'Другое' },
         ] },
         // «Прочие удержания и доплаты» в лесенке расходов: за что удержано, по видам; доплаты и компенсации уменьшают сумму
-        other_net_sum: { cls: 'ded', hint: 'За что удержано: по видам', subs: [
+        other_disp: { cls: 'ded', hint: 'За что удержано: по видам', subs: [
+            { key: 'acceptance_sum', label: 'Приёмка и обработка' },
             { key: 'ded_jam',   label: 'Подписка «Джем»' },
             { key: 'ded_util',  label: 'Утилизация товара' },
             { key: 'ded_other', label: 'Другое' },
@@ -6750,7 +6758,7 @@ const RNP = (() => {
         'impressions','clicks','basket_count','ad_impressions','ad_clicks','ad_basket','ad_orders','ad_spend','ad_revenue','fbs_ship_missing',
         'to_transfer','profit','net_payout','tax_sum','cost_price_val','giveaways','storage_sum',
         'realization','penalty_sum','delivery_sum','deduction_sum','storage_raw',
-        'log_to_client_sum','log_to_client_cnt','acceptance_sum','to_withdraw','acquiring_sum','compensation_sum','additional_sum','wb_commission','other_net_sum',
+        'log_to_client_sum','log_to_client_cnt','acceptance_sum','to_withdraw','acquiring_sum','compensation_sum','additional_sum','wb_commission','other_net_sum','other_disp',
         ...FIN_SPLIT_KEYS,
         'ff_ship', 'ff_storage', 'ff_extra', 'ff_sum', 'comm_base', 'comm_true', 'ad_charged', 'ded_prem', 'ded_bonus', 'ded_move', 'ded_cross', 'ded_supply', 'ded_pcom', 'ded_misc', 'ded_rest', 'ad_spend_order', 'ad_spend_click', 'ad_spend_site', 'adc_order', 'adc_click', 'adc_site', 'comp_pts', 'comp_adj', 'comm_after', 'comm_gross', 'comm_pts_neg', 'comm_adj_neg', 'comm_left',
     ];
@@ -6824,6 +6832,7 @@ const RNP = (() => {
         a.commission_pct = parts.reduce((s, d) => s + (d.commission_pct || 0), 0) / Math.max(parts.length, 1);
         _logDerived(a);
         a.comm_pct_real = _commPct(a);
+        a.acq_pct = (a.realization || 0) > 0 ? (a.acquiring_sum || 0) / a.realization * 100 : 0;
         const salesSomAll = parts.reduce((s, d) => s + (Number(d.sales_sum) || 0) * _rateFor(d.date, d), 0);
         const adFromSalesAll = salesSomAll > 0 ? a.ad_spend / salesSomAll * 100 : 0;
         a.wb_share_pct = (a.logistics_pct || 0) + (a.storage_pct || 0) + (a.commission_pct || 0) + adFromSalesAll;
@@ -6866,6 +6875,7 @@ const RNP = (() => {
             const comp = (Number(m.comp_pts) || 0) + (Number(m.comp_adj) || 0);
             m.other_net_sum = Number(m.deduction_sum) || 0; // удержания по позициям отчёта Ozon: баллы и комиссионные пары сюда не входят
             m.ded_other = m.other_net_sum;
+            m.other_disp = m.other_net_sum;
         }
         return _activeGroup ? m : _applyCabinetTotals(m, _cabTotals[date], date);
     }
@@ -6901,8 +6911,10 @@ const RNP = (() => {
         // Реклама в «К выводу» = то, что WB реально удержал («WB Продвижение»), чтобы итог сходился с финотчётом; в «Прочие» она не входит
         m.ad_charged = n(t.ded_adv);
         m.other_net_sum = m.deduction_sum - m.ad_charged - m.additional_sum - m.compensation_sum; // расход со знаком «плюс», как остальные строки; эквайринг отдельной строкой
+        m.other_disp = m.other_net_sum + (Number(m.acceptance_sum) || 0); // «Прочие удержания» показывают и приёмку (она раскрывается внутри)
         m.ded_add = -(m.additional_sum + m.compensation_sum);
         m.comm_pct_real = _commPct(m);
+        m.acq_pct = (m.realization || 0) > 0 ? (m.acquiring_sum || 0) / m.realization * 100 : 0;
         m.wb_balance = t.balance_current == null ? null : n(t.balance_current);
         m.wb_for_withdraw = t.balance_for_withdraw == null ? null : n(t.balance_for_withdraw);
         m.to_transfer_unit = m.sales_count > 0 ? m.to_transfer / m.sales_count : 0;
@@ -7292,6 +7304,7 @@ const RNP = (() => {
         d.acquiring_sum   = Number(d.acquiring_sum) || 0;
         d.wb_commission   = Math.max(0, (d.realization || 0) - d.acquiring_sum - ((d.to_transfer || 0) - (Number(d.compensation_sum) || 0)));
         d.comm_pct_real   = _commPct(d);
+        d.acq_pct         = (d.realization || 0) > 0 ? (d.acquiring_sum || 0) / d.realization * 100 : 0;
         _ozCommAfter(d);
         d.ff_sum          = (d.ff_ship || 0) + (d.ff_storage || 0);
         d.tax_sum         = _taxPct() / 100 * ((d.realization || 0) * er);
@@ -9305,7 +9318,7 @@ const RNP = (() => {
         'sales_count', 'sales_sum', 'avg_check_sales', 'plan_sales_pct', 'return_pct', 'buyout_pct', 'returns_count', 'cancels_count', 'buyout_fin_pct',
         'logistics_per_unit', 'logistics_pct', 'storage_pct', 'realization', 'to_transfer', 'to_transfer_unit',
         'delivery_sum', 'penalty_sum', 'storage_sum', 'deduction_sum', 'log_to_pvz_avg',
-        'acceptance_sum', 'to_withdraw', 'acquiring_sum', 'compensation_sum', 'additional_sum', 'wb_commission', 'other_net_sum', 'cost_price_val', 'profit', 'profit_per_unit', 'margin_pct', 'roi_pct',
+        'acceptance_sum', 'to_withdraw', 'acquiring_sum', 'compensation_sum', 'additional_sum', 'wb_commission', 'other_net_sum', 'other_disp', 'cost_price_val', 'profit', 'profit_per_unit', 'margin_pct', 'roi_pct',
     ]);
 
     // Раскрытие «Заказы»/«Продажи» на две строки: склад продавца (FBS) и склад WB (FBO).
@@ -9314,7 +9327,7 @@ const RNP = (() => {
 
     // Подстроки «Штрафы» / «Прочие удержания» по видам (только «Общий»). Сумма подстрок = строке блока.
     function _finSubRows(m, cols, firstDayIdx) {
-        let def = (m.key === 'other_net_sum' && _mp() === 'ozon') ? FIN_SPLITS_OZ_DED : _finDef(m.key);
+        let def = (m.key === 'other_disp' && _mp() === 'ozon') ? FIN_SPLITS_OZ_DED : _finDef(m.key);
         if (def === FIN_SPLITS_OZ_DED && _ozHasComp) def = { ...def, subs: def.subs.map((x) => x.key === 'ded_rest' ? { ...x, label: 'Остаток отчёта Ozon (после баллов)' } : x) };
         const rgb = def.cls === 'pen' ? '239,68,68' : def.cls === 'log' ? '128,128,128' : def.cls === 'com' ? '34,197,94' : '245,158,11';
         const mx = Math.max(1, ...cols.filter(c => c.type === 'day' && c.data && !c.isFuture).map(c => Math.abs(Number(c.data[m.key]) || 0)));
@@ -9849,9 +9862,10 @@ const RNP = (() => {
             const splittable = m.key === 'orders_count' || m.key === 'sales_count' || !!finSplit;
             const splitOpen = splittable && _splitOpen.has(m.key);
             const splitHint = finSplit ? `Показать по видам: ${finSplit.hint}` : 'Показать по складам: WB (FBO) и продавца (FBS)';
-            const pctToggle = !splittable && m.key === 'wb_commission';
-            const labelHtml = pctToggle
-                ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('comm_pct')" title="Показать процент комиссии">${m.label} <i class="rnp-split-arrow">${_splitOpen.has('comm_pct') ? '▾' : '▸'}</i></span>`
+            const tgKey = splittable ? null : (m.key === 'wb_commission' ? 'comm_pct' : (m.key === 'acquiring_sum' ? 'acq_pct' : (m.key === 'net_payout' && art.nm_id !== -1 ? 'unit_rows' : null)));
+            const tgHint = { comm_pct: 'Показать процент комиссии', acq_pct: 'Показать процент эквайринга', unit_rows: 'Показать на единицу: к выводу, логистика, хранение, реклама' };
+            const labelHtml = tgKey
+                ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('${tgKey}')" title="${tgHint[tgKey]}">${m.label} <i class="rnp-split-arrow">${_splitOpen.has(tgKey) ? '▾' : '▸'}</i></span>`
                 : splittable
                 ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('${m.key}')" title="${splitHint}">${m.label} <i class="rnp-split-arrow">${splitOpen ? '▾' : '▸'}</i></span>`
                 : m.label;

@@ -61,11 +61,12 @@ const LADDER = ['Реализация', 'Комиссия', 'Эквайринг'
         const arrows = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp .rnp-split-toggle')].map((e) => ({ t: e.innerText.replace(/\s+/g, ' ').trim(), c: getComputedStyle(e.querySelector('.rnp-split-arrow')).color, o: Number(getComputedStyle(e.querySelector('.rnp-split-arrow')).opacity) })));
         for (const need of ['Штрафы', 'Прочие удержания']) assert.ok(arrows.some((a) => a.t.replace(/ [▸▾]$/, '') === need), 'у строки «' + need + '» есть стрелка раскрытия: ' + JSON.stringify(arrows.map((a) => a.t)));
         assert.ok(arrows.every((a) => a.c !== 'rgb(37, 99, 235)' && a.o > 0 && a.o < 0.6), 'стрелки не синие, а чёрные и еле заметные: ' + JSON.stringify(arrows));
-        await page.evaluate(() => { for (const k of ['other_net_sum', 'penalty_sum', 'delivery_sum']) RNP.toggleSplit(k); }); await page.waitForTimeout(600);
+        await page.evaluate(() => { for (const k of ['other_disp', 'penalty_sum', 'delivery_sum']) RNP.toggleSplit(k); }); await page.waitForTimeout(600);
         const open = [...new Set(await labels())];
         for (const need of ['Подписка «Джем»', 'Доплаты (минус)', 'Габариты', 'Продажа → клиенту', 'Отмена → клиенту', 'Возврат ← от клиента', 'Доля отмен %']) assert.ok(open.includes(need), 'после раскрытия есть «' + need + '»');
         const lg = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp table tr')].map((r) => [...r.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim())).filter((c) => /^(Отмена → клиенту|Доля отмен %)/.test(c[0])));
         assert.ok(lg.length === 2 && lg.every((r) => r.slice(1).some((x) => /[1-9]/.test(x))), 'логистика по причинам показывает цифры: ' + JSON.stringify(lg));
+        { const lb = await labels(); assert.ok(lb.includes('Приёмка и обработка'), 'внутри «Прочих удержаний» после раскрытия есть «Приёмка и обработка»'); }
         console.log('ok   раскрытие строк: комиссия в процентах, прочие удержания и штрафы по видам, стрелки синие');
         await page.evaluate(() => RNP.pick('general')); await page.waitForTimeout(1200);
         await page.evaluate(() => RNP.toggleSplit('comm_pct')); await page.waitForTimeout(500); // «Комиссия %» спрятана, раскрывается нажатием на «Комиссия»
@@ -96,7 +97,10 @@ const LADDER = ['Реализация', 'Комиссия', 'Эквайринг'
         const byart = (await labelsOf()).filter((t) => LADDER.includes(t));
         assert.ok(byart.includes('Реализация') && byart.includes('Себестоимость') && byart.includes('Прибыль'), '«Общее по артикулам»: ' + byart.join(', '));
         await page.evaluate(() => RNP.pick(1001)); await page.waitForTimeout(1500);
+        { const hid = await labelsOf(); assert.ok(!hid.includes('К выводу на единицу') && !hid.includes('Логистика на единицу') && !hid.includes('Эквайринг %'), 'строки «на единицу» и «Эквайринг %» спрятаны, пока не нажали: ' + hid.slice(-12)); }
+        await page.evaluate(() => { RNP.toggleSplit('unit_rows'); RNP.toggleSplit('acq_pct'); }); await page.waitForTimeout(800); // «К выводу» раскрывает «на единицу», «Эквайринг» раскрывает процент
         const one = await labelsOf();
+        { const aqp = await read('Эквайринг %'); assert.ok(aqp !== null && aqp > 0 && aqp < 10, '«Эквайринг %» считается от реализации: ' + aqp); }
         assert.ok(one.includes('К перечислению') && one.includes('От WB на единицу') && one.includes('Комиссия') && one.includes('Комиссия %') && one.includes('Эквайринг'), 'у артикула есть Комиссия, Комиссия %, Эквайринг, К перечислению, От WB на единицу: ' + one.slice(0, 20).join(', '));
         const tt = await read('К перечислению'), tu = await read('От WB на единицу'); assert.ok(tt > 0 && tu > 0 && Math.abs(tt / tu - Math.round(tt / tu)) < 0.1, 'на единицу = К перечислению ÷ штуки: ' + tt + ' / ' + tu);
         assert.ok(one.includes('Прибыль на единицу') && one.includes('Налог'), 'у одного артикула есть «Прибыль на единицу» и «Налог»: ' + one.slice(0, 40).join(', '));

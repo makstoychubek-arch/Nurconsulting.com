@@ -20,7 +20,7 @@ const fin = Array.from({ length: 16 }, (_, d) => ({ cabinet_id: CAB, nm_id: NM, 
         await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); NrMp.set('ozon'); showTab('rnp'); });
         await page.waitForFunction(() => [...document.querySelectorAll('#tab-rnp tr')].some((r) => /^Реализация/.test((r.children[0] || {}).innerText || '')), null, { timeout: 20000 });
         await page.evaluate(() => RNP.pick('general')); await page.waitForTimeout(1200);
-        await page.evaluate(() => { RNP.toggleSplit('penalty_sum'); RNP.toggleSplit('other_net_sum'); }); await page.waitForTimeout(1000);
+        await page.evaluate(() => { RNP.toggleSplit('penalty_sum'); RNP.toggleSplit('other_disp'); }); await page.waitForTimeout(1000);
         for (const theme of ['ios', 'neon']) {
             await page.evaluate((t) => applyTheme(t), theme); await page.waitForTimeout(400);
             const r = await page.evaluate(() => {
