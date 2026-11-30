@@ -388,10 +388,25 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
     setBlockedModels(Array.isArray(bm?.value) ? (bm!.value as string[]) : []);
   } catch { setBlockedModels([]); }
   try {
-    const { data } = await admin().from('alina_settings').select('value').eq('key', 'todayOnly').maybeSingle();
-    const scope = data?.value as { day?: string; nextDay?: string } | null;
+    // Только на сегодня, пока не осталось последних 3 мест на сегодня (владелец, 30 ноября 2026): тогда открываем следующую дату, Алина бронирует на неё без ошибки.
+    // Открытие запоминается на день (alina_settings.todayOpen), чтобы не мигало, когда место освободится. После 23:50 МСК тоже открыто.
     const today = todayMskKey();
-    setTodayOnly(scope?.day === today || scope?.nextDay === today);
+    const { data: op } = await admin().from('alina_settings').select('value').eq('key', 'todayOpen').maybeSingle();
+    let lock = (op?.value as { day?: string } | null)?.day !== today;
+    if (lock && tooLateForToday()) lock = false;
+    if (lock) {
+      const shRaz = getLastRazdachi()?.sheet;
+      if (shRaz) {
+        setTodayOnly(true);
+        const freeToday = freeSlots(shRaz, today, 0).reduce((n, x) => n + x.rows.length, 0);
+        if (freeToday <= 3) {
+          lock = false;
+          await admin().from('alina_settings').upsert({ key: 'todayOpen', value: { day: today, at: new Date().toISOString(), free: freeToday } }).then(() => undefined, () => undefined);
+          await logAlinaRawEvent(0, 'today_opened', { free: freeToday });
+        }
+      }
+    }
+    setTodayOnly(lock);
   } catch { setTodayOnly(false); }
   // План дня должен быть согласован владельцем (ответ «ок» в группе менеджеров), пока нет, места на сегодня не отдаём.
   try { setDayClosed(razdachiRowsMode() && !(await dayApproved(admin()))); } catch { setDayClosed(false); }
