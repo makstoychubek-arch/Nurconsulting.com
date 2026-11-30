@@ -168,6 +168,16 @@ export async function syncLeadToRazdachiRow(db: SupabaseClient, leadId: string):
       .then(() => undefined, () => undefined);
 
   const tg = normTg(lead.username);
+  // Заявку завёл менеджер вручную (ТЗ и ключ отправлены от руки), модели в заявке нет: берём её из строки клиента на сегодня, чтобы статусы и данные писались в таблицу (30 ноября: статус в таблице застрял на «Ищет товар», и заявку откатило назад).
+  if (tg && !lead.product_name) {
+    const cachedS = getLastRazdachi();
+    const mine = cachedS ? findClientRows(cachedS.sheet, lead.username, todayMskKey()) : [];
+    const models = [...new Set(mine.map((x) => x.model))];
+    if (models.length === 1) {
+      (lead as { product_name?: string | null }).product_name = models[0];
+      await db.from('alina_selfbuy_leads').update({ product_name: models[0], sheet_row: mine[0].row }).eq('id', lead.id).then(() => undefined, () => undefined);
+    }
+  }
   if (!tg || !lead.product_name) {
     await event('razdachi_skip', { reason: !tg ? 'no_username' : 'no_model' });
     return;
