@@ -3386,3 +3386,5 @@ html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-metric-col, html body .rnp-
 html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-hvs { padding-inline: 3px !important; margin-inline: -2px; }
 html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-spark-col { font-size: inherit !important; }
 html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-data-col { padding-inline: 0 !important; text-overflow: clip; }
+/* РНП: подпись строки в одну строку, стрелка раскрытия не переносится (от владельца, 30 ноября 2026) */
+@media (min-width: 769px) { html body .rnp-sheet-table td.rnp-metric-col, html body .rnp-sheet-table td.rnp-metric-col .rnp-split-toggle { white-space: nowrap; } }
