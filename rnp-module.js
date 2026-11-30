@@ -6752,7 +6752,7 @@ const RNP = (() => {
         'realization','penalty_sum','delivery_sum','deduction_sum','storage_raw',
         'log_to_client_sum','log_to_client_cnt','acceptance_sum','to_withdraw','acquiring_sum','compensation_sum','additional_sum','wb_commission','other_net_sum',
         ...FIN_SPLIT_KEYS,
-        'ff_ship', 'ff_storage', 'ff_extra', 'ff_sum', 'comm_base', 'comm_true', 'ad_charged', 'ded_prem', 'ded_bonus', 'ded_move', 'ded_cross', 'ded_supply', 'ded_pcom', 'ded_misc', 'ded_rest', 'ad_spend_order', 'ad_spend_click', 'ad_spend_site', 'comp_pts', 'comp_adj', 'comm_after', 'comm_gross', 'comm_pts_neg', 'comm_adj_neg', 'comm_left',
+        'ff_ship', 'ff_storage', 'ff_extra', 'ff_sum', 'comm_base', 'comm_true', 'ad_charged', 'ded_prem', 'ded_bonus', 'ded_move', 'ded_cross', 'ded_supply', 'ded_pcom', 'ded_misc', 'ded_rest', 'ad_spend_order', 'ad_spend_click', 'ad_spend_site', 'adc_order', 'adc_click', 'adc_site', 'comp_pts', 'comp_adj', 'comm_after', 'comm_gross', 'comm_pts_neg', 'comm_adj_neg', 'comm_left',
     ];
 
     function _cabinetWbRate(active, date) {
