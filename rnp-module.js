@@ -4078,12 +4078,57 @@ const RNP = (() => {
         return grp ? groupBody : generalBody;
     }
 
-    /** Верх РНП: только лента фото артикулов (карточки сводки перенесены в Аналитику → «Сводка РНП»). */
+    /** Верх «Общего» и «Σ Общее» группы: полоса вместо ленты фото. Литраж и цена до ПВЗ каждого артикула, справа остаток группы и средняя цена. */
+    function _lastPriceDisc(nm) {
+        const raw = _dataCache[nm] || {};
+        const days = Object.keys(raw).sort();
+        for (let i = days.length - 1; i >= 0; i--) {
+            const v = Number((raw[days[i]] || {}).price_disc) || 0;
+            if (v > 0) return v;
+        }
+        return 0;
+    }
+
+    function _groupStripNms(active) {
+        return (active || []).map(a => Number(a.nm_id));
+    }
+
     function _buildGeneralTopBar(active, cal) {
         _ensureGeneralFresh(cal);
-        return `<div class="rnp-general-topbar rnp-gh">
-          <div class="rnp-general-bar-photos rnp-gh-photos">${_buildGeneralTopGallery(active)}</div>
-        </div>`;
+        _tariffInit();
+        const M = window.NrRnpMetrics;
+        let totStock = 0, totL = 0, sumP = 0, nP = 0;
+        const items = (active || []).map(a => {
+            const st = _stockTotals(_stockCache[a.nm_id] || {}).wh;
+            const lit = M ? M.forArticle(a, st, _tariff).litres : null;
+            const price = _lastPriceDisc(a.nm_id);
+            totStock += st;
+            if (lit != null) totL += lit * st;
+            if (price > 0) { sumP += price; nP++; }
+            const label = _sellerArticle(a).replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            return `<button type="button" class="rnp-gs-art" title="${label}" onclick="RNP.pick(${a.nm_id})">
+              <span class="rnp-gs-ph">${_imgHtml(a, 'rnp-test-img', 'c246x328', '', 1, true)}</span>
+              <span class="rnp-gs-tx"><b>${lit != null ? (M.fmt(lit) + ' л') : '—'} — ${price > 0 ? _money(price) : '—'}</b><small>${label.slice(0, 22)} · ${_money(st)} шт</small></span>
+            </button>`;
+        }).join('');
+        if (!items) return '<div class="rnp-general-topbar rnp-gh"><div class="rnp-general-thumb-empty">—</div></div>';
+        const avg = nP ? sumP / nP : 0;
+        const nms = JSON.stringify(_groupStripNms(active));
+        const title = _activeGroup ? `Группа «${_activeGroup}»` : 'Все артикулы';
+        return `<div class="rnp-general-topbar rnp-gh"><div class="rnp-gs" data-nms='${nms}' data-title="${String(title).replace(/"/g, '&quot;')}">
+          <div class="rnp-gs-list">${items}</div>
+          <div class="rnp-gs-sum"><i>Остаток группы</i><b>${_money(totStock)}<small>шт · ${_money(totL)} л</small></b><i>Средняя до ПВЗ</i><strong>${avg ? _money(avg) + ' сом' : '—'}</strong></div>
+        </div></div>`;
+    }
+
+    /** ▲▼ у «Заметок» в «Общем»: цена сразу всей группы (то же окно, что у одного артикула). */
+    function openGroupPrice(dir) {
+        const el = document.querySelector('.rnp-gs');
+        if (!el) return;
+        let nms = [];
+        try { nms = JSON.parse(el.dataset.nms || '[]'); } catch (_) { nms = []; }
+        if (!nms.length) return;
+        openPrice(nms[0], dir, nms, el.dataset.title || '');
     }
 
     /** Сводка для Аналитики: рисует карточки в host по данным РНП (по всему кабинету, без группы). */
@@ -7192,6 +7237,8 @@ const RNP = (() => {
         return `<th class="rnp-th-metric" rowspan="${_notesVisible ? 4 : 3}"><div class="rnp-head-meta rnp-head-meta--general">
           <span class="rnp-resp-list" title="Ответственные за кабинет">${names.length ? names.map(n => `<i>${esc(n)}</i>`).join('') : '<em>Ответственный</em>'}</span>
           <button type="button" class="rnp-resp-pen" title="Добавить или изменить ответственных" onclick="RNP.editResponsibles()">✎</button>
+          <button type="button" class="rnp-price-btn up" title="Поднять цену всей группы на WB" onclick="RNP.openGroupPrice(1)">▲</button>
+          <button type="button" class="rnp-price-btn dn" title="Снизить цену всей группы на WB" onclick="RNP.openGroupPrice(-1)">▼</button>
           <button type="button" class="rnp-head-notes-btn${on}" title="${_notesVisible ? 'Скрыть заметки по дням' : 'Показать заметки по дням'}" onclick="RNP.toggleNotes(!RNP.notesVisible())">${_noteSvg()}<span>Заметки${hasNotes ? ' •' : ''}</span></button>
         </div></th>`;
     }
@@ -8895,18 +8942,18 @@ const RNP = (() => {
     let _priceCtx = null;
     const _money = (n) => (Math.round(Number(n) || 0)).toLocaleString('ru-RU').replace(/ /g, ' ');
 
-    async function openPrice(nmId, dir) {
+    async function openPrice(nmId, dir, groupNms, groupLabel) {
         const art = _articles.find(a => a.nm_id == nmId);
         if (!art || !_callProxy) return;
         const up = dir > 0;
-        const group = art.imt_id ? _articles.filter(a => a.is_active && Number(a.imt_id) === Number(art.imt_id)) : [art];
+        const group = groupNms ? _articles.filter(a => groupNms.indexOf(Number(a.nm_id)) >= 0) : art.imt_id ? _articles.filter(a => a.is_active && Number(a.imt_id) === Number(art.imt_id)) : [art];
         // Цены прошлого открытия показываем сразу, свежие из WB подтягиваем в фоне (правило сайта: без «загрузки» на экране).
         const ckey = 'nr_rnp_pr_' + _cab;
         let cached = null;
         try { cached = JSON.parse(localStorage.getItem(ckey) || 'null'); } catch (_) { cached = null; }
         const ready = !!(cached && cached.p && group.every(a => cached.p[a.nm_id]));
-        const body = _rnpModal(up ? 'Поднять цену' : 'Снизить цену', _sellerArticle(art), ready ? '' : '<div class="rnp-pr-load">Цены из WB…</div>');
-        const ctx = { nm: nmId, dir: up ? 1 : -1, group, prices: ready ? cached.p : {}, amount: 1, all: false, currency: ready ? cached.c : 'сом', spp: ready ? (cached.s || {}) : {} };
+        const body = _rnpModal(up ? 'Поднять цену' : 'Снизить цену', groupLabel || _sellerArticle(art), ready ? '' : '<div class="rnp-pr-load">Цены из WB…</div>');
+        const ctx = { nm: nmId, dir: up ? 1 : -1, group, prices: ready ? cached.p : {}, amount: 1, all: !!groupNms, currency: ready ? cached.c : 'сом', spp: ready ? (cached.s || {}) : {} };
         _priceCtx = ctx;
         if (ready) _renderPrice();
         const ids = group.map(a => a.nm_id);
@@ -11254,7 +11301,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder };
 })();
