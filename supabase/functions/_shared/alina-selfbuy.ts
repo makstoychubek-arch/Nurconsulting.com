@@ -253,6 +253,23 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       }
     } catch { /* без проверки продолжаем как обычно */ }
   }
+  // Клиент сам отдаёт место («хорошо, отдавайте другим», «освободите моё место»): освобождаем строку, благодарим и ничего не предлагаем (30 ноября 2026).
+  if (razdachiRowsMode() && (opts.text || '').trim() && !opts.photoFileId) {
+    try {
+      const bareT = (opts.text || '').replace(/\s*\(в ответ на[\s\S]*$/, '').trim();
+      if (/отда(?:й|в)\S*\s+(?:\S+\s+)?друг\S*|друг(?:им|ому)\s+отда\S*|освобод\S*\s+(?:\S+\s+)?мест\S*|мест\S*\s+(?:можно\s+)?(?:отдать|освободить)/i.test(bareT)) {
+        const dbg = admin();
+        const { data: lg } = await dbg.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+        if (lg) {
+          const leadG = lg as SelfbuyLead;
+          const row = await releaseClientPlace(dbg, leadG).catch(() => null);
+          await dbg.from('alina_selfbuy_leads').update({ status: 'closed', sheet_row: null, updated_at: new Date().toISOString() }).eq('id', leadG.id);
+          await logAlinaRawEvent(opts.chatId, 'client_gave_place', { text: bareT.slice(0, 80), row });
+          return { replies: ['Хорошо, спасибо, что предупредили 🙌 Если захотите попробовать позже, напишите.'] };
+        }
+      }
+    } catch (e) { console.warn('[alina] gave place', e); }
+  }
   // План на сегодня ещё не согласован владельцем: клиенту не говорим «мест нет» и не предлагаем завтра (так выходило «нет места → готовы → нет места»),
   // а один раз за 3 часа отвечаем, что раздача откроется позже (30 ноября 2026).
   if (razdachiRowsMode() && dayClosedOn() && !opts.photoFileId && (opts.text || '').trim()) {
@@ -2564,6 +2581,8 @@ function cantFindProduct(text: string): boolean {
 }
 
 function isYes(text: string): boolean {
+  // «Хорошо, отдавайте другим» начинается с «хорошо», но это отказ от места, а не согласие (30 ноября: клиентку после освобождения места снова записали и выслали ТЗ).
+  if (/отда(?:й|в)\S*|друг(?:им|ому|ой)\b|не\s+(?:надо|нужн\S*|буду|хочу|актуальн\S*|смогу)|отмен\S*|освобод\S*|передай\S*/i.test(text)) return false;
   return /^(да|даа|дааа|ага|угу|yes|yep|ок|окей|давай|давайте|конечно|хочу|надо|скинь|пришли|подходит|согласн\S*|беру|берём|берем|хорошо|отлично|ладно)(?![\p{L}\p{N}_])/iu
     .test(text.trim());
 }
