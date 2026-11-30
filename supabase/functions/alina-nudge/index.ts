@@ -23,6 +23,8 @@ async function releaseRow(token: string, username: string, dayKey: string): Prom
         if (tg === me && String(r[3] || '').trim() === dayKey) hit.push(i + 1);
     });
     if (hit.length !== 1) return false; // не уверены, что строка одна: не трогаем
+    // В строке уже есть цена заказа (внесли вручную или бот): такое место не освобождаем (26 ноября 2026).
+    { const pr = await fetch(`${base}/${encodeURIComponent(`'${TAB}'!E${hit[0]}`)}?valueRenderOption=FORMATTED_VALUE`, { headers: H, signal: AbortSignal.timeout(15000) }).catch(() => null); const pv = pr?.ok ? (((await pr.json().catch(() => null))?.values || [[]])[0] || [])[0] : ''; if (String(pv ?? '').trim()) return false; }
     // Логин и даты-заготовки (публикация отзыва K, плановая выплата S): иначе пустая строка не считалась бы свободной.
     const w = await fetch(`${base}:batchUpdate`, { method: 'POST', headers: H, signal: AbortSignal.timeout(15000), body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: [
         { range: `'${TAB}'!C${hit[0]}`, values: [['']] }, { range: `'${TAB}'!K${hit[0]}`, values: [['']] }, { range: `'${TAB}'!S${hit[0]}`, values: [['']] },
@@ -41,6 +43,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
     const dry = body.dry_run === true;
     const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', serviceKey);
+    // Бот на паузе (telegram_bots.is_enabled = false, владелец, 26 ноября 2026): сами клиентам не пишем.
+    { const { data: bp } = await admin.from('telegram_bots').select('is_enabled').eq('id', 'alina').maybeSingle(); if (bp && bp.is_enabled === false) return json({ ok: true, paused: true, sent: [] }); }
     const token = (Deno.env.get('ALINA_BOT_TOKEN') || '').trim();
     const now = Date.now();
     const msk = new Date(now + 3 * 3600_000);
@@ -155,7 +159,7 @@ Deno.serve(async (req) => {
     // Заказ должен был прийти (примерная дата забора = заказ + 3 дня): раз в день днём спрашиваем «забрали?» у тех, кто ждёт получения.
     // Пока владелец не согласовал план на день (ответ «ок» в группе менеджеров), клиентам сами не пишем: план мог измениться (25 ноября 2026).
     const planOk = await dayApproved(admin);
-    if (planOk && hm >= 11 * 60 && hm < 19 * 60) {
+    if (false && planOk && hm >= 11 * 60 && hm < 19 * 60) { // отключено: после заказа и даты интеграции клиентов ведут люди (26 ноября 2026)
         const { data: pk } = await admin.from('alina_selfbuy_leads').select('id, chat_id, username, sheet_target, updated_at').eq('status', 'wait_pickup').limit(60);
         for (const l of (pk || []) as Array<{ id: string; chat_id: number; username: string | null; sheet_target: string | null }>) {
             if (l.username && skip.has(l.username.toLowerCase())) continue;
@@ -173,7 +177,7 @@ Deno.serve(async (req) => {
         }
     }
     // Утреннее приглашение начать: у клиента закреплено место на сегодня (бронь с прошлых дней), но он ещё не писал. Один раз за день с 10:00 до 14:00 по Москве.
-    if (planOk && hm >= 10 * 60 && hm < 14 * 60 && !dry) {
+    if (planOk && hm >= 10 * 60 && hm < 20 * 60 && !dry) {
         if (!sheetToken) sheetToken = await googleAccessToken((await secretOrEnv('GOOGLE_SERVICE_ACCOUNT_JSON')) || '').catch(() => '');
         const sr = sheetToken ? await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(`'${TAB}'!A1:E700`)}?valueRenderOption=FORMATTED_VALUE`, { headers: { Authorization: `Bearer ${sheetToken}` }, signal: AbortSignal.timeout(20_000) }).catch(() => null) : null;
         const rows0 = ((await sr?.json().catch(() => null))?.values || []) as string[][];
@@ -187,15 +191,15 @@ Deno.serve(async (req) => {
             const chat = (ld as { chat_id?: number; status?: string } | null);
             if (!chat?.chat_id || !['closed', 'new', 'ask_ad'].includes(String(chat.status))) continue;
             if (await done(chat.chat_id, 'start_ask')) continue;
-            const { data: today0 } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', chat.chat_id).eq('event_type', 'chat_log').gt('created_at', new Date(now - 6 * 3600_000).toISOString()).limit(1);
-            if (today0 && today0.length) continue; // клиент или менеджер уже общаются сегодня
+            const { data: today0 } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', chat.chat_id).eq('event_type', 'chat_log').gt('created_at', new Date(now - 90 * 60_000).toISOString()).limit(1);
+            if (today0 && today0.length) continue; // клиент или менеджер общались в последние 1,5 часа
             const model = String(r0[0] || '').replace(/^Пижама\s+/i, '');
             const text = `Доброе утро! Сегодня ваше место на «${model}». Начинаем? Заказать нужно до 23:50 по Москве. Напишите «да», и пришлю условия 🙌`;
-            if (await send(chat.chat_id, text)) { await log(chat.chat_id, 'start_ask', text); sent.push(`start_ask ${un}`); started++; }
+            if (await send(chat.chat_id, text)) { await log(chat.chat_id, 'start_ask', text); await admin.from('alina_selfbuy_events').insert({ event_type: 'expect', chat_id: chat.chat_id, payload: { kind: 'start_deal', model: String(r0[0] || '').trim() } }); sent.push(`start_ask ${un}`); started++; }
         }
     }
     // 2 этап: клиент не прислал ШК или черновик отзыва больше суток, напоминаем раз в день днём; отзыв отправлен менеджеру, а ответа нет 3 часа: напоминаем в группу.
-    if (planOk && hm >= 11 * 60 && hm < 19 * 60 && !dry) {
+    if (false && planOk && hm >= 11 * 60 && hm < 19 * 60 && !dry) { // отключено: 2 этап ведут люди
         const { data: st2 } = await admin.from('alina_selfbuy_leads').select('id, chat_id, username, status, updated_at, product_name').in('status', ['wait_shk', 'wait_review']).limit(60);
         for (const l of (st2 || []) as Array<{ id: string; chat_id: number; username: string | null; status: string; updated_at: string }>) {
             if (l.username && skip.has(l.username.toLowerCase())) continue;
