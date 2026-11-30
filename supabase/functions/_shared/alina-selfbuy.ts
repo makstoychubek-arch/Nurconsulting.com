@@ -241,6 +241,8 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
   if (String(opts.username || '').trim()) {
     await admin().from('alina_selfbuy_leads').update({ username: String(opts.username).replace(/^@/, '') }).eq('chat_id', opts.chatId).is('username', null).then(() => undefined, () => undefined);
   }
+  // План дня ещё не согласован: считаем сразу, до остальных проверок (раньше флаг брался от прошлого сообщения).
+  try { setDayClosed(razdachiRowsMode() && !(await dayApproved(admin()))); } catch { setDayClosed(false); }
   // Заказ оформлен и дата интеграции получена: дальше (отзыв, видео, выдача) ведут люди (владелец, 26 ноября 2026), Алина этому клиенту больше не отвечает.
   if (razdachiRowsMode()) {
     try {
@@ -250,6 +252,21 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
         return { replies: [] };
       }
     } catch { /* без проверки продолжаем как обычно */ }
+  }
+  // План на сегодня ещё не согласован владельцем: клиенту не говорим «мест нет» и не предлагаем завтра (так выходило «нет места → готовы → нет места»),
+  // а один раз за 3 часа отвечаем, что раздача откроется позже (30 ноября 2026).
+  if (razdachiRowsMode() && dayClosedOn() && !opts.photoFileId && (opts.text || '').trim()) {
+    try {
+      const dbh = admin();
+      const { data: lh } = await dbh.from('alina_selfbuy_leads').select('status').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      if (['new', 'closed', 'ask_ad', 'ask_type', undefined].includes((lh as { status?: string } | null)?.status)) {
+        const { data: told } = await dbh.from('alina_selfbuy_events').select('id').eq('chat_id', opts.chatId).eq('event_type', 'day_closed_hold')
+          .gt('created_at', new Date(Date.now() - 3 * 3600_000).toISOString()).limit(1);
+        await logAlinaRawEvent(opts.chatId, 'day_closed_hold', { text: String(opts.text || '').slice(0, 80) });
+        if (told && told.length) return { replies: [] };
+        return { replies: ['Раздача на сегодня откроется чуть позже 🙌 Напишите мне, пожалуйста, через час, и сразу начнём.'] };
+      }
+    } catch (e) { console.warn('[alina] day closed hold', e); }
   }
   // У клиента уже есть место на сегодня (бронь с вчера или запись менеджера), а он ещё не начал: на любое сообщение сразу начинаем заявку,
   // а не пишем «забронировано, напишите в этот день» и «мест нет» по кругу (владелец, 30 ноября 2026).
