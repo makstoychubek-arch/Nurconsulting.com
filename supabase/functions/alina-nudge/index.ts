@@ -56,9 +56,9 @@ Deno.serve(async (req) => {
     const conn = String((q as { business_connection_id?: string } | null)?.business_connection_id || '');
     if (!conn || !token) return json({ ok: false, error: 'нет business_connection_id или токена' });
 
-    const { data: leadsRaw } = await admin.from('alina_selfbuy_leads').select('id, chat_id, username, status, updated_at')
+    const { data: leadsRaw } = await admin.from('alina_selfbuy_leads').select('id, chat_id, username, status, updated_at, screens_done')
         .in('status', WAITING).gt('updated_at', new Date(now - 30 * 3600_000).toISOString()).limit(60);
-    const leads = (leadsRaw || []) as Array<{ id: string; chat_id: number; username: string | null; status: string; updated_at: string }>;
+    const leads = (leadsRaw || []) as Array<{ id: string; chat_id: number; username: string | null; status: string; updated_at: string; screens_done?: string | null }>;
 
     const done = async (chatId: number, kind: string) => {
         const { data } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', chatId).eq('event_type', 'nudge')
@@ -147,7 +147,11 @@ Deno.serve(async (req) => {
             wait_order: 'Заказ оформили? Пришлите скрин, когда будет готов 🙌',
         };
         if (idleMs > 40 * 60_000 && idleMs < 2 * 3600_000 && hm >= 9 * 60 && hm < 21 * 60 && PING1[l.status] && !await done(l.chat_id, 'ping1')) {
-            const text = PING1[l.status];
+            // Текст по тому, что клиент уже прислал, а не только по статусу: статус мог отстать или откатиться (30 ноября: «Как поиск?» клиентке, у которой уже принята корзина).
+            const doneScr = String(l.screens_done || '').split(',').map((x) => x.trim());
+            const ping1Key = doneScr.includes('order') ? '' : doneScr.includes('cart') ? 'wait_order' : doneScr.includes('product') && (l.status === 'key_sent' || l.status === 'wait_product') ? 'wait_cart' : l.status;
+            if (!ping1Key) continue;
+            const text = PING1[ping1Key];
             if (!dry && await send(l.chat_id, text)) { await log(l.chat_id, 'ping1', text); sent.push(`ping1 ${l.username}`); } else if (dry) sent.push(`ping1 ${l.username}`);
             continue;
         }
