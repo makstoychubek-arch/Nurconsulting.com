@@ -320,6 +320,12 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       let answer: 'yes' | 'no' | 'other' = isYes(opts.text || '') ? 'yes' : isNo(opts.text || '') ? 'no' : 'other';
       if (answer === 'other' && (pendingEx || lastQ) && worthClassifying(opts.text || '') && !isAck(opts.text || '')) {
         answer = await classifyAnswer(lastQ || String(pendingEx?.payload?.kind || ''), opts.text || '');
+        // Клиент называет ДРУГУЮ модель или цвет («мне понравилась белая 2 в 1», когда предложен шоколадный): это не «да». Раньше дешёвая модель считала это согласием, и клиенту уходили ТЗ и ключ на чужую модель (30 ноября).
+        if (answer === 'yes') {
+          const namedNow = matchModels(PAJAMA_MODEL_NAMES, opts.text || '');
+          const offered = String(pendingEx?.payload?.model || '');
+          if (namedNow.length && (!offered || !namedNow.some((n) => normModel(n) === normModel(offered)))) answer = 'other';
+        }
         if (answer !== 'other') await logAlinaRawEvent(opts.chatId, 'intent_resolved', { text: (opts.text || '').slice(0, 80), answer });
       }
       if (pendingEx) {
@@ -2421,9 +2427,13 @@ async function handleProductPhotoRequest(
 ): Promise<AlinaReply | null> {
   if (razdachiRowsMode()) {
     // Владелец (24 ноября 2026): главное фото WB не отправляем, по нему товар находят без ключа. Шлём свои фото модели и цвета, встроенные в код.
-    const named = matchModels(PAJAMA_MODEL_NAMES, text);
+    // Цитату «(в ответ на …)» не разбираем: в ней «со штанами» подходило под все цвета 3в1, и клиенту шли фото моделей, которых сегодня нет (30 ноября).
+    const ownText = text.replace(/\s*\(в ответ на[\s\S]*\)\s*$/, '');
+    const named0 = matchModels(PAJAMA_MODEL_NAMES, ownText);
     const open = (await getOpenProductChoices()).map((o) => o.product_name || '').filter(Boolean);
-    let shots = named.length ? pajamaPhotosFor(named) : [];
+    // Показываем только то, что есть сегодня; если клиент назвал одну недоступную модель, показываем её одну.
+    const named = open.length ? named0.filter((n) => open.some((o) => normModel(o) === normModel(n))) : named0;
+    let shots = named.length ? pajamaPhotosFor(named) : (named0.length === 1 ? pajamaPhotosFor(named0) : []);
     if (!shots.length && lead.product_name) shots = pajamaPhotosFor([lead.product_name]);
     let ask = '';
     if (!shots.length) {
