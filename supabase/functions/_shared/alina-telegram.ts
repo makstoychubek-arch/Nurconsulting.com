@@ -319,6 +319,9 @@ async function notifyMedia(botId: BotId, envToken: string, update: Parameters<ty
         const { data: recent } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', bm.chat.id).eq('event_type', 'media_notice')
             .gt('created_at', new Date(Date.now() - 10 * 60_000).toISOString()).limit(1);
         if (recent && recent.length) return;
+        // После «Ждёт получения» клиентов ведут люди: про их видео и файлы в группу не пишем.
+        { const { data: ls } = await admin.from('alina_selfbuy_leads').select('status').eq('chat_id', bm.chat.id).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+          if (['wait_pickup', 'wait_shk', 'wait_review', 'wait_reels', 'done'].includes(String((ls as { status?: string } | null)?.status || ''))) return; }
         const group = await managerGroupId();
         const { data: credentials } = await admin.from('telegram_bot_secrets').select('token').eq('bot_id', botId).maybeSingle();
         const token = String(credentials?.token || envToken).trim();

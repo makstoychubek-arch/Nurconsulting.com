@@ -41,6 +41,9 @@ Deno.serve(async (req) => {
             const ageMin = (now - Date.parse(e.created_at)) / 60_000;
             const text = String(e.payload?.text || '').trim();
             if (ageMin < 4 || !text || isAck(text) || EMOJI_ONLY.test(text) || /^(спасибо|благодарю|ок|хорошо)\b/i.test(text)) continue;
+            // Клиенты со статусом «Ждёт получения» и дальше (забрал, ШК, отзыв, рилс): их ведут люди, в группу про них не пишем (владелец, 30 ноября 2026: «пусть мне не приходят»).
+            { const { data: ls } = await admin.from('alina_selfbuy_leads').select('status').eq('chat_id', chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+              if (['wait_pickup', 'wait_shk', 'wait_review', 'wait_reels', 'done'].includes(String((ls as { status?: string } | null)?.status || ''))) continue; }
             const { data: seen } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', chatId).eq('event_type', 'silence_alert')
                 .gt('created_at', new Date(now - 60 * 60_000).toISOString()).limit(1);
             if (seen && seen.length) continue;
