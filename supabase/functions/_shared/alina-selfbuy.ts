@@ -320,6 +320,12 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       let answer: 'yes' | 'no' | 'other' = isYes(opts.text || '') ? 'yes' : isNo(opts.text || '') ? 'no' : 'other';
       if (answer === 'other' && (pendingEx || lastQ) && worthClassifying(opts.text || '') && !isAck(opts.text || '')) {
         answer = await classifyAnswer(lastQ || String(pendingEx?.payload?.kind || ''), opts.text || '');
+        // Клиент называет ДРУГУЮ модель или цвет («мне понравилась белая 2 в 1», когда предложен шоколадный): это не «да». Раньше дешёвая модель считала это согласием, и клиенту уходили ТЗ и ключ на чужую модель (30 ноября).
+        if (answer === 'yes') {
+          const namedNow = matchModels(PAJAMA_MODEL_NAMES, opts.text || '');
+          const offered = String(pendingEx?.payload?.model || '');
+          if (namedNow.length && (!offered || !namedNow.some((n) => normModel(n) === normModel(offered)))) answer = 'other';
+        }
         if (answer !== 'other') await logAlinaRawEvent(opts.chatId, 'intent_resolved', { text: (opts.text || '').slice(0, 80), answer });
       }
       if (pendingEx) {
