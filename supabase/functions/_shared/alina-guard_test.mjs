@@ -48,6 +48,7 @@ assert.ok(parts.every((x) => x.length <= 1000));
 assert.deepEqual(g.splitLong('Коротко'), ['Коротко']);
 assert.equal(g.askedAgainKind('Условия сотрудничества подскажите пожалуйста\nТЗ какое'), 'tz');
 assert.equal(g.askedAgainKind('скиньте ключ ещё раз'), 'key');
+assert.equal(g.askedAgainKind('С условиями ознакомилась, согласна 🙌 Отправляйте, пожалуйста, ключ.'), null, 'согласие не просьба повторить ТЗ');
 assert.equal(g.askedAgainKind('Фото тоже отправите?'), 'photo');
 assert.equal(g.askedAgainKind('пример фото отзыва можно'), null);
 assert.equal(g.askedAgainKind('Хорошо спасибо'), null);
