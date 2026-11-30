@@ -12,7 +12,7 @@ const tables = {
     rnp_articles: [{ id: 'a0', cabinet_id: CAB, nm_id: 1001, name: 'a', category: 'К', is_active: true, cost_price: 100, sort_order: 0 }],
     rnp_daily_data: Array.from({ length: 5 }, (_, d) => ({ cabinet_id: CAB, nm_id: 1001, date: day(d), orders_count: 10, orders_sum: 10000, sales_count: 10, sales_sum: 10000, realization: 10000, to_transfer: 7000, delivery_sum: 1000, storage_sum: 100, penalty_sum: 50, ad_spend: 200 })),
 };
-const LADDER = ['Реализация', 'Комиссия', 'Комиссия %', 'Эквайринг', 'Логистика', 'Хранение', 'Приёмка и обработка', 'Штрафы', 'Прочие удержания и доплаты', 'Реклама (РК)', 'Фулфилмент', 'Налог', 'К выводу', 'Себестоимость', 'Прибыль'];
+const LADDER = ['Реализация', 'Комиссия', 'Эквайринг', 'Логистика', 'Хранение', 'Приёмка и обработка', 'Штрафы', 'Прочие удержания', 'Реклама (РК)', 'Фулфилмент', 'Налог', 'К выводу', 'Себестоимость', 'Прибыль'];
 
 (async () => {
     const srv = await serve();
@@ -31,7 +31,7 @@ const LADDER = ['Реализация', 'Комиссия', 'Комиссия %'
         for (const need of ['Реализация', 'Логистика', 'Реклама (РК)', 'Себестоимость', 'К выводу', 'Прибыль']) assert.ok(first.includes(need), 'есть строка «' + need + '»: ' + first.join(', '));
         assert.ok(!(await labels()).includes('В доставке'), 'у WB строки «В доставке» нет (она только у Ozon)');
         assert.ok(!first.includes('Налог') && !first.includes('Фулфилмент'), 'по умолчанию «Налог» (тумблер выключен) и «Фулфилмент» (ползунок выключен) не показываются: ' + first.join(', '));
-        const ADS = ['Расход', 'Показы', 'Клики', 'Корзины', 'Заказы', 'Выручка', 'CTR', 'CPC', 'CPM', 'CR', 'CPO', 'ДРР %', 'ДРРп %', 'ROAS'];
+        const ADS = ['Показы', 'Клики', 'Корзины', 'Заказы', 'Выручка', 'CTR', 'CPC', 'CPM', 'CR', 'CPO', 'ДРР %', 'ДРРп %', 'ROAS'];
         const allLabels = await labels(), adIdx = ADS.map((t) => allLabels.indexOf(t));
         assert.ok(adIdx.every((i) => i >= 0) && adIdx.every((v, k) => k === 0 || v > adIdx[k - 1]), 'рекламный блок по цепочке: ' + allLabels.join(' | '));
         assert.ok(!allLabels.includes('Доля рекламы %'), '«Доля рекламы %» убрана');
@@ -39,7 +39,7 @@ const LADDER = ['Реализация', 'Комиссия', 'Комиссия %'
         // сверка с финотчётом: «К выводу» = перечисление − логистика − хранение − штрафы − ВСЕ удержания; реклама = «WB Продвижение», в «Прочие» она не входит
         const readRow = (name) => page.evaluate((n) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => ((x.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*[▸▾]$/, '') === n); if (!r) return null; return Number(String(r.querySelector('td:last-child').innerText).replace(/[^0-9,.-]/g, '').replace(',', '.')); }, name);
         await page.waitForFunction(() => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => /^Прочие удержания/.test((x.children[0] || {}).innerText || '')); return r && /[1-9]/.test(r.querySelector('td:last-child').innerText); }, null, { timeout: 8000 });
-        const adRow = await readRow('Реклама (РК)'), othRow = await readRow('Прочие удержания и доплаты'), payRow = await readRow('К выводу');
+        const adRow = await readRow('Реклама (РК)'), othRow = await readRow('Прочие удержания'), payRow = await readRow('К выводу');
         assert.strictEqual(adRow, 1500, 'реклама в расходах = удержание «WB Продвижение» (300 × 5 дней): ' + adRow);
         assert.strictEqual(othRow, 250, 'в «Прочих удержаниях» нет рекламы, только «Джем» (50 × 5 дней): ' + othRow);
         assert.strictEqual(payRow, 5 * (7000 - 1000 - 100 - 50 - 350), '«К выводу» сходится с формулой WB: ' + payRow);
@@ -59,7 +59,7 @@ const LADDER = ['Реализация', 'Комиссия', 'Комиссия %'
         // раскрытие: «Комиссия» показывает процент, «Прочие удержания и доплаты» и «Штрафы» показывают виды; стрелки синие
         await page.evaluate(() => { RNP.pick('general'); }); await page.waitForTimeout(1200);
         const arrows = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp .rnp-split-toggle')].map((e) => ({ t: e.innerText.replace(/\s+/g, ' ').trim(), c: getComputedStyle(e.querySelector('.rnp-split-arrow')).color, o: Number(getComputedStyle(e.querySelector('.rnp-split-arrow')).opacity) })));
-        for (const need of ['Штрафы', 'Прочие удержания и доплаты']) assert.ok(arrows.some((a) => a.t.replace(/ [▸▾]$/, '') === need), 'у строки «' + need + '» есть стрелка раскрытия: ' + JSON.stringify(arrows.map((a) => a.t)));
+        for (const need of ['Штрафы', 'Прочие удержания']) assert.ok(arrows.some((a) => a.t.replace(/ [▸▾]$/, '') === need), 'у строки «' + need + '» есть стрелка раскрытия: ' + JSON.stringify(arrows.map((a) => a.t)));
         assert.ok(arrows.every((a) => a.c !== 'rgb(37, 99, 235)' && a.o > 0 && a.o < 0.6), 'стрелки не синие, а чёрные и еле заметные: ' + JSON.stringify(arrows));
         await page.evaluate(() => { for (const k of ['other_net_sum', 'penalty_sum', 'delivery_sum']) RNP.toggleSplit(k); }); await page.waitForTimeout(600);
         const open = [...new Set(await labels())];
@@ -68,6 +68,7 @@ const LADDER = ['Реализация', 'Комиссия', 'Комиссия %'
         assert.ok(lg.length === 2 && lg.every((r) => r.slice(1).some((x) => /[1-9]/.test(x))), 'логистика по причинам показывает цифры: ' + JSON.stringify(lg));
         console.log('ok   раскрытие строк: комиссия в процентах, прочие удержания и штрафы по видам, стрелки синие');
         await page.evaluate(() => RNP.pick('general')); await page.waitForTimeout(1200);
+        await page.evaluate(() => RNP.toggleSplit('comm_pct')); await page.waitForTimeout(500); // «Комиссия %» спрятана, раскрывается нажатием на «Комиссия»
         const cpGen = await (async () => { const r = await page.evaluate(() => { const t = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => /^Комиссия %/.test(((x.children[0] || {}).innerText || '').trim())); return t ? t.querySelector('td:last-child').innerText : null; }); return Number(String(r).replace(/[^0-9,.-]/g, '').replace(',', '.')); })();
         assert.ok(Math.abs(cpGen - 30) < 0.3, '«Комиссия %» в «Общем» считается от цены продавца (30%): ' + cpGen);
         await page.evaluate(() => RNP.pick(1001)); await page.waitForTimeout(1200);

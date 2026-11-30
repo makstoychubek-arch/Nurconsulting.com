@@ -3380,3 +3380,9 @@ html body .nr-mp { height: 32px; padding: 2px; }
 html body header.glass.app-header .nr-mp button, html body .nr-mp button { padding: 0 16px !important; }
 html body header.glass.app-header .nr-mp button svg, html body .nr-mp button svg { height: 14px; width: auto; }
 @media (max-width: 768px) { html body .nr-mp { height: 32px; } html body header.glass.app-header .nr-mp button svg, html body .nr-mp button svg { height: 13px; } html body .nr-mp button { padding: 0 12px !important; } }
+/* РНП: «ДРР %», «К выводу», «Прибыль» чуть крупнее соседних, но помещаются в ячейку (от владельца, 30 ноября 2026) */
+html body .rnp-sheet-table tbody tr.rnp-row-big td, html body .rnp-sheet-table tbody tr.rnp-row-big td * { font-size: 12px !important; font-weight: 800 !important; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-metric-col, html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-metric-col * { font-size: 12.5px !important; font-weight: 900 !important; letter-spacing: 0; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-hvs { padding-inline: 3px !important; margin-inline: -2px; }
+html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-spark-col { font-size: inherit !important; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-data-col { padding-inline: 0 !important; text-overflow: clip; }

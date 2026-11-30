@@ -206,7 +206,7 @@ const RNP = (() => {
             { key: 'ad_cpm',             label: 'CPM',                              type: 'som',  src: 'calc' },
             { key: 'ad_cro',             label: 'CR',                               type: 'pct2', src: 'promo' },
             { key: 'ad_cpo',             label: 'CPO',                              type: 'som',  src: 'calc' },
-            { key: 'drr_pct',            label: 'ДРР %',                            type: 'pct',  src: 'calc',  hm: 'low', hero: true },
+            { key: 'drr_pct',            label: 'ДРР %',                            type: 'pct',  src: 'calc',  hm: 'low', big: true },
             { key: 'drr_sales_pct',      label: 'ДРРп %',                           type: 'pct',  src: 'calc',  hm: 'low' },
             { key: 'plan_drr',           label: 'ДРР (план)',                       type: 'pct',  src: 'manual', isPlan: true },
             { key: 'ad_roas',            label: 'ROAS',                             type: 'dec2', src: 'calc' },
@@ -224,18 +224,18 @@ const RNP = (() => {
             { key: 'storage_sum',        label: 'Хранение',                         type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'acceptance_sum',     label: 'Приёмка и обработка',              type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'penalty_sum',        label: 'Штрафы',                           type: 'som',  src: 'auto',  hm: 'cost' },
-            { key: 'other_net_sum',      label: 'Прочие удержания и доплаты',       type: 'som',  src: 'auto',  cabinetOnly: true },
+            { key: 'other_net_sum',      label: 'Прочие удержания',                 type: 'som',  src: 'auto',  cabinetOnly: true },
             { key: 'ad_charged',         label: 'Реклама (РК)',                     type: 'som',  src: 'promo', hm: 'cost' },
             { key: 'ff_sum',             label: 'Фулфилмент',                       type: 'som',  src: 'calc',  hm: 'cost' },
             { key: 'tax_sum',            label: 'Налог',                            type: 'som',  src: 'calc',  hm: 'cost' },
-            { key: 'net_payout',         label: 'К выводу',                         type: 'som',  src: 'calc',  bold: true, hero: true },
+            { key: 'net_payout',         label: 'К выводу',                         type: 'som',  src: 'calc',  bold: true, big: true },
             { key: 'net_payout_unit',    label: 'К выводу на единицу',              type: 'som',  src: 'calc',  articleOnly: true },
             { key: 'log_per_unit',       label: 'Логистика на единицу',             type: 'som',  src: 'calc',  articleOnly: true },
             { key: 'storage_per_unit',   label: 'Хранение на единицу',              type: 'som',  src: 'calc',  articleOnly: true },
             { key: 'ad_per_unit',        label: 'Реклама на единицу',               type: 'som',  src: 'calc',  articleOnly: true },
             { key: 'ff_per_unit',        label: 'Фулфилмент на единицу',            type: 'som',  src: 'calc',  articleOnly: true },
             { key: 'cost_price_val',     label: 'Себестоимость',                    type: 'som',  src: 'settings' },
-            { key: 'profit',             label: 'Прибыль',                          type: 'som',  src: 'calc',  bold: true, hm: 'profit', hero: true },
+            { key: 'profit',             label: 'Прибыль',                          type: 'som',  src: 'calc',  bold: true, hm: 'profit', big: true },
             { key: 'profit_per_unit',    label: 'Прибыль на единицу',               type: 'som',  src: 'calc',  bold: true, articleOnly: true },
             { key: 'margin_pct',         label: 'Маржинальность %',                 type: 'pct',  src: 'calc',  bold: true, hm: 'margin' },
             { key: 'roi_pct',            label: 'Рентабельность %',                 type: 'pct',  src: 'calc',  bold: true },
@@ -1509,6 +1509,8 @@ const RNP = (() => {
             if (m.ozonOnly && _mp() === 'wb') return false;
             if (m.ozOnly && _mp() !== 'ozon') return false;
             if (m.key === 'comm_after' && !(_mp() === 'ozon' && _ozHasComp)) return false;
+            // «Комиссия %» спрятана: раскрывается нажатием на «Комиссия» (макет владельца, 30 ноября 2026)
+            if (m.key === 'comm_pct_real' && !(_splitOpen.has('comm_pct') || (_mp() === 'ozon' && _splitOpen.has('comm_after')))) return false;
             if (m.key === 'wb_commission' && _mp() === 'ozon' && _ozHasComp) return false;
             if (m.key === 'ff_sum' && (!_ffShow || _mp() === 'ozon')) return false;
             if (m.key === 'ff_per_unit' && (!_ffShow || _mp() === 'ozon')) return false;
@@ -6750,7 +6752,7 @@ const RNP = (() => {
         'realization','penalty_sum','delivery_sum','deduction_sum','storage_raw',
         'log_to_client_sum','log_to_client_cnt','acceptance_sum','to_withdraw','acquiring_sum','compensation_sum','additional_sum','wb_commission','other_net_sum',
         ...FIN_SPLIT_KEYS,
-        'ff_ship', 'ff_storage', 'ff_extra', 'ff_sum', 'comm_base', 'comm_true', 'ad_charged', 'ded_prem', 'ded_bonus', 'ded_move', 'ded_cross', 'ded_supply', 'ded_pcom', 'ded_misc', 'ded_rest', 'ad_spend_order', 'ad_spend_click', 'ad_spend_site', 'comp_pts', 'comp_adj', 'comm_after', 'comm_gross', 'comm_pts_neg', 'comm_adj_neg', 'comm_left',
+        'ff_ship', 'ff_storage', 'ff_extra', 'ff_sum', 'comm_base', 'comm_true', 'ad_charged', 'ded_prem', 'ded_bonus', 'ded_move', 'ded_cross', 'ded_supply', 'ded_pcom', 'ded_misc', 'ded_rest', 'ad_spend_order', 'ad_spend_click', 'ad_spend_site', 'adc_order', 'adc_click', 'adc_site', 'comp_pts', 'comp_adj', 'comm_after', 'comm_gross', 'comm_pts_neg', 'comm_adj_neg', 'comm_left',
     ];
 
     function _cabinetWbRate(active, date) {
@@ -9839,6 +9841,7 @@ const RNP = (() => {
             const rowCls = [
                 m.isPlan ? 'rnp-row-plan' : '',
                 m.hero ? 'rnp-row-hero' : '',
+                m.big ? 'rnp-row-big' : '',
                 m.competitor ? 'rnp-row-competitor' : '',
                 m.cl === 'planStrong' ? 'rnp-row-plan-strong' : '',
             ].filter(Boolean).join(' ');
@@ -9846,7 +9849,10 @@ const RNP = (() => {
             const splittable = m.key === 'orders_count' || m.key === 'sales_count' || !!finSplit;
             const splitOpen = splittable && _splitOpen.has(m.key);
             const splitHint = finSplit ? `Показать по видам: ${finSplit.hint}` : 'Показать по складам: WB (FBO) и продавца (FBS)';
-            const labelHtml = splittable
+            const pctToggle = !splittable && m.key === 'wb_commission';
+            const labelHtml = pctToggle
+                ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('comm_pct')" title="Показать процент комиссии">${m.label} <i class="rnp-split-arrow">${_splitOpen.has('comm_pct') ? '▾' : '▸'}</i></span>`
+                : splittable
                 ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('${m.key}')" title="${splitHint}">${m.label} <i class="rnp-split-arrow">${splitOpen ? '▾' : '▸'}</i></span>`
                 : m.label;
             let out = `<tr class="${rowCls}">
