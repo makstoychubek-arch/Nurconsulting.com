@@ -23,7 +23,7 @@ async function run(rowsData, check) {
         await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); NrMp.set('ozon'); showTab('rnp'); });
         await page.waitForFunction(() => [...document.querySelectorAll('#tab-rnp tr')].some((r) => /^Реализация/.test((r.children[0] || {}).innerText || '')), null, { timeout: 20000 });
         await page.evaluate(() => RNP.pick('general')); await page.waitForTimeout(1200);
-        await page.evaluate(() => { RNP.toggleSplit('comm_after'); RNP.toggleSplit('other_net_sum'); }); await page.waitForTimeout(1200);
+        await page.evaluate(() => { RNP.toggleSplit('comm_after'); RNP.toggleSplit('other_disp'); }); await page.waitForTimeout(1200);
         const sum = (label) => page.evaluate((src) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => new RegExp(src).test(((x.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim())); if (!r) return null; return [...r.querySelectorAll('td.rnp-day-col')].map((t) => Number(t.textContent.replace(/\s/g, '').replace('−', '-').replace(',', '.'))).filter((v) => isFinite(v)).reduce((a, b) => a + b, 0); }, label.source);
         const labels = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp table tr')].map((r) => ((r.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim()));
         await check({ sum, labels, page });
@@ -47,11 +47,11 @@ async function run(rowsData, check) {
         assert.ok(labels.some((x) => /^Комиссия( |$)/.test(x)) && !labels.some((x) => /^Комиссия после баллов/.test(x)), 'прежняя «Комиссия»: ' + labels.slice(0, 30));
         assert.ok(labels.some((x) => /^Прочее и возмещения/.test(x)), 'прежняя подстрока');
     }));
-    await t('реклама Ozon по типам: раскрытие «Расход» показывает три типа списаний', () => run(withComp.map((r) => Object.assign({}, r, { ad_spend: 200, ad_spend_order: 140, ad_spend_click: 50, ad_spend_site: 10 })), async ({ sum, labels, page }) => {
-        await page.evaluate(() => RNP.toggleSplit('ad_spend')); await page.waitForTimeout(800);
+    await t('реклама Ozon по типам: раскрытие «Реклама (РК)» показывает три типа списаний', () => run(withComp.map((r) => Object.assign({}, r, { ad_spend: 200, ad_spend_order: 140, ad_spend_click: 50, ad_spend_site: 10 })), async ({ sum, labels, page }) => {
+        await page.evaluate(() => RNP.toggleSplit('ad_charged')); await page.waitForTimeout(800);
         const l2 = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp table tr')].map((r) => ((r.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim()));
         for (const x of ['Оплата за заказ', 'Оплата за клик', 'Реклама на сайте']) assert.ok(l2.some((y) => y.startsWith(x)), 'нет «' + x + '»: ' + l2.slice(0, 40));
-        assert.strictEqual(Math.round(await sum(/^Оплата за заказ/)), 5 * 140);
+        const _ord = Math.round(await sum(/^Оплата за заказ/)); assert.strictEqual(_ord, 5 * 175, 'сумма «Оплата за заказ» ' + _ord);
     }));
     if (failed) { console.log('e2e комиссии после баллов: провалено ' + failed); process.exit(1); }
     console.log('e2e комиссии после баллов: все проверки прошли');

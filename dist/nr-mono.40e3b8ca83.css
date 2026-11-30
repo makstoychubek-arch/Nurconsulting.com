@@ -3365,3 +3365,26 @@ html[data-nr-privacy] .rnp-gh-li > span { filter: blur(9px) !important; -webkit-
 .ap-seg button { font: 700 12px inherit; background: transparent; color: inherit; border: 0; padding: 6px 12px; cursor: pointer; }
 .ap-seg button.on { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); }
 @media (max-width: 760px) { .ap-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* «Кампании»: фото в своей колонке (не наезжает на название), название шире, плашка динамики под цифрой (правка 19 ноября) */
+@media (min-width: 769px) {
+  html body #adv-pulse .adp2-tc { width: 66px; padding-left: 12px; }
+  html body #adv-pulse .adp2-nm { width: 340px; left: 182px; }
+  html body #adv-pulse .adp2-nm b { max-width: 270px; }
+  html body #adv-pulse .adp2-hd .adp2-hnm { width: 406px; padding-left: 74px; left: 116px; }
+  html body #adv-view-ads .ads-hq-kpi-value { display: flex !important; flex-direction: column; align-items: flex-start; gap: 0; }
+  html body #adv-view-ads .ads-hq-kpi-d { margin: 4px 0 0; }
+}
+/* Переключатель площадки WB / Ozon: высота как у соседних кнопок (дата, масштаб, кабинет = 32px), логотипы чуть крупнее (от владельца, 30 ноября 2026) */
+html body .nr-mp { height: 32px; padding: 2px; }
+html body header.glass.app-header .nr-mp button, html body .nr-mp button { padding: 0 16px !important; }
+html body header.glass.app-header .nr-mp button svg, html body .nr-mp button svg { height: 14px; width: auto; }
+@media (max-width: 768px) { html body .nr-mp { height: 32px; } html body header.glass.app-header .nr-mp button svg, html body .nr-mp button svg { height: 13px; } html body .nr-mp button { padding: 0 12px !important; } }
+/* РНП: «ДРР %», «К выводу», «Прибыль» чуть крупнее соседних, но помещаются в ячейку (от владельца, 30 ноября 2026) */
+html body .rnp-sheet-table tbody tr.rnp-row-big td, html body .rnp-sheet-table tbody tr.rnp-row-big td * { font-size: 12px !important; font-weight: 800 !important; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-metric-col, html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-metric-col * { font-size: 12.5px !important; font-weight: 900 !important; letter-spacing: 0; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-hvs { padding-inline: 3px !important; margin-inline: -2px; }
+html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-spark-col { font-size: inherit !important; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-data-col { padding-inline: 0 !important; text-overflow: clip; }
+/* РНП: подпись строки в одну строку, стрелка раскрытия не переносится (от владельца, 30 ноября 2026) */
+@media (min-width: 769px) { html body .rnp-sheet-table td.rnp-metric-col, html body .rnp-sheet-table td.rnp-metric-col .rnp-split-toggle { white-space: nowrap; } }
