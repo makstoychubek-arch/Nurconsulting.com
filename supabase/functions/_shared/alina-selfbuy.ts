@@ -295,7 +295,14 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       if (lead2 && ['new', 'closed', 'ask_ad', 'ask_type'].includes(String(lead2.status)) && lead2.username && !tooLateForToday() && !dayClosedOn()) {
         const own = clientRowsToday(lead2.username);
         const bare = (opts.text || '').replace(/\s*\(в ответ на[\s\S]*$/, '').trim();
-        if (own.state === 'ok' && own.rows.length === 1 && !NO_RE.test(bare) && !/менеджер|стоп|отмен|не\s+хочу/i.test(bare)) {
+        // Место только что освободили (не нашёл товар, отдал другому): лист в кэше ещё может показывать его строку, заново не записываем (30 ноября: «А можно артикул» после освобождения снова записало клиентку и выслало ТЗ).
+        const { data: rel } = await dbs.from('alina_selfbuy_events').select('created_at').eq('chat_id', opts.chatId)
+          .in('event_type', ['slot_released', 'not_found_released', 'client_gave_place']).gt('created_at', new Date(Date.now() - 6 * 3600_000).toISOString())
+          .order('created_at', { ascending: false }).limit(1);
+        const { data: bk } = await dbs.from('alina_selfbuy_events').select('created_at').eq('chat_id', opts.chatId).eq('event_type', 'slot_booked')
+          .order('created_at', { ascending: false }).limit(1);
+        const releasedAfterBook = Boolean(rel && rel.length && (!bk || !bk.length || String(rel[0].created_at) > String(bk[0].created_at)));
+        if (own.state === 'ok' && own.rows.length === 1 && !releasedAfterBook && !NO_RE.test(bare) && !/менеджер|стоп|отмен|не\s+хочу/i.test(bare)) {
           const named = matchModels(PAJAMA_MODEL_NAMES, bare);
           if (!named.length || named.some((m) => normModel(m) === normModel(own.rows[0].model))) {
             await logAlinaRawEvent(opts.chatId, 'own_place_start', { model: own.rows[0].model, text: bare.slice(0, 80) });
@@ -1690,7 +1697,8 @@ async function visionToManager(lead: SelfbuyLead, v: { notes?: string; search_qu
           ? 'Жду скрин оформленного заказа: раздел «Заказы», где видны цена и пункт выдачи 🙌'
           : 'Жду скрин корзины с нашим товаром и 2–3 конкурентами 🙌');
       }
-      return rAsk(st, 'Не вижу на скрине наш товар. Пришлите, пожалуйста, скрин ещё раз: сверху запрос, ниже наш товар 🙌');
+      // Это ответ на скрин клиента, а не напоминание: без отсечения повторов (раньше «Не вижу товар» глушилось как повтор «Жду скрин», и клиент 5 минут оставался без ответа).
+      return r(`Не вижу на скрине наш товар 🙌 Вбейте ключ${lead.keyword ? ` «${lead.keyword}»` : ''}, найдите нашу пижаму и пришлите скрин: сверху запрос, ниже наш товар.`);
     }
   }
   const group = await managerGroupId();
