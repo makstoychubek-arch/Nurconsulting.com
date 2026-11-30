@@ -1289,6 +1289,14 @@ async function handleAlinaClientMessageInner(opts: {
     if (hasPhoto && text.length < 8) {
       return rAsk('wait_bank', 'Реквизиты текстом: телефон + ФИО + банк (СБП).');
     }
+    // Клиент прислал дату интеграции раньше реквизитов: записываем дату и просим реквизиты.
+    if (!looksLikeBank(text) && !hasPhoto) {
+      const di0 = parseIntegrationDate(text.replace(/\s*\(в ответ на[\s\S]*$/, ''), true);
+      if (di0 && !intOf(lead)) {
+        await updateLead(db, lead.id, { notes: withInt(lead.notes, di0), last_client_text: text });
+        return rAsk('wait_bank', `Дату интеграции записала: ${di0} ✅ Теперь пришлите реквизиты одной строкой: телефон + ФИО + банк (СБП).`);
+      }
+    }
     if (!looksLikeBank(text) && /^\s*\d[\d\s]{2,6}\s*(?:руб\S*|р|₽)?\.?\s*$/i.test(text.replace(/\s*\(в ответ на[\s\S]*$/, ''))) {
       return rAsk('wait_bank', 'Спасибо 🙌 Теперь нужны реквизиты одной строкой: телефон + ФИО + банк (СБП).');
     }
