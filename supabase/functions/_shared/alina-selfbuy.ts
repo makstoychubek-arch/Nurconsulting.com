@@ -878,7 +878,7 @@ async function handleAlinaClientMessageInner(opts: {
   }
 
   // Режим строк: клиент, которому уже сказали «сегодня мест нет», пишет дальше («хорошо», вопрос): не повторяем список мест, а отвечаем по делу.
-  if (razdachiRowsMode() && lead.status === 'closed' && !campaignAccepting(camp) && !hasPhoto) {
+  if (razdachiRowsMode() && lead.status === 'closed' && !acceptingNow(camp) && !hasPhoto) {
     // Клиент записан на будущий день и уже просит фильтры или пишет «не могу найти»: объясняем, что поиск начнём в его день.
     if (/фильтр|не\s+могу\s+найти|не\s+нахожу/i.test(text)) {
       const { data: resv } = await db.from('alina_sheet_reservations').select('order_day').eq('lead_id', lead.id).limit(5);
@@ -911,7 +911,7 @@ async function handleAlinaClientMessageInner(opts: {
   // Закрытый оффер для новых
   if (
     ['new', 'ask_ad', 'ask_type', 'closed'].includes(lead.status) &&
-    !campaignAccepting(camp) &&
+    !acceptingNow(camp) &&
     !lead.deal_type
   ) {
     await updateLead(db, lead.id, {
@@ -946,7 +946,7 @@ async function handleAlinaClientMessageInner(opts: {
     });
     await logEvent(db, lead.id, opts.chatId, 'interest', { text, hasPhoto });
 
-    if (!campaignAccepting(camp)) {
+    if (!acceptingNow(camp)) {
       await updateLead(db, lead.id, { status: 'closed' });
       return r(MSG_CLOSED());
     }
@@ -1035,7 +1035,7 @@ async function handleAlinaClientMessageInner(opts: {
   if (lead.status === 'ask_ad') {
     const snap = await fetchSheetPlan(false);
     const choices = await getOpenProductChoices();
-    if (!choices.length || !campaignAccepting(camp)) {
+    if (!choices.length || !acceptingNow(camp)) {
       await updateLead(db, lead.id, { status: 'closed', last_client_text: text });
       return r(MSG_CLOSED());
     }
@@ -2069,6 +2069,15 @@ function tzBundle(deal: DealType, camp: Campaign | null, _lead: SelfbuyLead): st
     return ['ТЗ ещё раз 👇', tzBarter(camp?.order_deadline || null)];
   }
   return ['ТЗ ещё раз 👇', TZ_CASHBACK()];
+}
+
+/** Принимаем ли сегодня. В режиме строк главнее таблица: есть свободное место на сегодня, значит принимаем, даже если запись кампании в базе отстала (30 ноября: «3в1» после списка моделей получило «места закончились»). */
+function acceptingNow(camp: Campaign | null): boolean {
+  if (campaignAccepting(camp)) return true;
+  if (!razdachiRowsMode() || tooLateForToday()) return false;
+  const sheet = getLastRazdachi()?.sheet;
+  const today = todayMskKey();
+  return Boolean(sheet && freeSlots(sheet, today, 1).some((x) => x.date === today));
 }
 
 function campaignAccepting(camp: Campaign | null): boolean {
