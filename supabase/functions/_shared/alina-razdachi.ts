@@ -296,13 +296,16 @@ let blockedModels = new Set<string>();
 export const setBlockedModels = (names: string[]): void => { blockedModels = new Set(names.map((n) => normModel(n))); };
 export const isModelBlocked = (name: string): boolean => blockedModels.has(normModel(name));
 
+let todayOnly = false;
+export const setTodayOnly = (value: boolean): void => { todayOnly = value; };
+
 export function freeSlots(sheet: RazSheet, today: string, horizon = 14): FreeSlot[] {
   const map = new Map<string, FreeSlot>();
   for (const r of sheet.rows) {
     if (!isFreeRow(r)) continue;
     if (isModelBlocked(r.model)) continue;
     const n = daysBetween(today, r.date);
-    if (n < 0 || n > horizon) continue;
+    if (n < 0 || n > (todayOnly ? 0 : horizon)) continue;
     const k = normModel(r.model) + '|' + r.date;
     const s = map.get(k) ?? { model: r.model, date: r.date, rows: [] };
     s.rows.push(r);
@@ -373,17 +376,17 @@ export async function claimFreeRow(
   return { status: normTg(after[sheet.col.tg]) === normTg(tg) ? 'claimed' : 'taken', row: target.row };
 }
 
-// После 20:30 МСК на сегодняшний день уже не берём (заказ нужно сделать до 22:00): предлагаем ближайшую следующую дату.
-export const TODAY_CUTOFF_MIN = 20 * 60 + 30;
+// С 23:50 МСК места на сегодня закрыты: предлагаем ближайшую следующую дату.
+export const TODAY_CUTOFF_MIN = 23 * 60 + 50;
 export function mskMinutes(now = Date.now()): number {
   const d = new Date(now + 3 * 3600_000);
   return d.getUTCHours() * 60 + d.getUTCMinutes();
 }
-/** Разовое исключение владельца (alina_settings.lateException): до указанного времени места на сегодня берём и после 20:30 МСК. */
+/** Разовое исключение владельца (alina_settings.lateException): до указанного времени места на сегодня берём и после дедлайна. */
 let lateException = false;
 export const setLateException = (v: boolean): void => { lateException = v; };
 export const lateExceptionOn = (): boolean => lateException;
-/** День ещё не согласован владельцем (alina_settings.dayPlan): места на сегодня не отдаём, как после 20:30. */
+/** День ещё не согласован владельцем (alina_settings.dayPlan): места на сегодня не отдаём. */
 let dayClosed = false;
 export const setDayClosed = (v: boolean): void => { dayClosed = v; };
 export const dayClosedOn = (): boolean => dayClosed && !lateException;
