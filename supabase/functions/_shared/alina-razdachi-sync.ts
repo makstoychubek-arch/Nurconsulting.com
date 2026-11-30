@@ -121,18 +121,10 @@ export function addDaysKey(dateKey: string, n: number): string {
 }
 
 /** Статус заявки Алины в колонке «Статус» таблицы. Пустое значение: в таблицу не пишем. */
+import { sheetStatusOfStep } from './alina-reglament.ts';
+
 export function sheetStatusOf(status: string | null | undefined): string {
-  switch (String(status || '')) {
-    case 'tz_sent': return 'Условия отправлены';
-    case 'key_sent': case 'wait_product': case 'ask_filters': return 'Ищет товар';
-    case 'wait_cart': case 'wait_order': return 'Корзина';
-    case 'wait_size': case 'wait_bank': case 'wait_integration': return 'Заказ оформлен';
-    case 'wait_pickup': return 'Ждёт получения';
-    case 'wait_shk': return 'Забрал';
-    case 'wait_review': return 'ШК получен';
-    case 'wait_reels': case 'done': return 'Отзыв на согласовании';
-    default: return '';
-  }
+  return sheetStatusOfStep(status);
 }
 
 export function leadFields(lead: Lead & { order_received_at?: string | null }): Record<string, string> {
