@@ -1664,7 +1664,19 @@ async function visionToManager(lead: SelfbuyLead, v: { notes?: string; search_qu
   {
     const { data: prevUnsure } = await admin().from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'vision_unsure')
       .gt('created_at', new Date(Date.now() - 3 * 3600_000).toISOString()).limit(2);
-    if ((prevUnsure || []).length <= 1) return rAsk(String(lead.status), 'Не вижу на скрине наш товар. Пришлите, пожалуйста, скрин ещё раз: сверху запрос, ниже наш товар 🙌');
+    if ((prevUnsure || []).length <= 1) {
+      const st = String(lead.status);
+      if (st === 'wait_cart' || st === 'wait_order') {
+        // Клиент шлёт скрины пачкой (корзина, поиск, заказ подряд): на лишний не отвечаем «не вижу наш товар», он следующим же уходит как нужный (30 ноября).
+        const { data: burst } = await admin().from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'chat_log')
+          .eq('payload->>dir', 'client').gt('created_at', new Date(Date.now() - 60_000).toISOString()).limit(3);
+        if ((burst || []).length >= 2) return { replies: [] };
+        return rAsk(st, st === 'wait_order'
+          ? 'Жду скрин оформленного заказа: раздел «Заказы», где видны цена и пункт выдачи 🙌'
+          : 'Жду скрин корзины с нашим товаром и 2–3 конкурентами 🙌');
+      }
+      return rAsk(st, 'Не вижу на скрине наш товар. Пришлите, пожалуйста, скрин ещё раз: сверху запрос, ниже наш товар 🙌');
+    }
   }
   const group = await managerGroupId();
   const question = `Скрин клиента: Алина не уверена, подходит ли он (наш товар/ключ). Модель в заявке: ${lead.product_name || '—'}; ключ: ${lead.keyword || '—'}. Заметка зрения: ${(v.notes || '—').slice(0, 200)}. Посмотрите скрин в чате и ответьте клиенту.`;
