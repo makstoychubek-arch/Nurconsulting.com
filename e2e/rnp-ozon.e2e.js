@@ -25,7 +25,7 @@ const RPCS = { is_super_admin: true, ozon_rnp_articles: [art], ozon_finance_dail
         await page.waitForFunction(() => [...document.querySelectorAll('#tab-rnp tr')].some((r) => /^Реализация/.test((r.children[0] || {}).innerText || '')), null, { timeout: 15000 });
         await page.evaluate(() => RNP.pick('general')); await page.waitForTimeout(1200);
         const readRow = (name) => page.evaluate((n) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => ((x.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*[▸▾]$/, '') === n); if (!r) return null; return Number(String(r.querySelector('td:last-child').innerText).replace(/[^0-9,.-]/g, '').replace(',', '.')); }, name);
-        const oth = await readRow('Прочие удержания и доплаты'), ad = await readRow('Реклама (РК)'), pay = await readRow('К выводу');
+        const oth = await readRow('Прочие удержания'), ad = await readRow('Реклама (РК)'), pay = await readRow('К выводу');
         assert.strictEqual(oth, 5 * 300, 'прочие удержания: ' + oth);
         assert.strictEqual(ad, 5 * 250, 'реклама в расходах = списания Ozon (250/день), а не статистика (200): ' + ad);
         assert.strictEqual(pay, 5 * (7800 - 1500 - 10 - 0 - 300 - 250), '«К выводу» Ozon: ' + pay);

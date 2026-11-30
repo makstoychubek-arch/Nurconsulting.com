@@ -224,7 +224,7 @@ const RNP = (() => {
             { key: 'storage_sum',        label: 'Хранение',                         type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'acceptance_sum',     label: 'Приёмка и обработка',              type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'penalty_sum',        label: 'Штрафы',                           type: 'som',  src: 'auto',  hm: 'cost' },
-            { key: 'other_net_sum',      label: 'Прочие удержания и доплаты',       type: 'som',  src: 'auto',  cabinetOnly: true },
+            { key: 'other_net_sum',      label: 'Прочие удержания',                 type: 'som',  src: 'auto',  cabinetOnly: true },
             { key: 'ad_charged',         label: 'Реклама (РК)',                     type: 'som',  src: 'promo', hm: 'cost' },
             { key: 'ff_sum',             label: 'Фулфилмент',                       type: 'som',  src: 'calc',  hm: 'cost' },
             { key: 'tax_sum',            label: 'Налог',                            type: 'som',  src: 'calc',  hm: 'cost' },
@@ -1509,6 +1509,8 @@ const RNP = (() => {
             if (m.ozonOnly && _mp() === 'wb') return false;
             if (m.ozOnly && _mp() !== 'ozon') return false;
             if (m.key === 'comm_after' && !(_mp() === 'ozon' && _ozHasComp)) return false;
+            // «Комиссия %» спрятана: раскрывается нажатием на «Комиссия» (макет владельца, 30 ноября 2026)
+            if (m.key === 'comm_pct_real' && !(_splitOpen.has('comm_pct') || (_mp() === 'ozon' && _splitOpen.has('comm_after')))) return false;
             if (m.key === 'wb_commission' && _mp() === 'ozon' && _ozHasComp) return false;
             if (m.key === 'ff_sum' && (!_ffShow || _mp() === 'ozon')) return false;
             if (m.key === 'ff_per_unit' && (!_ffShow || _mp() === 'ozon')) return false;
@@ -9847,7 +9849,10 @@ const RNP = (() => {
             const splittable = m.key === 'orders_count' || m.key === 'sales_count' || !!finSplit;
             const splitOpen = splittable && _splitOpen.has(m.key);
             const splitHint = finSplit ? `Показать по видам: ${finSplit.hint}` : 'Показать по складам: WB (FBO) и продавца (FBS)';
-            const labelHtml = splittable
+            const pctToggle = !splittable && m.key === 'wb_commission';
+            const labelHtml = pctToggle
+                ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('comm_pct')" title="Показать процент комиссии">${m.label} <i class="rnp-split-arrow">${_splitOpen.has('comm_pct') ? '▾' : '▸'}</i></span>`
+                : splittable
                 ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('${m.key}')" title="${splitHint}">${m.label} <i class="rnp-split-arrow">${splitOpen ? '▾' : '▸'}</i></span>`
                 : m.label;
             let out = `<tr class="${rowCls}">
