@@ -249,8 +249,9 @@
         Array.prototype.forEach.call(bar.children, function (x) { x.classList.toggle('is-on', x.getAttribute('data-av') === which); });
         give.hidden = which !== 'give'; content.hidden = which !== 'content';
         view.style.display = which === 'ads' ? '' : 'none';
-        if (which === 'give' && root.NrGiveaways && cab()) root.NrGiveaways.show({ host: give, supabase: db(), cabinetId: cab() });
-        else if (root.NrGiveaways) root.NrGiveaways.hide();
+        // Раздачи карточками (30 ноября 2026); если модуль не загрузился, прежняя таблица
+        if (which === 'give' && cab() && (root.NrGiveawaySets || root.NrGiveaways)) (root.NrGiveawaySets || root.NrGiveaways).show({ host: give, supabase: db(), cabinetId: cab() });
+        else { if (root.NrGiveaways) root.NrGiveaways.hide(); if (root.NrGiveawaySets) root.NrGiveawaySets.hide(); }
         if (which === 'content') {
             // разметка контент-завода переезжает сюда один раз, дальше он рисует в тот же #cf-root
             var src = doc.getElementById('tab-content-factory');

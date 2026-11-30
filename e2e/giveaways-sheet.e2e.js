@@ -33,6 +33,9 @@ const tables = (sheet) => ({
         await page.evaluate(() => showTab('advertising'));
         await page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
         await page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        // Раздачи карточками (30 ноября 2026): прежняя таблица с листом открывается из карточки «Таблица раздач (прежняя)»
+        await page.waitForSelector('#nr-ads-give [data-act="legacy"]', { timeout: 6000 });
+        await page.click('#nr-ads-give [data-act="legacy"]');
         await page.waitForSelector('#nr-ads-give .gv-table th.gv-th', { timeout: 6000 });
         assert.ok(await until(() => page.evaluate(() => document.querySelectorAll('#nr-ads-give .gv-table thead th.gv-th:not(.gv-rn-h)').length === 23)), '23 колонки как на листе');
         const heads = await page.evaluate(() => [...document.querySelectorAll('#nr-ads-give .gv-table thead th.gv-th:not(.gv-rn-h)')].map((t) => t.textContent));
@@ -62,6 +65,8 @@ const tables = (sheet) => ({
         await env2.page.evaluate(() => showTab('advertising'));
         await env2.page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
         await env2.page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        await env2.page.waitForSelector('#nr-ads-give [data-act="legacy"]', { timeout: 6000 });
+        await env2.page.click('#nr-ads-give [data-act="legacy"]');
         await env2.page.waitForSelector('#nr-ads-give .gv-table th.gv-th', { timeout: 6000 });
         await env2.page.waitForTimeout(500);
         const legacy = await env2.page.evaluate(() => [...document.querySelectorAll('#nr-ads-give .gv-table thead th.gv-th:not(.gv-rn-h)')].map((t) => t.textContent));

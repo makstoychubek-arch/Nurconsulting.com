@@ -1,0 +1,73 @@
+/**
+ * Раздачи карточками (макет «Раздачи в спейсе», 30 ноября 2026): список, создание, три листа, «Готово» создаёт строки, настройки.
+ * Запуск: node e2e/giveaway-sets.e2e.js
+ */
+const assert = require('assert');
+const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+const today = () => { const d = new Date(Date.now() + 3 * 3600e3); return String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + d.getUTCFullYear(); };
+const baseTables = (sets) => ({
+    spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'admin@example.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }],
+    cabinets: [{ id: CAB, name: 'ИП МАРС', wb_token_set: true, user_id: ADMIN_ID }],
+    rnp_articles: [{ id: 1, cabinet_id: CAB, nm_id: 1939974887, name: 'Пижама 3в1 шоколадный', is_active: true, cost_price: 680, logistics_unit: 130, photo_url: '' }, { id: 2, cabinet_id: CAB, nm_id: 1939871819, name: 'Пижама 2в1 шоколадный', is_active: true, cost_price: 380, logistics_unit: 100, photo_url: '' }],
+    giveaway_sheets: [], giveaways: [], giveaway_sets: sets, giveaway_set_rows: [],
+});
+
+(async () => {
+    const srv = await serve();
+    const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+    try {
+        const url = 'http://127.0.0.1:' + srv.address().port;
+        // 1. Кабинет без раздач: карточка «Раздач пока нет» с кнопкой
+        const env = await openApp(browser, url, { userId: ADMIN_ID, email: 'admin@example.com', latencyMs: 20, rpcs: { is_super_admin: true }, tables: baseTables([]), functions: { 'wb-proxy': async () => ({}) } });
+        const { page } = env;
+        await page.evaluate(() => showTab('advertising'));
+        await page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
+        await page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        await page.waitForSelector('#nr-ads-give .gs-empty', { timeout: 6000 });
+        assert.ok(/Раздач пока нет/.test(await page.textContent('#nr-ads-give .gs-empty')));
+        console.log('ok   кабинет без раздач: «Раздач пока нет» и кнопка создания');
+        // 2. Создание: выбор артикулов, количество, цена, комиссия 25% по умолчанию
+        await page.click('#nr-ads-give .gs-empty [data-act="new"]');
+        await page.waitForSelector('.gs-modal .gs-art', { timeout: 6000 });
+        assert.strictEqual(await page.locator('.gs-modal .gs-art').count(), 2);
+        await page.click('.gs-modal [data-pick="1939871819"]');
+        const comm = await page.inputValue('.gs-modal [data-vc="1939871819"]'); assert.strictEqual(comm, '25', 'комиссия по умолчанию 25%');
+        await page.fill('.gs-modal [data-vp="1939871819"]', '1700'); await page.fill('.gs-modal [data-vq="1939871819"]', '460');
+        await page.fill('.gs-modal [data-cname]', 'Пижамы тест'); await page.press('.gs-modal [data-cname]', 'Tab');
+        await page.click('.gs-modal [data-act="create"]');
+        await page.waitForSelector('#nr-ads-give .gs-name', { timeout: 6000 });
+        assert.strictEqual((await page.textContent('#nr-ads-give .gs-name')).trim(), 'Пижамы тест');
+        assert.ok(await until(() => env.calls.some((c) => c.kind === 'write' && c.table === 'giveaway_sets' && c.method === 'POST')), 'раздача записана в базу');
+        console.log('ok   создание раздачи: артикул, цена, комиссия 25%, название');
+        // 3. График: цифры по дням, «Готово» создаёт строки
+        const tt = today();
+        await page.fill('#nr-ads-give .gs-num[data-d="' + tt + '"]', '5'); await page.press('#nr-ads-give .gs-num[data-d="' + tt + '"]', 'Tab');
+        await page.waitForSelector('#nr-ads-give [data-act="done"]:not([disabled])', { timeout: 6000 });
+        assert.ok(/\+5/.test(await page.textContent('#nr-ads-give .gs-bar2')), 'видно «Будет: +5»');
+        const writesBefore = env.calls.filter((c) => c.kind === 'write' && c.table === 'giveaway_set_rows').length;
+        await page.click('#nr-ads-give [data-act="done"]');
+        assert.ok(await until(() => env.calls.filter((c) => c.kind === 'write' && c.table === 'giveaway_set_rows').length > writesBefore), 'строки записаны');
+        await page.click('#nr-ads-give [data-tab="rows"]');
+        await page.waitForSelector('#nr-ads-give .gs-rt tbody tr[data-r]', { timeout: 6000 });
+        assert.strictEqual(await page.locator('#nr-ads-give .gs-rt tbody tr[data-r]').count(), 5, '5 строк ровно по графику');
+        assert.strictEqual(await page.locator('#nr-ads-give .gs-rt thead th').count(), 26, 'все колонки листа');
+        assert.ok(/план не согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка согласования дня');
+        console.log('ok   «Готово» создаёт строки ровно по графику, все 26 колонок, плашка дня');
+        // 4. Калькулятор: формулы листа
+        await page.click('#nr-ads-give [data-tab="calc"]');
+        await page.waitForSelector('#nr-ads-give .gs-ct tbody tr', { timeout: 6000 });
+        const cells = await page.evaluate(() => [...document.querySelectorAll('#nr-ads-give .gs-ct tbody tr:first-child td')].map((t) => (t.querySelector('input') ? t.querySelector('input').value : t.textContent.trim())));
+        const clean = cells.map((x) => String(x).replace(/\s| /g, ''));
+        assert.strictEqual(clean[2], '1700'); assert.strictEqual(clean[4], '1496', 'цена с СПП'); assert.strictEqual(clean[6], '425', 'комиссия ₽'); assert.strictEqual(clean[11], '1175', 'получаем за шт');
+        console.log('ok   калькулятор: формулы как в листе (1496, 425, 1175)');
+        // 5. Настройки: ссылка на Google сохраняется
+        await page.click('#nr-ads-give [data-act="settings"]');
+        await page.fill('.gs-modal [data-set="google_url"]', 'https://docs.google.com/spreadsheets/d/abc/edit'); await page.press('.gs-modal [data-set="google_url"]', 'Tab');
+        assert.ok(await until(() => env.calls.some((c) => c.kind === 'write' && c.table === 'giveaway_sets' && c.method === 'PATCH')), 'настройки записаны');
+        await page.click('.gs-modal [data-act="close"]');
+        console.log('ok   настройки раздачи: ссылка на Google сохраняется');
+        assert.deepStrictEqual(env.errors.filter((e) => !/404|favicon/.test(e)), [], 'в консоли нет ошибок');
+        console.log('e2e «Раздачи карточками»: все проверки прошли');
+    } finally { await browser.close(); srv.close(); }
+})().catch((e) => { console.error(e); process.exit(1); });
