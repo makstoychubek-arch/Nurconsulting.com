@@ -1,0 +1,38 @@
+/**
+ * Левое меню «тонкий столбик» (вариант 2, владелец 30 ноября 2026): свернули, меню 64px, страница шире;
+ * мышь на меню раскрывает его поверх страницы (страница не двигается); «Закрепить» возвращает полное меню; выбор помнится после обновления.
+ * Запуск: node e2e/rail-min.e2e.js
+ */
+const assert = require('assert');
+const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const day=(n)=>new Date(Date.now()+6*3600e3-n*86400e3).toISOString().slice(0,10);const NM=1001;
+const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',status:'active',tariff_plan:'vip',is_super_admin:true,first_name:'M',last_name:'T',full_name:'M T'}],cabinets:[{id:CAB,name:'T',wb_token_set:true,user_id:ADMIN_ID,adv_token_valid:true}],rnp_articles:[{id:'a0',cabinet_id:CAB,nm_id:NM,seller_article:'x',name:'x',category:'К1',is_active:true,cost_price:1300,photo_url:null,sort_order:0}],rnp_daily_data:Array.from({length:12},(_,d)=>({cabinet_id:CAB,nm_id:NM,date:day(d),orders_count:3,orders_sum:9000,sales_count:3,sales_sum:15000,ad_spend:300,impressions:500,clicks:20})),wb_stocks:[],advertising_campaigns:[{cabinet_id:CAB,campaign_id:1,campaign_name:'К',status:9,type:9,created_at:'2026-09-01T00:00:00Z'}],advertising_daily_stats:[]};
+(async()=>{
+  const srv=await serve();const br=await chromium.launch();
+  const env=await openApp(br,'http://127.0.0.1:'+srv.address().port,{userId:ADMIN_ID,email:'makstoychubek@gmail.com',latencyMs:40,tables,rpcs:{is_super_admin:true},functions:{'wb-proxy':async()=>({})}});
+  const {page}=env;
+  await page.setViewportSize({width:1500,height:860});
+  await page.evaluate(()=>{const s=document.getElementById('nr-splash');if(s)s.remove();showTab('rnp')});await page.waitForTimeout(1500);
+  const W=()=>page.evaluate(()=>({rail:Math.round(document.querySelector('.sidebar-rail').getBoundingClientRect().width),main:Math.round(document.querySelector('.main-rail').getBoundingClientRect().left),hd:Math.round(document.querySelector('header.app-header').getBoundingClientRect().left)}));
+  const full=await W();assert.strictEqual(full.rail,184,'полное меню 184px');
+  await page.mouse.move(900,400);
+  await page.click('#nr-rail-tog',{force:true});            // свернуть (кнопка видна при наведении на меню)
+  await page.mouse.move(900,400);await page.waitForTimeout(700);
+  const min=await W();assert.strictEqual(min.rail,64,'свёрнутое меню 64px');assert.ok(min.main<full.main-100,'страница шире: '+JSON.stringify([full,min]));assert.strictEqual(min.hd,min.main,'шапка выровнена со страницей');
+  await page.screenshot({path:'/tmp/rail-min.png'});
+  await page.mouse.move(40,300);await page.waitForTimeout(700);   // наведение: меню раскрылось, страница не двинулась
+  const hov=await W();assert.strictEqual(hov.rail,184,'при наведении раскрывается');assert.strictEqual(hov.main,min.main,'страница при наведении не двигается');
+  await page.screenshot({path:'/tmp/rail-hover.png'});
+  await page.mouse.move(900,400);await page.waitForTimeout(700);
+  assert.strictEqual((await W()).rail,64,'уход мыши сворачивает обратно');
+  assert.strictEqual(await page.evaluate(()=>localStorage.getItem('nr_rail_min')),'1');
+  assert.ok(require('fs').readFileSync(__dirname+'/../dashboard.html','utf8').includes("localStorage.getItem('nr_rail_min')==='1'"),'состояние ставится до первого кадра');
+  await page.mouse.move(40,300);await page.waitForTimeout(500);
+  console.log('dbg',await page.evaluate(()=>{const b=document.getElementById('nr-rail-tog');const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);window.__st=document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2).map(x=>x.tagName+'.'+String(x.className).slice(0,30)+'#'+x.id+' z='+getComputedStyle(x).zIndex+' pe='+getComputedStyle(x).pointerEvents).join(' / ');const sa=document.querySelector('.sidebar-app'),h=document.querySelector('header.app-header');return JSON.stringify([getComputedStyle(sa).zIndex,getComputedStyle(h).zIndex,sa.matches(':hover'),r.x,r.y,r.width,getComputedStyle(b).display,e&&e.className&&e.className.baseVal!==undefined?e.tagName:(e&&e.className),e&&e.id,window.__st])}));
+  await page.click('#nr-rail-tog',{force:true});await page.mouse.move(900,400);await page.waitForTimeout(700);   // закрепить
+  console.log('cls',await page.evaluate(()=>document.documentElement.className+' | '+localStorage.getItem('nr_rail_min')));const back=await W();assert.strictEqual(back.rail,184,'закреплено: полное меню');assert.strictEqual(back.main,full.main,'страница на прежнем месте');
+  assert.strictEqual(await page.evaluate(()=>localStorage.getItem('nr_rail_min')),'0');
+  await page.setViewportSize({width:390,height:800});await page.waitForTimeout(300);
+  assert.ok(await page.evaluate(()=>getComputedStyle(document.getElementById('nr-rail-tog')).display==='none'),'на телефоне кнопки нет');
+  await br.close();srv.close();console.log('e2e «Меню: тонкий столбик»: все проверки прошли');
+})().catch(e=>{console.error(e);process.exit(1)});
