@@ -14,24 +14,27 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   await page.setViewportSize({width:1500,height:860});
   await page.evaluate(()=>{const s=document.getElementById('nr-splash');if(s)s.remove();showTab('rnp')});await page.waitForTimeout(1500);
   const W=()=>page.evaluate(()=>({rail:Math.round(document.querySelector('.sidebar-rail').getBoundingClientRect().width),main:Math.round(document.querySelector('.main-rail').getBoundingClientRect().left),hd:Math.round(document.querySelector('header.app-header').getBoundingClientRect().left)}));
+  const pick=async(label)=>{await page.mouse.move(40,300);await page.waitForTimeout(500);await page.click('#nr-rail-tog',{force:true});await page.waitForSelector('.nr-rail-pop');await page.click('.nr-rail-pop button:has-text("'+label+'")');await page.mouse.move(900,400);await page.waitForTimeout(800);};
   const full=await W();assert.strictEqual(full.rail,184,'полное меню 184px');
-  await page.mouse.move(900,400);
-  await page.click('#nr-rail-tog',{force:true});            // свернуть (кнопка видна при наведении на меню)
-  await page.mouse.move(900,400);await page.waitForTimeout(700);
+  await pick('Автоматически');                                     // тонкое, раскрывается при наведении
   const min=await W();assert.strictEqual(min.rail,64,'свёрнутое меню 64px');assert.ok(min.main<full.main-100,'страница шире: '+JSON.stringify([full,min]));assert.strictEqual(min.hd,min.main,'шапка выровнена со страницей');
-  await page.screenshot({path:'/tmp/rail-min.png'});
-  await page.mouse.move(40,300);await page.waitForTimeout(700);   // наведение: меню раскрылось, страница не двинулась
+  await page.mouse.move(40,300);await page.waitForTimeout(700);
   const hov=await W();assert.strictEqual(hov.rail,184,'при наведении раскрывается');assert.strictEqual(hov.main,min.main,'страница при наведении не двигается');
-  await page.screenshot({path:'/tmp/rail-hover.png'});
   await page.mouse.move(900,400);await page.waitForTimeout(700);
   assert.strictEqual((await W()).rail,64,'уход мыши сворачивает обратно');
-  assert.strictEqual(await page.evaluate(()=>localStorage.getItem('nr_rail_min')),'1');
+  assert.strictEqual(await page.evaluate(()=>localStorage.getItem('nr_rail_min')+localStorage.getItem('nr_rail_lock')),'10');
   assert.ok(require('fs').readFileSync(__dirname+'/../dashboard.html','utf8').includes("localStorage.getItem('nr_rail_min')==='1'"),'состояние ставится до первого кадра');
-  await page.mouse.move(40,300);await page.waitForTimeout(500);
-  console.log('dbg',await page.evaluate(()=>{const b=document.getElementById('nr-rail-tog');const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);window.__st=document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2).map(x=>x.tagName+'.'+String(x.className).slice(0,30)+'#'+x.id+' z='+getComputedStyle(x).zIndex+' pe='+getComputedStyle(x).pointerEvents).join(' / ');const sa=document.querySelector('.sidebar-app'),h=document.querySelector('header.app-header');return JSON.stringify([getComputedStyle(sa).zIndex,getComputedStyle(h).zIndex,sa.matches(':hover'),r.x,r.y,r.width,getComputedStyle(b).display,e&&e.className&&e.className.baseVal!==undefined?e.tagName:(e&&e.className),e&&e.id,window.__st])}));
-  await page.click('#nr-rail-tog',{force:true});await page.mouse.move(900,400);await page.waitForTimeout(700);   // закрепить
-  console.log('cls',await page.evaluate(()=>document.documentElement.className+' | '+localStorage.getItem('nr_rail_min')));const back=await W();assert.strictEqual(back.rail,184,'закреплено: полное меню');assert.strictEqual(back.main,full.main,'страница на прежнем месте');
-  assert.strictEqual(await page.evaluate(()=>localStorage.getItem('nr_rail_min')),'0');
+  await pick('Закрепить тонкое');                                  // тонкое закреплено: не раскрывается
+  await page.mouse.move(40,300);await page.waitForTimeout(800);
+  assert.strictEqual((await W()).rail,64,'закреплённое тонкое не раскрывается при наведении');
+  assert.ok(await page.evaluate(()=>document.documentElement.classList.contains('nr-rail-lock')&&localStorage.getItem('nr_rail_lock')==='1'),'закрепление помнится');
+  assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('.rail-btn-lbl')).opacity==='0'),'подписи скрыты');
+  await page.goto(new URL('/space',page.url()).href);await page.waitForTimeout(1000);
+  assert.ok(await page.evaluate(()=>document.documentElement.classList.contains('nr-rail-min')&&document.documentElement.classList.contains('nr-rail-lock')),'после обновления тонкое остаётся закреплённым');
+  await page.evaluate(()=>{const s=document.getElementById('nr-splash');if(s)s.remove();showTab('rnp')});await page.waitForTimeout(1500);
+  await pick('Закрепить полное');                                  // полное закреплено
+  const back=await W();assert.strictEqual(back.rail,184,'закреплено: полное меню');assert.strictEqual(back.main,full.main,'страница на прежнем месте');
+  assert.strictEqual(await page.evaluate(()=>localStorage.getItem('nr_rail_min')+localStorage.getItem('nr_rail_lock')),'00');
   await page.setViewportSize({width:390,height:800});await page.waitForTimeout(300);
   assert.ok(await page.evaluate(()=>getComputedStyle(document.getElementById('nr-rail-tog')).display==='none'),'на телефоне кнопки нет');
   await br.close();srv.close();console.log('e2e «Меню: тонкий столбик»: все проверки прошли');
