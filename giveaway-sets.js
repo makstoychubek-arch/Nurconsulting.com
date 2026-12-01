@@ -115,6 +115,15 @@
     function saveRowsCache() { root.clearTimeout(rowsT); rowsT = root.setTimeout(function () { try { if (state.cur && state.rowsLoaded) { var j = JSON.stringify(state.rows.map(function (r) { return { id: r.id, set_id: r.set_id, pos: r.pos, data: r.data }; })); if (j.length < 900000) root.localStorage.setItem(rowsKey(state.cur.id), j); } } catch (e) { /* без кэша */ } }, 400); }
     function readRowsCache(id) { try { var r = JSON.parse(root.localStorage.getItem(rowsKey(id)) || 'null'); return Array.isArray(r) ? r : null; } catch (e) { return null; } }
     function readCache() { try { var c = JSON.parse(root.localStorage.getItem(cacheKey()) || 'null'); return c && Array.isArray(c.sets) ? c : null; } catch (e) { return null; } }
+    function syncLabel(s) {
+        var sh = s.settings && s.settings.sheet;
+        if (sh && sh.enabled) {
+            if (sh.last_error) return '<i class="gs-dot" style="background:#d33"></i> Обмен с листом: ошибка, повторим сами';
+            var t = sh.last_sync_at ? new Date(sh.last_sync_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+            return '<i class="gs-dot"></i> Обмен с листом раз в минуту' + (t ? ', ' + t : '');
+        }
+        return s.settings && s.settings.google_url ? '<i class="gs-dot"></i> Копия в Google раз в час' : 'Копия в Google не настроена';
+    }
     function writeCache() { try { root.localStorage.setItem(cacheKey(), JSON.stringify({ sets: state.sets.map(function (s) { return { id: s.id, name: s.name, articles: s.articles, schedule: s.schedule, calc: s.calc, settings: s.settings, last_backup_at: s.last_backup_at }; }), legacy: state.legacy })); } catch (e) { /* без кэша */ } }
 
     // ───────── данные ─────────
@@ -270,7 +279,7 @@
     function setHtml() {
         var s = state.cur;
         var body = state.tab === 'graph' ? graphHtml() : state.tab === 'calc' ? calcHtml() : rowsHtml();
-        var tabs = '<div class="gs-tabs" role="tablist">' + [['graph', 'График раздач'], ['calc', 'Калькулятор'], ['rows', 'Раздачи']].map(function (t) { return '<button type="button" class="gs-tab' + (state.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>'; }).join('') + '<span class="gs-sp"></span><span class="gs-sync">' + (s.settings && s.settings.google_url ? '<i class="gs-dot"></i> Копия в Google раз в час' : 'Копия в Google не настроена') + '</span><button type="button" class="gs-btn ghost gs-gear" data-act="settings" aria-label="Настройки раздачи" title="Настройки раздачи"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button></div>';
+        var tabs = '<div class="gs-tabs" role="tablist">' + [['graph', 'График раздач'], ['calc', 'Калькулятор'], ['rows', 'Раздачи']].map(function (t) { return '<button type="button" class="gs-tab' + (state.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>'; }).join('') + '<span class="gs-sp"></span><span class="gs-sync">' + syncLabel(s) + '</span><button type="button" class="gs-btn ghost gs-gear" data-act="settings" aria-label="Настройки раздачи" title="Настройки раздачи"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button></div>';
         return '<div class="gs-top"><div class="gs-title"><button type="button" class="gs-back" data-act="back" aria-label="К списку раздач">‹</button><h2><span class="gs-name" contenteditable="true" spellcheck="false" data-name>' + esc(s.name) + '</span></h2><span class="gs-edit" aria-hidden="true">✎</span></div></div><div class="gs-sheet" data-tab-body>' + body + '</div>' + tabs;
     }
 
