@@ -462,6 +462,18 @@
             + '<button type="button" class="nr-dz-card' + (cur === 'glass' ? ' on' : '') + '" data-design="glass"><span class="nr-dz-prev nr-dz-p2"><i></i><b></b><b></b></span><strong>Стекло <em>новый</em></strong><small>Разделы кнопками сверху, окна из живого стекла.</small></button>'
             + '</div></section>';
         host.querySelectorAll('[data-design]').forEach(function (b) { b.addEventListener('click', function () { set(b.getAttribute('data-design'), host); }); });
+        // Парящие панели: стопка контуров за меню и основным блоком, мини-ползунок (владелец, 1 декабря 2026)
+        var secs = host.querySelector('.nr-dz');
+        if (secs) {
+            var onS = !doc.documentElement.classList.contains('nr-stack-off');
+            var rowS = doc.createElement('label'); rowS.className = 'nr-dz-fest';
+            rowS.innerHTML = '<span><strong>Парящие панели</strong><small>Два тонких контура за меню и основным блоком. Только оформление, ничего не двигается. Только на компьютере.</small></span><input type="checkbox" class="nr-mini-sw" role="switch"' + (onS ? ' checked' : '') + ' aria-label="Парящие панели">';
+            secs.appendChild(rowS);
+            rowS.querySelector('input').addEventListener('change', function (e) {
+                doc.documentElement.classList.toggle('nr-stack-off', !e.target.checked);
+                try { root.localStorage.setItem('nr_stack_off', e.target.checked ? '0' : '1'); } catch (x) { /* только на эту загрузку */ }
+            });
+        }
         // Праздничное оформление: снег и шапка Санты, мини-ползунок (владелец, 1 декабря 2026)
         var sec = host.querySelector('.nr-dz');
         if (sec && root.NrSnow) {
