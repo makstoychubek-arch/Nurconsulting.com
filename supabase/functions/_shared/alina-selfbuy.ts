@@ -31,6 +31,7 @@ import {
 } from './alina-templates.ts';
 import {
   fetchSheetPlan,
+  lastSheetDebug,
   resolveActiveSheet,
   getOpenProductChoices,
   lastPlanAtMs,
@@ -2463,7 +2464,8 @@ async function handleExpectedYes(
   }
   const today = todayMskKey();
   // Лист читаем свежий (в этой функции его могло ещё не быть в памяти): иначе место клиента не видно и он слышит «не успели»
-  await fetchSheetPlan(false).catch(() => null);
+  const activeSh = await resolveActiveSheet(db).catch(() => null);
+  await fetchSheetPlan(false, activeSh).catch(() => null);
   const sheet = getLastRazdachi()?.sheet;
   const notInTime = () => r('Вы не успели: это место уже занял другой клиент 🙏');
   // Только на сегодня: старое предложение брони на другую дату не выполняем, «да» ведёт к месту на сегодня (если оно есть).
@@ -2476,6 +2478,10 @@ async function handleExpectedYes(
   const own = clientRowsToday(lead.username);
   const holds = own.state === 'ok' && own.rows.some((x) => normModel(x.model) === normModel(model));
   const free = Boolean(sheet && freeSlots(sheet, today, 0).some((x) => x.date === today && normModel(x.model) === normModel(model)));
+  try {
+    const fl = sheet ? freeSlots(sheet, today, 0).map((x) => `${x.date} ${x.model} ${x.rows.length}`) : [];
+    await logEvent(db, lead.id, opts.chatId, 'expect_yes_debug', { gidInfo: lastSheetDebug, rowsN: sheet?.rows.length, todayN: sheet?.rows.filter((x) => x.date === today).length, freeToday: sheet?.rows.filter((x) => x.date === today && !x.tg && !x.started).length, startedToday: sheet?.rows.filter((x) => x.date === today && !x.tg && x.started).length, cacheAgeS: getLastRazdachi() ? Math.round((Date.now() - getLastRazdachi()!.at) / 1000) : null, cols: sheet ? Object.keys(sheet.col).join(',') : '', headerRow: sheet?.headerRow, model, today, sheetKnown: Boolean(sheet), ownState: own.state, holds, free, fl, todayOnly: todayOnlyOn(), tooLate: tooLateForToday(), dayClosed: dayClosedOn() });
+  } catch { /* диагностика */ }
   const dec = expectedYesDecision({ sheetKnown: Boolean(sheet) && own.state === 'ok', holds, free });
   if (dec === 'unknown') return null; // листа нет: «не успели» не говорим, дальше обычная логика
   if (dec === 'not_in_time') return notInTime();
