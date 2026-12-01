@@ -137,6 +137,8 @@
             var gv = await state.sb.from('giveaways').select('id').eq('cabinet_id', state.cab).limit(1);
             state.legacy = Boolean((lg && lg.data) || (gv && gv.data && gv.data.length > 0));
         } catch (e) { /* без старой таблицы */ }
+        // Согласование дня общее с Алиной: план дня в alina_settings (dayPlan), его же согласует автоматика и кнопка (владелец, 1 декабря 2026)
+        try { var dp = await state.sb.from('alina_settings').select('value').eq('key', 'dayPlan').maybeSingle(); state.dayPlan = (dp && dp.data && dp.data.value) || null; } catch (e) { state.dayPlan = null; }
         writeCache();
     }
     async function loadRows(setId) {
@@ -262,7 +264,7 @@
         var busy = dayRows.filter(function (r) { return String((r.data || {}).tg_link || '').trim(); }).length;
         var waiting = dayRows.filter(function (r) { return (r.data || {}).status === 'Ждёт получения'; }).length;
         var byModel = {}; dayRows.forEach(function (r) { var d = r.data || {}; if (!String(d.tg_link || '').trim()) byModel[d.model] = (byModel[d.model] || 0) + 1; });
-        var approved = s.settings && s.settings.approved_day === state.day;
+        var approved = (s.settings && s.settings.approved_day === state.day) || Boolean(state.dayPlan && state.dayPlan.status === 'approved' && state.dayPlan.day === state.day);
         var shortM = function (m) { return String(m || '').replace(/^Пижама\s+/i, ''); };
         var metrics = '<div class="gs-mi"><span class="gs-mm"><small>Занято</small><b>' + busy + '/' + dayRows.length + '</b></span>' + Object.keys(byModel).slice(0, 3).map(function (m) { return '<i class="gs-sep"></i><span class="gs-mm"><small>' + esc(shortM(m)) + ' свободно</small><b>' + byModel[m] + '</b></span>'; }).join('') + '<i class="gs-sep"></i><span class="gs-mm"><small>Ждёт</small><b>' + waiting + '</b></span></div>';
         var dayBar = '<div class="gs-day gs-day1"><b>День ' + esc(state.day || '—') + '</b>' + (approved ? '<span class="gs-pos">● план согласован</span>' : '<span class="gs-neg">● не согласован</span><button type="button" class="gs-btn" data-act="approve">Согласовать день</button>') + metrics + '</div>';
@@ -427,7 +429,15 @@
         if (act === 'week') { state.winShift += Number(a.dataset.d) || 0; paint(); return; }
         if (act === 'addrow') return addRow();
         if (act === 'settings') { state.modal = { type: 'settings' }; paint(); return; }
-        if (act === 'approve') { var st = Object.assign({}, state.cur.settings || {}, { approved_day: state.day || todayRu() }); saveSet({ settings: st }, true); paint(); toast('success', 'Раздачи', 'День ' + (state.day || todayRu()) + ' согласован'); return; }
+        if (act === 'approve') {
+            var dayA = state.day || todayRu(), st = Object.assign({}, state.cur.settings || {}, { approved_day: dayA });
+            saveSet({ settings: st }, true);
+            // тот же план дня видит Алина: пишем в alina_settings.dayPlan (только команда, RLS)
+            var planA = { day: dayA, status: 'approved', approved_at: new Date().toISOString(), approved_by: 'site' };
+            state.dayPlan = planA;
+            Promise.resolve(state.sb.from('alina_settings').upsert({ key: 'dayPlan', value: planA, updated_at: new Date().toISOString() }, { onConflict: 'key' })).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'План дня не дошёл до Алины: ' + r.error.message + '. Нажмите ещё раз.'); }, function () { toast('error', 'Раздачи', 'Нет связи: план дня не дошёл до Алины. Нажмите ещё раз.'); });
+            paint(); toast('success', 'Раздачи', 'День ' + dayA + ' согласован'); return;
+        }
         if (act === 'addart') { var mn2 = state.host.querySelector('#gs-menu'); if (mn2) { mn2.classList.toggle('on'); ev.stopPropagation(); } return; }
         if (act === 'legacy') { if (root.NrGiveaways) { state.host.innerHTML = '<div class="gs-wrap"><div class="gs-top"><div class="gs-title"><button type="button" class="gs-back" data-act="unlegacy" aria-label="К списку раздач">‹</button><h2>Таблица раздач (прежняя)</h2></div></div><div id="gs-legacy"></div></div>'; root.NrGiveaways.show({ host: state.host.querySelector('#gs-legacy'), supabase: state.sb, cabinetId: state.cab }); } return; }
         if (act === 'unlegacy') { if (root.NrGiveaways) root.NrGiveaways.hide(); paint(); return; }
