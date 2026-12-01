@@ -9,10 +9,14 @@
     function ls(get, k, v) { try { return get ? root.localStorage.getItem(k) : root.localStorage.setItem(k, v); } catch (e) { return null; } }
     var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    var off0 = ls(true, 'nr_snow_off') === '1';
+    if (off0) doc.documentElement.classList.add('nr-snow-off');
+
     // ---------- шапка Санты на логотипах NR ----------
     var st = doc.createElement('style');
     st.textContent = '.nr-hat-wrap{position:relative;display:inline-block;line-height:0;flex-shrink:0;overflow:visible}'
         + '.nr-hat{position:absolute;left:-10%;top:-34%;width:76%;height:auto;transform:rotate(-14deg);pointer-events:none;z-index:2}'
+        + 'html.nr-snow-off .nr-hat{display:none}'
         + '#nr-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}'
         + '#nr-snow-btn{position:fixed;right:14px;bottom:14px;width:30px;height:30px;border-radius:50%;border:1px solid var(--text-primary,#000);background:var(--bg,#fff);color:var(--text-primary,#000);font-size:15px;line-height:1;opacity:.45;cursor:pointer;z-index:60;padding:0}'
         + '#nr-snow-btn:hover{opacity:1}#nr-snow-btn[aria-pressed=false]{text-decoration:line-through}'
@@ -34,7 +38,7 @@
     if (root.MutationObserver) new root.MutationObserver(function () { if (!ht) ht = setTimeout(function () { ht = 0; hatAll(); }, 300); }).observe(doc.body, { childList: true, subtree: true });
 
     // ---------- снег ----------
-    if (reduce) return;
+    if (reduce) { root.NrSnow = { setOn: function (v) { ls(false, 'nr_snow_off', v ? '0' : '1'); doc.documentElement.classList.toggle('nr-snow-off', !v); }, isOn: function () { return ls(true, 'nr_snow_off') !== '1'; }, reduced: true }; return; }
     var cv = doc.createElement('canvas'); cv.id = 'nr-snow'; cv.className = 'nra'; cv.setAttribute('aria-hidden', 'true');
     doc.body.appendChild(cv);
     var cx = cv.getContext('2d'), W = 0, H = 0, flakes = [], on = ls(true, 'nr_snow_off') !== '1', raf = 0, last = 0, lastSave = 0;
@@ -79,11 +83,14 @@
     root.addEventListener('beforeunload', save);
 
     var btn = doc.createElement('button'); btn.id = 'nr-snow-btn'; btn.type = 'button'; btn.textContent = '❄'; btn.title = 'Снег'; btn.setAttribute('aria-label', 'Снег'); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.addEventListener('click', function () {
-        on = !on; ls(false, 'nr_snow_off', on ? '0' : '1'); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    function setOn(v) {
+        on = !!v; ls(false, 'nr_snow_off', on ? '0' : '1'); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        doc.documentElement.classList.toggle('nr-snow-off', !on);
         if (on) start(); else { stop(); cx.clearRect(0, 0, W, H); }
-    });
+        try { root.dispatchEvent(new CustomEvent('nr-snow-change', { detail: on })); } catch (e) { /* без сигнала */ }
+    }
+    btn.addEventListener('click', function () { setOn(!on); });
     doc.body.appendChild(btn);
     if (on) start();
-    root.NrSnow = { _flakes: function () { return flakes; }, _save: save, isOn: function () { return on; } };
+    root.NrSnow = { setOn: setOn, _flakes: function () { return flakes; }, _save: save, isOn: function () { return on; } };
 })(typeof window !== 'undefined' ? window : this);
