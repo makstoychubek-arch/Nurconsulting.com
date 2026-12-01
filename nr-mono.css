@@ -3707,3 +3707,61 @@ html body .nmd-st-grid u { display: inline-block; width: 8px; height: 8px; borde
 html body .nmd-st-row em { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 6px; }
 html body .nmd-st-list { margin-top: 8px; }
 html body .nmd-st-more span { color: var(--text-primary); }
+
+/* Блок «Заказы и выкупы по дням» (владелец, 1 декабря 2026): всегда тёмный, как в приложении WB. Высоты фиксированы: каркас не двигается при обновлении и первой загрузке. */
+html body .nrob { --nb-card: #2a2a2c; --nb-ink: #f5f5f7; --nb-mut: #9d9da3; --nb-soft: #3d3d40; --nb-blk: #0d0d0e; --wb: #a66bff; --oz: #3d86ff;
+  background: var(--nb-card); color: var(--nb-ink); border: 0; border-radius: 28px; padding: 18px 20px 14px; position: relative; display: block; }
+html body .nrob button { font: inherit; letter-spacing: 0; text-transform: none; box-shadow: none; }
+html body .nrob .nrob-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; height: 44px; }
+html body .nrob .nrob-tabs { display: flex; gap: 4px; flex: none; }
+html body .nrob .nrob-tabs button { border: 0; background: transparent; color: var(--nb-ink); border-radius: 99px; padding: 9px 18px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+html body .nrob .nrob-tabs button[aria-selected="true"] { background: var(--nb-blk); color: #fff; }
+html body .nrob .nrob-pick { position: relative; flex: none; }
+html body .nrob .nrob-chip { display: inline-flex; align-items: center; gap: 7px; border: 0; background: var(--nb-blk); color: #fff; border-radius: 99px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+html body .nrob .nrob-chip small { color: var(--nb-mut); font-size: 12px; font-weight: 600; }
+html body .nrob .nrob-chip svg { flex: none; }
+html body .nrob .nrob-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; background: var(--nb-card); border: 1px solid #4a4a4e; border-radius: 20px; padding: 10px; width: min(300px, calc(100vw - 32px)); box-shadow: 0 12px 36px rgba(0, 0, 0, .5); }
+html body .nrob .nrob-menu[hidden] { display: none; }
+html body .nrob .nrob-pre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+html body .nrob .nrob-pre button { border: 0; background: var(--nb-blk); color: #fff; border-radius: 99px; padding: 9px 4px; font-size: 13px; font-weight: 700; cursor: pointer; }
+html body .nrob .nrob-pre button[aria-selected="true"] { background: #fff; color: #0d0d0e; }
+html body .nrob .nrob-calh { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px; padding: 2px 2px 6px; }
+html body .nrob .nrob-calh button { border: 0; background: transparent; color: var(--nb-ink); font-size: 18px; width: 28px; height: 28px; cursor: pointer; border-radius: 8px; }
+html body .nrob .nrob-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+html body .nrob .nrob-h { font-size: 10px; font-weight: 800; color: var(--nb-mut); text-transform: uppercase; padding: 4px 0; }
+html body .nrob .nrob-cal button { border: 0; background: transparent; color: var(--nb-ink); height: 32px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; }
+html body .nrob .nrob-cal button[disabled] { opacity: .35; cursor: default; }
+html body .nrob .nrob-cal button.in { background: var(--nb-soft); border-radius: 0; }
+html body .nrob .nrob-cal button.a, html body .nrob .nrob-cal button.b { background: #fff; color: #0d0d0e; border-radius: 10px; }
+html body .nrob .nrob-sumhost { height: 96px; margin: 12px 0 6px; }
+html body .nrob .nrob-sum { height: 100%; border-top: 1px solid var(--nb-soft); padding: 10px 0 0; box-sizing: border-box; overflow: hidden; }
+html body .nrob .nrob-t { font-size: 13px; color: var(--nb-mut); font-weight: 600; }
+html body .nrob .nrob-v { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+html body .nrob .nrob-v small { font-size: 14px; color: var(--nb-mut); font-weight: 600; }
+html body .nrob .nrob-sub { display: flex; gap: 18px; font-size: 13px; color: var(--nb-mut); font-weight: 600; margin-top: 2px; }
+html body .nrob .nrob-sub b { color: var(--nb-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+html body .nrob .nrob-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+html body .nrob .nrob-day { height: 100%; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 16px; border: 1px solid #6a6a6e; border-radius: 18px; padding: 8px 16px; }
+html body .nrob .nrob-dt { font-size: 14px; color: var(--nb-mut); font-weight: 700; }
+html body .nrob .nrob-dr { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 2px 14px; font-size: 14px; color: var(--nb-mut); font-weight: 600; align-items: center; }
+html body .nrob .nrob-dr b { color: var(--nb-ink); font-variant-numeric: tabular-nums; }
+html body .nrob .nrob-x { border: 0; background: transparent; color: var(--nb-mut); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px; }
+html body .nrob .nrob-chart { display: block; width: 100%; height: auto; aspect-ratio: 340 / 170; overflow: visible; }
+html body .nrob .nrob-chart g { cursor: pointer; }
+html body .nrob .nrob-gl { stroke: #3d3d40; stroke-dasharray: 2 4; }
+html body .nrob .nrob-ax { font-size: 10px; font-weight: 700; fill: var(--nb-mut); font-variant-numeric: tabular-nums; }
+html body .nrob .nrob-sel { stroke: #fff; stroke-width: 1.5; }
+html body .nrob.nrob-loading .nrob-sk, html body .nrob.nrob-loading .nrob-sumhost { filter: blur(7px); }
+html body .nrob.nrob-loading .nrob-chart { background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 9px, transparent 9px 16px); -webkit-mask: linear-gradient(0deg, #000 0 55%, transparent 55%); mask: linear-gradient(0deg, #000 0 55%, transparent 55%); border-radius: 6px; }
+@media (min-width: 769px) {
+  html body .nrob .nrob-chart { aspect-ratio: 900 / 230; }
+  html body:has(#tab-dashboard.active) #header-date-chip-wrap { display: none !important; }
+}
+@media (max-width: 768px) {
+  html body .nrob { padding: 14px 14px 12px; border-radius: 26px; }
+  html body .nrob .nrob-tabs button { font-size: 13.5px; padding: 8px 11px; }
+  html body .nrob .nrob-chip { padding: 8px 11px; font-size: 13px; }
+  html body .nrob .nrob-chip small { display: none; }
+  html body .nrob .nrob-v { font-size: 28px; }
+}
+html body #tab-dashboard #pnl-chart-card { display: none; }

@@ -6416,6 +6416,12 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             </div>
         </div>
         <div id="tab-dashboard" class="tab-content active space-y-4">
+            <div id="nr-ob" class="nrob nrob-loading" aria-label="Заказы и выкупы по дням">
+                <div class="nrob-hd"><div class="nrob-tabs" role="tablist"><button type="button" role="tab" data-k="o" aria-selected="true">Заказано</button><button type="button" role="tab" data-k="b" aria-selected="false">Выкуплено</button></div>
+                    <div class="nrob-pick"><button type="button" class="nrob-chip" id="nrob-chip" aria-haspopup="listbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span id="nrob-chipt">28 дней</span><small id="nrob-chipd"></small></button><div class="nrob-menu" id="nrob-menu" hidden></div></div></div>
+                <div class="nrob-sumhost" id="nrob-sum"><div class="nrob-sum"><div class="nrob-t">Заказано</div><div class="nrob-v nrob-sk">0 000 <small>шт</small></div><div class="nrob-sub nrob-sk"><span>WB <b>0 000</b></span><span>Ozon <b>0 000</b></span></div></div></div>
+                <svg id="nrob-chart" class="nrob-chart" viewBox="0 0 340 170" role="img" aria-label="По дням"></svg>
+            </div>
             <div id="dash-data-note" class="dash-finance-note" hidden></div>
             <div id="dash-finance-note" class="dash-finance-note" hidden></div>
             <div id="dash-pnl" class="pnl-grid" aria-label="Финансовый результат">
@@ -8252,7 +8258,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ads-ozon.6c9d8f3cd2.min.js"></script>
 <script src="/dist/nr-nav.ba48c7f606.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
-<script src="/dist/nr-dash-blocks.ef12b0ecce.min.js"></script>
+<script src="/dist/nr-dash-blocks.ef12b0ecce.min.js"></script><script src="/nr-ob.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -12760,6 +12766,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             const y = new Date(Date.now() + 6 * 3600000 - 86400000).toISOString().slice(0, 10);
             return { from: y, to: y };
         }
+        // Дашборд по умолчанию: 28 дней по вчерашний (владелец, 1 декабря 2026).
+        if (tab === 'dashboard') { const y28 = yesterdayIso(); const f28 = new Date(new Date(y28 + 'T00:00:00Z').getTime() - 27 * 86400000).toISOString().slice(0, 10); return { from: f28, to: y28 }; }
         return clampRangeToDone({ from: monthStartIso(), to: yesterdayIso() });
     }
     function rangeTabKey() {
@@ -12952,6 +12960,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     })();
     window.NrBusy = NrBusy;
     function onDateRangeApplied() {
+        try { document.dispatchEvent(new Event('nr-period')); } catch (_) {}
         if (!hasUserCabinets || !currentCabinetId) return;
         const active = document.querySelector('.tab-content.active');
         const name = active?.id?.replace('tab-', '') || 'dashboard';
@@ -13102,6 +13111,13 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         if (rf) rf.value = ''; if (rt) rt.value = '';
         renderYearGrid(); renderMonthGrid();
     }
+    // Смена периода из других мест (блок «Заказы и выкупы»): тот же путь, что у календаря в шапке.
+    window.nrYesterday = function () { return yesterdayIso(); };
+    window.nrSetPeriod = function (from, to) {
+        if (!from || !to) return;
+        activeDateFrom = from; activeDateTo = to;
+        saveActiveDateRange(); updateDateRangeLabel(); onDateRangeApplied();
+    };
     function applyPicker() {
         if (!pickerState.fromDate) { showPremiumModal('warning','Выберите дату','Нужно указать хотя бы одну дату.'); return; }
         if (!pickerState.toDate) pickerState.toDate = pickerState.fromDate;
