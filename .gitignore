@@ -11,3 +11,5 @@ __pycache__/
 supabase/.temp/
 backend/supabase/.temp/
 _tmp_*
+
+version.json

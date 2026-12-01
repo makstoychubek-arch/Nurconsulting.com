@@ -197,6 +197,18 @@ function extractInlineBig() {
     fs.writeFileSync(file, html);
 }
 
+// Номер сборки: меняется при любом изменении файлов dist. Лежит в <meta name="nr-build"> страницы и в /version.json,
+// открытая вкладка сверяет их и обновляется сама (скрипт в <head> dashboard.html), если вышла новая версия или не загрузился файл из /dist/.
+function stampVersion() {
+    const id = hashOf(fs.readdirSync(DIST).sort().join('|'));
+    fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ id }) + '\n');
+    const file = path.join(ROOT, 'dashboard.html');
+    let html = fs.readFileSync(file, 'utf8');
+    html = replaceOnce(html, /<meta name="nr-build" content="[^"]*">/, `<meta name="nr-build" content="${id}">`, 'dashboard.html nr-build');
+    fs.writeFileSync(file, html);
+    console.log(`[build-assets] version ${id}`);
+}
+
 function main() {
     ensureDist();
     const cssFile = buildTailwind();
@@ -205,6 +217,7 @@ function main() {
     cleanOldDist([cssFile, ...Object.values(scriptMap), ...Object.values(moduleCss)]);
     patchDashboardHtml(cssFile, scriptMap, moduleCss);
     extractInlineBig();
+    stampVersion();
     patchSimpleTailwindHtml('index.html', cssFile);
     patchSimpleTailwindHtml('login.html', cssFile);
     patchSimpleTailwindHtml('consulting.html', cssFile);
