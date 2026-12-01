@@ -3574,3 +3574,7 @@ html body .gs-wrap input.gs-key { border-bottom: 1px solid var(--border) !import
 html body .gs-wrap input.gs-cell:hover, html body .gs-wrap input.gs-num:hover, html body .gs-wrap input.gs-in:hover { background: var(--sel) !important; }
 html body .gs-wrap select.gs-sel.g { background: var(--accent, #0b0b0b) !important; padding: 3px 10px !important; }
 html body .gs-wrap input.gs-num, html body .gs-wrap input.gs-in { padding: 2px 4px !important; }
+/* Раздачи: каркас не прыгает: полоса «Готово» и скелет строк с размытыми цифрами */
+html body .gs-bar2 { min-height: 54px; }
+html body .gs-wrap tr.gs-load td, html body .gs-wrap .gs-day.gs-load b, html body .gs-wrap .gs-strip.gs-load b { filter: blur(5px); color: var(--text-muted); }
+html body .gs-wrap tr.gs-load { pointer-events: none; }

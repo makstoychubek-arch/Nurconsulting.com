@@ -107,6 +107,13 @@
         if (root.NrUi && root.NrUi.toast) root.NrUi.toast(type, title, text || '');
     }
     function cacheKey() { return 'nr_gs_' + state.cab; }
+    function viewKey() { return 'nr_gs_view_' + state.cab; }
+    function rowsKey(id) { return 'nr_gs_rows_' + id; }
+    function saveView() { try { if (state.cur) root.localStorage.setItem(viewKey(), JSON.stringify({ id: state.cur.id, tab: state.tab, day: state.day })); else root.localStorage.removeItem(viewKey()); } catch (e) { /* без кэша */ } }
+    function readView() { try { return JSON.parse(root.localStorage.getItem(viewKey()) || 'null'); } catch (e) { return null; } }
+    var rowsT = 0;
+    function saveRowsCache() { root.clearTimeout(rowsT); rowsT = root.setTimeout(function () { try { if (state.cur && state.rowsLoaded) { var j = JSON.stringify(state.rows.map(function (r) { return { id: r.id, set_id: r.set_id, pos: r.pos, data: r.data }; })); if (j.length < 900000) root.localStorage.setItem(rowsKey(state.cur.id), j); } } catch (e) { /* без кэша */ } }, 400); }
+    function readRowsCache(id) { try { var r = JSON.parse(root.localStorage.getItem(rowsKey(id)) || 'null'); return Array.isArray(r) ? r : null; } catch (e) { return null; } }
     function readCache() { try { var c = JSON.parse(root.localStorage.getItem(cacheKey()) || 'null'); return c && Array.isArray(c.sets) ? c : null; } catch (e) { return null; } }
     function writeCache() { try { root.localStorage.setItem(cacheKey(), JSON.stringify({ sets: state.sets.map(function (s) { return { id: s.id, name: s.name, articles: s.articles, schedule: s.schedule, calc: s.calc, settings: s.settings, last_backup_at: s.last_backup_at }; }), legacy: state.legacy })); } catch (e) { /* без кэша */ } }
 
@@ -245,6 +252,10 @@
         var strip = '<div class="gs-strip"><div class="gs-m black"><small>Занято</small><b>' + busy + ' / ' + dayRows.length + '</b></div>' + Object.keys(byModel).slice(0, 3).map(function (m) { return '<div class="gs-m"><small>' + esc(m) + ' свободно</small><b>' + byModel[m] + '</b></div>'; }).join('') + '<div class="gs-m"><small>Ждёт получения</small><b>' + waiting + '</b></div></div>';
         var filters = '<div class="gs-filters">' + days.slice(-10).map(function (d) { return '<button type="button" class="gs-pill' + (d === state.day ? ' on' : '') + '" data-day="' + esc(d) + '">' + shortDay(d) + '</button>'; }).join('') + '<span class="gs-sp"></span><input class="gs-search" data-q placeholder="Поиск по логину" value="' + esc(state.q) + '" aria-label="Поиск"><button type="button" class="gs-btn ghost" data-act="addrow">+ Добавить строку</button></div>';
         var head = '<tr>' + COLS.map(function (c) { return '<th style="min-width:' + c.w + 'px">' + esc(c.l) + '</th>'; }).join('') + '</tr>';
+        if (!state.rowsLoaded) {
+            var sk = ''; for (var i = 0; i < 8; i++) sk += '<tr class="gs-load">' + COLS.map(function (c) { return '<td>' + (c.k === 'model' ? 'Пижама 2в1 шоколадный' : '00.00.0000') + '</td>'; }).join('') + '</tr>';
+            return '<div class="gs-day gs-load"><b>День 00.00.0000</b></div><div class="gs-strip gs-load"><div class="gs-m black"><small>Занято</small><b>00 / 00</b></div><div class="gs-m"><small>Свободно</small><b>00</b></div><div class="gs-m"><small>Ждёт получения</small><b>00</b></div></div><div class="gs-tw gs-rows"><table class="gs-rt"><thead>' + head + '</thead><tbody>' + sk + '</tbody></table></div>';
+        }
         var body = view.map(function (r) {
             var d = r.data || {};
             return '<tr data-r="' + esc(r.id) + '">' + COLS.map(function (c) {
@@ -297,13 +308,18 @@
     // ───────── действия ─────────
 
     function setOf(id) { return state.sets.filter(function (s) { return s.id === id; })[0] || null; }
-    async function openSet(id) {
+    async function openSet(id, restore) {
         var s = setOf(id); if (!s) return;
-        state.cur = s; state.tab = 'graph'; state.rows = []; state.rowsLoaded = false; state.day = ''; state.q = '';
-        paint();
+        var cached = readRowsCache(id);
+        state.cur = s; state.rows = cached || []; state.rowsLoaded = Boolean(cached);
+        if (!restore) { state.tab = 'graph'; state.day = ''; state.q = ''; }
+        saveView(); paint();
         loadArticles().then(function () { if (state.cur === s && state.tab === 'calc') paint(); });
-        try { state.rows = await loadRows(s.id); state.rowsLoaded = true; } catch (e) { toast('error', 'Раздачи', 'Строки не загрузились: ' + e.message); state.rowsLoaded = true; }
-        if (state.cur === s) paint();
+        var before = JSON.stringify(state.rows);
+        try { var fresh = await loadRows(s.id); state.rows = fresh; } catch (e) { toast('error', 'Раздачи', 'Строки не загрузились: ' + e.message); }
+        state.rowsLoaded = true;
+        saveRowsCache();
+        if (state.cur === s && (JSON.stringify(state.rows.map(function (r) { return { id: r.id, set_id: r.set_id, pos: r.pos, data: r.data }; })) !== before || !cached)) paint();
     }
     function newModal() {
         state.modal = { type: 'create', name: 'Новая раздача', sel: {} };
@@ -321,7 +337,7 @@
             calc: picked.map(function (a) { var v = m.sel[a.nm_id]; return { nm_id: a.nm_id, name: a.name, cost: a.cost, price: num(v.price), spp: 0.12, comm: num(v.comm) / 100, logi: a.logi, tax: 0, cb: 1, qty: num(v.qty) || 10 }; }),
             settings: { need_approval: true }, created_at: new Date().toISOString(),
         };
-        state.sets.unshift(set); state.modal = null; state.cur = set; state.tab = 'graph'; state.rows = []; state.rowsLoaded = true; paint(); writeCache();
+        state.sets.unshift(set); state.modal = null; state.cur = set; state.tab = 'graph'; state.rows = []; state.rowsLoaded = true; saveView(); paint(); writeCache();
         var row = { id: set.id, cabinet_id: set.cabinet_id, name: set.name, kind: set.kind, articles: set.articles, schedule: set.schedule, calc: set.calc, settings: set.settings };
         var res = await state.sb.from('giveaway_sets').insert(row);
         if (res && res.error) toast('error', 'Раздачи', 'Раздача не сохранилась: ' + res.error.message + '. Создайте ещё раз.');
@@ -338,7 +354,7 @@
         diff.remove.forEach(function (x) { x.ids.forEach(function (id) { gone.push(id); }); });
         // сразу показываем результат, сервер догоняет
         state.rows = state.rows.filter(function (r) { return gone.indexOf(r.id) < 0; }).concat(ins.map(function (r) { return { id: r.id, set_id: r.set_id, pos: r.pos, data: r.data }; }));
-        paint();
+        paint(); saveRowsCache();
         toast('success', 'Раздачи', (ins.length ? 'Создано строк: ' + ins.length : '') + (ins.length && gone.length ? ', ' : '') + (gone.length ? 'убрано свободных: ' + gone.length : '') + '. Они уже в листе «Раздачи»');
         try {
             for (var i = 0; i < ins.length; i += 200) { var res = await state.sb.from('giveaway_set_rows').insert(ins.slice(i, i + 200)); if (res && res.error) throw new Error(res.error.message); }
@@ -350,7 +366,7 @@
         var maxPos = state.rows.reduce(function (m, r) { return Math.max(m, r.pos || 0); }, 0) + 1;
         var first = (s.articles || [])[0];
         var row = { id: uuid(), set_id: s.id, cabinet_id: s.cabinet_id, pos: maxPos, data: { model: first ? first.name : '', kind: 'БЛОГЕР', order_date: state.day || todayRu() } };
-        state.rows.push({ id: row.id, set_id: row.set_id, pos: row.pos, data: row.data }); paint();
+        state.rows.push({ id: row.id, set_id: row.set_id, pos: row.pos, data: row.data }); paint(); saveRowsCache();
         state.sb.from('giveaway_set_rows').insert(row).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'Строка не сохранилась: ' + r.error.message); });
     }
 
@@ -358,8 +374,8 @@
         var t = ev.target, a = t.closest && t.closest('[data-act],[data-open],[data-tab],[data-day],[data-pick],[data-addart],[data-delc]');
         if (!a) { var mn = state.host.querySelector('#gs-menu'); if (mn) mn.classList.remove('on'); return; }
         if (a.dataset.open) return openSet(a.dataset.open);
-        if (a.dataset.tab) { state.tab = a.dataset.tab; paint(); if (state.tab === 'calc') loadArticles().then(function () { if (state.tab === 'calc') paint(); }); return; }
-        if (a.dataset.day) { state.day = a.dataset.day; paint(); return; }
+        if (a.dataset.tab) { state.tab = a.dataset.tab; saveView(); paint(); if (state.tab === 'calc') loadArticles().then(function () { if (state.tab === 'calc') paint(); }); return; }
+        if (a.dataset.day) { state.day = a.dataset.day; saveView(); paint(); return; }
         if (a.dataset.pick) { var m = state.modal, id = a.dataset.pick, art = state.arts.filter(function (x) { return String(x.nm_id) === String(id); })[0]; if (!m || !art) return; if (m.sel[id]) delete m.sel[id]; else if (Object.keys(m.sel).length < 10) m.sel[id] = { qty: 10, price: art.price || '', comm: 25 }; paint(); return; }
         if (a.dataset.addart) { var ar = state.arts.filter(function (x) { return String(x.nm_id) === a.dataset.addart; })[0]; if (ar && state.cur) { var calc = (state.cur.calc || []).concat([calcLineFor(ar)]); saveSet({ calc: calc }, true); paint(); } return; }
         if (a.dataset.delc) { var c2 = (state.cur.calc || []).slice(); c2.splice(+a.dataset.delc, 1); saveSet({ calc: c2 }, true); paint(); return; }
@@ -367,7 +383,7 @@
         if (act === 'new') return newModal();
         if (act === 'close') { state.modal = null; paint(); return; }
         if (act === 'create') return createSet();
-        if (act === 'back') { state.cur = null; state.modal = null; paint(); return; }
+        if (act === 'back') { state.cur = null; state.modal = null; saveView(); paint(); return; }
         if (act === 'done') return applyDone();
         if (act === 'week') { state.winShift += Number(a.dataset.d) || 0; paint(); return; }
         if (act === 'addrow') return addRow();
@@ -400,7 +416,7 @@
         if (t.classList.contains('gs-cell') || t.classList.contains('gs-sel')) {
             var tr = t.closest('tr'), row = state.rows.filter(function (r) { return r.id === (tr && tr.dataset.r); })[0]; if (!row) return;
             row.data = Object.assign({}, row.data); if (t.value === '') delete row.data[t.dataset.k]; else row.data[t.dataset.k] = t.value;
-            saveRow(row); if (t.dataset.k === 'status' || t.dataset.k === 'tg_link') paint(); return;
+            saveRow(row); saveRowsCache(); if (t.dataset.k === 'status' || t.dataset.k === 'tg_link') paint(); return;
         }
     }
     function onInput(ev) {
@@ -440,16 +456,19 @@
         // Каркас и прошлые данные сразу, свежие подставятся без перерисовки всего экрана (правило сайта)
         var c = readCache();
         if (c && changed) { state.sets = c.sets; state.legacy = !!c.legacy; state.loading = true; }
-        paint();
+        // После обновления страницы (F5) остаёмся в той же раздаче, на том же листе и дне (владелец, 30 ноября 2026)
+        var v = changed || !state.cur ? readView() : null;
+        if (v && v.id && !state.cur && setOf(v.id)) { state.tab = v.tab || 'graph'; state.day = v.day || ''; paint(); openSet(v.id, true); } else paint();
         try { await loadSets(); } catch (e) { state.loading = false; paint(); toast('error', 'Раздачи', 'Не удалось загрузить: ' + e.message + '. Откройте раздел ещё раз.'); return; }
         state.loading = false;
         if (state.cab !== opts.cabinetId || !state.active) return;
-        if (state.cur) { var again = setOf(state.cur.id); if (again) state.cur = again; else state.cur = null; }
+        if (!state.cur) { var v2 = readView(); if (v2 && v2.id && setOf(v2.id)) { state.tab = v2.tab || 'graph'; state.day = v2.day || ''; openSet(v2.id, true); return; } }
+        if (state.cur) { var again = setOf(state.cur.id); if (again) state.cur = again; else { state.cur = null; saveView(); } }
         paint();
     }
     function hide() { state.active = false; if (root.NrGiveaways && root.NrGiveaways.hide) { try { root.NrGiveaways.hide(); } catch (e) { /* нет */ } } }
 
-    var api = { show: show, hide: hide, COLS: COLS, STATUSES: STATUSES, calcRow: calcRow, calcLineFor: calcLineFor, targetCounts: targetCounts, rowsDiff: rowsDiff, dayTotals: dayTotals, ruDate: ruDate, parseRu: parseRu, addDays: addDays, todayRu: todayRu };
+    var api = { _reset: function () { state.cab = ''; state.cur = null; state.sets = []; state.rows = []; state.rowsLoaded = false; state.arts = []; state.artsLoaded = false; state.modal = null; if (state.host) state.host.__gsBound = false; }, show: show, hide: hide, COLS: COLS, STATUSES: STATUSES, calcRow: calcRow, calcLineFor: calcLineFor, targetCounts: targetCounts, rowsDiff: rowsDiff, dayTotals: dayTotals, ruDate: ruDate, parseRu: parseRu, addDays: addDays, todayRu: todayRu };
     root.NrGiveawaySets = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
