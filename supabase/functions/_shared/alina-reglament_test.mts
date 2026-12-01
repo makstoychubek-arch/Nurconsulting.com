@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
+import { expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
 
 for (const s of STEPS) if (s.status !== 'closed') assert.equal(sheetStatusOfStep(s.status), s.sheet, s.status);
 assert.equal(sheetStatusOfStep('closed'), '');
@@ -22,3 +22,10 @@ assert.equal(bookedAction('', '30.11.2026', false), 'none');
 assert.equal(forbiddenReason('Сейчас только кэшбек'), 'только бартер');
 assert.equal(forbiddenReason('Условия: бартер'), null);
 console.log('alina-reglament ok');
+
+// Ошибка 1 декабря 2026: «да» на место на сегодня без прочитанного листа не должно давать «вы не успели»
+assert.equal(expectedYesDecision({ sheetKnown: false, holds: false, free: false }), 'unknown');
+assert.equal(expectedYesDecision({ sheetKnown: true, holds: true, free: false }), 'start');
+assert.equal(expectedYesDecision({ sheetKnown: true, holds: false, free: true }), 'start');
+assert.equal(expectedYesDecision({ sheetKnown: true, holds: false, free: false }), 'not_in_time');
+console.log('expectedYesDecision: ok');

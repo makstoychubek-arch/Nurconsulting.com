@@ -66,3 +66,13 @@ export function forbiddenReason(text: string): string | null {
   for (const f of FORBIDDEN) if (f.re.test(text)) return f.why;
   return null;
 }
+
+/**
+ * Ответ клиента «да» на предложение места на сегодня: что делать по состоянию листа.
+ * start: место за клиентом или свободно; not_in_time: лист прочитан и места нет; unknown: листа в памяти нет, «не успели» говорить нельзя.
+ * (Ошибка 1 декабря 2026: «да» пришло в «холодную» функцию без прочитанного листа, и клиентка с местом получила «вы не успели».)
+ */
+export function expectedYesDecision(i: { sheetKnown: boolean; holds: boolean; free: boolean }): 'start' | 'not_in_time' | 'unknown' {
+  if (i.holds || i.free) return 'start';
+  return i.sheetKnown ? 'not_in_time' : 'unknown';
+}

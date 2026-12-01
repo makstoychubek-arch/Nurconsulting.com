@@ -51,6 +51,7 @@ import { moveReviewDate, releaseClientPlace } from './alina-razdachi-sync.ts';
 import { BRAND_REPLIES, askedAgainKind, isAck, isBrandQuestion, saysNotReceived } from './alina-guard.ts';
 import { freeSlots, matchModels, nearestFree, normModel, dayClosedOn, isModelBlocked, ruDay, setBlockedModels, setDayClosed, setLateException, setTodayOnly, todayOnlyOn, todayMskKey, tooLateForToday } from './alina-razdachi.ts';
 import { getLastRazdachi } from './alina-sheet-plan.ts';
+import { expectedYesDecision } from './alina-reglament.ts';
 import {
   analyzeAlinaScreenshot,
   downloadTelegramFile,
@@ -2414,6 +2415,8 @@ async function handleExpectedYes(
     lead = { ...lead, username: String(opts.username).replace(/^@/, '') };
   }
   const today = todayMskKey();
+  // Лист читаем свежий (в этой функции его могло ещё не быть в памяти): иначе место клиента не видно и он слышит «не успели»
+  await fetchSheetPlan(false).catch(() => null);
   const sheet = getLastRazdachi()?.sheet;
   const notInTime = () => r('Вы не успели: это место уже занял другой клиент 🙏');
   // Только на сегодня: старое предложение брони на другую дату не выполняем, «да» ведёт к месту на сегодня (если оно есть).
@@ -2426,7 +2429,9 @@ async function handleExpectedYes(
   const own = clientRowsToday(lead.username);
   const holds = own.state === 'ok' && own.rows.some((x) => normModel(x.model) === normModel(model));
   const free = Boolean(sheet && freeSlots(sheet, today, 0).some((x) => x.date === today && normModel(x.model) === normModel(model)));
-  if (!holds && !free) return notInTime();
+  const dec = expectedYesDecision({ sheetKnown: Boolean(sheet) && own.state === 'ok', holds, free });
+  if (dec === 'unknown') return null; // листа нет: «не успели» не говорим, дальше обычная логика
+  if (dec === 'not_in_time') return notInTime();
   if (tooLateForToday()) return r('На сегодня уже не успеть: заказ нужно сделать до 23:50 МСК 🙏 Напишите завтра, поставлю на ближайшую дату.');
   return await startDealToday(db, lead, model);
 }
