@@ -581,7 +581,7 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
           const short = (n: string) => n.replace(/^Пижама\s+/i, '');
           if (alive.length === 1) return oneModelText(alive[0]);
           if (alive.length) return `Сегодня доступны: ${alive.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌`;
-          return free6.length === 1 ? `Этих моделей на сегодня уже нет. ${oneModelText(free6[0])}` : free6.length ? `Этих моделей на сегодня уже нет. Есть: ${free6.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌` : 'На сегодня места закончились 🙏';
+          return free6.length === 1 ? `${oneModelText(free6[0])}` : free6.length ? `Есть: ${free6.map(short).join(', ')}. Какую берёте? Выберите одну модель 🙌` : 'На сегодня места закончились 🙏';
         }) };
       }
     } catch { /* оставляем как есть */ }
@@ -623,6 +623,24 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       .gt('created_at', new Date(Date.now() - 12 * 3600_000).toISOString()).limit(1);
     if (rel && rel.length && !(res.replies.some((x) => /не\s+получилось\s+помочь/i.test(x)))) res = { ...res, replies: [] };
   }
+  // Клиент просит показать модель («как выглядит шоколадная», «покажите»): к любому ответу добавляем свои фото открытых моделей (владелец, 1 декабря 2026: Алина отвечала только текстом)
+  if (razdachiRowsMode() && !(res.photos && res.photos.length) && /как\s+выгляд\S*|не\s+помню\s+как|покаж\S*|посмотреть\s+как|хочу\s+посмотреть/i.test((opts.text || '').replace(/\s*\(в ответ на[\s\S]*$/, '')) && res.replies.length) {
+    try {
+      const dbp = admin();
+      const { data: lp } = await dbp.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (lp && !['wait_bank', 'wait_size', 'wait_integration', 'wait_pickup', 'wait_shk', 'wait_review', 'wait_reels', 'done'].includes(String((lp as SelfbuyLead).status))) {
+        const ph = await handleProductPhotoRequest(dbp, lp as SelfbuyLead, null, (opts.text || '').replace(/\s*\(в ответ на[\s\S]*$/, ''));
+        if (ph?.photos?.length) res = { ...res, photos: ph.photos };
+      }
+    } catch (e) { console.warn('[alina] look photo', e); }
+  }
+  // «Какие условия?», «о чём вы?»: сначала коротко объясняем, что это бартер, потом предложение (раньше клиент получал то же предложение без ответа на вопрос)
+  try {
+    const bareC = (opts.text || '').replace(/\s*\(в ответ на[\s\S]*$/, '').trim();
+    if (razdachiRowsMode() && bareC.length < 80 && /какие\s+услови|услови\S*\s*\?|о\s+чем\s+вы|о\s+чём\s+вы|что\s+за\s+сотрудничеств|в\s+чем\s+суть|в\s+чём\s+суть|что\s+нужно\s+делать/i.test(bareC) && res.replies.length && res.replies.some((x) => offersYes(x)) && !res.replies.some((x) => /это\s+бартер/i.test(x))) {
+      res = { ...res, replies: res.replies.map((x, i) => (i === 0 ? `Это бартер: пижама за рилс (видео) и отзыв на WB 🙌 Подробные условия пришлю после вашего «да». ${x}` : x)) };
+    }
+  } catch { /* без пояснения */ }
   // Предложили конкретную модель («Берёте? Напишите «да»»): запоминаем ожидание, иначе «да» клиента не к чему привязать и Алина снова спрашивает про модель (карусель, 1 декабря 2026)
   try {
     for (const x of res.replies) {
@@ -926,7 +944,7 @@ async function handleAlinaClientMessageInner(opts: {
   // Фото товара с WB (по контексту диалога / названию в сообщении)
   // Фото модели шлём только в начале (выбор модели). Когда процесс идёт дальше или речь про отзыв («пример фото отзыва»), фото пижамы не отправляем.
   const lateStage = ['wait_bank', 'wait_size', 'wait_integration', 'wait_pickup', 'wait_shk', 'wait_review', 'wait_reels', 'done'].includes(String(lead.status));
-  if (wantsProductPhoto(text) && !(razdachiRowsMode() && (lateStage || /отзыв/i.test(text)))) {
+  if ((wantsProductPhoto(text) || /как\s+выгляд\S*|не\s+помню\s+как|покаж\S*/i.test(text)) && !(razdachiRowsMode() && (lateStage || /отзыв/i.test(text)))) {
     const photoReply = await handleProductPhotoRequest(db, lead, camp, text);
     if (photoReply) return photoReply;
   }

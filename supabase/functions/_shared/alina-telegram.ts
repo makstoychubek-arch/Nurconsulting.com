@@ -156,7 +156,11 @@ export async function processAlinaTelegramUpdate(
         } else if (PANTS_RE.test(t0) && !PAJ_RE.test(t0)) {
             const { data: act } = await admin.from('alina_selfbuy_leads').select('id').eq('chat_id', message.chatId)
                 .in('status', ['tz_sent', 'key_sent', 'wait_product', 'wait_cart', 'wait_order', 'wait_size', 'wait_bank', 'wait_integration', 'wait_pickup', 'wait_shk', 'wait_review', 'wait_reels']).limit(1);
-            if (!act || !act.length) {
+            // Разговор про пижаму уже идёт (Алина только что предлагала модель): «можно со штанами?» это вопрос про 3в1, а не про штаны (1 декабря 2026)
+            const { data: lastA } = await admin.from('alina_selfbuy_events').select('payload').eq('chat_id', message.chatId).eq('event_type', 'chat_log')
+                .eq('payload->>dir', 'alina').gt('created_at', new Date(Date.now() - 40 * 60_000).toISOString()).order('created_at', { ascending: false }).limit(3);
+            const pajamaTalk = ((lastA || []) as Array<{ payload: { text?: string } }>).some((x) => /пижам|[23]\s?в\s?1|модел|берёте/i.test(String(x.payload?.text || '')));
+            if ((!act || !act.length) && !pajamaTalk) {
                 await logAlinaRawEvent(message.chatId, 'pants_muted', { text: t0.slice(0, 120) });
                 return;
             }
@@ -225,7 +229,7 @@ export async function processAlinaTelegramUpdate(
         }
         // Ответ про наличие моделей (5 минут) и повторный вопрос в том же шаге (3 минуты): второй раз не отправляем, чтобы не было дублей.
         if (tag === 'models' || (tag && tag.startsWith('ask:'))) {
-            const windowMs = tag === 'models' ? 90_000 : 3 * 60_000; // список моделей повторно можно через 1,5 минуты: новый вопрос клиента не глушим
+            const windowMs = tag === 'models' ? 20_000 : 3 * 60_000; // список моделей повторно можно через 1,5 минуты: новый вопрос клиента не глушим
             const { data: shown } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'chat_log')
                 .eq('payload->>dir', 'alina').eq('payload->>kind', tag).gt('created_at', new Date(Date.now() - windowMs).toISOString()).limit(1);
             if (shown && shown.length) {
