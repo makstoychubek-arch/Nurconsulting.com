@@ -133,7 +133,7 @@
     async function loadRows(setId) {
         var all = [], from = 0;
         for (;;) {
-            var res = await state.sb.from('giveaway_set_rows').select('id,set_id,pos,data').eq('set_id', setId).order('pos', { ascending: true }).range(from, from + 999);
+            var res = await state.sb.from('giveaway_set_rows').select('id,set_id,pos,data').eq('set_id', setId).is('deleted_at', null).order('pos', { ascending: true }).range(from, from + 999);
             if (res.error) throw new Error(res.error.message);
             all = all.concat(res.data || []);
             if (!res.data || res.data.length < 1000) break;
@@ -358,7 +358,7 @@
         toast('success', 'Раздачи', (ins.length ? 'Создано строк: ' + ins.length : '') + (ins.length && gone.length ? ', ' : '') + (gone.length ? 'убрано свободных: ' + gone.length : '') + '. Они уже в листе «Раздачи»');
         try {
             for (var i = 0; i < ins.length; i += 200) { var res = await state.sb.from('giveaway_set_rows').insert(ins.slice(i, i + 200)); if (res && res.error) throw new Error(res.error.message); }
-            if (gone.length) { var rd = await state.sb.from('giveaway_set_rows').delete().in('id', gone); if (rd && rd.error) throw new Error(rd.error.message); }
+            if (gone.length) { var rd = await state.sb.from('giveaway_set_rows').update({ deleted_at: new Date().toISOString() }).in('id', gone); if (rd && rd.error) throw new Error(rd.error.message); }
         } catch (e) { toast('error', 'Раздачи', 'Строки не сохранились: ' + e.message + '. Нажмите «Готово» ещё раз.'); try { state.rows = await loadRows(s.id); paint(); } catch (e2) { /* оставляем */ } }
     }
     function addRow() {
