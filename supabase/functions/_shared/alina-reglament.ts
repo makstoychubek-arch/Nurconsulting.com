@@ -76,3 +76,21 @@ export function expectedYesDecision(i: { sheetKnown: boolean; holds: boolean; fr
   if (i.holds || i.free) return 'start';
   return i.sheetKnown ? 'not_in_time' : 'unknown';
 }
+
+/** Предложение «Берёте?» / «Напишите «да»» по конкретной модели: ответ «да» на него должен выполняться (ожидание `expect`). */
+export function offersYes(text: string): boolean {
+  return /(?<![а-яё])бер[её]те\?|напишите\s*«?да»?\s*,?\s*и\s*пришлю/i.test(String(text || ''));
+}
+
+/** Реплика-вопрос про модель («какую модель…», «какую выберете», «берёте?»), которая может зациклиться. */
+export function isModelPrompt(text: string): boolean {
+  return /какую\s+(?:модель|выберете)|выберите\s+(?:одну|модель)|(?<![а-яё])бер[её]те\?/i.test(String(text || ''));
+}
+
+/**
+ * Карусель: Алина уже дважды за последние минуты спрашивала про модель, а клиент всё отвечает.
+ * Третий такой же вопрос не шлём: передаём менеджеру (ошибка 28, 1 декабря 2026, клиентка @Iraland).
+ */
+export function isModelPromptLoop(previousAlinaTexts: string[], next: string): boolean {
+  return isModelPrompt(next) && previousAlinaTexts.filter(isModelPrompt).length >= 2;
+}

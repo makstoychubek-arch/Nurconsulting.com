@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
+import { offersYes, isModelPrompt, isModelPromptLoop, expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
 
 for (const s of STEPS) if (s.status !== 'closed') assert.equal(sheetStatusOfStep(s.status), s.sheet, s.status);
 assert.equal(sheetStatusOfStep('closed'), '');
@@ -29,3 +29,15 @@ assert.equal(expectedYesDecision({ sheetKnown: true, holds: true, free: false })
 assert.equal(expectedYesDecision({ sheetKnown: true, holds: false, free: true }), 'start');
 assert.equal(expectedYesDecision({ sheetKnown: true, holds: false, free: false }), 'not_in_time');
 console.log('expectedYesDecision: ok');
+
+// Ошибка 28 (1 декабря 2026, @Iraland): карусель «Берёте? / Какую модель?» без записи ожидания
+assert.ok(offersYes('Сегодня доступна только одна модель: «2в1 шоколадный» 🙌 Берёте? Напишите «да», и пришлю условия.'));
+assert.ok(offersYes('Шоколадный 2в1 есть сегодня. Берёте? 🙌'));
+assert.ok(!offersYes('Сегодня есть 2 в 1 и 3 в 1. Какую модель выберете?'));
+assert.ok(isModelPrompt('Сегодня есть 2 в 1 и 3 в 1. Какую модель выберете?'));
+assert.ok(!isModelPrompt('Высылаю ТЗ для ознакомления'));
+const qs = ['Сегодня есть 2 в 1 и 3 в 1 шоколадного цвета. Какую модель выберете? 🙌', 'Сегодня доступна только одна модель: «2в1 шоколадный» 🙌 Берёте? Напишите «да»'];
+assert.equal(isModelPromptLoop(qs, 'Сегодня доступны шоколадные костюмы: 2в1 и 3в1. Какую модель выберете?'), true, 'третий вопрос подряд = карусель');
+assert.equal(isModelPromptLoop(qs.slice(0, 1), 'Какую модель выберете?'), false, 'второй вопрос ещё можно');
+assert.equal(isModelPromptLoop(qs, 'Высылаю ТЗ для ознакомления'), false, 'не вопрос про модель');
+console.log('offer loop: ok');
