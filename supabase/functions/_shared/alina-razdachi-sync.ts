@@ -223,7 +223,7 @@ async function placeCtx(db: SupabaseClient) {
   const saJson = await secretOrEnv('GOOGLE_SERVICE_ACCOUNT_JSON');
   let cached = getLastRazdachi();
   // В «холодной» функции листа в памяти ещё нет: читаем его, иначе место не освободить и не занять (ошибка 30, 1 декабря 2026)
-  if (active?.sheet_id && saJson && (!cached || cached.sheetId !== active.sheet_id)) { await fetchSheetPlan(false).catch(() => null); cached = getLastRazdachi(); }
+  if (active?.sheet_id && saJson && (!cached || cached.sheetId !== active.sheet_id)) { await fetchSheetPlan(false, active).catch(() => null); cached = getLastRazdachi(); }
   if (!active?.sheet_id || !saJson || !cached || cached.sheetId !== active.sheet_id) return null;
   const tab = active.cabinet_key === 'mars' ? 'Раздачи Пижам' : (Deno.env.get('ALINA_LEADS_TAB') || 'Раздачи').trim();
   return { sheet: cached.sheet, tab, sheetId: active.sheet_id, saJson };

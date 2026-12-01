@@ -21,6 +21,7 @@ export function razdachiRowsMode(): boolean {
 
 let lastRazdachi: { sheet: RazSheet; at: number; sheetId: string } | null = null;
 /** Последний разбор листа «Раздачи» (обновляется вместе с планом, лишних чтений нет). */
+export let lastSheetDebug: Record<string, unknown> = {};
 export function getLastRazdachi(): { sheet: RazSheet; at: number; sheetId: string } | null {
   return lastRazdachi;
 }
@@ -87,6 +88,9 @@ export const SHEET_TAB_LIMITS: Record<string, { razdachi: string; graphs: string
 };
 
 /** Автодетект вкладок: Раздач* + График* */
+type DiscoveredTabs = { razdachiGid: string | null; graphs: { gid: string; name: string }[] };
+let discoverCache: { sheetId: string; at: number; value: DiscoveredTabs } | null = null;
+
 async function discoverTabs(
   sheetId: string,
   token: string,
@@ -828,7 +832,18 @@ export type ActiveSheet = {
 };
 
 /** Активная таблица: alina_campaign.sheet_id → alina_cabinet_sheets.is_active → env */
+let activeHint: ActiveSheet | null = null;
+
 export async function resolveActiveSheet(
+  // deno-lint-ignore no-explicit-any
+  db: { from: (t: string) => any },
+): Promise<ActiveSheet | null> {
+  const r = await resolveActiveSheetInner(db);
+  if (r) activeHint = r;
+  return r;
+}
+
+async function resolveActiveSheetInner(
   // deno-lint-ignore no-explicit-any
   db: { from: (t: string) => any },
 ): Promise<ActiveSheet | null> {
@@ -880,6 +895,8 @@ export async function fetchSheetPlan(
   }
 
   const readStartMs = Date.now();
+  // Без явной таблицы берём ту, что уже определили в этой функции (активный кабинет), а не таблицу из переменной окружения: иначе «холодный» вызов читал чужую таблицу блузок (1 декабря 2026)
+  if (!sheetOverride && activeHint) sheetOverride = activeHint;
   const sheetId = (sheetOverride?.sheet_id || Deno.env.get('ALINA_SHEET_ID') || '').trim();
   const cabinetKey = sheetOverride?.cabinet_key ||
     (Deno.env.get('ALINA_CABINET_KEY') || '').trim() ||
@@ -905,9 +922,14 @@ export async function fetchSheetPlan(
       deal_mode: 'cashback', leads_rows: 0, knowledge: '', fetched_at: new Date().toISOString(),
     };
   }
-  const discovered = await discoverTabs(sheetId, token);
+  // Список вкладок запоминаем на 10 минут и используем старый, если Google не ответил: раньше при ошибке или лимите запросов
+  // брался жёсткий запасной gid 1641065187 (старая вкладка на 69 строк без сегодняшних дат), и Алина всем говорила «мест нет» (1 декабря 2026)
+  let discovered = (discoverCache && discoverCache.sheetId === sheetId && Date.now() - discoverCache.at < 10 * 60_000) ? discoverCache.value : await discoverTabs(sheetId, token);
+  if (discovered.razdachiGid && !(discoverCache && discoverCache.value === discovered)) discoverCache = { sheetId, at: Date.now(), value: discovered };
+  else if (discoverCache && discoverCache.sheetId === sheetId) discovered = discoverCache.value;
   const mars = cabinetKey === 'mars';
   // МАРС: вкладка раздач берётся по названию из SHEET_TAB_LIMITS («Раздачи Пижам»); прежний жёсткий gid 1641065187 оставлен только запасным
+  const gidFromDiscovery = Boolean(discovered.razdachiGid);
   const leadsGid = mars ? (discovered.razdachiGid || '1641065187') : (Deno.env.get('ALINA_LEADS_GID') || discovered.razdachiGid ||
     ELIUM_RAZDACHI_FALLBACK).trim();
 
@@ -946,10 +968,11 @@ export async function fetchSheetPlan(
     ...uniqTabs.map((t) => readSheetTab(sheetId, t.gid, token)),
   ]);
   const leads = raz ? parseRazdachi(raz) : [];
-  if (raz && razdachiRowsMode()) {
+  lastSheetDebug = { leadsGid, gidFromDiscovery, rawRows: raz?.length ?? null, at: Date.now() };
+  if (raz && razdachiRowsMode() && (!mars || gidFromDiscovery)) {
     const parsed = parseRazdachiSheet(raz);
     if (parsed) lastRazdachi = { sheet: parsed, at: Date.now(), sheetId };
-  }
+  } else if (mars && !gidFromDiscovery) console.error('[alina-sheet] вкладка «Раздачи Пижам» не найдена, запасной gid не используем');
 
   const blocks: GraphBlock[] = [];
   for (let i = 0; i < uniqTabs.length; i++) {
