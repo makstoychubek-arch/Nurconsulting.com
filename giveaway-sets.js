@@ -219,11 +219,11 @@
             var tot = days.map(function (d) { return Math.max(0, Math.round(num((b.counts || {})[d]))); });
             var all = Object.keys(b.counts || {}).reduce(function (x, d) { return x + num(b.counts[d]); }, 0);
             return '<div class="gs-blk-h">' + esc(b.name) + ' <small>' + esc(b.nm_id) + ' · запрос <input class="gs-key" data-b="' + bi + '" value="' + esc(b.key || '') + '" placeholder="ключ (запрос)" aria-label="Запрос"></small></div>'
-                + '<div class="gs-tw"><table><thead><tr><th>Раздач</th>' + days.map(function (d) { return '<th class="' + (d === tt ? 'today' : '') + '">' + shortDay(d) + '</th>'; }).join('') + '<th>Всего</th></tr></thead><tbody><tr><td>по дням</td>'
+                + '<div class="gs-tw gs-gtw"><table class="gs-gt"><thead><tr><th>Раздач</th>' + days.map(function (d) { return '<th class="' + (d === tt ? 'today' : '') + '">' + shortDay(d) + '</th>'; }).join('') + '<th>Всего</th></tr></thead><tbody><tr><td>по дням</td>'
                 + days.map(function (d, i) { return '<td class="' + (d === tt ? 'today' : '') + '"><input class="gs-num" data-b="' + bi + '" data-d="' + d + '" value="' + (b.counts && b.counts[d] != null ? esc(b.counts[d]) : '') + '" inputmode="numeric" aria-label="' + d + '"></td>'; }).join('') + '<td>' + fmt(all) + '</td></tr></tbody></table></div>';
         }).join('');
         var totals = dayTotals(s, days);
-        var sumRow = '<div class="gs-tw"><table><thead><tr><th>Итого за день</th>' + days.map(function (d) { return '<th class="' + (d === tt ? 'today' : '') + '">' + shortDay(d) + '</th>'; }).join('') + '</tr></thead><tbody><tr><td>все артикулы</td>' + totals.map(function (v, i) { return '<td class="' + (days[i] === tt ? 'today' : '') + '"><b>' + v + '</b></td>'; }).join('') + '</tr></tbody></table></div>';
+        var sumRow = '<div class="gs-tw gs-gtw"><table class="gs-gt"><thead><tr><th>Итого за день</th>' + days.map(function (d) { return '<th class="' + (d === tt ? 'today' : '') + '">' + shortDay(d) + '</th>'; }).join('') + '</tr></thead><tbody><tr><td>все артикулы</td>' + totals.map(function (v, i) { return '<td class="' + (days[i] === tt ? 'today' : '') + '"><b>' + v + '</b></td>'; }).join('') + '</tr></tbody></table></div>';
         return bar + blocks + sumRow;
     }
 
