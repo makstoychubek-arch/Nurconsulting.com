@@ -3692,3 +3692,18 @@ html body .gs-wrap .gs-head .gs-days::-webkit-scrollbar { display: none; }
 html body .gs-wrap .gs-head .gs-mi { margin-left: 0; flex: none; flex-wrap: nowrap; white-space: nowrap; }
 html body .gs-wrap .gs-head .gs-btn, html body .gs-wrap .gs-head .gs-pos { flex: none; white-space: nowrap; }
 @media (max-width: 1100px) { html body .gs-wrap .gs-head { flex-wrap: wrap; } html body .gs-wrap .gs-head .gs-days { flex-basis: 100%; } html body .gs-wrap .gs-head .gs-hsep { display: none; } }
+
+/* Остатки в телефонном дашборде (владелец, 1 декабря 2026, макет «Остатки на телефоне») */
+html body .nmd-stock { position: relative; }
+html body .nmd-st-arrow { position: absolute; right: 18px; top: 14px; font-size: 16px; color: var(--text-muted); }
+html body .nmd-stock .nmd-big { margin-top: 6px; }
+html body .nmd-st-bar { display: flex; gap: 2px; height: 12px; border-radius: 99px; overflow: hidden; margin: 12px 0; }
+html body .nmd-st-bar i { display: block; height: 100%; }
+html body .nmd-st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+html body .nmd-st-grid > div, html body .nmd-st-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--border); padding: 9px 0; }
+html body .nmd-st-grid span, html body .nmd-st-row span { font-size: 12px; font-weight: 600; color: var(--text-muted); min-width: 0; }
+html body .nmd-st-grid b, html body .nmd-st-row b { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+html body .nmd-st-grid u { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+html body .nmd-st-row em { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 6px; }
+html body .nmd-st-list { margin-top: 8px; }
+html body .nmd-st-more span { color: var(--text-primary); }
