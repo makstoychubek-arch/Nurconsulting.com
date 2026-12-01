@@ -61,7 +61,10 @@ export function normTg(raw: unknown): string {
 
 export function normModel(raw: unknown): string {
   return String(raw ?? '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е')
-    .replace(/(\d)\s*в\s*(\d)/g, '$1в$2').replace(/\s+/g, ' ').trim();
+    .replace(/(\d)\s*в\s*(\d)/g, '$1в$2')
+    // «3/1», «3-1», «3 на 1», «2х1» это те же «3в1» и «2в1» (1 декабря 2026, клиентка написала «3/1» и осталась без ответа)
+    .replace(/(^|[^\d])([23])\s*(?:\/|\\|-|на|х|x|×)\s*1(?!\d)/g, '$1$2в1')
+    .replace(/\s+/g, ' ').trim();
 }
 
 /** «14.11.2026», «14.11.26», «14.11», «2026-11-14» → «14.11.2026». Пустая строка, если это не дата. */

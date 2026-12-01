@@ -420,6 +420,14 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       await logAlinaRawEvent(opts.chatId, 'username_given', { username: m0[1] });
       opts = { ...opts, username: m0[1] };
     } else {
+      // Написал «логин», но он не подходит (Telegram-логин начинается с буквы, 5–32 знака): подсказываем один раз, дальше менеджер
+      if (/^@?\S{3,40}$/.test(t0) && t0.startsWith('@')) {
+        const { data: bad } = await admin().from('alina_selfbuy_events').select('id').eq('chat_id', opts.chatId).eq('event_type', 'bad_username')
+          .gt('created_at', new Date(Date.now() - 6 * 3600_000).toISOString()).limit(2);
+        await logAlinaRawEvent(opts.chatId, 'bad_username', { text: t0.slice(0, 60) });
+        if (!bad || !bad.length) return r('Такой логин в Telegram не бывает: он начинается с буквы и содержит от 5 знаков. Откройте Telegram → Настройки → Имя пользователя и напишите его сюда ещё раз 🙌');
+        return r('Секунду, уточню у менеджера и вернусь к вам 🙏');
+      }
       const { data: asked } = await admin().from('alina_selfbuy_events').select('id').eq('chat_id', opts.chatId).eq('event_type', 'ask_username')
         .gt('created_at', new Date(Date.now() - 12 * 3600_000).toISOString()).limit(1);
       if (!asked || !asked.length) {
@@ -1476,10 +1484,15 @@ async function handleAlinaClientMessageInner(opts: {
   // ── wait_integration: ждём дату выхода интеграции ────────────────────────
   if (lead.status === 'wait_integration') {
     // Дату интеграции спрашиваем один раз в сутки: если уже спрашивали, а клиент пишет о другом (отзыв, видео, оплата), Алина молчит, дальше ведут люди (26–30 ноября 2026).
+    // Дату спрашиваем до трёх раз за сутки с паузой 3 минуты: клиент мог ответить непонятно («4Декабрь»), тогда один раз переспросим (1 декабря 2026)
     const askedIntRecently = async (): Promise<boolean> => {
-      const { data: a } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'chat_log')
-        .eq('payload->>dir', 'alina').ilike('payload->>text', '%интеграц%').gt('created_at', new Date(Date.now() - 24 * 3600_000).toISOString()).limit(1);
-      return Boolean(a && a.length);
+      const { data: a } = await db.from('alina_selfbuy_events').select('created_at').eq('chat_id', lead.chat_id).eq('event_type', 'chat_log')
+        .eq('payload->>dir', 'alina').ilike('payload->>text', '%интеграц%').gt('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
+        .order('created_at', { ascending: false }).limit(5);
+      const rows = (a || []) as Array<{ created_at: string }>;
+      if (!rows.length) return false;
+      if (rows.length >= 3) return true;
+      return Date.now() - Date.parse(rows[0].created_at) < 3 * 60_000;
     };
     if (hasPhoto) return (await askedIntRecently()) ? { replies: [] } : rAsk('wait_integration', 'Спасибо, получила ✅ Подскажите дату выхода интеграции, например 28.11 или «завтра» 🙌');
     const d = parseIntegrationDate(text, true);
