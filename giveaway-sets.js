@@ -195,8 +195,8 @@
                 + '<div class="gs-kv"><div><small>На сегодня</small><b>' + fmt(total) + '</b></div><div><small>Всего в графике</small><b>' + fmt(sch) + '</b></div></div>'
                 + '<div class="gs-foot"><span>' + (s.settings && s.settings.google_url ? 'Копия в Google: настроена' : 'Копия в Google не настроена') + '</span><span>' + (s.last_backup_at ? 'копия ' + new Date(s.last_backup_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '') + '</span></div></div>';
         }).join('');
-        var legacy = state.legacy ? '<div class="gs-card" role="button" tabindex="0" data-act="legacy"><div><h3>Таблица раздач (прежняя)</h3><div class="gs-chips"><span class="gs-chip">Прежний вид</span></div></div><div class="gs-foot"><span>Строки, которые были до новых раздач</span></div></div>' : '';
-        if (!state.sets.length && !state.loading && !state.legacy) {
+        var legacy = ''; // карточку «Таблица раздач (прежняя)» убрали по слову владельца (1 декабря 2026)
+        if (!state.sets.length && !state.loading) {
             return head + '<div class="gs-empty"><div class="gs-empty-t">Раздач пока нет</div><div class="gs-empty-s">Создайте первую: выберите артикулы, укажите количество раздач по дням, и строки для блогеров появятся сами. График и калькулятор считаются автоматически.</div><button type="button" class="gs-btn" data-act="new">+ Создать раздачу</button></div>';
         }
         return head + '<div class="gs-grid">' + cards + legacy + '<div class="gs-card gs-new" role="button" tabindex="0" data-act="new"><span>+</span>Создать раздачу</div></div>';
