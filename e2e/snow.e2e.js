@@ -14,6 +14,7 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   await page.evaluate(()=>{const s=document.getElementById('nr-splash');if(s)s.remove()});await page.waitForTimeout(1200);
   const st=await page.evaluate(()=>{const c=document.getElementById('nr-snow');return {cv:!!c,pe:c&&getComputedStyle(c).pointerEvents,n:window.NrSnow&&NrSnow._flakes().length,hats:document.querySelectorAll('.nr-hat').length,on:window.NrSnow&&NrSnow.isOn()}});
   assert.ok(st.cv&&st.pe==='none','холст есть и не перехватывает клики');assert.ok(st.n===90,'90 снежинок на ПК: '+st.n);assert.ok(st.hats>=1,'шапка на логотипе');assert.ok(st.on);
+  assert.ok(await page.evaluate(()=>{const c=document.getElementById('nr-snow');const r=c.getBoundingClientRect();if(getComputedStyle(c).display==='none'||r.width<100)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n>200}),'холст виден и на нём нарисован снег');
   const before=await page.evaluate(()=>{NrSnow._save();return NrSnow._flakes().map((f,i)=>[f.x,f.y,i]).filter(a=>a[1]<0.7).slice(0,5)});
   await page.reload();await page.waitForTimeout(1500);
   const after=await page.evaluate((ids)=>ids.map(i=>{const f=NrSnow._flakes()[i];return [f.x,f.y]}),before.map(b=>b[2]));
