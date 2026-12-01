@@ -36,7 +36,7 @@ async function open(browser, base, latencyMs) {
     await env.page.evaluate(() => showTab('ab-testing'));
     await env.page.locator('.abtest-card').first().waitFor({ state: 'attached' });
     // Подменяем модалку подтверждения, чтобы не ждать реального клика по ней в тесте.
-    await env.page.evaluate(() => { if (window.NrUi) window.NrUi.confirm = async () => true; });
+    await env.page.evaluate(() => { if (window.NrUi) { window.__nrConfirm0 = window.NrUi.confirm; window.NrUi.confirm = async () => true; } });
     return env;
 }
 
@@ -125,6 +125,16 @@ test('телефон: окна «Новый А/Б тест» и отчёт на�
         assert.ok(r.bottom <= r.h - 12 + 1, 'низ окна на экране: ' + r.bottom + ' из ' + r.h);
         await page.evaluate(() => document.querySelectorAll('.rnp-settings-overlay.is-open').forEach((e) => e.classList.remove('is-open')));
     }
+});
+
+test('ПК: «Завершить» подтверждается обычным кликом (удерживать нужно только при удалении)', async ({ page }) => {
+    await page.evaluate(() => { window.NrUi.confirm = window.__nrConfirm0; });
+    await page.locator('#abtest-card-ab2 .btn-outline[onclick^="finishABTest"]').click();
+    const yes = page.locator('.nru-dlg .nru-b.d');
+    await yes.waitFor({ state: 'visible' });
+    assert.ok(!(await yes.evaluate((e) => e.classList.contains('nrm-hold'))), 'у «Завершить» нет режима удержания');
+    await yes.click();
+    await page.waitForFunction(() => allABTests.find((t) => t.id === 'ab2').status === 'finished', null, { timeout: 2000 });
 });
 
 test('РК: в карточке один ровный ряд; в мастере РК артикула не отмечаются сами; лишнюю РК можно убрать в «Редактировать»', async ({ page }) => {
