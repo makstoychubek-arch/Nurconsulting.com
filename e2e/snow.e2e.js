@@ -19,6 +19,15 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   const after=await page.evaluate((ids)=>ids.map(i=>{const f=NrSnow._flakes()[i];return [f.x,f.y]}),before.map(b=>b[2]));
   assert.ok(before.length>=2,'есть снежинки для сравнения');
   before.forEach((b,i)=>{assert.ok(Math.abs(b[0]-after[i][0])<0.05&&(((after[i][1]-b[1])%1)+1)%1<0.2,'снежинка '+i+' на том же месте: '+JSON.stringify([b,after[i]]))});
+  // ползунок в «Вид сайта»
+  await page.evaluate(()=>{const h=document.createElement('div');h.id='tmp-dz';document.body.appendChild(h);NrDesign.render(h)});
+  assert.ok(await page.evaluate(()=>document.querySelector('#tmp-dz .nr-mini-sw').checked),'ползунок включён');
+  await page.evaluate(()=>document.querySelector('#tmp-dz .nr-mini-sw').click());
+  assert.ok(await page.evaluate(()=>!NrSnow.isOn()&&localStorage.getItem('nr_snow_off')==='1'&&document.documentElement.classList.contains('nr-snow-off')),'ползунок выключает снег и шапку');
+  assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('.nr-hat')).display==='none'),'шапка скрыта');
+  await page.evaluate(()=>document.querySelector('#tmp-dz .nr-mini-sw').click());
+  assert.ok(await page.evaluate(()=>NrSnow.isOn()),'ползунок включает снова');
+  for (const f of ['index.html','consulting.html','login.html']) assert.ok(require('fs').readFileSync(__dirname+'/../'+f,'utf8').includes('/nr-snow.js'),'снег на '+f);
   await page.click('#nr-snow-btn',{force:true});
   assert.strictEqual(await page.evaluate(()=>localStorage.getItem('nr_snow_off')),'1','выключение помнится');
   assert.ok(await page.evaluate(()=>!NrSnow.isOn()));

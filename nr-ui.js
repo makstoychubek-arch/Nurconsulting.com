@@ -462,6 +462,17 @@
             + '<button type="button" class="nr-dz-card' + (cur === 'glass' ? ' on' : '') + '" data-design="glass"><span class="nr-dz-prev nr-dz-p2"><i></i><b></b><b></b></span><strong>Стекло <em>новый</em></strong><small>Разделы кнопками сверху, окна из живого стекла.</small></button>'
             + '</div></section>';
         host.querySelectorAll('[data-design]').forEach(function (b) { b.addEventListener('click', function () { set(b.getAttribute('data-design'), host); }); });
+        // Праздничное оформление: снег и шапка Санты, мини-ползунок (владелец, 1 декабря 2026)
+        var sec = host.querySelector('.nr-dz');
+        if (sec && root.NrSnow) {
+            var on = root.NrSnow.isOn();
+            var row = doc.createElement('label'); row.className = 'nr-dz-fest';
+            row.innerHTML = '<span><strong>Снег и шапка Санты</strong><small>Падающий снег и шапка на логотипе. Выключается сразу, выбор помнится на этом устройстве.</small></span><input type="checkbox" class="nr-mini-sw" role="switch"' + (on ? ' checked' : '') + ' aria-label="Снег и шапка Санты">';
+            sec.appendChild(row);
+            var cb = row.querySelector('input');
+            cb.addEventListener('change', function (e) { root.NrSnow.setOn(e.target.checked); });
+            root.addEventListener('nr-snow-change', function (e) { cb.checked = !!e.detail; });
+        }
     }
     function set(v, host) {
         v = v === 'glass' ? 'glass' : 'classic';
