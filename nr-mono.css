@@ -3684,3 +3684,11 @@ html body .gs-find { position: absolute; right: 12px; top: 44px; z-index: 8; dis
 html body .gs-find input.gs-search { width: 200px; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; padding: 2px 4px !important; }
 html body .gs-find i { font-style: normal; color: var(--text-muted); font-size: 11px; min-width: 60px; }
 html body .gs-find .gs-x { border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--text-muted); font-size: 11px; padding: 0 6px; cursor: pointer; }
+
+/* Раздачи: шапка в одну строку, вариант A (владелец, 1 декабря 2026) */
+html body .gs-wrap .gs-head { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; padding: 5px 12px; min-height: 0; margin-bottom: 8px; }
+html body .gs-wrap .gs-head .gs-days { flex: 1; min-width: 0; padding: 2px; margin: 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent); mask-image: linear-gradient(90deg, #000 94%, transparent); }
+html body .gs-wrap .gs-head .gs-days::-webkit-scrollbar { display: none; }
+html body .gs-wrap .gs-head .gs-mi { margin-left: 0; flex: none; flex-wrap: nowrap; white-space: nowrap; }
+html body .gs-wrap .gs-head .gs-btn, html body .gs-wrap .gs-head .gs-pos { flex: none; white-space: nowrap; }
+@media (max-width: 1100px) { html body .gs-wrap .gs-head { flex-wrap: wrap; } html body .gs-wrap .gs-head .gs-days { flex-basis: 100%; } html body .gs-wrap .gs-head .gs-hsep { display: none; } }

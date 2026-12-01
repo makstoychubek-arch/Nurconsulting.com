@@ -276,9 +276,10 @@
         var approved = dayOk(state.day);
         var shortM = function (m) { return String(m || '').replace(/^Пижама\s+/i, ''); };
         var metrics = '<div class="gs-mi"><span class="gs-mm"><small>Занято</small><b>' + busy + '/' + dayRows.length + '</b></span>' + Object.keys(byModel).slice(0, 3).map(function (m) { return '<i class="gs-sep"></i><span class="gs-mm"><small>' + esc(shortM(m)) + ' свободно</small><b>' + byModel[m] + '</b></span>'; }).join('') + '<i class="gs-sep"></i><span class="gs-mm"><small>Ждёт</small><b>' + waiting + '</b></span></div>';
-        var dayBar = '<div class="gs-day gs-day1"><b>День ' + esc(state.day || '—') + '</b>' + (approved ? '<span class="gs-pos">● план согласован</span>' : '<button type="button" class="gs-btn" data-act="approve">Согласовать день</button>') + metrics + '</div>';
+        var filtersStrip = '<div class="gs-days" data-days>' + days.map(function (d) { return '<button type="button" class="gs-pill gs-dp ' + (dayOk(d) ? 'ok' : 'no') + (d === state.day ? ' on' : '') + '" data-day="' + esc(d) + '" title="' + (dayOk(d) ? 'План дня согласован' : 'План дня не согласован') + '"><i class="gs-dot"></i>' + shortDay(d) + '</button>'; }).join('') + '</div>';
+        // Шапка в одну строку (владелец, 1 декабря 2026, макет «Раздачи компактная шапка», вариант A): дни, метрики и кнопка согласования
+        var dayBar = '<div class="gs-day gs-day1 gs-head">' + filtersStrip + '<i class="gs-sep gs-hsep"></i>' + metrics + (approved ? '<span class="gs-pos">● план согласован</span>' : '<button type="button" class="gs-btn" data-act="approve">Согласовать день</button>') + '</div>';
         var strip = '';
-        var filters = '<div class="gs-days" data-days>' + days.map(function (d) { return '<button type="button" class="gs-pill gs-dp ' + (dayOk(d) ? 'ok' : 'no') + (d === state.day ? ' on' : '') + '" data-day="' + esc(d) + '" title="' + (dayOk(d) ? 'План дня согласован' : 'План дня не согласован') + '"><i class="gs-dot"></i>' + shortDay(d) + '</button>'; }).join('') + '</div>';
         var findBox = state.find ? '<div class="gs-find" role="search"><input class="gs-search" data-q placeholder="Найти в таблице" value="' + esc(state.q) + '" aria-label="Поиск по таблице"><i>' + (q ? view.length + ' найдено' : '') + '</i><button type="button" class="gs-x" data-act="closefind" aria-label="Закрыть поиск">Esc</button></div>' : '';
         var head = '<tr>' + COLS.map(function (c) { return '<th style="min-width:' + c.w + 'px">' + esc(c.l) + '</th>'; }).join('') + '</tr>';
         if (!state.rowsLoaded) {
@@ -295,7 +296,7 @@
                 return '<td><input class="gs-cell" data-k="' + c.k + '" value="' + esc(v) + '" aria-label="' + esc(c.l) + '"></td>';
             }).join('') + '</tr>';
         }).join('');
-        return filters + dayBar + findBox + '<div class="gs-tw gs-rows"><table class="gs-rt"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + COLS.length + '" class="gs-tip" style="text-align:center;padding:22px">Строк нет. Укажите раздачи по дням в «Графике» и нажмите «Готово».</td></tr>') + '</tbody></table></div>';
+        return dayBar + findBox + '<div class="gs-tw gs-rows"><table class="gs-rt"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + COLS.length + '" class="gs-tip" style="text-align:center;padding:22px">Строк нет. Укажите раздачи по дням в «Графике» и нажмите «Готово».</td></tr>') + '</tbody></table></div>';
     }
 
     function setHtml() {
