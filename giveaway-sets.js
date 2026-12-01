@@ -315,6 +315,17 @@
         if (own) { if (root.NrNav && root.NrNav.holdTitle) root.NrNav.holdTitle(state.cur.name); else el.textContent = state.cur.name; state.titleOwn = true; }
         else if (state.titleOwn) { if (root.NrNav && root.NrNav.holdTitle) root.NrNav.holdTitle(''); else el.textContent = 'Раздачи'; state.titleOwn = false; }
     }
+    // Высота раздач = от верха блока до низа окна, чтобы три листа внизу стояли у самого края и места под таблицу было больше (владелец, 1 декабря 2026)
+    function fitHeight() {
+        var w = state.host && state.host.querySelector('.gs-wrap'); if (!w || !w.querySelector('.gs-sheet')) return;
+        var top = w.getBoundingClientRect().top, p = w.parentNode;
+        while (p && p !== root.document.documentElement) { if (p.scrollTop) top += p.scrollTop; p = p.parentNode; }
+        top += root.pageYOffset || 0;
+        var z = parseFloat(root.getComputedStyle(root.document.documentElement).getPropertyValue('--nr-zoom')) || 1;
+        var h = Math.floor(((root.innerHeight || 800) - top - 18) / z);
+        if (h > 360) w.style.height = h + 'px';
+    }
+    if (root.addEventListener) root.addEventListener('resize', function () { if (state.active) fitHeight(); });
     function paint() {
         if (!state.host) return;
         var sc = state.host.querySelector('.gs-sheet'), sx = sc ? sc.scrollLeft : 0, sy = sc ? sc.scrollTop : 0;
@@ -324,6 +335,7 @@
         var sc2 = state.host.querySelector('.gs-sheet'); if (sc2) { sc2.scrollLeft = sx; sc2.scrollTop = sy; }
         var rw2 = state.host.querySelector('.gs-rows'); if (rw2 && state.rowsLoaded) { rw2.scrollLeft = rx; rw2.scrollTop = ry; }
         headTitle();
+        fitHeight();
     }
 
     // ───────── действия ─────────

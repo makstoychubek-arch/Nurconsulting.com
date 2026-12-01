@@ -3629,3 +3629,19 @@ html body .gs-wrap table.gs-ct td.gs-pos, html body .gs-wrap table.gs-ct td.gs-n
 /* Подвал сайта (ссылки, соцсети, язык) только на «Дашборде» (владелец, 1 декабря 2026) */
 html body .main-content > #nr-foot { display: none !important; }
 html body .main-content:has(> #tab-dashboard.active) > #nr-foot { display: grid !important; }
+/* старый .gs-sheet из rnp-extra.css ограничивал высоту (100vh - 230px): листам раздач нужна вся высота блока */
+html body .gs-wrap .gs-sheet { max-height: none; }
+
+/* Остатки «Вместе» (WB + Ozon): итог, полоса долей, четыре цифры; вариант A макета «Остатки дашборд» */
+html.nr-stock-comb body #tab-dashboard #dash-stock-tabs { display: none; }
+html body #tab-dashboard .dash-st-big { font-size: 40px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; color: var(--text-primary); }
+html body #tab-dashboard .dash-st-big small { font-size: 14px; font-weight: 700; color: var(--text-muted); letter-spacing: 0; }
+html body #tab-dashboard .dash-st-bar { display: flex; gap: 2px; height: 12px; border-radius: 99px; overflow: hidden; margin: 14px 0; }
+html body #tab-dashboard .dash-st-bar i { display: block; height: 100%; transition: width .3s ease; }
+html body #tab-dashboard .dash-st-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 22px; }
+html body #tab-dashboard .dash-st-grid > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+html body #tab-dashboard .dash-st-grid b { font-size: 18px; font-weight: 900; color: var(--text-primary); }
+html body #tab-dashboard .dash-st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+html body #tab-dashboard .dash-st-mut { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+html { --wb: #8b3dff; --oz: #005bff; }
+html[data-theme="neon"] { --wb: #a66bff; --oz: #3d86ff; }

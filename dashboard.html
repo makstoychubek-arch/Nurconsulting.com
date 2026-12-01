@@ -14633,14 +14633,40 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         else legend.innerHTML = html;
     }
 
+    // «Вместе» (WB + Ozon): вместо списка складов один блок с итогом, долями площадок и FBO / FBS (владелец, 1 декабря 2026, вариант A)
+    function dashStockCombined() { return !!(window.NrMp && window.NrMp.get && window.NrMp.get() === 'all'); }
+    function renderDashStockTotal() {
+        const legend = document.getElementById('dash-wh-legend');
+        if (!legend) return;
+        let wb = 0, oz = 0, fbo = 0, fbs = 0;
+        _dashStockByWarehouse.forEach(w => {
+            const q = Number(w.qty) || 0;
+            if (/^Ozon\b/i.test(String(w.warehouse_name || ''))) oz += q; else wb += q;
+            if (w.scheme === 'fbs') fbs += q; else fbo += q;
+        });
+        const total = wb + oz, pw = total ? wb / total * 100 : 0;
+        const html = `<div class="dash-st" data-key="__st"><div class="dash-st-big">${fmt(total)} <small>шт.</small></div>
+            <div class="dash-st-bar"><i style="width:${pw.toFixed(1)}%;background:var(--wb,#8b3dff)"></i><i style="width:${(total ? 100 - pw : 0).toFixed(1)}%;background:var(--oz,#005bff)"></i></div>
+            <div class="dash-st-grid">
+                <div><span><i class="dash-st-dot" style="background:var(--wb,#8b3dff)"></i>Wildberries</span><b>${fmt(wb)}</b></div>
+                <div><span><i class="dash-st-dot" style="background:var(--oz,#005bff)"></i>Ozon</span><b>${fmt(oz)}</b></div>
+                <div><span class="dash-st-mut">FBO (склады площадок)</span><b>${fmt(fbo)}</b></div>
+                <div><span class="dash-st-mut">FBS (свой склад)</span><b>${fmt(fbs)}</b></div>
+            </div></div>`;
+        if (legend.innerHTML !== html) legend.innerHTML = html;
+    }
+    document.addEventListener('nr-mp-change', () => { try { updateWarehouseFromDB(); } catch (_) {} });
+
     function updateWarehouseFromDB() {
         setText('wh-total', fmt(_dashStockTotals.total || 0) + ' шт.');
         setText('wh-fbo', fmt(_dashStockTotals.fbo || 0) + ' шт.');
         setText('wh-fbs', fmt(_dashStockTotals.fbs || 0) + ' шт.');
+        const comb = dashStockCombined();
+        document.documentElement.classList.toggle('nr-stock-comb', comb);
         const entries = filterStockWarehouses(_dashStockByWarehouse, _dashStockView)
             .filter(w => Number(w.qty || 0) > 0)
             .sort((a, b) => b.qty - a.qty);
-        renderDashWhLegend(entries);
+        if (comb) renderDashStockTotal(); else renderDashWhLegend(entries);
         const list = document.getElementById('warehouse-list');
         if (!list) return;
         if (!entries.length) {
