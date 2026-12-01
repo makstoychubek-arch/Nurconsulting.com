@@ -23,6 +23,9 @@
             if (!Array.isArray(rows) || !rows.length) return;
             V.on = true;
             V.rows = rows;
+            // Роль «А/Б-менеджер» (cabinet_viewers.role = 'ab'): видит только А/Б тесты и может их запускать (владелец, 1 декабря 2026)
+            V.ab = rows.some(r => r.role === 'ab');
+            if (V.ab) document.documentElement.setAttribute('data-abmgr', '');
             setOwner();
             document.documentElement.setAttribute('data-viewer', '1');
             injectCss();
@@ -76,6 +79,8 @@
         if (all) V.tabs.add('tg-owner');
         ['logistics', 'reports'].forEach(k => TABS[k].forEach(x => V.tabs.delete(x)));
         V.secLabel = all ? 'все разделы' : [...secs].map(s => NAMES[s]).filter(Boolean).join(', ');
+        // А/Б-менеджер: только вкладка А/Б тестов, что бы ни лежало в sections
+        if (V.ab) { V.tabs = new Set(['ab-testing']); V.secLabel = 'А/Б тесты'; }
     }
 
     function setOwner() {
@@ -84,7 +89,7 @@
         calcTabs();
         if (V.tabs.has('tg-owner')) tgTab();
         document.getElementById('nr-viewer-banner')?.remove();
-        document.querySelector('[data-ab-filter="finished"]')?.click();
+        if (!V.ab) document.querySelector('[data-ab-filter="finished"]')?.click();
     }
 
     const TG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.3-2.3 4.8 3.6c.9.5 1.5.2 1.7-.8l3.1-14.9c.3-1.2-.5-1.8-1.3-1.4zM8.5 13.6l9.2-5.8c.4-.3.8-.1.5.2l-7.6 6.9-.3 3.2-1.8-4.5z"/></svg>';
@@ -191,7 +196,7 @@ html[data-viewer="1"] .rnp-sheet-table textarea,
 html[data-viewer="1"] #tab-goods-groups input:not([type="search"]),
 html[data-viewer="1"] #tab-goods-groups select,
 html[data-viewer="1"] #tab-goods-groups textarea { pointer-events: none !important; background: transparent !important; }
-html[data-owner] #ab-new-btn, html[data-owner] [onclick*="showNewTestForm"], html[data-owner] .abtest-card button, html[data-owner] [data-ab-filter="active"], html[data-owner] [data-ab-filter="all"] { display: none !important; }
+html[data-owner]:not([data-abmgr]) #ab-new-btn, html[data-owner]:not([data-abmgr]) [onclick*="showNewTestForm"], html[data-owner]:not([data-abmgr]) .abtest-card button, html[data-owner]:not([data-abmgr]) [data-ab-filter="active"], html[data-owner]:not([data-abmgr]) [data-ab-filter="all"] { display: none !important; }
 .nr-tgo { display: grid; gap: 10px; max-width: 560px; padding: 6px 2px 24px; }
 .nr-tgo-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 .nr-tgo-h { margin: 14px 0 0; font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; } .nr-tgo-h:first-child { margin-top: 0; }
@@ -229,6 +234,8 @@ html[data-owner] #ab-new-btn, html[data-owner] [onclick*="showNewTestForm"], htm
         const origFrom = sb.from.bind(sb);
         sb.from = function (table) {
             const q = origFrom(table);
+            // А/Б-менеджеру разрешены записи только в таблицы А/Б тестов (база пустит его только в свои тесты)
+            if (V.ab && /^ab_test(s|_variants|_rotation_log|_rotations)$/.test(String(table))) return q;
             ['insert', 'update', 'upsert', 'delete'].forEach(m => { if (typeof q[m] === 'function') q[m] = () => fake(); });
             return q;
         };
