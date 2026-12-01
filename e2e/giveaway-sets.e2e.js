@@ -62,6 +62,10 @@ const baseTables = (sets) => ({
         assert.strictEqual(await page.locator('#nr-ads-give .gs-rt thead th').count(), 26, 'все колонки листа');
         assert.ok(/не согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка согласования дня');
         assert.ok(/Занято/.test(await page.textContent('#nr-ads-give .gs-day1')) && await page.locator('#nr-ads-give .gs-strip').count() === 0, 'показатели в одной строке с днём, больших карточек нет');
+        // «Согласовать день» пишет план дня и для Алины (alina_settings.dayPlan), плашка становится «согласован»
+        await page.click('#nr-ads-give [data-act="approve"]');
+        assert.ok(await until(() => env.calls.some((c) => c.kind === 'write' && c.table === 'alina_settings')), 'план дня записан в настройки Алины');
+        assert.ok(/план согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка «план согласован»');
         // каркас: вкладки внизу на одном месте на всех листах, день и даты закреплены при прокрутке строк
         const tabY = async () => Math.round(await page.evaluate(() => document.querySelector('#nr-ads-give .gs-tabs').getBoundingClientRect().top));
         const yRows = await tabY();
