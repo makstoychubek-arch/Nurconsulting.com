@@ -252,6 +252,7 @@
             + '<div class="gs-tw"><table class="gs-ct"><thead><tr>' + cols.map(function (c) { return '<th>' + c[0] + (c[1] ? '<small>' + c[1] + '</small>' : '') + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' + rows + sum + '</tbody></table></div>';
     }
 
+    function normModelKey(m) { return String(m || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
     function rowsData() { return state.rows.slice().sort(function (a, b) { var da = parseRu((a.data || {}).order_date), db = parseRu((b.data || {}).order_date); return ((da ? +da : 9e15) - (db ? +db : 9e15)) || (a.pos - b.pos); }); }
     function rowsHtml() {
         var s = state.cur, tt = todayRu();
@@ -275,9 +276,11 @@
             var sk = ''; for (var i = 0; i < 8; i++) sk += '<tr class="gs-load">' + COLS.map(function (c) { return '<td>' + (c.k === 'model' ? 'Пижама 2в1 шоколадный' : '00.00.0000') + '</td>'; }).join('') + '</tr>';
             return '<div class="gs-day gs-day1 gs-load"><b>День 00.00.0000</b><div class="gs-mi"><span class="gs-mm"><small>Занято</small><b>00/00</b></span><i class="gs-sep"></i><span class="gs-mm"><small>3в1 шоколадный свободно</small><b>00</b></span><i class="gs-sep"></i><span class="gs-mm"><small>2в1 шоколадный свободно</small><b>00</b></span><i class="gs-sep"></i><span class="gs-mm"><small>Ждёт</small><b>00</b></span></div></div><div class="gs-tw gs-rows"><table class="gs-rt"><thead>' + head + '</thead><tbody>' + sk + '</tbody></table></div>';
         }
-        var body = view.map(function (r) {
+        var prevModel = null;
+        var body = view.map(function (r, ri) {
             var d = r.data || {};
-            return '<tr data-r="' + esc(r.id) + '">' + COLS.map(function (c) {
+            var sep = ri > 0 && normModelKey(d.model) !== prevModel; prevModel = normModelKey(d.model);
+            return '<tr data-r="' + esc(r.id) + '"' + (sep ? ' class="gs-modsep"' : '') + '>' + COLS.map(function (c) {
                 var v = d[c.k] == null ? '' : d[c.k];
                 if (c.t === 'select' || c.t === 'status') return '<td><select class="gs-sel' + (c.k === 'status' && v === 'Ждёт получения' ? ' g' : '') + '" data-k="' + c.k + '" aria-label="' + esc(c.l) + '">' + c.o.map(function (o) { return '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></td>';
                 return '<td><input class="gs-cell" data-k="' + c.k + '" value="' + esc(v) + '" aria-label="' + esc(c.l) + '"></td>';
