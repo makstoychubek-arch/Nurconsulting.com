@@ -537,7 +537,9 @@ global.document = {
     AdsHQ.setSearch('');
     assert.match(els['ads-hq-tbody'].innerHTML, /Пауза полка/);
 
-    els['ads-hq-start-at'].value = '2026-12-01T09:00';
+    // Время запуска всегда в будущем (жёсткая дата устаревает: 1 декабря 2026 тест упал, потому что 09:00 прошло)
+    const futureAt = new Date(Date.now() + 3 * 86400000); const p2 = (n) => String(n).padStart(2, '0');
+    els['ads-hq-start-at'].value = `${futureAt.getFullYear()}-${p2(futureAt.getMonth() + 1)}-${p2(futureAt.getDate())}T09:00`;
     const scheduled = await AdsHQ.scheduleStart([
         { kind: 'campaign', cabinetId: 'cab-a', wbId: 11 },
     ]);
