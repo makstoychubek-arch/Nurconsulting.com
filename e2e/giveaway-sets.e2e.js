@@ -27,6 +27,14 @@ const baseTables = (sets) => ({
         await page.waitForSelector('#nr-ads-give .gs-empty', { timeout: 6000 });
         assert.ok(/Раздач пока нет/.test(await page.textContent('#nr-ads-give .gs-empty')));
         console.log('ok   кабинет без раздач: «Раздач пока нет» и кнопка создания');
+        // смена кабинета при открытых «Раздачах» сразу грузит раздачи нового кабинета
+        const reads = () => env.calls.filter((c) => c.kind === 'read' && c.table === 'giveaway_sets').length;
+        const r0 = reads();
+        await page.evaluate(() => { currentCabinetId = 'dddddddd-0000-0000-0000-000000000009'; document.dispatchEvent(new CustomEvent('cabinet-changed', { detail: { cabinetId: currentCabinetId } })); });
+        assert.ok(await until(() => reads() > r0), 'после смены кабинета раздачи нового кабинета запрошены');
+        await page.evaluate((id) => { currentCabinetId = id; document.dispatchEvent(new CustomEvent('cabinet-changed', { detail: { cabinetId: id } })); }, CAB);
+        await page.waitForSelector('#nr-ads-give .gs-empty', { timeout: 6000 });
+        console.log('ok   смена кабинета обновляет раздачи');
         // 2. Создание: выбор артикулов, количество, цена, комиссия 25% по умолчанию
         await page.click('#nr-ads-give .gs-empty [data-act="new"]');
         await page.waitForSelector('.gs-modal .gs-art', { timeout: 6000 });

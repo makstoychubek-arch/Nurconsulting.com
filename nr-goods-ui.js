@@ -241,6 +241,13 @@
         b.onclick = adjustOpen; tools.insertBefore(b, tools.firstChild);
     }
 
+    // Сменили кабинет, пока открыты «Раздачи»: загружаем раздачи нового кабинета сразу (владелец, 1 декабря 2026: список оставался от прошлого кабинета)
+    doc.addEventListener('cabinet-changed', function () {
+        var give = doc.getElementById('nr-ads-give');
+        if (!give || give.hidden || !cab() || !root.NrGiveawaySets) return;
+        root.NrGiveawaySets.show({ host: give, supabase: db(), cabinetId: cab() });
+    });
+
     // «Раздачи» и «Контент» живут в «Продвижении» (только команда): полоска «Реклама | Раздачи | Контент» над списком кампаний.
     function setAdsView(which) {
         var bar = doc.getElementById('nr-ads-tabs'), view = doc.getElementById('adv-view-ads');
