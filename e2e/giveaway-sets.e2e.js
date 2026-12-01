@@ -67,6 +67,21 @@ const baseTables = (sets) => ({
         assert.ok(await until(() => env.calls.some((c) => c.kind === 'write' && c.table === 'giveaway_sets' && c.method === 'PATCH')), 'настройки записаны');
         await page.click('.gs-modal [data-act="close"]');
         console.log('ok   настройки раздачи: ссылка на Google сохраняется');
+        // 6. Обновление страницы: та же раздача, тот же лист и день сразу (без списка и без пустых мест), строки из кэша
+        await page.click('#nr-ads-give [data-tab="rows"]');
+        await page.waitForSelector('#nr-ads-give .gs-rt tbody tr[data-r]', { timeout: 6000 });
+        await page.waitForTimeout(700);
+        const first = await page.evaluate((cab) => {
+            const host = document.getElementById('nr-ads-give');
+            window.NrGiveawaySets._reset();
+            const p = window.NrGiveawaySets.show({ host, supabase: supabase, cabinetId: cab });
+            // сразу после вызова, до ответа сервера
+            return { name: !!host.querySelector('.gs-name'), rows: host.querySelectorAll('.gs-rt tbody tr[data-r]').length, list: !!host.querySelector('.gs-grid'), tab: (host.querySelector('.gs-tab.on') || {}).textContent };
+        }, CAB);
+        assert.ok(first.name && !first.list, 'после обновления сразу открыта та же раздача, а не список');
+        assert.strictEqual(first.tab, 'Раздачи', 'тот же лист');
+        assert.strictEqual(first.rows, 5, 'строки показаны сразу из кэша');
+        console.log('ok   после обновления: та же раздача, тот же лист, строки сразу из кэша');
         assert.deepStrictEqual(env.errors.filter((e) => !/404|favicon/.test(e)), [], 'в консоли нет ошибок');
         console.log('e2e «Раздачи карточками»: все проверки прошли');
     } finally { await browser.close(); srv.close(); }
