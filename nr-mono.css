@@ -3648,3 +3648,12 @@ html[data-theme="neon"] { --wb: #a66bff; --oz: #3d86ff; }
 
 /* Кнопка «Вышла новая версия · Обновить» (скрипт в <head> dashboard.html) */
 .nr-newver { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; border: 1px solid var(--text-primary, #fff); background: var(--accent, #0a0a0a); color: var(--on-accent, #fff); border-radius: 999px; padding: 9px 18px; font: 800 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+
+/* Стопка контуров за двумя большими панелями (меню и основной блок), только оформление: ничего не двигается (владелец, 1 декабря 2026, идея B).
+   Два тонких контура со сдвигом вправо вниз делаются тенями без размытия: контур, заливка цветом страницы поверх него. Выключается в «Вид сайта» (html.nr-stack-off). */
+@media (min-width: 769px) {
+  html:not([data-design="glass"]):not(.nr-stack-off) body .sidebar-rail,
+  html:not([data-design="glass"]):not(.nr-stack-off) body .main-rail .main-content:not(#nr-x) {
+    box-shadow: inset 0 1px 0 var(--g-hi), 5px 5px 0 0 var(--bg), 6px 6px 0 0 color-mix(in srgb, var(--text-primary) 34%, transparent), 9px 9px 0 0 var(--bg), 10px 10px 0 0 color-mix(in srgb, var(--text-primary) 17%, transparent) !important;
+  }
+}
