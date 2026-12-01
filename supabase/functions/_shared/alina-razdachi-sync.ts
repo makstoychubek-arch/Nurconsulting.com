@@ -83,7 +83,7 @@ function sheetIO(sheetId: string, token: string): SheetIO {
 /** Поля Алины для строки блогера. Модель, вид, ТГ и дата уже в строке и не пишутся. */
 const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
-import { parseDeliveryDate } from './alina-dates.ts';
+import { parseDeliveryDate, dayOfMonthDate } from './alina-dates.ts';
 export { parseDeliveryDate };
 
 /** Дата интеграции из сообщения: «интеграция 28.11», «выйду 28 ноября», «выложу завтра». loose: годится и просто дата («28.11», «завтра»). Пусто, если даты нет. */
@@ -102,7 +102,7 @@ export function parseIntegrationDate(text: string | null | undefined, loose = fa
   if (/сегодня/.test(t)) return day(0);
   const wd = weekdayDate(t, now);
   if (wd) return wd;
-  return parseDeliveryDate(t, now);
+  return parseDeliveryDate(t, now) || (loose || ctx ? dayOfMonthDate(t, now) : '');
 }
 
 /** Прибавляет дни к дате дд.мм.гггг. */

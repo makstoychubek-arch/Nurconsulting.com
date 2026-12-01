@@ -57,3 +57,23 @@ export function parseDeliveryDate(text: string | null | undefined, now = Date.no
   if (m) return `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}.${m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : m[3]) : yearFor(Number(m[1]), Number(m[2]))}`;
   return '';
 }
+
+/** «10-го», «10 числа», «давайте 10»: число месяца без названия месяца. Если число уже прошло, берём следующий месяц. */
+export function dayOfMonthDate(text: string | null | undefined, now = Date.now()): string {
+  const t = String(text ?? '').toLowerCase().replace(/ё/g, 'е');
+  const m = t.match(/(?:^|[^\d.,:\/])(\d{1,2})\s*[-–]?\s*(?:го|е|ого|числа|число)(?![а-я])/) || t.match(/^\s*(?:давайте|тогда|наверное|пусть|в|на)?\s*(\d{1,2})\s*[.!)]?\s*$/);
+  if (!m) return '';
+  const d = Number(m[1]);
+  if (d < 1 || d > 31) return '';
+  const base = new Date(now + 3 * 3600_000);
+  let y = base.getUTCFullYear(), mo = base.getUTCMonth();
+  if (d < base.getUTCDate()) { mo += 1; if (mo > 11) { mo = 0; y += 1; } }
+  const dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  if (d > dim) return '';
+  return `${String(d).padStart(2, '0')}.${String(mo + 1).padStart(2, '0')}.${y}`;
+}
+
+/** Клиент говорит, что снимет после получения заказа, даты пока нет («как получу, сразу сделаю», «после получения»). */
+export function integrationAfterPickup(text: string | null | undefined): boolean {
+  return /как\s+(?:получу|заберу|придет|придёт|приедет)|после\s+получения|когда\s+(?:получу|заберу|придет|придёт)|в\s+тот\s+же\s+день|сразу\s+как/i.test(String(text ?? ''));
+}

@@ -52,6 +52,7 @@ import { moveReviewDate, releaseClientPlace } from './alina-razdachi-sync.ts';
 import { BRAND_REPLIES, askedAgainKind, isAck, isBrandQuestion, saysNotReceived } from './alina-guard.ts';
 import { freeSlots, matchModels, nearestFree, normModel, dayClosedOn, isModelBlocked, ruDay, setBlockedModels, setDayClosed, setLateException, setTodayOnly, todayOnlyOn, todayMskKey, tooLateForToday } from './alina-razdachi.ts';
 import { getLastRazdachi } from './alina-sheet-plan.ts';
+import { integrationAfterPickup } from './alina-dates.ts';
 import { expectedYesDecision, offersYes, isModelPrompt, isModelPromptLoop, isRefusal, isNoPlaceText } from './alina-reglament.ts';
 import {
   analyzeAlinaScreenshot,
@@ -1526,6 +1527,12 @@ async function handleAlinaClientMessageInner(opts: {
       await updateLead(db, lead.id, { bank_details: `${lead.bank_details} ${text.trim()}`.slice(0, 1000), last_client_text: text });
       await syncLeadToSheet(db, lead.id);
       return { replies: [] };
+    }
+    // Снимет после получения заказа, даты нет: коротко отвечаем и просим написать дату, когда заберёт (1 декабря 2026)
+    if (!d && integrationAfterPickup(text)) {
+      const { data: aft } = await db.from('alina_selfbuy_events').select('id').eq('chat_id', lead.chat_id).eq('event_type', 'chat_log')
+        .eq('payload->>dir', 'alina').ilike('payload->>text', '%как заберёте заказ%').gt('created_at', new Date(Date.now() - 6 * 3600_000).toISOString()).limit(1);
+      return (aft && aft.length) ? { replies: [] } : r('Хорошо 🙌 Как заберёте заказ, напишите дату, когда выйдет интеграция.');
     }
     if (!d) return (await askedIntRecently()) ? { replies: [] } : rAsk('wait_integration', 'Спасибо, получила ✅ Подскажите дату выхода интеграции, например 28.11 или «завтра» 🙌');
     await updateLead(db, lead.id, { status: 'wait_pickup', notes: withInt(lead.notes, d), last_client_text: text });
