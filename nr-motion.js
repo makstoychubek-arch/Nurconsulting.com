@@ -282,8 +282,7 @@
             if (!ok(big)) return null;
             var h = '';
             var tb = function (k, l) { return '<span data-nmd="tab:' + k + '" class="nmd-pill ' + (S.tab === k ? 'on' : '') + '">' + l + '</span>'; };
-            h += '<div class="nmd-card nmd-hero"><div class="nmd-tabs">' + tb('orders', 'Заказы') + tb('sales', 'Выкупы') + tb('profit', 'Прибыль') + '</div>' +
-                '<div class="nmd-big">' + esc(big) + '</div><div class="nmd-sm">' + esc(ok(sub) ? sub : '') + ' ' + trendTag(t[2]) + '</div>' + bars(series(t[3])) + '</div>';
+            // Верхняя карточка «Заказы / Выкупы / Прибыль» убрана: заказы и выкупы теперь в блоке #nr-ob (владелец, 1 декабря 2026).
             var tiles = [['rnp', 'РНП', 'chart'], ['advertising', 'РК', 'ad'], ['goods-groups', 'Остатки', 'box'], ['deductions', 'Штрафы', 'warn']].filter(function (x) { return allowed(x[0] === 'deductions' ? 'dashboard' : x[0]); });
             var pen = num(txt('#m-dash-penalty'));
             h += '<div class="nmd-sheet"><div class="nmd-tiles">' + tiles.map(function (x) { return '<div data-nmd="go:' + x[0] + '" class="nmd-tile">' + (x[0] === 'deductions' && pen > 0 ? '<em>!</em>' : '') + '<div class="nmd-sq">' + ICON[x[2]] + '</div><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
@@ -327,7 +326,7 @@
             var tab = $('#tab-dashboard'); if (!tab) return;
             if (!mq.matches) { tab.classList.remove('nmd-on'); return; }
             var host = $('#nr-md');
-            if (!host) { host = doc.createElement('div'); host.id = 'nr-md'; host.className = 'nmd'; tab.insertBefore(host, tab.firstChild); }
+            if (!host) { host = doc.createElement('div'); host.id = 'nr-md'; host.className = 'nmd'; var ob = $('#nr-ob'); if (ob && ob.parentNode === tab) ob.after(host); else tab.insertBefore(host, tab.firstChild); }
             var h = build();
             if (h == null) {
                 if (S.emptySince == null) S.emptySince = Date.now();
