@@ -247,7 +247,10 @@ export async function processAlinaTelegramUpdate(
         if (replies.some(unsafeReply)) replies = replies.map((r) => (unsafeReply(r) ? SAFE_REPLY : r));
         const { data: prev } = await admin.from('alina_selfbuy_events').select('payload, created_at').eq('chat_id', message.chatId)
             .eq('event_type', 'chat_log').eq('payload->>dir', 'alina').order('created_at', { ascending: false }).limit(3);
-        replies = dedupeReplies(replies, (prev || []).map((x: { payload: { text?: string } }) => String(x.payload?.text || '')));
+        // Слово в слово не повторяем только то, что писали в последние 10 минут: раньше сравнивали с любыми тремя прошлыми репликами, и повторный вопрос
+        // («Берёте?» после ответа «Нет» или «А модель чего?») тихо пропадал, клиент оставался без ответа (1 декабря 2026)
+        replies = dedupeReplies(replies, (prev || []).filter((x: { created_at: string }) => Date.now() - Date.parse(x.created_at) < 10 * 60_000)
+          .map((x: { payload: { text?: string } }) => String(x.payload?.text || '')));
         // То же по смыслу (другие слова): за последние 90 секунд почти такую реплику уже отправляли, второй раз не шлём.
         // Списки моделей не повторяем 5 минут, остальные реплики 90 секунд.
         replies = replies.filter((r) => dropRecentSimilar([r], (prev || [])
