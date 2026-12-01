@@ -52,7 +52,8 @@ const baseTables = (sets) => ({
         await page.waitForSelector('#nr-ads-give .gs-rt tbody tr[data-r]', { timeout: 6000 });
         assert.strictEqual(await page.locator('#nr-ads-give .gs-rt tbody tr[data-r]').count(), 5, '5 строк ровно по графику');
         assert.strictEqual(await page.locator('#nr-ads-give .gs-rt thead th').count(), 26, 'все колонки листа');
-        assert.ok(/план не согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка согласования дня');
+        assert.ok(/не согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка согласования дня');
+        assert.ok(/Занято/.test(await page.textContent('#nr-ads-give .gs-day1')) && await page.locator('#nr-ads-give .gs-strip').count() === 0, 'показатели в одной строке с днём, больших карточек нет');
         console.log('ok   «Готово» создаёт строки ровно по графику, все 26 колонок, плашка дня');
         // 4. Калькулятор: формулы листа
         await page.click('#nr-ads-give [data-tab="calc"]');
