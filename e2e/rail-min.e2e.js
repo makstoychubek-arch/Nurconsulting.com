@@ -29,6 +29,10 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   assert.strictEqual((await W()).rail,64,'закреплённое тонкое не раскрывается при наведении');
   assert.ok(await page.evaluate(()=>document.documentElement.classList.contains('nr-rail-lock')&&localStorage.getItem('nr_rail_lock')==='1'),'закрепление помнится');
   assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('.rail-btn-lbl')).opacity==='0'),'подписи скрыты');
+  await (await page.$('.sidebar-rail .rail-btn[data-flyout]')).hover();await page.waitForTimeout(700);   // список раздела вплотную к закреплённому столбику
+  const gap=await page.evaluate(()=>{const f=document.querySelector('.sidebar-flyout.visible'),r=document.querySelector('.sidebar-rail').getBoundingClientRect();return f?Math.round(f.getBoundingClientRect().left-r.right):null});
+  assert.ok(gap!==null&&gap>=0&&gap<=24,'список раздела рядом со столбиком: зазор '+gap);
+  await page.mouse.move(900,400);await page.waitForTimeout(500);
   await page.goto(new URL('/space',page.url()).href);await page.waitForTimeout(1000);
   assert.ok(await page.evaluate(()=>document.documentElement.classList.contains('nr-rail-min')&&document.documentElement.classList.contains('nr-rail-lock')),'после обновления тонкое остаётся закреплённым');
   await page.evaluate(()=>{const s=document.getElementById('nr-splash');if(s)s.remove();showTab('rnp')});await page.waitForTimeout(1500);
