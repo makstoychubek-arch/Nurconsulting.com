@@ -3672,3 +3672,15 @@ html body .gs-wrap input.gs-key { max-width: 100%; }
 
 /* Раздачи: жирная линия между моделями, как в таблице листа (владелец, 1 декабря 2026) */
 html body .gs-wrap .gs-rt tr.gs-modsep td { border-top: 3px solid color-mix(in srgb, var(--text-primary) 55%, transparent); }
+
+/* Раздачи: дни карточками-пилюлями сверху (листаются), точка статуса согласования, поиск по Ctrl+F (владелец, 1 декабря 2026, макет «Раздачи дни карточками») */
+html body .gs-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 4px; scrollbar-width: thin; flex: none; }
+html body .gs-wrap .gs-dp { flex: none; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 900; }
+html body .gs-wrap .gs-dp .gs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green, #12a150); display: block; }
+html body .gs-wrap .gs-dp.no .gs-dot { background: var(--red, #d93636); }
+html body .gs-wrap .gs-dp.on .gs-dot { box-shadow: 0 0 0 2px var(--on-accent, #fff); }
+html body .gs-sheet-rows { position: relative; }
+html body .gs-find { position: absolute; right: 12px; top: 44px; z-index: 8; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--text-primary); border-radius: 14px; background: var(--surface-solid, var(--bg-card, #111)); box-shadow: 0 8px 24px -10px rgba(0,0,0,.5); }
+html body .gs-find input.gs-search { width: 200px; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; padding: 2px 4px !important; }
+html body .gs-find i { font-style: normal; color: var(--text-muted); font-size: 11px; min-width: 60px; }
+html body .gs-find .gs-x { border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--text-muted); font-size: 11px; padding: 0 6px; cursor: pointer; }
