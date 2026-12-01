@@ -55,7 +55,7 @@ function buildTailwind() {
 
 function buildScripts() {
     const esbuild = require('esbuild');
-    const scripts = ['nr-win.js', 'dashboard-charts.js', 'rnp-metrics.js', 'rnp-module.js', 'rnp-selection.js', 'rnp-plan-fact.js', 'wb-formulas.js', 'evidence-report.js', 'ads-command-center.js', 'adv-shelves-ui.js', 'ads-pulse.js', 'adv-controls.js', 'adv-stats.js', 'goods-catalog.js', 'giveaways.js', 'goods-fbs.js', 'nr-xlsx.js', 'goods-supply.js', 'rnp-planning.js', 'giveaway-calc.js', 'alina-sandbox-ui.js', 'alina-settings-ui.js', 'nr-keys-ui.js', 'content-factory.js', 'nr-wow.js', 'dash-cabinet-plans.js', 'nr-admin.js', 'ad-autopilot-ui.js', 'ads-campaign-detail.js', 'nr-skeleton.js', 'cabinets-hub.js', 'space-admin-ext.js', 'viewer-mode.js', 'nr-themes.js', 'ak-slides.js', 'nr-welcome.js', 'nr-next.js', 'nr-costs.js', 'nr-hints.js', 'fbs-rates.js', 'ff-terms.js', 'nr-ff.js', 'nr-goods-ui.js', 'nr-analytics.js', 'nr-compare.js', 'rnp-prices.js', 'nr-ab-rotation.js', 'nr-ab-ozon.js', 'nr-ads-ozon.js', 'nr-nav.js', 'nr-tariffs.js', 'nr-dash-blocks.js', 'nr-foot.js', 'nr-ig-window.js', 'nr-ui.js', 'nr-motion.js'];
+    const scripts = ['nr-win.js', 'dashboard-charts.js', 'rnp-metrics.js', 'rnp-module.js', 'rnp-selection.js', 'rnp-plan-fact.js', 'wb-formulas.js', 'evidence-report.js', 'ads-command-center.js', 'adv-shelves-ui.js', 'ads-pulse.js', 'adv-controls.js', 'adv-stats.js', 'goods-catalog.js', 'giveaways.js', 'giveaway-sets.js', 'goods-fbs.js', 'nr-xlsx.js', 'goods-supply.js', 'rnp-planning.js', 'giveaway-calc.js', 'alina-sandbox-ui.js', 'alina-settings-ui.js', 'nr-keys-ui.js', 'content-factory.js', 'nr-wow.js', 'dash-cabinet-plans.js', 'nr-admin.js', 'ad-autopilot-ui.js', 'ads-campaign-detail.js', 'nr-skeleton.js', 'cabinets-hub.js', 'space-admin-ext.js', 'viewer-mode.js', 'nr-themes.js', 'ak-slides.js', 'nr-welcome.js', 'nr-next.js', 'nr-costs.js', 'nr-hints.js', 'fbs-rates.js', 'ff-terms.js', 'nr-ff.js', 'nr-goods-ui.js', 'nr-analytics.js', 'nr-compare.js', 'rnp-prices.js', 'nr-ab-rotation.js', 'nr-ab-ozon.js', 'nr-ads-ozon.js', 'nr-nav.js', 'nr-tariffs.js', 'nr-dash-blocks.js', 'nr-foot.js', 'nr-ig-window.js', 'nr-ui.js', 'nr-motion.js', 'nr-snow.js'];
     const map = {};
     for (const name of scripts) {
         const srcPath = path.join(ROOT, name);
@@ -197,6 +197,18 @@ function extractInlineBig() {
     fs.writeFileSync(file, html);
 }
 
+// Номер сборки: меняется при любом изменении файлов dist. Лежит в <meta name="nr-build"> страницы и в /version.json,
+// открытая вкладка сверяет их и обновляется сама (скрипт в <head> dashboard.html), если вышла новая версия или не загрузился файл из /dist/.
+function stampVersion() {
+    const id = hashOf(fs.readdirSync(DIST).sort().join('|'));
+    fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ id }) + '\n');
+    const file = path.join(ROOT, 'dashboard.html');
+    let html = fs.readFileSync(file, 'utf8');
+    html = replaceOnce(html, /<meta name="nr-build" content="[^"]*">/, `<meta name="nr-build" content="${id}">`, 'dashboard.html nr-build');
+    fs.writeFileSync(file, html);
+    console.log(`[build-assets] version ${id}`);
+}
+
 function main() {
     ensureDist();
     const cssFile = buildTailwind();
@@ -205,6 +217,7 @@ function main() {
     cleanOldDist([cssFile, ...Object.values(scriptMap), ...Object.values(moduleCss)]);
     patchDashboardHtml(cssFile, scriptMap, moduleCss);
     extractInlineBig();
+    stampVersion();
     patchSimpleTailwindHtml('index.html', cssFile);
     patchSimpleTailwindHtml('login.html', cssFile);
     patchSimpleTailwindHtml('consulting.html', cssFile);

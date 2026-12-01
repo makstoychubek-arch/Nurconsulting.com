@@ -66,3 +66,49 @@ export function forbiddenReason(text: string): string | null {
   for (const f of FORBIDDEN) if (f.re.test(text)) return f.why;
   return null;
 }
+
+/**
+ * Ответ клиента «да» на предложение места на сегодня: что делать по состоянию листа.
+ * start: место за клиентом или свободно; not_in_time: лист прочитан и места нет; unknown: листа в памяти нет, «не успели» говорить нельзя.
+ * (Ошибка 1 декабря 2026: «да» пришло в «холодную» функцию без прочитанного листа, и клиентка с местом получила «вы не успели».)
+ */
+export function expectedYesDecision(i: { sheetKnown: boolean; holds: boolean; free: boolean }): 'start' | 'not_in_time' | 'unknown' {
+  if (i.holds || i.free) return 'start';
+  return i.sheetKnown ? 'not_in_time' : 'unknown';
+}
+
+/** Предложение «Берёте?» / «Напишите «да»» по конкретной модели: ответ «да» на него должен выполняться (ожидание `expect`). */
+export function offersYes(text: string): boolean {
+  return /(?<![а-яё])бер[её]те\?|напишите\s*«?да»?\s*,?\s*и\s*пришлю/i.test(String(text || ''));
+}
+
+/** Реплика-вопрос про модель («какую модель…», «какую выберете», «берёте?»), которая может зациклиться. */
+export function isModelPrompt(text: string): boolean {
+  return /какую\s+(?:модель|выберете)|выберите\s+(?:одну|модель)|(?<![а-яё])бер[её]те\?/i.test(String(text || ''));
+}
+
+/**
+ * Карусель: Алина уже дважды за последние минуты спрашивала про модель, а клиент всё отвечает.
+ * Третий такой же вопрос не шлём: передаём менеджеру (ошибка 28, 1 декабря 2026, клиентка @Iraland).
+ */
+export function isModelPromptLoop(previousAlinaTexts: string[], next: string): boolean {
+  return isModelPrompt(next) && previousAlinaTexts.filter(isModelPrompt).length >= 2;
+}
+
+/**
+ * Клиент отказывается («Отказ», «не актуально», «передумала», «не буду»): короткое сообщение, где отказ главное.
+ * Алина тогда молча освобождает место и больше не пишет (владелец, 1 декабря 2026, @amariya_22: на «Отказ» Алина ответила ключом).
+ */
+export function isRefusal(text: string): boolean {
+  const t = String(text || '').replace(/\s*\(в ответ на[\s\S]*$/, '').trim().toLowerCase().replace(/ё/g, 'е');
+  if (!t || t.length > 45) return false;
+  return /(?:^|[^а-я])(?:отказ\S*|не\s+актуальн\S*|неактуальн\S*|передума\S*|не\s+хочу|не\s+буду|отмен\S*|не\s+интересно|не\s+нужно\s+уже|уже\s+не\s+надо)(?![а-я])/.test(t);
+}
+
+/**
+ * Фразы-отказы клиенту («мест нет», «все заняты», «вы не успели», «места закончились»). Владелец 1 декабря 2026: из-за ложных отказов клиенты уходят,
+ * поэтому Алина их не пишет вообще: вместо отказа «Секунду, уточню у менеджера», а решает менеджер.
+ */
+export function isNoPlaceText(text: string): boolean {
+  return /(?:мест(?:а|о)?\s+(?:уже\s+)?(?:нет|закончил\S*|не\s+осталос\S*)|нет\s+(?:свободных\s+)?мест|(?:все|всё)\s+(?:места\s+)?(?:занят\S*|расписан\S*)|места\s+(?:все\s+)?заняты|не\s+успели|мест\s+на\s+ближайшие|мест\s+не\s+осталось)/i.test(String(text || ''));
+}

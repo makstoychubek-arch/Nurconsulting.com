@@ -95,9 +95,11 @@ Deno.serve(async (req) => {
             const key = idCol >= 0 && String(r.cells[idCol] ?? '').trim() ? `id:${String(r.cells[idCol]).trim()}` : `${r.tg}|${r.date}|${r.model}`;
             const was = prev[key] ?? '';
             if (!st || st === was || !stepOfSheetStatus(st) && st !== 'Заказ оформлен') continue;
-            const { data: lead } = await admin.from('alina_selfbuy_leads').select('id, chat_id, status, product_name, bank_details, notes').ilike('username', r.tg).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+            const { data: lead } = await admin.from('alina_selfbuy_leads').select('id, chat_id, status, product_name, bank_details, notes, updated_at').ilike('username', r.tg).order('updated_at', { ascending: false }).limit(1).maybeSingle();
             const l = lead as { id: string; chat_id: number; status: string; product_name: string | null; bank_details: string | null; notes: string | null } | null;
             if (!l) continue;
+            // Заявку только что двигал бот (бронь, ТЗ, ключ): статус в таблице мог отстать на секунды, это не ручная правка (30 ноября: «Записан» откатило заявку с ТЗ на «закрыта»).
+            if (Date.now() - Date.parse((lead as { updated_at?: string }).updated_at || '') < 3 * 60_000) continue;
             if (sheetStatusOf(l.status) === st) continue; // бот сам поставил этот статус (или он совпадает с шагом заявки)
             if (sheetStatusOf(l.status) !== was && was) continue; // бот менял заявку после снимка: не перебиваем
             let to = stepOfSheetStatus(st);

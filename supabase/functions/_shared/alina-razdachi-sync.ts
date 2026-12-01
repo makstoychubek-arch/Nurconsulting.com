@@ -5,7 +5,7 @@
 import { type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { secretOrEnv } from './integration-secrets.ts';
 import { googleAccessToken } from './alina-google-auth.ts';
-import { getLastRazdachi, resolveActiveSheet } from './alina-sheet-plan.ts';
+import { getLastRazdachi, resolveActiveSheet, fetchSheetPlan } from './alina-sheet-plan.ts';
 import {
   colLetter,
   claimFreeRow,
@@ -83,16 +83,8 @@ function sheetIO(sheetId: string, token: string): SheetIO {
 /** Поля Алины для строки блогера. Модель, вид, ТГ и дата уже в строке и не пишутся. */
 const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
-/** Дата получения со скрина заказа («27 ноября», «27.11») → дд.мм.гггг. Пустая строка, если даты нет. */
-export function parseDeliveryDate(text: string | null | undefined, now = Date.now()): string {
-  const t = String(text ?? '').toLowerCase();
-  const year = new Date(now + 3 * 3600_000).getUTCFullYear();
-  let m = t.match(/(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/);
-  if (m) return `${m[1].padStart(2, '0')}.${String(RU_MONTHS.indexOf(m[2]) + 1).padStart(2, '0')}.${year}`;
-  m = t.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);
-  if (m) return `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}.${m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : m[3]) : year}`;
-  return '';
-}
+import { parseDeliveryDate, dayOfMonthDate } from './alina-dates.ts';
+export { parseDeliveryDate };
 
 /** Дата интеграции из сообщения: «интеграция 28.11», «выйду 28 ноября», «выложу завтра». loose: годится и просто дата («28.11», «завтра»). Пусто, если даты нет. */
 import { weekdayDate } from './alina-dates.ts';
@@ -110,7 +102,7 @@ export function parseIntegrationDate(text: string | null | undefined, loose = fa
   if (/сегодня/.test(t)) return day(0);
   const wd = weekdayDate(t, now);
   if (wd) return wd;
-  return parseDeliveryDate(t, now);
+  return parseDeliveryDate(t, now) || (loose || ctx ? dayOfMonthDate(t, now) : '');
 }
 
 /** Прибавляет дни к дате дд.мм.гггг. */
@@ -163,6 +155,16 @@ export async function syncLeadToRazdachiRow(db: SupabaseClient, leadId: string):
       .then(() => undefined, () => undefined);
 
   const tg = normTg(lead.username);
+  // Заявку завёл менеджер вручную (ТЗ и ключ отправлены от руки), модели в заявке нет: берём её из строки клиента на сегодня, чтобы статусы и данные писались в таблицу (30 ноября: статус в таблице застрял на «Ищет товар», и заявку откатило назад).
+  if (tg && !lead.product_name) {
+    const cachedS = getLastRazdachi();
+    const mine = cachedS ? findClientRows(cachedS.sheet, lead.username, todayMskKey()) : [];
+    const models = [...new Set(mine.map((x) => x.model))];
+    if (models.length === 1) {
+      (lead as { product_name?: string | null }).product_name = models[0];
+      await db.from('alina_selfbuy_leads').update({ product_name: models[0], sheet_row: mine[0].row }).eq('id', lead.id).then(() => undefined, () => undefined);
+    }
+  }
   if (!tg || !lead.product_name) {
     await event('razdachi_skip', { reason: !tg ? 'no_username' : 'no_model' });
     return;
@@ -219,7 +221,9 @@ export type PlaceResult =
 async function placeCtx(db: SupabaseClient) {
   const active = await resolveActiveSheet(db);
   const saJson = await secretOrEnv('GOOGLE_SERVICE_ACCOUNT_JSON');
-  const cached = getLastRazdachi();
+  let cached = getLastRazdachi();
+  // В «холодной» функции листа в памяти ещё нет: читаем его, иначе место не освободить и не занять (ошибка 30, 1 декабря 2026)
+  if (active?.sheet_id && saJson && (!cached || cached.sheetId !== active.sheet_id)) { await fetchSheetPlan(false, active).catch(() => null); cached = getLastRazdachi(); }
   if (!active?.sheet_id || !saJson || !cached || cached.sheetId !== active.sheet_id) return null;
   const tab = active.cabinet_key === 'mars' ? 'Раздачи Пижам' : (Deno.env.get('ALINA_LEADS_TAB') || 'Раздачи').trim();
   return { sheet: cached.sheet, tab, sheetId: active.sheet_id, saJson };

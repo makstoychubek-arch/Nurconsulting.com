@@ -119,11 +119,21 @@ export async function processAlinaTelegramUpdate(
     const since5 = new Date(Date.now() - 2 * 60_000).toISOString(); // владелец написал по делу: Алина молчит 2 минуты
     const since3h = new Date(Date.now() - 3 * 3600_000).toISOString();
     const [ownerLog, handoff] = await Promise.all([
-        admin.from('alina_selfbuy_events').select('payload').eq('chat_id', message.chatId).eq('event_type', 'chat_log').eq('payload->>dir', 'owner').gt('created_at', since5).limit(10),
+        admin.from('alina_selfbuy_events').select('payload, created_at').eq('chat_id', message.chatId).eq('event_type', 'chat_log').eq('payload->>dir', 'owner').gt('created_at', since5).limit(10),
         admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'human_requested').gt('created_at', since3h).limit(1),
     ]);
     // Приветствие и отправленные владельцем фильтры ручным режимом не считаются: дальше разговор подхватывает Алина.
-    const ownerBusy = (ownerLog.data || []).some((x: { payload: { text?: string } }) => { const t = String(x.payload?.text || ''); return !isGreetingOnly(t) && !/фильтр/i.test(t); });
+    let ownerBusy = (ownerLog.data || []).some((x: { payload: { text?: string } }) => { const t = String(x.payload?.text || ''); return !isGreetingOnly(t) && !/фильтр/i.test(t); });
+    // Первое сообщение владельца в чате («Здравствуйте, есть пижамы актуально?») без предшествующей переписки с клиентом: это приглашение, а не ручной разговор, ответ клиента ведёт Алина
+    // (30 ноября: пятеро ответили «да» в первые 2 минуты и остались без ответа 15 минут).
+    if (ownerBusy && !handoff.data?.length) {
+        const oldest = (ownerLog.data || []).map((x: { created_at?: string }) => String(x.created_at || '')).filter(Boolean).sort()[0];
+        if (oldest) {
+            const { data: before } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'chat_log').eq('payload->>dir', 'client')
+                .lt('created_at', oldest).gt('created_at', new Date(Date.parse(oldest) - 6 * 3600_000).toISOString()).limit(1);
+            if (!before || !before.length) ownerBusy = false;
+        }
+    }
     if (ownerBusy || handoff.data?.length) {
         await logAlinaRawEvent(message.chatId, 'muted_human', { update_id: message.updateId });
         return;
@@ -146,7 +156,11 @@ export async function processAlinaTelegramUpdate(
         } else if (PANTS_RE.test(t0) && !PAJ_RE.test(t0)) {
             const { data: act } = await admin.from('alina_selfbuy_leads').select('id').eq('chat_id', message.chatId)
                 .in('status', ['tz_sent', 'key_sent', 'wait_product', 'wait_cart', 'wait_order', 'wait_size', 'wait_bank', 'wait_integration', 'wait_pickup', 'wait_shk', 'wait_review', 'wait_reels']).limit(1);
-            if (!act || !act.length) {
+            // Разговор про пижаму уже идёт (Алина только что предлагала модель): «можно со штанами?» это вопрос про 3в1, а не про штаны (1 декабря 2026)
+            const { data: lastA } = await admin.from('alina_selfbuy_events').select('payload').eq('chat_id', message.chatId).eq('event_type', 'chat_log')
+                .eq('payload->>dir', 'alina').gt('created_at', new Date(Date.now() - 40 * 60_000).toISOString()).order('created_at', { ascending: false }).limit(3);
+            const pajamaTalk = ((lastA || []) as Array<{ payload: { text?: string } }>).some((x) => /пижам|[23]\s?в\s?1|модел|берёте/i.test(String(x.payload?.text || '')));
+            if ((!act || !act.length) && !pajamaTalk) {
                 await logAlinaRawEvent(message.chatId, 'pants_muted', { text: t0.slice(0, 120) });
                 return;
             }
@@ -215,7 +229,7 @@ export async function processAlinaTelegramUpdate(
         }
         // Ответ про наличие моделей (5 минут) и повторный вопрос в том же шаге (3 минуты): второй раз не отправляем, чтобы не было дублей.
         if (tag === 'models' || (tag && tag.startsWith('ask:'))) {
-            const windowMs = tag === 'models' ? 90_000 : 3 * 60_000; // список моделей повторно можно через 1,5 минуты: новый вопрос клиента не глушим
+            const windowMs = tag === 'models' ? 20_000 : 3 * 60_000; // список моделей повторно можно через 1,5 минуты: новый вопрос клиента не глушим
             const { data: shown } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', message.chatId).eq('event_type', 'chat_log')
                 .eq('payload->>dir', 'alina').eq('payload->>kind', tag).gt('created_at', new Date(Date.now() - windowMs).toISOString()).limit(1);
             if (shown && shown.length) {
@@ -237,7 +251,10 @@ export async function processAlinaTelegramUpdate(
         if (replies.some(unsafeReply)) replies = replies.map((r) => (unsafeReply(r) ? SAFE_REPLY : r));
         const { data: prev } = await admin.from('alina_selfbuy_events').select('payload, created_at').eq('chat_id', message.chatId)
             .eq('event_type', 'chat_log').eq('payload->>dir', 'alina').order('created_at', { ascending: false }).limit(3);
-        replies = dedupeReplies(replies, (prev || []).map((x: { payload: { text?: string } }) => String(x.payload?.text || '')));
+        // Слово в слово не повторяем только то, что писали в последние 10 минут: раньше сравнивали с любыми тремя прошлыми репликами, и повторный вопрос
+        // («Берёте?» после ответа «Нет» или «А модель чего?») тихо пропадал, клиент оставался без ответа (1 декабря 2026)
+        replies = dedupeReplies(replies, (prev || []).filter((x: { created_at: string }) => Date.now() - Date.parse(x.created_at) < 10 * 60_000)
+          .map((x: { payload: { text?: string } }) => String(x.payload?.text || '')));
         // То же по смыслу (другие слова): за последние 90 секунд почти такую реплику уже отправляли, второй раз не шлём.
         // Списки моделей не повторяем 5 минут, остальные реплики 90 секунд.
         replies = replies.filter((r) => dropRecentSimilar([r], (prev || [])
@@ -319,6 +336,9 @@ async function notifyMedia(botId: BotId, envToken: string, update: Parameters<ty
         const { data: recent } = await admin.from('alina_selfbuy_events').select('id').eq('chat_id', bm.chat.id).eq('event_type', 'media_notice')
             .gt('created_at', new Date(Date.now() - 10 * 60_000).toISOString()).limit(1);
         if (recent && recent.length) return;
+        // После «Ждёт получения» клиентов ведут люди: про их видео и файлы в группу не пишем.
+        { const { data: ls } = await admin.from('alina_selfbuy_leads').select('status').eq('chat_id', bm.chat.id).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+          if (['wait_pickup', 'wait_shk', 'wait_review', 'wait_reels', 'done'].includes(String((ls as { status?: string } | null)?.status || ''))) return; }
         const group = await managerGroupId();
         const { data: credentials } = await admin.from('telegram_bot_secrets').select('token').eq('bot_id', botId).maybeSingle();
         const token = String(credentials?.token || envToken).trim();

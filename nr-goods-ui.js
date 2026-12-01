@@ -241,6 +241,13 @@
         b.onclick = adjustOpen; tools.insertBefore(b, tools.firstChild);
     }
 
+    // Сменили кабинет, пока открыты «Раздачи»: загружаем раздачи нового кабинета сразу (владелец, 1 декабря 2026: список оставался от прошлого кабинета)
+    doc.addEventListener('cabinet-changed', function () {
+        var give = doc.getElementById('nr-ads-give');
+        if (!give || give.hidden || !cab() || !root.NrGiveawaySets) return;
+        root.NrGiveawaySets.show({ host: give, supabase: db(), cabinetId: cab() });
+    });
+
     // «Раздачи» и «Контент» живут в «Продвижении» (только команда): полоска «Реклама | Раздачи | Контент» над списком кампаний.
     function setAdsView(which) {
         var bar = doc.getElementById('nr-ads-tabs'), view = doc.getElementById('adv-view-ads');
@@ -249,8 +256,9 @@
         Array.prototype.forEach.call(bar.children, function (x) { x.classList.toggle('is-on', x.getAttribute('data-av') === which); });
         give.hidden = which !== 'give'; content.hidden = which !== 'content';
         view.style.display = which === 'ads' ? '' : 'none';
-        if (which === 'give' && root.NrGiveaways && cab()) root.NrGiveaways.show({ host: give, supabase: db(), cabinetId: cab() });
-        else if (root.NrGiveaways) root.NrGiveaways.hide();
+        // Раздачи карточками (30 ноября 2026); если модуль не загрузился, прежняя таблица
+        if (which === 'give' && cab() && (root.NrGiveawaySets || root.NrGiveaways)) (root.NrGiveawaySets || root.NrGiveaways).show({ host: give, supabase: db(), cabinetId: cab() });
+        else { if (root.NrGiveaways) root.NrGiveaways.hide(); if (root.NrGiveawaySets) root.NrGiveawaySets.hide(); }
         if (which === 'content') {
             // разметка контент-завода переезжает сюда один раз, дальше он рисует в тот же #cf-root
             var src = doc.getElementById('tab-content-factory');
