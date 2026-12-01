@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { offersYes, isModelPrompt, isModelPromptLoop, expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
+import { isRefusal, offersYes, isModelPrompt, isModelPromptLoop, expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
 
 for (const s of STEPS) if (s.status !== 'closed') assert.equal(sheetStatusOfStep(s.status), s.sheet, s.status);
 assert.equal(sheetStatusOfStep('closed'), '');
@@ -41,3 +41,8 @@ assert.equal(isModelPromptLoop(qs, 'Сегодня доступны шокола
 assert.equal(isModelPromptLoop(qs.slice(0, 1), 'Какую модель выберете?'), false, 'второй вопрос ещё можно');
 assert.equal(isModelPromptLoop(qs, 'Высылаю ТЗ для ознакомления'), false, 'не вопрос про модель');
 console.log('offer loop: ok');
+
+// Ошибка 29 (1 декабря 2026, @amariya_22): на «Отказ» Алина прислала ключ
+for (const x of ['Отказ', 'отказ', 'Отказываюсь', 'Не актуально', 'уже не актуально, спасибо', 'Передумала', 'не хочу', 'Отмена', 'Не буду']) assert.equal(isRefusal(x), true, x);
+for (const x of ['Да', 'Согласна', 'не могу найти', 'Подскажите, пожалуйста, как отказаться от этого и что дальше делать, я не поняла', '']) assert.equal(isRefusal(x), false, x);
+console.log('refusal: ok');

@@ -94,3 +94,13 @@ export function isModelPrompt(text: string): boolean {
 export function isModelPromptLoop(previousAlinaTexts: string[], next: string): boolean {
   return isModelPrompt(next) && previousAlinaTexts.filter(isModelPrompt).length >= 2;
 }
+
+/**
+ * Клиент отказывается («Отказ», «не актуально», «передумала», «не буду»): короткое сообщение, где отказ главное.
+ * Алина тогда молча освобождает место и больше не пишет (владелец, 1 декабря 2026, @amariya_22: на «Отказ» Алина ответила ключом).
+ */
+export function isRefusal(text: string): boolean {
+  const t = String(text || '').replace(/\s*\(в ответ на[\s\S]*$/, '').trim().toLowerCase().replace(/ё/g, 'е');
+  if (!t || t.length > 45) return false;
+  return /(?:^|[^а-я])(?:отказ\S*|не\s+актуальн\S*|неактуальн\S*|передума\S*|не\s+хочу|не\s+буду|отмен\S*|не\s+интересно|не\s+нужно\s+уже|уже\s+не\s+надо)(?![а-я])/.test(t);
+}

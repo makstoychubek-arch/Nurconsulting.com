@@ -5,7 +5,7 @@
 import { type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { secretOrEnv } from './integration-secrets.ts';
 import { googleAccessToken } from './alina-google-auth.ts';
-import { getLastRazdachi, resolveActiveSheet } from './alina-sheet-plan.ts';
+import { getLastRazdachi, resolveActiveSheet, fetchSheetPlan } from './alina-sheet-plan.ts';
 import {
   colLetter,
   claimFreeRow,
@@ -234,7 +234,9 @@ export type PlaceResult =
 async function placeCtx(db: SupabaseClient) {
   const active = await resolveActiveSheet(db);
   const saJson = await secretOrEnv('GOOGLE_SERVICE_ACCOUNT_JSON');
-  const cached = getLastRazdachi();
+  let cached = getLastRazdachi();
+  // В «холодной» функции листа в памяти ещё нет: читаем его, иначе место не освободить и не занять (ошибка 30, 1 декабря 2026)
+  if (active?.sheet_id && saJson && (!cached || cached.sheetId !== active.sheet_id)) { await fetchSheetPlan(false).catch(() => null); cached = getLastRazdachi(); }
   if (!active?.sheet_id || !saJson || !cached || cached.sheetId !== active.sheet_id) return null;
   const tab = active.cabinet_key === 'mars' ? 'Раздачи Пижам' : (Deno.env.get('ALINA_LEADS_TAB') || 'Раздачи').trim();
   return { sheet: cached.sheet, tab, sheetId: active.sheet_id, saJson };
