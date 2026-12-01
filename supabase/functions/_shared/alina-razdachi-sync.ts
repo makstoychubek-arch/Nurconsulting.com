@@ -83,21 +83,8 @@ function sheetIO(sheetId: string, token: string): SheetIO {
 /** Поля Алины для строки блогера. Модель, вид, ТГ и дата уже в строке и не пишутся. */
 const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
-/** Дата получения со скрина заказа («27 ноября», «27.11») → дд.мм.гггг. Пустая строка, если даты нет. */
-export function parseDeliveryDate(text: string | null | undefined, now = Date.now()): string {
-  const t = String(text ?? '').toLowerCase();
-  const year = new Date(now + 3 * 3600_000).getUTCFullYear();
-  // Без года: если дата оказалась на полгода и больше в прошлом («6 января» в ноябре), это следующий год (30 ноября: интеграция «5-6 января» записалась как 06.01.2026).
-  const yearFor = (d: number, mo: number): number => {
-    const t0 = Date.UTC(year, mo - 1, d), n0 = now + 3 * 3600_000;
-    return n0 - t0 > 180 * 86400_000 ? year + 1 : year;
-  };
-  let m = t.match(/(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/);
-  if (m) { const mo = RU_MONTHS.indexOf(m[2]) + 1; return `${m[1].padStart(2, '0')}.${String(mo).padStart(2, '0')}.${yearFor(Number(m[1]), mo)}`; }
-  m = t.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);
-  if (m) return `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}.${m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : m[3]) : yearFor(Number(m[1]), Number(m[2]))}`;
-  return '';
-}
+import { parseDeliveryDate } from './alina-dates.ts';
+export { parseDeliveryDate };
 
 /** Дата интеграции из сообщения: «интеграция 28.11», «выйду 28 ноября», «выложу завтра». loose: годится и просто дата («28.11», «завтра»). Пусто, если даты нет. */
 import { weekdayDate } from './alina-dates.ts';

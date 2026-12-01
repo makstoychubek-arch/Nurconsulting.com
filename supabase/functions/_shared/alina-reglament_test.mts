@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { normModel, matchModels } from './alina-razdachi.ts';
+import { parseDeliveryDate } from './alina-dates.ts';
 import { isRefusal, offersYes, isModelPrompt, isModelPromptLoop, expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
 
 for (const s of STEPS) if (s.status !== 'closed') assert.equal(sheetStatusOfStep(s.status), s.sheet, s.status);
@@ -46,3 +48,17 @@ console.log('offer loop: ok');
 for (const x of ['Отказ', 'отказ', 'Отказываюсь', 'Не актуально', 'уже не актуально, спасибо', 'Передумала', 'не хочу', 'Отмена', 'Не буду']) assert.equal(isRefusal(x), true, x);
 for (const x of ['Да', 'Согласна', 'не могу найти', 'Подскажите, пожалуйста, как отказаться от этого и что дальше делать, я не поняла', '']) assert.equal(isRefusal(x), false, x);
 console.log('refusal: ok');
+
+// Ошибки 31–33 (1 декабря 2026): «3/1», «4Декабрь», неверный логин
+const MODELS = ['Пижама 2в1 шоколадный', 'Пижама 3в1 шоколадный'];
+for (const x of ['3/1', '3 / 1', '3-1', '3 на 1', '3х1', '3 в 1']) assert.equal(normModel(x), '3в1', x);
+assert.deepEqual(matchModels(MODELS, '3/1 шоколадный'), ['Пижама 3в1 шоколадный']);
+assert.equal(normModel('Пижама 2в1 шоколадный'), 'пижама 2в1 шоколадный');
+assert.equal(normModel('размер 42/44'), 'размер 42/44', 'размеры не трогаем');
+const NOW = Date.UTC(2026, 11, 1, 9, 0, 0);
+assert.equal(parseDeliveryDate('4Декабрь', NOW), '04.12.2026');
+assert.equal(parseDeliveryDate('4 декабря', NOW), '04.12.2026');
+assert.equal(parseDeliveryDate('4 декабрь', NOW), '04.12.2026');
+assert.equal(parseDeliveryDate('12 мая', NOW), '12.05.2027');
+assert.equal(parseDeliveryDate('просто текст', NOW), '');
+console.log('fixes 31-33: ok');

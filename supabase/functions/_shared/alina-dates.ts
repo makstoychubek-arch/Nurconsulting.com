@@ -1,3 +1,4 @@
+const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 // Даты из слов клиента без внешних зависимостей (чтобы проверять в тестах).
 const WD: Array<[RegExp, number]> = [[/понедельник/, 1], [/вторник/, 2], [/(?:^|\s)сред[ауы]?(?=\s|$|[.,!?])/, 3], [/четверг/, 4], [/пятниц/, 5], [/суббот/, 6], [/воскресень/, 0]];
 
@@ -34,4 +35,25 @@ export function pickupDateFromText(text: string, now = Date.now()): string {
   } else if (month < today.getUTCMonth() + 1 - 1) year += 1;
   if (month < 1 || month > 12) return '';
   return `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`;
+}
+
+/** Дата получения со скрина заказа («27 ноября», «27.11») → дд.мм.гггг. Пустая строка, если даты нет. */
+export function parseDeliveryDate(text: string | null | undefined, now = Date.now()): string {
+  const t = String(text ?? '').toLowerCase();
+  const year = new Date(now + 3 * 3600_000).getUTCFullYear();
+  // Без года: если дата оказалась на полгода и больше в прошлом («6 января» в ноябре), это следующий год (30 ноября: интеграция «5-6 января» записалась как 06.01.2026).
+  const yearFor = (d: number, mo: number): number => {
+    const t0 = Date.UTC(year, mo - 1, d), n0 = now + 3 * 3600_000;
+    return n0 - t0 > 180 * 86400_000 ? year + 1 : year;
+  };
+  // Пробел между числом и месяцем необязателен («4Декабрь»), месяц в любой форме («4 декабрь», «4 декабря»)
+  const STEMS = ['январ', 'феврал', 'март', 'апрел', 'ма[йя]', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
+  let m: RegExpMatchArray | null = null;
+  for (let i = 0; i < STEMS.length && !m; i++) {
+    const mm = t.match(new RegExp(`(\\d{1,2})\\s*${STEMS[i]}[а-я]*`));
+    if (mm) { const mo = i + 1; return `${mm[1].padStart(2, '0')}.${String(mo).padStart(2, '0')}.${yearFor(Number(mm[1]), mo)}`; }
+  }
+  m = t.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);
+  if (m) return `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}.${m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : m[3]) : yearFor(Number(m[1]), Number(m[2]))}`;
+  return '';
 }
