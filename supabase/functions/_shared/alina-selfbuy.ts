@@ -51,7 +51,7 @@ import { moveReviewDate, releaseClientPlace } from './alina-razdachi-sync.ts';
 import { BRAND_REPLIES, askedAgainKind, isAck, isBrandQuestion, saysNotReceived } from './alina-guard.ts';
 import { freeSlots, matchModels, nearestFree, normModel, dayClosedOn, isModelBlocked, ruDay, setBlockedModels, setDayClosed, setLateException, setTodayOnly, todayOnlyOn, todayMskKey, tooLateForToday } from './alina-razdachi.ts';
 import { getLastRazdachi } from './alina-sheet-plan.ts';
-import { expectedYesDecision } from './alina-reglament.ts';
+import { expectedYesDecision, offersYes, isModelPrompt, isModelPromptLoop } from './alina-reglament.ts';
 import {
   analyzeAlinaScreenshot,
   downloadTelegramFile,
@@ -600,6 +600,26 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       .gt('created_at', new Date(Date.now() - 12 * 3600_000).toISOString()).limit(1);
     if (rel && rel.length && !(res.replies.some((x) => /не\s+получилось\s+помочь/i.test(x)))) res = { ...res, replies: [] };
   }
+  // Предложили конкретную модель («Берёте? Напишите «да»»): запоминаем ожидание, иначе «да» клиента не к чему привязать и Алина снова спрашивает про модель (карусель, 1 декабря 2026)
+  try {
+    for (const x of res.replies) {
+      if (!offersYes(x)) continue;
+      const ms = matchModels(PAJAMA_MODEL_NAMES, x);
+      if (ms.length === 1) await logAlinaRawEvent(opts.chatId, 'expect', { kind: 'start_deal', model: ms[0], by: 'offer_text' });
+    }
+  } catch { /* без ожидания: сработает обычная логика */ }
+  // Карусель вопросов про модель: третий такой вопрос подряд за 40 минут не шлём, передаём менеджеру
+  try {
+    if (res.replies.some((x) => isModelPrompt(x)) && !res.escalate) {
+      const { data: prev } = await admin().from('alina_selfbuy_events').select('payload').eq('chat_id', opts.chatId).eq('event_type', 'chat_log')
+        .gt('created_at', new Date(Date.now() - 40 * 60_000).toISOString()).order('created_at', { ascending: false }).limit(40);
+      const texts = ((prev || []) as Array<{ payload: { dir?: string; text?: string } }>).filter((e) => e.payload?.dir === 'alina').map((e) => String(e.payload?.text || ''));
+      if (res.replies.some((x) => isModelPromptLoop(texts, x))) {
+        await logAlinaRawEvent(opts.chatId, 'prompt_loop', { text: String(opts.text || '').slice(0, 120) });
+        res = { ...res, photos: undefined, replies: ['Секунду, уточню у менеджера и вернусь к вам 🙏'] };
+      }
+    }
+  } catch { /* без проверки */ }
   // Менеджеру передаём, если Алина пообещала «уточню / спрошу / передам» (в любой формулировке) или клиент прямо зовёт менеджера.
   const promised = res.replies.some((x) => /уточню|спрошу|передам|узнаю у|выясню|сверю/i.test(x));
   const asksManager = /(?:^|[^а-яё])(менеджер\S*|оператор\S*|живо\S* человек\S*|администратор\S*)(?![а-яё])/i.test((opts.text || '').slice(0, 300));
