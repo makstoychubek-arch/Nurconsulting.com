@@ -3619,3 +3619,9 @@ html body .gs-tabs { flex: none; }
 
 /* Закреплённое тонкое меню: всплывающий список раздела стоит вплотную к столбику, а не на месте широкого меню */
 html.nr-rail-lock body .sidebar-flyout { left: calc(var(--nr-rail-w, 64px) + 22px); }
+
+/* Калькулятор раздач, вариант 2 «спокойный» (владелец, 1 декабря 2026): без заливок, зелёный и красный у денег, редактируемые ячейки подчёркнуты точками, количество жирным */
+html body .gs-wrap input.gs-in { text-decoration: underline dotted; text-decoration-color: var(--text-muted); text-underline-offset: 4px; }
+html body .gs-wrap input.gs-in:focus { text-decoration: none; }
+html body .gs-wrap input.gs-in[data-k="qty"] { font-weight: 900; }
+html body .gs-wrap table.gs-ct td.gs-pos, html body .gs-wrap table.gs-ct td.gs-neg { font-weight: 900; }
