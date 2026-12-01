@@ -60,12 +60,20 @@ const baseTables = (sets) => ({
         await page.waitForSelector('#nr-ads-give .gs-rt tbody tr[data-r]', { timeout: 6000 });
         assert.strictEqual(await page.locator('#nr-ads-give .gs-rt tbody tr[data-r]').count(), 5, '5 строк ровно по графику');
         assert.strictEqual(await page.locator('#nr-ads-give .gs-rt thead th').count(), 26, 'все колонки листа');
-        assert.ok(/не согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка согласования дня');
+        assert.ok(await page.locator('#nr-ads-give .gs-dp.no.on').count() === 1 && await page.locator('#nr-ads-give [data-act="approve"]').count() === 1, 'сегодняшний день красный и есть кнопка «Согласовать день»');
+        assert.strictEqual(await page.locator('#nr-ads-give [data-q], #nr-ads-give [data-act="addrow"]').count(), 0, 'постоянной строки поиска и «Добавить строку» нет');
         assert.ok(/Занято/.test(await page.textContent('#nr-ads-give .gs-day1')) && await page.locator('#nr-ads-give .gs-strip').count() === 0, 'показатели в одной строке с днём, больших карточек нет');
         // «Согласовать день» пишет план дня и для Алины (alina_settings.dayPlan), плашка становится «согласован»
         await page.click('#nr-ads-give [data-act="approve"]');
         assert.ok(await until(() => env.calls.some((c) => c.kind === 'write' && c.table === 'alina_settings')), 'план дня записан в настройки Алины');
-        assert.ok(/план согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка «план согласован»');
+        assert.ok(/план согласован/.test(await page.textContent('#nr-ads-give .gs-day')) && await page.locator('#nr-ads-give .gs-dp.ok.on').count() === 1, 'день стал зелёным: плашка «план согласован»');
+        // Ctrl+F открывает поиск по всей таблице, Esc закрывает
+        await page.click('#nr-ads-give [data-tab="rows"]'); await page.waitForTimeout(200);
+        await page.keyboard.press('Control+f'); await page.waitForSelector('#nr-ads-give .gs-find input', { timeout: 3000 });
+        await page.fill('#nr-ads-give .gs-find input', 'шоколад'); await page.waitForTimeout(200);
+        assert.ok(/найдено/.test(await page.textContent('#nr-ads-give .gs-find')), 'поиск показывает число найденного');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+        assert.strictEqual(await page.locator('#nr-ads-give .gs-find').count(), 0, 'Esc закрывает поиск');
         // каркас: вкладки внизу на одном месте на всех листах, день и даты закреплены при прокрутке строк
         const tabY = async () => Math.round(await page.evaluate(() => document.querySelector('#nr-ads-give .gs-tabs').getBoundingClientRect().top));
         const yRows = await tabY();

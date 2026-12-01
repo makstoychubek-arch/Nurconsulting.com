@@ -101,7 +101,7 @@
 
     // ───────── состояние ─────────
 
-    var state = { sb: null, cab: '', host: null, active: false, sets: [], cur: null, tab: 'graph', rows: [], rowsLoaded: false, arts: [], artsLoaded: false, loading: true, modal: null, day: '', q: '', winShift: 0, legacy: false, saveT: 0, toastOn: false };
+    var state = { find: false, sb: null, cab: '', host: null, active: false, sets: [], cur: null, tab: 'graph', rows: [], rowsLoaded: false, arts: [], artsLoaded: false, loading: true, modal: null, day: '', q: '', winShift: 0, legacy: false, saveT: 0, toastOn: false };
 
     function toast(type, title, text) {
         if (root.NrUi && root.NrUi.toast) root.NrUi.toast(type, title, text || '');
@@ -254,23 +254,32 @@
 
     function normModelKey(m) { return String(m || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
     function rowsData() { return state.rows.slice().sort(function (a, b) { var da = parseRu((a.data || {}).order_date), db = parseRu((b.data || {}).order_date); return ((da ? +da : 9e15) - (db ? +db : 9e15)) || (a.pos - b.pos); }); }
+    // Статус согласования дня: прошедшие дни считаются согласованными; сегодня и вперёд: общий план дня Алины (dayPlan, в том числе next) или список согласованных дней раздачи
+    function dayOk(d) {
+        var x = parseRu(d); if (!x) return false;
+        if (+x < +parseRu(todayRu())) return true;
+        var st = (state.cur && state.cur.settings) || {}, pl = state.dayPlan || {};
+        if ((st.approved_days || []).indexOf(d) >= 0 || st.approved_day === d) return true;
+        return (pl.status === 'approved' && pl.day === d) || Boolean(pl.next && pl.next.status === 'approved' && pl.next.day === d);
+    }
     function rowsHtml() {
         var s = state.cur, tt = todayRu();
         var all = rowsData();
         var days = []; all.forEach(function (r) { var d = (r.data || {}).order_date; if (d && days.indexOf(d) < 0) days.push(d); });
         if (!state.day || days.indexOf(state.day) < 0) state.day = days.indexOf(tt) >= 0 ? tt : (days[days.length - 1] || '');
         var q = String(state.q || '').trim().toLowerCase();
-        var view = all.filter(function (r) { var d = r.data || {}; return (!state.day || d.order_date === state.day) && (!q || String(d.tg_link || '').toLowerCase().indexOf(q) >= 0); });
+        var view = all.filter(function (r) { var d = r.data || {}; if (q) return Object.keys(d).some(function (k) { return String(d[k] == null ? '' : d[k]).toLowerCase().indexOf(q) >= 0; }); return !state.day || d.order_date === state.day; });
         var dayRows = all.filter(function (r) { return (r.data || {}).order_date === state.day; });
         var busy = dayRows.filter(function (r) { return String((r.data || {}).tg_link || '').trim(); }).length;
         var waiting = dayRows.filter(function (r) { return (r.data || {}).status === 'Ждёт получения'; }).length;
         var byModel = {}; dayRows.forEach(function (r) { var d = r.data || {}; if (!String(d.tg_link || '').trim()) byModel[d.model] = (byModel[d.model] || 0) + 1; });
-        var approved = (s.settings && s.settings.approved_day === state.day) || Boolean(state.dayPlan && state.dayPlan.status === 'approved' && state.dayPlan.day === state.day);
+        var approved = dayOk(state.day);
         var shortM = function (m) { return String(m || '').replace(/^Пижама\s+/i, ''); };
         var metrics = '<div class="gs-mi"><span class="gs-mm"><small>Занято</small><b>' + busy + '/' + dayRows.length + '</b></span>' + Object.keys(byModel).slice(0, 3).map(function (m) { return '<i class="gs-sep"></i><span class="gs-mm"><small>' + esc(shortM(m)) + ' свободно</small><b>' + byModel[m] + '</b></span>'; }).join('') + '<i class="gs-sep"></i><span class="gs-mm"><small>Ждёт</small><b>' + waiting + '</b></span></div>';
-        var dayBar = '<div class="gs-day gs-day1"><b>День ' + esc(state.day || '—') + '</b>' + (approved ? '<span class="gs-pos">● план согласован</span>' : '<span class="gs-neg">● не согласован</span><button type="button" class="gs-btn" data-act="approve">Согласовать день</button>') + metrics + '</div>';
+        var dayBar = '<div class="gs-day gs-day1"><b>День ' + esc(state.day || '—') + '</b>' + (approved ? '<span class="gs-pos">● план согласован</span>' : '<button type="button" class="gs-btn" data-act="approve">Согласовать день</button>') + metrics + '</div>';
         var strip = '';
-        var filters = '<div class="gs-filters">' + days.slice(-10).map(function (d) { return '<button type="button" class="gs-pill' + (d === state.day ? ' on' : '') + '" data-day="' + esc(d) + '">' + shortDay(d) + '</button>'; }).join('') + '<span class="gs-sp"></span><input class="gs-search" data-q placeholder="Поиск по логину" value="' + esc(state.q) + '" aria-label="Поиск"><button type="button" class="gs-btn ghost" data-act="addrow">+ Добавить строку</button></div>';
+        var filters = '<div class="gs-days" data-days>' + days.map(function (d) { return '<button type="button" class="gs-pill gs-dp ' + (dayOk(d) ? 'ok' : 'no') + (d === state.day ? ' on' : '') + '" data-day="' + esc(d) + '" title="' + (dayOk(d) ? 'План дня согласован' : 'План дня не согласован') + '"><i class="gs-dot"></i>' + shortDay(d) + '</button>'; }).join('') + '</div>';
+        var findBox = state.find ? '<div class="gs-find" role="search"><input class="gs-search" data-q placeholder="Найти в таблице" value="' + esc(state.q) + '" aria-label="Поиск по таблице"><i>' + (q ? view.length + ' найдено' : '') + '</i><button type="button" class="gs-x" data-act="closefind" aria-label="Закрыть поиск">Esc</button></div>' : '';
         var head = '<tr>' + COLS.map(function (c) { return '<th style="min-width:' + c.w + 'px">' + esc(c.l) + '</th>'; }).join('') + '</tr>';
         if (!state.rowsLoaded) {
             var sk = ''; for (var i = 0; i < 8; i++) sk += '<tr class="gs-load">' + COLS.map(function (c) { return '<td>' + (c.k === 'model' ? 'Пижама 2в1 шоколадный' : '00.00.0000') + '</td>'; }).join('') + '</tr>';
@@ -286,7 +295,7 @@
                 return '<td><input class="gs-cell" data-k="' + c.k + '" value="' + esc(v) + '" aria-label="' + esc(c.l) + '"></td>';
             }).join('') + '</tr>';
         }).join('');
-        return dayBar + strip + filters + '<div class="gs-tw gs-rows"><table class="gs-rt"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + COLS.length + '" class="gs-tip" style="text-align:center;padding:22px">Строк нет. Укажите раздачи по дням в «Графике» и нажмите «Готово».</td></tr>') + '</tbody></table></div>';
+        return filters + dayBar + findBox + '<div class="gs-tw gs-rows"><table class="gs-rt"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + COLS.length + '" class="gs-tip" style="text-align:center;padding:22px">Строк нет. Укажите раздачи по дням в «Графике» и нажмите «Готово».</td></tr>') + '</tbody></table></div>';
     }
 
     function setHtml() {
@@ -341,10 +350,13 @@
         if (!state.host) return;
         var sc = state.host.querySelector('.gs-sheet'), sx = sc ? sc.scrollLeft : 0, sy = sc ? sc.scrollTop : 0;
         var rw = state.host.querySelector('.gs-rows'), rx = rw ? rw.scrollLeft : 0, ry = rw ? rw.scrollTop : 0;
+        var ds = state.host.querySelector('[data-days]'), dx = ds ? ds.scrollLeft : -1;
         var inner = state.cur ? setHtml() : listHtml();
         state.host.innerHTML = '<div class="gs-wrap' + (state.loading ? ' is-loading' : '') + '">' + inner + modalHtml() + '</div>';
         var sc2 = state.host.querySelector('.gs-sheet'); if (sc2) { sc2.scrollLeft = sx; sc2.scrollTop = sy; }
         var rw2 = state.host.querySelector('.gs-rows'); if (rw2 && state.rowsLoaded) { rw2.scrollLeft = rx; rw2.scrollTop = ry; }
+        var ds2 = state.host.querySelector('[data-days]');
+        if (ds2) { if (dx >= 0) ds2.scrollLeft = dx; var onp = ds2.querySelector('.gs-pill.on'); if (onp && (onp.offsetLeft < ds2.scrollLeft || onp.offsetLeft + onp.offsetWidth > ds2.scrollLeft + ds2.clientWidth)) ds2.scrollLeft = Math.max(0, onp.offsetLeft - ds2.clientWidth / 2 + onp.offsetWidth / 2); }
         headTitle();
         fitHeight();
     }
@@ -430,17 +442,22 @@
         if (act === 'back') { state.cur = null; state.modal = null; saveView(); paint(); return; }
         if (act === 'done') return applyDone();
         if (act === 'week') { state.winShift += Number(a.dataset.d) || 0; paint(); return; }
-        if (act === 'addrow') return addRow();
         if (act === 'settings') { state.modal = { type: 'settings' }; paint(); return; }
         if (act === 'approve') {
-            var dayA = state.day || todayRu(), st = Object.assign({}, state.cur.settings || {}, { approved_day: dayA });
-            saveSet({ settings: st }, true);
-            // тот же план дня видит Алина: пишем в alina_settings.dayPlan (только команда, RLS)
-            var planA = { day: dayA, status: 'approved', approved_at: new Date().toISOString(), approved_by: 'site' };
-            state.dayPlan = planA;
-            Promise.resolve(state.sb.from('alina_settings').upsert({ key: 'dayPlan', value: planA, updated_at: new Date().toISOString() }, { onConflict: 'key' })).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'План дня не дошёл до Алины: ' + r.error.message + '. Нажмите ещё раз.'); }, function () { toast('error', 'Раздачи', 'Нет связи: план дня не дошёл до Алины. Нажмите ещё раз.'); });
+            var dayA = state.day || todayRu(), cs = state.cur.settings || {};
+            var days2 = (cs.approved_days || []).filter(function (d) { return d !== dayA; }).concat([dayA]).slice(-60);
+            saveSet({ settings: Object.assign({}, cs, { approved_day: dayA, approved_days: days2 }) }, true);
+            // тот же план дня видит Алина (alina_settings.dayPlan): сегодня это сам план, завтра поле next (как у утреннего согласования), дальше только на сайте
+            var old = state.dayPlan || {}, nowIso = new Date().toISOString(), planA = null;
+            if (dayA === todayRu()) planA = Object.assign({}, old.day === dayA ? old : {}, { day: dayA, status: 'approved', approved_at: nowIso, approved_by: 'site' });
+            else if (+parseRu(dayA) > +parseRu(todayRu()) && +parseRu(dayA) - +parseRu(todayRu()) <= 86400000 * 1.5) planA = Object.assign({}, old, { next: { day: dayA, status: 'approved' } });
+            if (planA) {
+                state.dayPlan = planA;
+                Promise.resolve(state.sb.from('alina_settings').upsert({ key: 'dayPlan', value: planA, updated_at: nowIso }, { onConflict: 'key' })).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'План дня не дошёл до Алины: ' + r.error.message + '. Нажмите ещё раз.'); }, function () { toast('error', 'Раздачи', 'Нет связи: план дня не дошёл до Алины. Нажмите ещё раз.'); });
+            }
             paint(); toast('success', 'Раздачи', 'День ' + dayA + ' согласован'); return;
         }
+        if (act === 'closefind') { state.find = false; state.q = ''; paint(); return; }
         if (act === 'addart') { var mn2 = state.host.querySelector('#gs-menu'); if (mn2) { mn2.classList.toggle('on'); ev.stopPropagation(); } return; }
         if (act === 'legacy') { if (root.NrGiveaways) { state.host.innerHTML = '<div class="gs-wrap"><div class="gs-top"><div class="gs-title"><button type="button" class="gs-back" data-act="unlegacy" aria-label="К списку раздач">‹</button><h2>Таблица раздач (прежняя)</h2></div></div><div id="gs-legacy"></div></div>'; root.NrGiveaways.show({ host: state.host.querySelector('#gs-legacy'), supabase: state.sb, cabinetId: state.cab }); } return; }
         if (act === 'unlegacy') { if (root.NrGiveaways) root.NrGiveaways.hide(); paint(); return; }
@@ -488,6 +505,16 @@
         if (ev.key === 'Enter' && t.dataset && t.dataset.name !== undefined) { ev.preventDefault(); t.blur(); }
         if ((ev.key === 'Enter' || ev.key === ' ') && t.dataset && t.dataset.open) { ev.preventDefault(); openSet(t.dataset.open); }
         if (ev.key === 'Escape' && state.modal) { state.modal = null; paint(); }
+        if (ev.key === 'Escape' && state.find) { state.find = false; state.q = ''; paint(); }
+    }
+    // Ctrl+F на листе «Раздачи» открывает свой поиск по всей таблице (владелец, 1 декабря 2026): постоянной строки поиска нет
+    if (root.document && !root.__gsFind) {
+        root.__gsFind = true;
+        root.document.addEventListener('keydown', function (ev) {
+            if (!(ev.ctrlKey || ev.metaKey) || String(ev.key).toLowerCase() !== 'f' || !state.active || !state.cur || state.tab !== 'rows' || !state.host || state.host.hidden || !state.host.offsetParent) return;
+            ev.preventDefault(); state.find = true; paint();
+            var el = state.host.querySelector('[data-q]'); if (el) { el.focus(); el.select(); }
+        });
     }
     function bindOnce() {
         if (state.host.__gsBound) return;
