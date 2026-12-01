@@ -202,8 +202,14 @@
         return head + '<div class="gs-grid">' + cards + legacy + '<div class="gs-card gs-new" role="button" tabindex="0" data-act="new"><span>+</span>Создать раздачу</div></div>';
     }
 
+    // Окно дат: с самой ранней даты графика (но не раньше чем за 9 дней до сегодня) на 14 дней; стрелки сдвигают на неделю
     function windowDays() {
-        var start = addDays(todayRu(), -2 + state.winShift * 7), out = [];
+        var tt = todayRu(), first = addDays(tt, -2), fd = parseRu(first), lo = +fd;
+        var blocks = (state.cur && state.cur.schedule && state.cur.schedule.blocks) || [];
+        blocks.forEach(function (b) { Object.keys(b.counts || {}).forEach(function (d) { var x = parseRu(d); if (x && +x < lo && num(b.counts[d]) > 0) lo = +x; }); });
+        var floor = +parseRu(addDays(tt, -9));
+        if (lo < floor) lo = floor;
+        var start = addDays(ruDate(new Date(lo)), state.winShift * 7), out = [];
         for (var i = 0; i < 14; i++) out.push(addDays(start, i));
         return out;
     }
@@ -218,12 +224,12 @@
         var blocks = ((s.schedule && s.schedule.blocks) || []).map(function (b, bi) {
             var tot = days.map(function (d) { return Math.max(0, Math.round(num((b.counts || {})[d]))); });
             var all = Object.keys(b.counts || {}).reduce(function (x, d) { return x + num(b.counts[d]); }, 0);
-            return '<div class="gs-blk-h">' + esc(b.name) + ' <small>' + esc(b.nm_id) + ' · запрос <input class="gs-key" data-b="' + bi + '" value="' + esc(b.key || '') + '" placeholder="ключ (запрос)" aria-label="Запрос"></small></div>'
+            return '<div class="gs-blk-h">' + esc(b.name) + ' <small>' + esc(b.nm_id) + ' · запрос <input class="gs-key" data-b="' + bi + '" value="' + esc(b.key || '') + '" placeholder="ключ (запрос)" aria-label="Запрос" style="width:' + Math.min(48, Math.max(16, String(b.key || '').length + 3)) + 'ch"></small></div>'
                 + '<div class="gs-tw gs-gtw"><table class="gs-gt"><thead><tr><th>Раздач</th>' + days.map(function (d) { return '<th class="' + (d === tt ? 'today' : '') + '">' + shortDay(d) + '</th>'; }).join('') + '<th>Всего</th></tr></thead><tbody><tr><td>по дням</td>'
                 + days.map(function (d, i) { return '<td class="' + (d === tt ? 'today' : '') + '"><input class="gs-num" data-b="' + bi + '" data-d="' + d + '" value="' + (b.counts && b.counts[d] != null ? esc(b.counts[d]) : '') + '" inputmode="numeric" aria-label="' + d + '"></td>'; }).join('') + '<td>' + fmt(all) + '</td></tr></tbody></table></div>';
         }).join('');
         var totals = dayTotals(s, days);
-        var sumRow = '<div class="gs-tw gs-gtw"><table class="gs-gt"><thead><tr><th>Итого за день</th>' + days.map(function (d) { return '<th class="' + (d === tt ? 'today' : '') + '">' + shortDay(d) + '</th>'; }).join('') + '</tr></thead><tbody><tr><td>все артикулы</td>' + totals.map(function (v, i) { return '<td class="' + (days[i] === tt ? 'today' : '') + '"><b>' + v + '</b></td>'; }).join('') + '</tr></tbody></table></div>';
+        var sumRow = '<div class="gs-tw gs-gtw"><table class="gs-gt"><thead><tr><th>Итого</th>' + days.map(function (d) { return '<th class="' + (d === tt ? 'today' : '') + '">' + shortDay(d) + '</th>'; }).join('') + '</tr></thead><tbody><tr><td>все артикулы</td>' + totals.map(function (v, i) { return '<td class="' + (days[i] === tt ? 'today' : '') + '"><b>' + v + '</b></td>'; }).join('') + '</tr></tbody></table></div>';
         return bar + blocks + sumRow;
     }
 
