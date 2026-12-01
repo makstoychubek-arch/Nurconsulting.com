@@ -3645,3 +3645,6 @@ html body #tab-dashboard .dash-st-dot { display: inline-block; width: 8px; heigh
 html body #tab-dashboard .dash-st-mut { color: var(--text-muted); font-size: 12px; font-weight: 600; }
 html { --wb: #8b3dff; --oz: #005bff; }
 html[data-theme="neon"] { --wb: #a66bff; --oz: #3d86ff; }
+
+/* Кнопка «Вышла новая версия · Обновить» (скрипт в <head> dashboard.html) */
+.nr-newver { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; border: 1px solid var(--text-primary, #fff); background: var(--accent, #0a0a0a); color: var(--on-accent, #fff); border-radius: 999px; padding: 9px 18px; font: 800 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
