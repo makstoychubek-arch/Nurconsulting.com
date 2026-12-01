@@ -3616,3 +3616,6 @@ html body .gs-sheet-rows { display: flex; flex-direction: column; overflow: hidd
 html body .gs-sheet-rows .gs-day, html body .gs-sheet-rows .gs-filters { flex: none; }
 html body .gs-sheet-rows .gs-tw.gs-rows { flex: 1; min-height: 0; overflow: auto; margin-bottom: 0; }
 html body .gs-tabs { flex: none; }
+
+/* Закреплённое тонкое меню: всплывающий список раздела стоит вплотную к столбику, а не на месте широкого меню */
+html.nr-rail-lock body .sidebar-flyout { left: calc(var(--nr-rail-w, 64px) + 22px); }
