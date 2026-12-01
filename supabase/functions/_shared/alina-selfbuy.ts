@@ -51,7 +51,7 @@ import { moveReviewDate, releaseClientPlace } from './alina-razdachi-sync.ts';
 import { BRAND_REPLIES, askedAgainKind, isAck, isBrandQuestion, saysNotReceived } from './alina-guard.ts';
 import { freeSlots, matchModels, nearestFree, normModel, dayClosedOn, isModelBlocked, ruDay, setBlockedModels, setDayClosed, setLateException, setTodayOnly, todayOnlyOn, todayMskKey, tooLateForToday } from './alina-razdachi.ts';
 import { getLastRazdachi } from './alina-sheet-plan.ts';
-import { expectedYesDecision, offersYes, isModelPrompt, isModelPromptLoop } from './alina-reglament.ts';
+import { expectedYesDecision, offersYes, isModelPrompt, isModelPromptLoop, isRefusal } from './alina-reglament.ts';
 import {
   analyzeAlinaScreenshot,
   downloadTelegramFile,
@@ -302,6 +302,20 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
         }
       }
     } catch (e) { console.warn('[alina] gave place', e); }
+  }
+  // Клиент отказывается до заказа («Отказ», «не актуально», «передумала»): молча освобождаем место и больше не пишем (владелец, 1 декабря 2026)
+  if (razdachiRowsMode() && (opts.text || '').trim() && !opts.photoFileId && isRefusal(opts.text || '')) {
+    try {
+      const dbr = admin();
+      const { data: lr } = await dbr.from('alina_selfbuy_leads').select('*').eq('chat_id', opts.chatId).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      const leadR = lr as SelfbuyLead | null;
+      if (leadR && ['tz_sent', 'key_sent', 'wait_product', 'ask_filters', 'wait_cart', 'wait_order'].includes(String(leadR.status))) {
+        const row = await releaseClientPlace(dbr, leadR).catch(() => null);
+        await dbr.from('alina_selfbuy_leads').update({ status: 'closed', sheet_row: null, updated_at: new Date().toISOString() }).eq('id', leadR.id);
+        await logAlinaRawEvent(opts.chatId, 'client_refused', { text: String(opts.text || '').slice(0, 80), row });
+        return { replies: [] };
+      }
+    } catch (e) { console.warn('[alina] refusal', e); }
   }
   // План на сегодня ещё не согласован владельцем: клиенту не говорим «мест нет» и не предлагаем завтра (так выходило «нет места → готовы → нет места»),
   // а один раз за 3 часа отвечаем, что раздача откроется позже (30 ноября 2026).
