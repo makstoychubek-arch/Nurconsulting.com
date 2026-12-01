@@ -281,8 +281,8 @@
     function setHtml() {
         var s = state.cur;
         var body = state.tab === 'graph' ? graphHtml() : state.tab === 'calc' ? calcHtml() : rowsHtml();
-        var tabs = '<div class="gs-tabs" role="tablist">' + [['graph', 'График раздач'], ['calc', 'Калькулятор'], ['rows', 'Раздачи']].map(function (t) { return '<button type="button" class="gs-tab' + (state.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>'; }).join('') + '<span class="gs-sp"></span><span class="gs-sync">' + syncLabel(s) + '</span><button type="button" class="gs-btn ghost gs-gear" data-act="settings" aria-label="Настройки раздачи" title="Настройки раздачи"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button></div>';
-        return '<div class="gs-top"><div class="gs-title"><button type="button" class="gs-back" data-act="back" aria-label="К списку раздач">‹</button><h2><span class="gs-name" contenteditable="true" spellcheck="false" data-name>' + esc(s.name) + '</span></h2><span class="gs-edit" aria-hidden="true">✎</span></div></div><div class="gs-sheet" data-tab-body>' + body + '</div>' + tabs;
+        var tabs = '<div class="gs-tabs" role="tablist"><button type="button" class="gs-back" data-act="back" aria-label="К списку раздач" title="К списку раздач">‹</button>' + [['graph', 'График раздач'], ['calc', 'Калькулятор'], ['rows', 'Раздачи']].map(function (t) { return '<button type="button" class="gs-tab' + (state.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>'; }).join('') + '<span class="gs-sp"></span><span class="gs-sync">' + syncLabel(s) + '</span><button type="button" class="gs-btn ghost gs-gear" data-act="settings" aria-label="Настройки раздачи" title="Настройки раздачи"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button></div>';
+        return '<div class="gs-sheet' + (state.tab === 'rows' ? ' gs-sheet-rows' : '') + '" data-tab-body>' + body + '</div>' + tabs;
     }
 
     function modalHtml() {
@@ -290,6 +290,7 @@
         if (m.type === 'settings') {
             var s = state.cur, st = s.settings || {};
             return '<div class="gs-veil on" data-veil><div class="gs-modal" role="dialog" aria-label="Настройки раздачи"><h3>Настройки раздачи</h3>'
+                + '<div class="gs-sc"><h4>Название раздачи</h4><input class="gs-field" data-name value="' + esc(s.name) + '" aria-label="Название раздачи"></div>'
                 + '<div class="gs-sc"><h4>Google-таблица (копия раз в час)</h4><input class="gs-field" data-set="google_url" value="' + esc(st.google_url || '') + '" placeholder="Ссылка на пустую Google-таблицу" aria-label="Ссылка на Google-таблицу"><span class="gs-tip">Создайте пустую таблицу в Google, нажмите «Настройки доступа», выберите «Все, у кого есть ссылка» и роль «Редактор», скопируйте ссылку и вставьте сюда. Сайт главный: правки в таблице при следующей копии перезапишутся.</span></div>'
                 + '<div class="gs-sc"><h4>Согласование дня</h4><label class="gs-chk"><input type="checkbox" data-set="need_approval"' + (st.need_approval !== false ? ' checked' : '') + '> Алина начинает день только после моего подтверждения кнопкой</label><span class="gs-tip">Пока бот не стабилизировался. Потом можно выключить.</span></div>'
                 + '<div class="gs-sc"><h4>Telegram и токен WB для Алины</h4><span class="gs-tip">Подключение Telegram и выбор токена появятся на следующем этапе, вместе с переходом Алины на эту таблицу.</span></div>'
@@ -308,12 +309,21 @@
         return '';
     }
 
+    function headTitle() {
+        var el = root.document && root.document.getElementById('page-title'); if (!el) return;
+        var own = !!(state.active && state.cur);
+        if (own) { if (root.NrNav && root.NrNav.holdTitle) root.NrNav.holdTitle(state.cur.name); else el.textContent = state.cur.name; state.titleOwn = true; }
+        else if (state.titleOwn) { if (root.NrNav && root.NrNav.holdTitle) root.NrNav.holdTitle(''); else el.textContent = 'Раздачи'; state.titleOwn = false; }
+    }
     function paint() {
         if (!state.host) return;
         var sc = state.host.querySelector('.gs-sheet'), sx = sc ? sc.scrollLeft : 0, sy = sc ? sc.scrollTop : 0;
+        var rw = state.host.querySelector('.gs-rows'), rx = rw ? rw.scrollLeft : 0, ry = rw ? rw.scrollTop : 0;
         var inner = state.cur ? setHtml() : listHtml();
         state.host.innerHTML = '<div class="gs-wrap' + (state.loading ? ' is-loading' : '') + '">' + inner + modalHtml() + '</div>';
         var sc2 = state.host.querySelector('.gs-sheet'); if (sc2) { sc2.scrollLeft = sx; sc2.scrollTop = sy; }
+        var rw2 = state.host.querySelector('.gs-rows'); if (rw2 && state.rowsLoaded) { rw2.scrollLeft = rx; rw2.scrollTop = ry; }
+        headTitle();
     }
 
     // ───────── действия ─────────
@@ -438,7 +448,7 @@
     function onBlur(ev) {
         var t = ev.target;
         if (t.dataset && t.dataset.name !== undefined && state.cur) {
-            var nm = String(t.textContent || '').replace(/\s+/g, ' ').trim() || 'Раздача';
+            var nm = String(t.value != null && t.tagName === 'INPUT' ? t.value : (t.textContent || '')).replace(/\s+/g, ' ').trim() || 'Раздача';
             if (nm !== state.cur.name) { saveSet({ name: nm }, true); }
         }
     }
@@ -477,7 +487,7 @@
         if (state.cur) { var again = setOf(state.cur.id); if (again) state.cur = again; else { state.cur = null; saveView(); } }
         paint();
     }
-    function hide() { state.active = false; if (root.NrGiveaways && root.NrGiveaways.hide) { try { root.NrGiveaways.hide(); } catch (e) { /* нет */ } } }
+    function hide() { state.active = false; headTitle(); if (root.NrGiveaways && root.NrGiveaways.hide) { try { root.NrGiveaways.hide(); } catch (e) { /* нет */ } } }
 
     var api = { _reset: function () { state.cab = ''; state.cur = null; state.sets = []; state.rows = []; state.rowsLoaded = false; state.arts = []; state.artsLoaded = false; state.modal = null; if (state.host) state.host.__gsBound = false; }, show: show, hide: hide, COLS: COLS, STATUSES: STATUSES, calcRow: calcRow, calcLineFor: calcLineFor, targetCounts: targetCounts, rowsDiff: rowsDiff, dayTotals: dayTotals, ruDate: ruDate, parseRu: parseRu, addDays: addDays, todayRu: todayRu };
     root.NrGiveawaySets = api;

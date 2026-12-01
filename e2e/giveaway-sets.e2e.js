@@ -36,8 +36,8 @@ const baseTables = (sets) => ({
         await page.fill('.gs-modal [data-vp="1939871819"]', '1700'); await page.fill('.gs-modal [data-vq="1939871819"]', '460');
         await page.fill('.gs-modal [data-cname]', 'Пижамы тест'); await page.press('.gs-modal [data-cname]', 'Tab');
         await page.click('.gs-modal [data-act="create"]');
-        await page.waitForSelector('#nr-ads-give .gs-name', { timeout: 6000 });
-        assert.strictEqual((await page.textContent('#nr-ads-give .gs-name')).trim(), 'Пижамы тест');
+        await page.waitForSelector('#nr-ads-give .gs-tabs', { timeout: 6000 });
+        assert.strictEqual((await page.textContent('#page-title')).trim(), 'Пижамы тест', 'название раздачи в заголовке страницы');
         assert.ok(await until(() => env.calls.some((c) => c.kind === 'write' && c.table === 'giveaway_sets' && c.method === 'POST')), 'раздача записана в базу');
         console.log('ok   создание раздачи: артикул, цена, комиссия 25%, название');
         // 3. График: цифры по дням, «Готово» создаёт строки
@@ -54,6 +54,17 @@ const baseTables = (sets) => ({
         assert.strictEqual(await page.locator('#nr-ads-give .gs-rt thead th').count(), 26, 'все колонки листа');
         assert.ok(/не согласован/.test(await page.textContent('#nr-ads-give .gs-day')), 'плашка согласования дня');
         assert.ok(/Занято/.test(await page.textContent('#nr-ads-give .gs-day1')) && await page.locator('#nr-ads-give .gs-strip').count() === 0, 'показатели в одной строке с днём, больших карточек нет');
+        // каркас: вкладки внизу на одном месте на всех листах, день и даты закреплены при прокрутке строк
+        const tabY = async () => Math.round(await page.evaluate(() => document.querySelector('#nr-ads-give .gs-tabs').getBoundingClientRect().top));
+        const yRows = await tabY();
+        await page.click('#nr-ads-give [data-tab="calc"]'); await page.waitForTimeout(300);
+        assert.strictEqual(await tabY(), yRows, 'вкладки не сдвигаются при переходе Раздачи → Калькулятор');
+        await page.click('#nr-ads-give [data-tab="graph"]'); await page.waitForTimeout(300);
+        assert.strictEqual(await tabY(), yRows, 'вкладки не сдвигаются на графике');
+        await page.click('#nr-ads-give [data-tab="rows"]'); await page.waitForTimeout(300);
+        const dayY0 = await page.evaluate(() => { const rw = document.querySelector('#nr-ads-give .gs-rows'); rw.scrollTop = 200; return Math.round(document.querySelector('#nr-ads-give .gs-day').getBoundingClientRect().top); });
+        await page.waitForTimeout(100);
+        assert.strictEqual(Math.round(await page.evaluate(() => document.querySelector('#nr-ads-give .gs-day').getBoundingClientRect().top)), dayY0, 'строка дня закреплена при прокрутке строк');
         console.log('ok   «Готово» создаёт строки ровно по графику, все 26 колонок, плашка дня');
         // 4. Калькулятор: формулы листа
         await page.click('#nr-ads-give [data-tab="calc"]');
@@ -77,7 +88,7 @@ const baseTables = (sets) => ({
             window.NrGiveawaySets._reset();
             const p = window.NrGiveawaySets.show({ host, supabase: supabase, cabinetId: cab });
             // сразу после вызова, до ответа сервера
-            return { name: !!host.querySelector('.gs-name'), rows: host.querySelectorAll('.gs-rt tbody tr[data-r]').length, list: !!host.querySelector('.gs-grid'), tab: (host.querySelector('.gs-tab.on') || {}).textContent };
+            return { name: !!host.querySelector('.gs-tabs'), rows: host.querySelectorAll('.gs-rt tbody tr[data-r]').length, list: !!host.querySelector('.gs-grid'), tab: (host.querySelector('.gs-tab.on') || {}).textContent };
         }, CAB);
         assert.ok(first.name && !first.list, 'после обновления сразу открыта та же раздача, а не список');
         assert.strictEqual(first.tab, 'Раздачи', 'тот же лист');
