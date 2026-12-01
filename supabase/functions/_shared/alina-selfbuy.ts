@@ -52,7 +52,7 @@ import { moveReviewDate, releaseClientPlace } from './alina-razdachi-sync.ts';
 import { BRAND_REPLIES, askedAgainKind, isAck, isBrandQuestion, saysNotReceived } from './alina-guard.ts';
 import { freeSlots, matchModels, nearestFree, normModel, dayClosedOn, isModelBlocked, ruDay, setBlockedModels, setDayClosed, setLateException, setTodayOnly, todayOnlyOn, todayMskKey, tooLateForToday } from './alina-razdachi.ts';
 import { getLastRazdachi } from './alina-sheet-plan.ts';
-import { expectedYesDecision, offersYes, isModelPrompt, isModelPromptLoop, isRefusal } from './alina-reglament.ts';
+import { expectedYesDecision, offersYes, isModelPrompt, isModelPromptLoop, isRefusal, isNoPlaceText } from './alina-reglament.ts';
 import {
   analyzeAlinaScreenshot,
   downloadTelegramFile,
@@ -643,6 +643,11 @@ export async function handleAlinaClientMessage(opts: Parameters<typeof handleAli
       }
     }
   } catch { /* без проверки */ }
+  // Отказы «мест нет / все заняты / вы не успели» клиентам не пишем вообще (владелец, 1 декабря 2026: ложные отказы прогоняли клиентов): вместо них передаём менеджеру
+  if (res.replies.some((x) => isNoPlaceText(x)) && !res.escalate) {
+    await logAlinaRawEvent(opts.chatId, 'no_place_text_blocked', { text: res.replies.find((x) => isNoPlaceText(x))!.slice(0, 120) });
+    res = { ...res, photos: undefined, replies: ['Секунду, уточню у менеджера и вернусь к вам 🙏'] };
+  }
   // Менеджеру передаём, если Алина пообещала «уточню / спрошу / передам» (в любой формулировке) или клиент прямо зовёт менеджера.
   const promised = res.replies.some((x) => /уточню|спрошу|передам|узнаю у|выясню|сверю/i.test(x));
   const asksManager = /(?:^|[^а-яё])(менеджер\S*|оператор\S*|живо\S* человек\S*|администратор\S*)(?![а-яё])/i.test((opts.text || '').slice(0, 300));
