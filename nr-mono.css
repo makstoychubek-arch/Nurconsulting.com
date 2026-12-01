@@ -3669,3 +3669,6 @@ html body .gs-wrap .gs-blk-h { margin-top: 6px; }
 html body .gs-wrap .gs-gt th:nth-child(n+2), html body .gs-wrap .gs-gt td:nth-child(n+2) { border-left: 2px solid color-mix(in srgb, var(--text-primary) 38%, transparent); }
 html body .gs-wrap .gs-sheet .gs-bar2 { position: sticky; top: 0; z-index: 6; background: var(--surface-solid, var(--bg-card, #111)); }
 html body .gs-wrap input.gs-key { max-width: 100%; }
+
+/* Раздачи: жирная линия между моделями, как в таблице листа (владелец, 1 декабря 2026) */
+html body .gs-wrap .gs-rt tr.gs-modsep td { border-top: 3px solid color-mix(in srgb, var(--text-primary) 55%, transparent); }
