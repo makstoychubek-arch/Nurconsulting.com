@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { normModel, matchModels } from './alina-razdachi.ts';
 import { parseDeliveryDate } from './alina-dates.ts';
-import { isRefusal, offersYes, isModelPrompt, isModelPromptLoop, expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
+import { isNoPlaceText, isRefusal, offersYes, isModelPrompt, isModelPromptLoop, expectedYesDecision, STEPS, sheetStatusOfStep, stepOfSheetStatus, alinaOwnsStep, orderPlacedStep, bookedAction, forbiddenReason } from './alina-reglament.ts';
 
 for (const s of STEPS) if (s.status !== 'closed') assert.equal(sheetStatusOfStep(s.status), s.sheet, s.status);
 assert.equal(sheetStatusOfStep('closed'), '');
@@ -62,3 +62,8 @@ assert.equal(parseDeliveryDate('4 декабрь', NOW), '04.12.2026');
 assert.equal(parseDeliveryDate('12 мая', NOW), '12.05.2027');
 assert.equal(parseDeliveryDate('просто текст', NOW), '');
 console.log('fixes 31-33: ok');
+
+// Ошибка 35: отказы клиентам «мест нет» не пишем (владелец, 1 декабря 2026)
+for (const x of ['Пока мест нет, но позже будем рады поработать вместе.', 'Сегодня все места заняты. Как только освободится место, сразу напишу вам 🙌', 'Мест на ближайшие 14 дней нет.', 'Сегодня всё расписано. Если что-то освободится, сразу сообщу.', 'Вы не успели: это место уже занял другой клиент 🙏', 'На сегодня мест нет 😔', 'Для сегодняшней раздачи места закончились 😔', 'Сегодня все занято. Если место освободится, сразу сообщу! 😔', 'Мест не осталось']) assert.equal(isNoPlaceText(x), true, x);
+for (const x of ['Сегодня доступна только одна модель: «2в1 шоколадный» 🙌 Берёте?', 'Освободилось место на сегодня: 3в1 шоколадный 🙌', 'Высылаю ТЗ для ознакомления', 'Секунду, уточню у менеджера и вернусь к вам 🙏']) assert.equal(isNoPlaceText(x), false, x);
+console.log('no place words: ok');
