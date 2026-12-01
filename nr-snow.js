@@ -39,7 +39,7 @@
 
     // ---------- снег ----------
     if (reduce) { root.NrSnow = { setOn: function (v) { ls(false, 'nr_snow_off', v ? '0' : '1'); doc.documentElement.classList.toggle('nr-snow-off', !v); }, isOn: function () { return ls(true, 'nr_snow_off') !== '1'; }, reduced: true }; return; }
-    var cv = doc.createElement('canvas'); cv.id = 'nr-snow'; cv.className = 'nra'; cv.setAttribute('aria-hidden', 'true');
+    var cv = doc.createElement('canvas'); cv.id = 'nr-snow'; cv.setAttribute('aria-hidden', 'true');
     doc.body.appendChild(cv);
     var cx = cv.getContext('2d'), W = 0, H = 0, flakes = [], on = ls(true, 'nr_snow_off') !== '1', raf = 0, last = 0, lastSave = 0;
     var N = (root.innerWidth || 1000) < 700 ? 35 : 90;
