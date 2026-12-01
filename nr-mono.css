@@ -3609,3 +3609,10 @@ html body .gs-mm:first-child b { background: var(--accent, #0b0b0b); color: var(
 html body .gs-sep { width: 1px; height: 14px; background: var(--border); align-self: center; }
 html body .gs-day1.gs-load .gs-mm b, html body .gs-wrap.is-loading .gs-day1 .gs-mm b { filter: blur(5px); }
 @media (max-width: 700px) { html body .gs-mi { margin-left: 0; width: 100%; } }
+
+/* Раздачи: каркас фиксированной высоты (вкладки внизу не прыгают между листами), день и даты закреплены, строки прокручиваются внутри (владелец, 1 декабря 2026) */
+html body .gs-wrap:has(.gs-sheet) { height: calc((100dvh - 150px) / var(--nr-zoom, 1)); min-height: 420px; }
+html body .gs-sheet-rows { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }
+html body .gs-sheet-rows .gs-day, html body .gs-sheet-rows .gs-filters { flex: none; }
+html body .gs-sheet-rows .gs-tw.gs-rows { flex: 1; min-height: 0; overflow: auto; margin-bottom: 0; }
+html body .gs-tabs { flex: none; }

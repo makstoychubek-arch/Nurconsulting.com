@@ -234,6 +234,7 @@
         var cmpItem = doc.querySelector('[data-nr-cmp]'); if (cmpItem) cmpItem.classList.toggle('active', tab === 'analytics' && currentItem('analytics') === 'content');
         // цепочка и заголовок
         var el = ensureCrumbs(); if (!el) return;
+        if (held && tab !== 'advertising') held = '';
         var title = doc.getElementById('page-title');
         var s = SECTIONS[tab], label = '', secTitle = '', go1 = '';
         if (s && !(tab === 'advertising' && root._advView === 'detail')) {
@@ -253,16 +254,16 @@
         doc.documentElement.classList.add('nr-f-crumb');
         el.innerHTML = '<button type="button" class="nr-crumb" data-nrc="' + (go1 ? (go1.charAt(0) === '*' ? go1 : tab + ':' + go1) : '') + '">' + esc(secTitle) + '</button><span class="nr-crumb-sep">›</span><span class="nr-crumb-cur">' + esc(label) + '</span>';
         desired = (s && label !== secTitle) ? label : '';
-        if (title && desired && title.textContent !== desired) title.textContent = desired;
+        if (title && (held || desired) && title.textContent !== (held || desired)) title.textContent = held || desired;
         watchTitle(title);
     }
     // Другие части сайта тоже пишут заголовок страницы: возвращаем подраздел сразу, без мигания.
-    var desired = '', mo = null, watched = null;
+    var desired = '', mo = null, watched = null, held = '';
     function watchTitle(title) {
         if (!title || watched === title || !root.MutationObserver) return;
         watched = title;
         mo = new MutationObserver(function () {
-            if (desired && title.textContent !== desired && SECTIONS[curTab()]) { mo.disconnect(); title.textContent = desired; mo.observe(title, { childList: true, characterData: true, subtree: true }); }
+            if ((held || desired) && title.textContent !== (held || desired) && SECTIONS[curTab()]) { mo.disconnect(); title.textContent = held || desired; mo.observe(title, { childList: true, characterData: true, subtree: true }); }
         });
         mo.observe(title, { childList: true, characterData: true, subtree: true });
     }
@@ -391,7 +392,9 @@
     // Панели строим сразу (до инициализации боковых панелей), остальное когда страница готова.
     buildFlyouts();
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
-    root.NrNav = { go: go, refresh: refresh };
+    // Экран может на время подменить заголовок страницы (например, название раздачи): holdTitle('текст'), снять holdTitle('')
+    function holdTitle(t) { held = String(t || ''); var el = doc.getElementById('page-title'); if (el) { var w = held || desired; if (w && el.textContent !== w) el.textContent = w; } }
+    root.NrNav = { go: go, refresh: refresh, holdTitle: holdTitle };
 
     // Телефон: полоска подразделов (Аналитика, Продвижение, Товары) показывает только выбранный, остальные раскрываются по нажатию на него.
     (function () {
