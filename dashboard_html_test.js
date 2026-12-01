@@ -507,8 +507,8 @@ assert.ok(!/rail-settings-btn[\s\S]{0,400}<span>Настройки<\/span>/.test
     'settings in the rail is an icon, not a second tall text row');
 assert.ok(html.includes('--radius-card: 22px'), 'Apple-style cards use a 22px corner radius');
 assert.ok(
-    html.includes('family=Inter:wght@400;500;600') && html.includes('family=Poppins:wght@600;700'),
-    'Inter and Poppins must load from Google Fonts'
+    html.includes('fonts/fonts.css') && !html.includes('fonts.googleapis.com'),
+    'Inter and Poppins load from the site, not Google Fonts'
 );
 assert.ok(
     html.includes('--font-ui: "Inter"') && html.includes('--font-display: "Poppins"'),

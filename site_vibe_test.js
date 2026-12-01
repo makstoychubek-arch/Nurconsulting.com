@@ -26,8 +26,8 @@ assert.ok(css.includes('.vp-tabbar'), 'bottom tab bar');
 
 assert.ok(index.includes('/css/nr-vibe.css'), 'landing loads shared vibe CSS');
 assert.ok(login.includes('/css/nr-vibe.css'), 'login loads shared vibe CSS');
-assert.ok(index.includes('family=Archivo') && login.includes('family=Archivo'),
-    'landing and login load Archivo');
+assert.ok(index.includes('fonts/fonts.css') && login.includes('fonts/fonts.css'),
+    'landing and login load fonts from the site (not Google)');
 assert.ok(index.includes('theme-color" content="#f5f4f0"') && login.includes('theme-color" content="#f5f4f0"'),
     'chrome color matches paper');
 assert.ok(index.includes('class="vp-pill-nav"'), 'landing uses floating pill nav');
