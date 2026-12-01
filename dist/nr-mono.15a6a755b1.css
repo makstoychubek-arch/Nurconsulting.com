@@ -3420,31 +3420,275 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-s
   html body .main-rail, html body.flyout-expanded .main-rail, html#nr-root.nr-f-dash body .main-rail { transition: margin-left .4s cubic-bezier(.32,.72,0,1) !important; }
   html body header.glass.app-header:not(#nr-x), html body.flyout-expanded header.glass.app-header:not(#nr-x) { transition: left .4s cubic-bezier(.32,.72,0,1) !important; }
   html.nr-rail-min { --nr-rail-w: 64px; }
-  html.nr-rail-min body .sidebar-rail { padding-left: 8px !important; padding-right: 8px !important; overflow: hidden; }
-  html.nr-rail-min body .sidebar-rail:hover, html.nr-rail-min body.flyout-expanded .sidebar-rail {
+  html.nr-rail-min body .sidebar-rail { padding-left: 8px !important; padding-right: 8px !important; overflow: hidden; background: var(--surface-solid, #1c1c1c) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.nr-rail-min:not(.nr-rail-lock) body .sidebar-rail:hover, html.nr-rail-min:not(.nr-rail-lock) body.flyout-expanded .sidebar-rail {
     width: 184px !important; min-width: 184px !important; max-width: 184px !important; margin-right: -120px !important;
     background: var(--surface-solid, #1c1c1c) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: inset 0 1px 0 var(--g-hi), 22px 0 50px -14px var(--g-sh) !important; padding-left: 10px !important; padding-right: 10px !important;
   }
   /* раскрытое меню лежит выше шапки страницы (шапка выше меню по слою), иначе заголовок перехватывает мышь и меню не нажать */
-  html.nr-rail-min body .dashboard-app-shell:has(.sidebar-app:hover) { z-index: 10080; }
-  /* подписи гаснут и уезжают влево, пока меню тонкое */
-  html body .sidebar-rail :is(.rail-btn-lbl, .rail-logo-name, .rail-user > .min-w-0, .rail-btn .nav-beta-badge) { transition: opacity .25s ease, transform .35s cubic-bezier(.32,.72,0,1), max-width .35s cubic-bezier(.32,.72,0,1); }
-  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) :is(.rail-btn-lbl, .rail-user > .min-w-0, .rail-btn .nav-beta-badge) { opacity: 0; transform: translateX(-10px); pointer-events: none; }
-  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-logo-name { opacity: 0; max-width: 0; padding-left: 0 !important; padding-right: 0 !important; margin: 0; border-color: transparent !important; overflow: hidden; }
-  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-logo { gap: 0; }
-  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-user { padding-left: 7px; }
-  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-bottom-icons { flex-direction: column; gap: 2px; }
-  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-bottom-icons > * { margin: 0 auto; }
+  html.nr-rail-min body .dashboard-app-shell { transition: z-index 0s linear .5s; }
+  html.nr-rail-min:not(.nr-rail-lock) body .dashboard-app-shell:has(.sidebar-app:hover) { z-index: 10080; transition-delay: 0s; }
+  /* Порядок движения (чтобы ничего не обрезалось на лету): при сворачивании сперва быстро гаснут подписи, потом сужается меню;
+     при раскрытии меню сперва растёт, потом проявляются подписи. */
+  html body .sidebar-rail :is(.rail-btn-lbl, .rail-user > .min-w-0, .rail-btn .nav-beta-badge) { transition: opacity .22s ease .16s, transform .38s cubic-bezier(.32,.72,0,1) .06s; }
+  html body .sidebar-rail .rail-logo-name { transition: opacity .22s ease .16s, max-width .4s cubic-bezier(.32,.72,0,1), padding .4s cubic-bezier(.32,.72,0,1), margin .4s cubic-bezier(.32,.72,0,1), border-color .2s ease .16s; max-width: 90px; }
+  html body .sidebar-rail .rail-logo { transition: gap .4s cubic-bezier(.32,.72,0,1); }
+  html.nr-rail-lock body .sidebar-rail, html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) { transition: width .4s cubic-bezier(.32,.72,0,1) .08s, min-width .4s cubic-bezier(.32,.72,0,1) .08s, max-width .4s cubic-bezier(.32,.72,0,1) .08s, margin-right .4s cubic-bezier(.32,.72,0,1) .08s, box-shadow .3s ease; }
+  html.nr-rail-lock body .sidebar-rail :is(.rail-btn-lbl, .rail-user > .min-w-0, .rail-btn .nav-beta-badge), html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) :is(.rail-btn-lbl, .rail-user > .min-w-0, .rail-btn .nav-beta-badge) { opacity: 0; transform: translateX(-10px); pointer-events: none; transition: opacity .1s ease, transform .2s ease; }
+  html.nr-rail-lock body .sidebar-rail .rail-logo-name, html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-logo-name { opacity: 0; max-width: 0; padding-left: 0 !important; padding-right: 0 !important; margin: 0; border-color: transparent !important; overflow: hidden; transition: opacity .1s ease, max-width .32s cubic-bezier(.32,.72,0,1) .1s, padding .32s cubic-bezier(.32,.72,0,1) .1s, margin .32s cubic-bezier(.32,.72,0,1) .1s, border-color .1s ease; }
+  html.nr-rail-lock body .sidebar-rail .rail-logo, html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-logo { gap: 0; transition: gap .32s cubic-bezier(.32,.72,0,1) .1s; }
+  html.nr-rail-lock body .sidebar-rail .rail-user, html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-user { padding-left: 7px; }
+  html body .sidebar-rail .rail-btn::after { transition: opacity .22s ease .16s; }
+  html.nr-rail-lock body .sidebar-rail .rail-btn::after, html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .rail-btn::after { opacity: 0; transition: opacity .1s ease; }
+  /* нижние значки сами переносятся в столбик, когда меню узкое, и встают в ряд, когда широкое */
+  html body .sidebar-rail .rail-bottom-icons { flex-wrap: wrap; justify-content: center; }
   /* кнопка свернуть / закрепить */
   html body .nr-rail-tog { position: absolute; z-index: 5; top: 10px; right: 10px; width: 28px; height: 28px; padding: 0; border: 1px solid var(--g-line, rgba(128,128,128,.35)); border-radius: 9px; background: var(--surface-solid, transparent); color: var(--text-secondary, #8b8b92); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .25s ease, background .15s ease, color .15s ease; }
   html body .nr-rail-tog svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  html body .nr-rail-tog .nr-rt-pin { display: none; }
-  html.nr-rail-min body .nr-rail-tog .nr-rt-pin { display: block; }
-  html.nr-rail-min body .nr-rail-tog .nr-rt-col { display: none; }
+  html body .nr-rail-tog .nr-rt-col { display: none; }
+  html body .nr-rail-tog .nr-rt-pin { display: block; }
   html body .sidebar-rail:hover .nr-rail-tog, html body .nr-rail-tog:focus-visible { opacity: 1; }
-  html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .nr-rail-tog { opacity: 0; pointer-events: none; }
+  html.nr-rail-min:not(.nr-rail-lock) body:not(.flyout-expanded) .sidebar-rail:not(:hover) .nr-rail-tog { opacity: 0; pointer-events: none; }
+  html.nr-rail-lock body .nr-rail-tog { top: auto; bottom: 168px; right: 50%; margin-right: -14px; }
+  html.nr-rail-lock body .sidebar-rail:not(:hover) .nr-rail-tog { opacity: 0; pointer-events: none; }
   html body .nr-rail-tog:hover { background: var(--sel, rgba(128,128,128,.14)); color: var(--text-primary); }
 }
 @media (max-width: 768px) { html body .nr-rail-tog { display: none; } }
 @media (prefers-reduced-motion: reduce) { html body .sidebar-rail, html body .main-rail, html body header.glass.app-header:not(#nr-x) { transition-duration: .01ms !important; } }
+
+/* ═══════════ Раздачи карточками (макет «Раздачи в спейсе», 30 ноября 2026) ═══════════ */
+html body .gs-wrap { display: flex; flex-direction: column; min-height: calc(100vh - 190px); color: var(--text-primary); font-size: 13px; }
+html body .gs-wrap button, html body .gs-wrap input, html body .gs-wrap select { font: inherit; }
+html body .gs-wrap input, html body .gs-wrap select { color: var(--text-primary); }
+html body .gs-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 0 10px; }
+html body .gs-title { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+html body .gs-title h2 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; }
+html body .gs-name { outline: none; border-bottom: 1px solid var(--border); padding: 0 2px; }
+html body .gs-name:focus { border-bottom-color: var(--text-primary); }
+html body .gs-edit { color: var(--text-muted); font-size: 14px; }
+html body .gs-back { border: 1px solid var(--border); background: transparent; border-radius: 999px; width: 32px; height: 32px; cursor: pointer; font-size: 18px; line-height: 1; }
+html body .gs-wrap .gs-btn, html body .gs-veil .gs-btn { border: 1px solid var(--accent, #0b0b0b); background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); border-radius: 999px; padding: 8px 18px; font-weight: 800; cursor: pointer; }
+html body .gs-wrap .gs-btn.ghost, html body .gs-veil .gs-btn.ghost { background: transparent; color: var(--text-primary); border-color: var(--border-strong, var(--border)); }
+html body .gs-btn[disabled] { opacity: .4; cursor: default; }
+html body .gs-btn:focus-visible, html body .gs-tab:focus-visible, html body .gs-card:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+html body .gs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; padding: 8px 0 24px; }
+html body .gs-card { border: 1px solid var(--border-strong, var(--border)); border-radius: 26px; background: transparent; padding: 20px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; text-align: left; }
+html body .gs-card:hover { border-color: var(--text-muted); }
+html body .gs-card h3 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: -.01em; }
+html body .gs-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+html body .gs-chip { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; color: var(--text-muted); }
+html body .gs-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html body .gs-kv small, html body .gs-strip small, html body .gs-lbl { display: block; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+html body .gs-kv b { font-size: 26px; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+html body .gs-bar { height: 5px; border-radius: 99px; background: var(--sel); overflow: hidden; }
+html body .gs-bar i { display: block; height: 100%; background: var(--text-primary); border-radius: 99px; }
+html body .gs-foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); gap: 8px; }
+html body .gs-card.gs-new { border-style: dashed; align-items: center; justify-content: center; text-align: center; min-height: 200px; color: var(--text-muted); font-weight: 800; }
+html body .gs-card.gs-new span { font-size: 32px; line-height: 1; color: var(--text-primary); }
+html body .gs-empty { margin: 8vh auto 0; max-width: 460px; padding: 34px 30px; border: 1px solid var(--border-strong, var(--border)); border-radius: 26px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+html body .gs-empty-t { font-size: 22px; font-weight: 900; letter-spacing: -.01em; }
+html body .gs-empty-s { font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+/* обновление: каркас на месте, размыты только цифры */
+html body .gs-wrap.is-loading .gs-kv b, html body .gs-load .gs-kv b, html body .gs-wrap.is-loading .gs-strip b { filter: blur(5px); }
+html body .gs-load { pointer-events: none; }
+/* листы внутри раздачи */
+html body .gs-sheet { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 12px; }
+html body .gs-tabs { display: flex; align-items: center; gap: 4px; padding: 10px 0 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+html body .gs-wrap .gs-tab { color: var(--text-muted); border: 0; background: transparent; border-radius: 999px; padding: 7px 16px; font-weight: 800; cursor: pointer; color: var(--text-muted); }
+html body .gs-wrap .gs-tab.on { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); }
+html body .gs-sp { flex: 1; }
+html body .gs-sync { font-size: 11px; color: var(--text-muted); display: flex; gap: 8px; align-items: center; }
+html body .gs-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green, #1f9d57); display: inline-block; }
+html body .gs-gear { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; }
+html body .gs-tip { font-size: 12px; color: var(--text-muted); }
+html body .gs-bar2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 18px; padding: 8px 14px; margin: 2px 0 12px; }
+html body .gs-bar2 .gs-tip { flex: 1; min-width: 220px; }
+html body .gs-pos { color: var(--green, #1f9d57); font-weight: 800; }
+html body .gs-neg { color: var(--red, #d6383f); font-weight: 800; }
+html body .gs-blk-h { font-weight: 900; font-size: 14px; margin: 8px 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+html body .gs-blk-h small { color: var(--text-muted); font-weight: 600; font-size: 12px; }
+html body .gs-wrap input.gs-key { border: 0; border-bottom: 1px solid var(--border); background: transparent; box-shadow: none; width: 220px; padding: 1px 2px; border-radius: 0; height: auto; }
+html body .gs-tw { border: 1px solid var(--border); border-radius: 18px; overflow: auto; margin-bottom: 14px; }
+html body .gs-wrap table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+html body .gs-wrap th, html body .gs-wrap td { padding: 4px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); font-size: 12px; }
+html body .gs-wrap th { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); background: var(--sel); position: sticky; top: 0; z-index: 2; }
+html body .gs-wrap th small { display: block; font-size: 9px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .8; }
+html body .gs-wrap th:first-child, html body .gs-wrap td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-solid); z-index: 1; min-width: 180px; }
+html body .gs-wrap th:first-child { background: var(--sel); z-index: 3; }
+html body .gs-wrap tr:last-child td { border-bottom: 0; }
+html body .gs-wrap tr.gs-sum td { font-weight: 900; background: var(--sel); }
+html body .gs-wrap td.today, html body .gs-wrap th.today { background: var(--sel); }
+html body .gs-wrap td.gs-n { font-weight: 600; }
+html body .gs-wrap input.gs-num, html body .gs-wrap input.gs-in { width: 64px; text-align: right; border: 0; background: transparent; box-shadow: none; padding: 2px 0; font-weight: 600; border-radius: 6px; height: auto; }
+html body .gs-wrap input.gs-num:hover, html body .gs-wrap input.gs-in:hover, html body .gs-wrap input.gs-cell:hover { background: var(--sel); }
+html body .gs-wrap input.gs-num:focus, html body .gs-wrap input.gs-in:focus, html body .gs-wrap input.gs-cell:focus, html body .gs-wrap input.gs-key:focus { outline: 2px solid var(--text-primary); }
+html body .gs-wrap input.gs-cell { border: 0; background: transparent; box-shadow: none; padding: 3px 4px; text-align: left; width: 100%; min-width: 60px; border-radius: 6px; height: auto; }
+html body .gs-wrap select.gs-sel { border: 0; background: transparent; box-shadow: none; padding: 3px 2px; max-width: 150px; height: auto; appearance: none; -webkit-appearance: none; border-radius: 999px; }
+html body .gs-wrap select.gs-sel.g { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); padding: 3px 10px; }
+html body .gs-rt td { text-align: left; }
+html body .gs-x { border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+html body .gs-pickrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 2px 0 10px; }
+html body .gs-pick { position: relative; }
+html body .gs-menu { position: absolute; top: 40px; left: 0; z-index: 8; width: 340px; max-height: 320px; overflow: auto; background: var(--surface-solid); border: 1px solid var(--border-strong, var(--border)); border-radius: 18px; padding: 6px; display: none; }
+html body .gs-menu.on { display: block; }
+html body .gs-menu button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; border-radius: 12px; padding: 6px 10px; cursor: pointer; text-align: left; }
+html body .gs-menu button:hover { background: var(--sel); }
+html body .gs-menu i, html body .gs-art i { flex: 0 0 30px; height: 38px; border-radius: 7px; background: var(--sel) center/cover; border: 1px solid var(--border); }
+html body .gs-menu b, html body .gs-art b { font-size: 12px; display: block; line-height: 1.2; }
+html body .gs-menu small, html body .gs-art small { color: var(--text-muted); font-size: 11px; }
+html body .gs-pr { margin-left: auto; font-weight: 800; }
+/* строки раздач */
+html body .gs-day { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 18px; padding: 8px 14px; margin-bottom: 10px; flex-wrap: wrap; }
+html body .gs-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+html body .gs-m { border: 1px solid var(--border); border-radius: 18px; padding: 10px 14px; }
+html body .gs-m.black { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); border-color: var(--accent, #0b0b0b); }
+html body .gs-m.black small { color: inherit; opacity: .7; }
+html body .gs-m b { font-size: 24px; font-weight: 900; }
+html body .gs-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0 12px; }
+html body .gs-wrap .gs-pill { color: var(--text-primary); border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
+html body .gs-wrap .gs-pill.on { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); border-color: var(--accent, #0b0b0b); }
+html body .gs-wrap input.gs-search, html body .gs-veil input.gs-field { border: 1px solid var(--border-strong, var(--border)); background: transparent; box-shadow: none; border-radius: 14px; padding: 8px 12px; width: 100%; height: auto; }
+html body .gs-search { max-width: 200px; }
+/* окна */
+html body .gs-veil { position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,.28); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 16px; overflow: auto; }
+html body .gs-modal { width: min(720px, 100%); background: var(--surface-solid); border: 1px solid var(--border-strong, var(--border)); border-radius: 26px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+html body .gs-modal h3 { margin: 0; font-size: 20px; font-weight: 900; }
+html body .gs-field-w { display: flex; flex-direction: column; gap: 6px; }
+html body .gs-arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; max-height: 300px; overflow: auto; }
+html body .gs-art { border: 1px solid var(--border); border-radius: 16px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; cursor: pointer; background: transparent; text-align: left; }
+html body .gs-art.on { border: 2px solid var(--text-primary); }
+html body .gs-vars { border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+html body .gs-vrow { display: grid; grid-template-columns: 1.6fr 76px 90px 80px; gap: 8px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+html body .gs-vrow:last-child { border-bottom: 0; }
+html body .gs-vrow.h { background: var(--sel); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+html body .gs-vrow .gs-field { padding: 5px 9px; }
+html body .gs-actions { display: flex; gap: 8px; align-items: center; }
+html body .gs-sc { border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+html body .gs-sc h4 { margin: 0; font-size: 14px; font-weight: 900; }
+html body .gs-chk { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) { html body .gs-vrow { grid-template-columns: 1.3fr 64px 76px 66px; } }
+
+/* Раздачи: поля в таблицах без заливки и рамок (общий стиль полей сайта их не касается) */
+html body .gs-wrap input.gs-cell, html body .gs-wrap input.gs-num, html body .gs-wrap input.gs-in, html body .gs-wrap input.gs-key, html body .gs-wrap select.gs-sel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 3px 4px !important; height: auto !important; min-height: 0 !important; }
+html body .gs-wrap input.gs-key { border-bottom: 1px solid var(--border) !important; border-radius: 0 !important; }
+html body .gs-wrap input.gs-cell:hover, html body .gs-wrap input.gs-num:hover, html body .gs-wrap input.gs-in:hover { background: var(--sel) !important; }
+html body .gs-wrap select.gs-sel.g { background: var(--accent, #0b0b0b) !important; padding: 3px 10px !important; }
+html body .gs-wrap input.gs-num, html body .gs-wrap input.gs-in { padding: 2px 4px !important; }
+/* Раздачи: каркас не прыгает: полоса «Готово» и скелет строк с размытыми цифрами */
+html body .gs-bar2 { min-height: 54px; }
+html body .gs-wrap tr.gs-load td, html body .gs-wrap .gs-day.gs-load b, html body .gs-wrap .gs-strip.gs-load b { filter: blur(5px); color: var(--text-muted); }
+html body .gs-wrap tr.gs-load { pointer-events: none; }
+
+/* Мини-ползунок «Снег и шапка Санты» в Настройки → Вид сайта */
+html body .nr-dz-fest{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:14px 18px;border:1px solid var(--text-primary);border-radius:18px;cursor:pointer;max-width:900px}
+html body .nr-dz-fest strong{display:block;font-size:14px;font-weight:800;color:var(--text-primary)}
+html body .nr-dz-fest small{display:block;margin-top:2px;font-size:12px;color:var(--text-muted)}
+html body .nr-mini-sw{appearance:none;-webkit-appearance:none;flex:none;width:34px;height:20px;border-radius:999px;border:1px solid var(--text-primary);background:transparent;position:relative;cursor:pointer;transition:background .18s;margin:0;padding:0}
+html body .nr-mini-sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text-primary);transition:transform .18s,background .18s}
+html body .nr-mini-sw:checked{background:var(--text-primary)}
+html body .nr-mini-sw:checked::after{transform:translateX(14px);background:var(--bg,#fff)}
+html body .nr-mini-sw:focus-visible{outline:2px solid var(--text-primary);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){html body .nr-mini-sw,html body .nr-mini-sw::after{transition:none}}
+
+/* Выбор закрепления меню: полное, тонкое или автоматически (владелец, 1 декабря 2026) */
+html body .nr-rail-pop{position:fixed;z-index:10090;width:230px;padding:6px;border:1px solid var(--text-primary);border-radius:16px;background:var(--surface-solid,var(--bg-card,#fff));color:var(--text-primary);box-shadow:0 18px 40px -16px rgba(0,0,0,.35)}
+html body .nr-rail-pop button{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%;padding:9px 11px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-weight:800;font-size:13px;text-align:left;cursor:pointer}
+html body .nr-rail-pop button small{display:block;font-weight:400;font-size:11.5px;opacity:.65;margin-top:1px}
+html body .nr-rail-pop button:hover{background:var(--sel,rgba(128,128,128,.14))}
+html body .nr-rail-pop button.on{background:var(--text-primary);color:var(--bg-primary,#fff)}
+html body .nr-rail-pop button.on small{opacity:.75}
+
+/* Раздачи: показатели в одной строке с днём, вариант C (владелец, 1 декабря 2026, макет «Раздачи компактно») */
+html body .gs-day1 { min-height: 40px; padding: 6px 14px; margin-bottom: 8px; }
+html body .gs-mi { display: flex; align-items: baseline; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+html body .gs-mm { display: inline-flex; align-items: baseline; gap: 6px; }
+html body .gs-mm small { display: inline; font-size: 9.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+html body .gs-mm b { font-size: 15px; font-weight: 900; color: var(--text-primary); }
+html body .gs-mm:first-child b { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); border-radius: 999px; padding: 1px 9px; }
+html body .gs-sep { width: 1px; height: 14px; background: var(--border); align-self: center; }
+html body .gs-day1.gs-load .gs-mm b, html body .gs-wrap.is-loading .gs-day1 .gs-mm b { filter: blur(5px); }
+@media (max-width: 700px) { html body .gs-mi { margin-left: 0; width: 100%; } }
+
+/* Раздачи: каркас фиксированной высоты (вкладки внизу не прыгают между листами), день и даты закреплены, строки прокручиваются внутри (владелец, 1 декабря 2026) */
+html body .gs-wrap:has(.gs-sheet) { height: calc((100dvh - 150px) / var(--nr-zoom, 1)); min-height: 420px; }
+html body .gs-sheet-rows { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }
+html body .gs-sheet-rows .gs-day, html body .gs-sheet-rows .gs-filters { flex: none; }
+html body .gs-sheet-rows .gs-tw.gs-rows { flex: 1; min-height: 0; overflow: auto; margin-bottom: 0; }
+html body .gs-tabs { flex: none; }
+
+/* Закреплённое тонкое меню: всплывающий список раздела стоит вплотную к столбику, а не на месте широкого меню */
+html.nr-rail-lock body .sidebar-flyout { left: calc(var(--nr-rail-w, 64px) + 22px); }
+
+/* Калькулятор раздач, вариант 2 «спокойный» (владелец, 1 декабря 2026): без заливок, зелёный и красный у денег, редактируемые ячейки подчёркнуты точками, количество жирным */
+html body .gs-wrap input.gs-in { text-decoration: underline dotted; text-decoration-color: var(--text-muted); text-underline-offset: 4px; }
+html body .gs-wrap input.gs-in:focus { text-decoration: none; }
+html body .gs-wrap input.gs-in[data-k="qty"] { font-weight: 900; }
+html body .gs-wrap table.gs-ct td.gs-pos, html body .gs-wrap table.gs-ct td.gs-neg { font-weight: 900; }
+
+/* Подвал сайта (ссылки, соцсети, язык) только на «Дашборде» (владелец, 1 декабря 2026) */
+html body .main-content > #nr-foot { display: none !important; }
+html body .main-content:has(> #tab-dashboard.active) > #nr-foot { display: grid !important; }
+/* старый .gs-sheet из rnp-extra.css ограничивал высоту (100vh - 230px): листам раздач нужна вся высота блока */
+html body .gs-wrap .gs-sheet { max-height: none; }
+
+/* Остатки «Вместе» (WB + Ozon): итог, полоса долей, четыре цифры; вариант A макета «Остатки дашборд» */
+html.nr-stock-comb body #tab-dashboard #dash-stock-tabs { display: none; }
+html body #tab-dashboard .dash-st-big { font-size: 40px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; color: var(--text-primary); }
+html body #tab-dashboard .dash-st-big small { font-size: 14px; font-weight: 700; color: var(--text-muted); letter-spacing: 0; }
+html body #tab-dashboard .dash-st-bar { display: flex; gap: 2px; height: 12px; border-radius: 99px; overflow: hidden; margin: 14px 0; }
+html body #tab-dashboard .dash-st-bar i { display: block; height: 100%; transition: width .3s ease; }
+html body #tab-dashboard .dash-st-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 22px; }
+html body #tab-dashboard .dash-st-grid > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+html body #tab-dashboard .dash-st-grid b { font-size: 18px; font-weight: 900; color: var(--text-primary); }
+html body #tab-dashboard .dash-st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+html body #tab-dashboard .dash-st-mut { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+html { --wb: #8b3dff; --oz: #005bff; }
+html[data-theme="neon"] { --wb: #a66bff; --oz: #3d86ff; }
+
+/* Кнопка «Вышла новая версия · Обновить» (скрипт в <head> dashboard.html) */
+.nr-newver { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; border: 1px solid var(--text-primary, #fff); background: var(--accent, #0a0a0a); color: var(--on-accent, #fff); border-radius: 999px; padding: 9px 18px; font: 800 13px system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+
+/* Стопка контуров за двумя большими панелями (меню и основной блок), только оформление: ничего не двигается (владелец, 1 декабря 2026, идея B).
+   Два тонких контура со сдвигом вправо вниз делаются тенями без размытия: контур, заливка цветом страницы поверх него. Выключается в «Вид сайта» (html.nr-stack-off). */
+@media (min-width: 769px) {
+  html:not([data-design="glass"]):not(.nr-stack-off) body .sidebar-rail,
+  html:not([data-design="glass"]):not(.nr-stack-off) body .main-rail .main-content:not(#nr-x) {
+    box-shadow: inset 0 1px 0 var(--g-hi), 5px 5px 0 0 var(--bg), 6px 6px 0 0 color-mix(in srgb, var(--text-primary) 34%, transparent), 9px 9px 0 0 var(--bg), 10px 10px 0 0 color-mix(in srgb, var(--text-primary) 17%, transparent) !important;
+  }
+}
+
+/* График раздач компактнее (владелец, 1 декабря 2026): узкие колонки дат вплотную, таблица по ширине содержимого, а не на всю страницу */
+html body .gs-gtw { width: fit-content; max-width: 100%; margin-bottom: 8px; }
+html body .gs-wrap .gs-gt { width: auto; }
+html body .gs-wrap .gs-gt th, html body .gs-wrap .gs-gt td { padding: 3px 5px; min-width: 42px; text-align: center; }
+html body .gs-wrap .gs-gt th:first-child, html body .gs-wrap .gs-gt td:first-child { width: 124px; min-width: 124px; max-width: 124px; text-align: left; }
+html body .gs-wrap .gs-gt input.gs-num { width: 38px; text-align: center; padding: 1px 2px !important; }
+html body .gs-wrap .gs-blk-h { margin-top: 6px; }
+/* График раздач: толстая граница между датами, панель дат и «Готово» закреплена, чтобы стрелки были всегда под рукой */
+html body .gs-wrap .gs-gt th:nth-child(n+2), html body .gs-wrap .gs-gt td:nth-child(n+2) { border-left: 2px solid color-mix(in srgb, var(--text-primary) 38%, transparent); }
+html body .gs-wrap .gs-sheet .gs-bar2 { position: sticky; top: 0; z-index: 6; background: var(--surface-solid, var(--bg-card, #111)); }
+html body .gs-wrap input.gs-key { max-width: 100%; }
+
+/* Раздачи: жирная линия между моделями, как в таблице листа (владелец, 1 декабря 2026) */
+html body .gs-wrap .gs-rt tr.gs-modsep td { border-top: 3px solid color-mix(in srgb, var(--text-primary) 55%, transparent); }
+
+/* Раздачи: дни карточками-пилюлями сверху (листаются), точка статуса согласования, поиск по Ctrl+F (владелец, 1 декабря 2026, макет «Раздачи дни карточками») */
+html body .gs-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 4px; scrollbar-width: thin; flex: none; }
+html body .gs-wrap .gs-dp { flex: none; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 900; }
+html body .gs-wrap .gs-dp .gs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green, #12a150); display: block; }
+html body .gs-wrap .gs-dp.no .gs-dot { background: var(--red, #d93636); }
+html body .gs-wrap .gs-dp.on .gs-dot { box-shadow: 0 0 0 2px var(--on-accent, #fff); }
+html body .gs-sheet-rows { position: relative; }
+html body .gs-find { position: absolute; right: 12px; top: 44px; z-index: 8; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--text-primary); border-radius: 14px; background: var(--surface-solid, var(--bg-card, #111)); box-shadow: 0 8px 24px -10px rgba(0,0,0,.5); }
+html body .gs-find input.gs-search { width: 200px; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; padding: 2px 4px !important; }
+html body .gs-find i { font-style: normal; color: var(--text-muted); font-size: 11px; min-width: 60px; }
+html body .gs-find .gs-x { border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--text-muted); font-size: 11px; padding: 0 6px; cursor: pointer; }
+
+/* Раздачи: шапка в одну строку, вариант A (владелец, 1 декабря 2026) */
+html body .gs-wrap .gs-head { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; padding: 5px 12px; min-height: 0; margin-bottom: 8px; }
+html body .gs-wrap .gs-head .gs-days { flex: 1; min-width: 0; padding: 2px; margin: 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent); mask-image: linear-gradient(90deg, #000 94%, transparent); }
+html body .gs-wrap .gs-head .gs-days::-webkit-scrollbar { display: none; }
+html body .gs-wrap .gs-head .gs-mi { margin-left: 0; flex: none; flex-wrap: nowrap; white-space: nowrap; }
+html body .gs-wrap .gs-head .gs-btn, html body .gs-wrap .gs-head .gs-pos { flex: none; white-space: nowrap; }
+@media (max-width: 1100px) { html body .gs-wrap .gs-head { flex-wrap: wrap; } html body .gs-wrap .gs-head .gs-days { flex-basis: 100%; } html body .gs-wrap .gs-head .gs-hsep { display: none; } }
