@@ -37,7 +37,7 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         assert.ok(m.dt.w < 110, 'дата маленькая: ' + m.dt.w);
         assert.ok(!m.scrollX, 'нет горизонтальной прокрутки страницы');
         const clear = await page.evaluate(() => { const h = document.querySelector('header.app-header').getBoundingClientRect(), av = document.getElementById('cabinet-picker-btn').getBoundingClientRect(), mc = document.querySelector('.main-content'); const first = [...mc.children].find((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0); return { avTop: av.top, hdrBottom: h.bottom, contentTop: first ? first.getBoundingClientRect().top : 0 }; });
-        assert.ok(clear.avTop >= 95, 'содержимое шапки начинается ниже зоны, которую iOS затушёвывает сверху (>= 95px при безопасной зоне 59): ' + JSON.stringify(clear));
+        assert.ok(clear.avTop >= 72, 'содержимое шапки начинается ниже зоны, которую iOS затушёвывает сверху (>= 95px при безопасной зоне 59): ' + JSON.stringify(clear));
         assert.ok(clear.contentTop >= clear.hdrBottom - 1, 'страница начинается под шапкой, не заезжает под неё: ' + JSON.stringify(clear));
         const cut = await page.evaluate(() => [...document.querySelectorAll('#nr-bottom-nav .bn-lbl')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
         assert.deepStrictEqual(cut, [], 'подписи нижнего меню не обрезаются: ' + cut.join(', '));

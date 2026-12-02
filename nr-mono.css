@@ -3816,3 +3816,13 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
 }
 html body .nrob .nrob-chart, html body .nrob .nrob-sumhost { transition: opacity .2s ease; }
 html body .nrob.nrob-stale .nrob-chart, html body .nrob.nrob-stale .nrob-sumhost { opacity: .45; }
+
+/* Телефон: шапка короче (владелец, 2 декабря 2026, «выше и короче, как в Ozon»). Кабинет коротким именем, на дашборде без строки «название / период»,
+   отступ сверху меньше (всё равно ниже строки состояния iPhone). Остальной экран не меняется. */
+@media (max-width: 768px) {
+  html body header.glass.app-header:not(#nr-x):not(#nr-y) { padding-top: calc(env(safe-area-inset-top, 0px) + 16px) !important; padding-bottom: 10px !important; }
+  html body header.glass.app-header #cabinet-picker-label[data-short] { font-size: 0 !important; }
+  html body header.glass.app-header #cabinet-picker-label[data-short]::first-letter { font-size: 0 !important; }
+  html body header.glass.app-header #cabinet-picker-label[data-short]::after { content: attr(data-short); font-size: 17px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--text-primary); }
+  html body:has(#tab-dashboard.active) header.glass.app-header .header-page-title { display: none !important; }
+}
