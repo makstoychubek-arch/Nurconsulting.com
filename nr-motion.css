@@ -131,7 +131,7 @@ html[data-staff="1"] .nr-fox-slot.nr-hdr-fox { display: block; position: absolut
 
 /* Дашборд телефона (nr-motion.js: nmd-*) */
 @media (max-width: 768px) {
-    #tab-dashboard.nmd-on > *:not(#nr-md):not(#nr-ob) { display: none !important; }
+    #tab-dashboard.nmd-on > *:not(#nr-md):not(#nr-ob):not(#nr-fin) { display: none !important; }
     .nmd { padding: 0 2px 8px; color: var(--text-primary); }
     .nmd-card { background: var(--surface-solid); border-radius: 24px; padding: 14px 16px; margin-bottom: 8px; }
     .nmd-skel { height: 110px; background: linear-gradient(90deg, var(--sel, #eee) 25%, var(--border, rgba(0,0,0,.08)) 50%, var(--sel, #eee) 75%); background-size: 200% 100%; animation: nrSkel 1.4s linear infinite; }
