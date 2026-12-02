@@ -3773,14 +3773,6 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
   html body .rnp-sheet-table { width: 100% !important; min-width: 100% !important; }
 }
 
-/* Дашборд телефона, тёмная тема (владелец, 2 декабря 2026): карточки ниже блока «Заказано / Выкуплено» того же тёмного цвета и без контура, как он,
-   а не серое стекло (раньше они отличались). Цвет тот же, что у `.nrob` (--nb-card). */
-@media (max-width: 768px) {
-  html[data-theme="neon"] body:not(#nr-x):not(#nr-y) :is(.nmd-card, .nmd-hero) {
-    background: #2a2a2c !important; border: 0 !important;
-    -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important;
-  }
-}
 
 /* Телефон: кабинет по центру сверху с колокольчиком справа, как в приложении WB (владелец, 2 декабря 2026).
    Ниже одной строкой название страницы, переключатель площадок и период. Только телефон. Элементы шапки на телефоне плоские (display: contents), порядок задаёт order. */
@@ -3797,4 +3789,20 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
   html body header.glass.app-header .nr-notify-btn { width: 36px; height: 36px; border-radius: 50%; background: transparent; }
   html body header.glass.app-header .nr-notify-btn svg { width: 22px; height: 22px; }
   html body header.glass.app-header .nr-notify-dot { top: -2px; right: -4px; width: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; box-sizing: border-box; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; color: #fff; background: #e91e8c; box-shadow: none; }
+}
+
+/* Телефон: верх как в приложении Ozon и блоки в обвод, в нашем стиле «Минимализм» (владелец, 2 декабря 2026, макет «Телефон как у Ozon»).
+   Шапка это панель со скруглёнными нижними углами; блок «Заказы и выкупы» и карточки дашборда без заливки, с тонким контуром, текст по теме. */
+@media (max-width: 768px) {
+  html body header.glass.app-header:not(#nr-x):not(#nr-y) { background: var(--surface-solid) !important; border-radius: 0 0 28px 28px !important; border-bottom: 1px solid var(--border-strong) !important; padding-bottom: 12px !important; box-shadow: none !important; }
+  html body header.glass.app-header :is(#cabinet-picker-btn, #cabinet-picker-btn .cabinet-picker-face, #cabinet-picker-label) { background: transparent !important; box-shadow: none !important; }
+  html body header.glass.app-header #page-title { font-size: 22px !important; font-weight: 900; letter-spacing: -.02em; }
+  html body:not(#nr-x):not(#nr-y) .nrob { --nb-card: transparent; --nb-ink: var(--text-primary); --nb-mut: var(--text-muted); --nb-soft: var(--border-strong); --nb-blk: var(--accent); border: 1px solid var(--accent); }
+  html body:not(#nr-x):not(#nr-y) .nrob :is(.nrob-tabs button[aria-selected="true"], .nrob-chip, .nrob-pre button) { color: var(--on-accent, #fff); }
+  html body:not(#nr-x):not(#nr-y) .nrob .nrob-chip small { color: inherit; opacity: .7; }
+  html body:not(#nr-x):not(#nr-y) .nrob .nrob-menu { background: var(--surface-solid); border-color: var(--border-strong); }
+  html body:not(#nr-x):not(#nr-y) .nrob .nrob-gl { stroke: var(--border-strong); }
+  html body:not(#nr-x):not(#nr-y) .nrob .nrob-sel { stroke: var(--accent); }
+  html body:not(#nr-x):not(#nr-y) .nrob .nrob-day { border-color: var(--border-strong); }
+  html[data-theme] body:not(#nr-x):not(#nr-y) :is(.nmd-card, .nmd-hero) { background: transparent !important; border: 1px solid var(--accent) !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--text-primary) !important; }
 }
