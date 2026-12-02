@@ -672,6 +672,8 @@ html body .ab-new-dialog .ab-pill { height: auto; padding: 8px 16px; border: 1px
 html body .ab-new-dialog .ab-pill.active { background: transparent; color: var(--text-primary); border-color: var(--text-primary); box-shadow: none; }
 html body .ab-new-dialog .ab-pill.active::before { content: none; }
 html body .ab-new-dialog .ab-pill:not(.active):hover { background: transparent; color: var(--text-primary); border-color: var(--text-primary); }
+/* Включённые «Реклама / Воронка / Работают / Все» были тёмными на тёмном и казались пустыми: человек нажимал, чтобы «включить», и выключал источники (тесты шли с нулями). Правило неона выше красило их в #262624, здесь возвращаем читаемый цвет (владелец, 2 декабря 2026). */
+html[data-theme="neon"] body .ab-new-dialog .ab-pill.active { color: var(--text-primary) !important; }
 html body .ab-new-dialog .ab-camp-status { margin-bottom: 10px; }
 html body .ab-new-dialog .ab-selected-card, html body .ab-new-dialog .ab-campaign-list { background: transparent; border: 1px solid var(--text-primary); border-radius: 20px; }
 html body .ab-new-dialog .ab-campaign-row { padding: 11px 16px; font-size: 14px; font-weight: 800; border-bottom: 1px solid var(--border); }
@@ -3778,4 +3780,21 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
     background: #2a2a2c !important; border: 0 !important;
     -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important;
   }
+}
+
+/* Телефон: кабинет по центру сверху с колокольчиком справа, как в приложении WB (владелец, 2 декабря 2026).
+   Ниже одной строкой название страницы, переключатель площадок и период. Только телефон. Элементы шапки на телефоне плоские (display: contents), порядок задаёт order. */
+@media (max-width: 768px) {
+  html body header.glass.app-header .app-header-main { flex-wrap: wrap !important; row-gap: 6px; position: relative; height: auto !important; min-height: 0 !important; max-height: none !important; }
+  html body header.glass.app-header #cabinet-picker-wrap { order: -2 !important; flex: 0 0 100% !important; width: 100% !important; max-width: none !important; display: flex !important; justify-content: center; min-height: 40px; }
+  html body header.glass.app-header #cabinet-picker-btn { width: auto; min-width: 0; height: 36px; padding: 0 10px !important; border-radius: 99px !important; background: transparent !important; color: var(--text-primary) !important; }
+  html body header.glass.app-header #cabinet-picker-btn .cabinet-picker-face { display: flex; align-items: center; gap: 6px; }
+  html body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: block; width: 16px; height: 16px; color: var(--text-muted); }
+  html body header.glass.app-header #cabinet-picker-label { font-size: 17px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; max-width: 56vw !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary) !important; }
+  html body header.glass.app-header #cabinet-picker-label::first-letter { font-size: inherit; color: inherit; }
+  html body header.glass.app-header #cabinet-dropdown-menu { left: 50%; transform: translateX(-50%); }
+  html body header.glass.app-header .nr-notify { position: absolute; right: 0; top: 2px; order: 0; }
+  html body header.glass.app-header .nr-notify-btn { width: 36px; height: 36px; border-radius: 50%; background: transparent; }
+  html body header.glass.app-header .nr-notify-btn svg { width: 22px; height: 22px; }
+  html body header.glass.app-header .nr-notify-dot { top: -2px; right: -4px; width: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; box-sizing: border-box; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; color: #fff; background: #e91e8c; box-shadow: none; }
 }

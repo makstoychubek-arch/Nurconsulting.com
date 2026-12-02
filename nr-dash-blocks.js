@@ -399,6 +399,8 @@
     // Колокольчик уведомлений живёт в левом меню, рядом с настройками (решение владельца).
     function moveBell() {
         if (typeof document === 'undefined') return;
+        // На телефоне колокольчик остаётся в шапке справа от названия кабинета (владелец, 2 декабря 2026)
+        if (root.matchMedia && root.matchMedia('(max-width: 768px)').matches) return;
         var bell = document.getElementById('nr-notify'), row = document.querySelector('.rail-bottom-icons');
         if (!bell || !row || bell.parentNode === row) return;
         var after = document.getElementById('rail-settings-btn');
