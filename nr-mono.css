@@ -3820,10 +3820,10 @@ html body .nrob.nrob-stale .nrob-chart, html body .nrob.nrob-stale .nrob-sumhost
 /* Телефон: шапка короче (владелец, 2 декабря 2026, «выше и короче, как в Ozon»). Кабинет коротким именем, на дашборде без строки «название / период»,
    отступ сверху меньше (всё равно ниже строки состояния iPhone). Остальной экран не меняется. */
 @media (max-width: 768px) {
-  /* Шапка плашкой с контуром со всех сторон, как блоки ниже (владелец, 2 декабря 2026): сама шапка прозрачная, плашка это .app-header-main */
-  html body header.glass.app-header:not(#nr-x):not(#nr-y) { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px !important; }
-  html body header.glass.app-header:not(#nr-x):not(#nr-y) .app-header-main { background: var(--surface-solid); border: 1px solid var(--accent); border-radius: 26px; padding: 6px 12px 8px !important; }
-  html body header.glass.app-header .nr-notify { right: 8px !important; top: 6px !important; }
+  /* Шапка как в Ozon (владелец, 2 декабря 2026): панель от самого верха экрана до скруглённых нижних углов, цвет чуть светлее фона, тонкая линия по низу */
+  html body header.glass.app-header:not(#nr-x):not(#nr-y) { background: var(--surface-solid) !important; border: 0 !important; border-bottom: 1px solid var(--border-strong) !important; border-radius: 0 0 30px 30px !important; box-shadow: none !important; clip-path: none !important; padding: calc(env(safe-area-inset-top, 0px) + 6px) 14px 10px !important; }
+  html body header.glass.app-header:not(#nr-x):not(#nr-y) .app-header-main { background: transparent; border: 0; border-radius: 0; padding: 0 !important; }
+  html body header.glass.app-header .nr-notify { right: 2px !important; top: 2px !important; }
   html body header.glass.app-header #cabinet-picker-label[data-short] { font-size: 0 !important; }
   html body header.glass.app-header #cabinet-picker-label[data-short]::first-letter { font-size: 0 !important; }
   html body header.glass.app-header #cabinet-picker-label[data-short]::after { content: attr(data-short); font-size: 17px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--text-primary); }
