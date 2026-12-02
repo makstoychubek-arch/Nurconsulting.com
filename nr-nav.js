@@ -1,3 +1,55 @@
+/* Плавная «шторка» при смене площадки и вкладки в РНП (владелец, 2 декабря 2026): поверх вкладки быстро проявляется заливка цвета страницы,
+   под ней нарисовываются новые цифры и подгружаются фото, потом шторка мягко уходит. Люди не видят пустой каркас и появление фото.
+   Это не View Transitions: те замораживают отрисовку, и страница под ними не успевает дорисоваться. Предел 2,5 с, шторка уходит всегда. */
+(function (root) {
+    'use strict';
+    var doc = root.document;
+    function reduced() { try { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } }
+    function waitFor(cond, cap) {
+        return new Promise(function (res) {
+            var t0 = Date.now();
+            (function poll() { var ok = false; try { ok = !!cond(); } catch (_) { ok = true; } if (ok || Date.now() - t0 > cap) return res(); setTimeout(poll, 40); })();
+        });
+    }
+    function imagesReady(scope, cap) {
+        return waitFor(function () {
+            var vh = root.innerHeight || 800;
+            return ![].slice.call(doc.querySelectorAll(scope + ' img')).some(function (i) {
+                if (i.complete) return false;
+                var r = i.getBoundingClientRect();
+                return r.bottom > 0 && r.top < vh && r.width > 0;
+            });
+        }, cap);
+    }
+    var veil = null;
+    function run(update, opts) {
+        opts = opts || {};
+        var host = doc.querySelector(opts.scope || '#tab-rnp');
+        if (!host || reduced() || doc.hidden || veil) return Promise.resolve(update());
+        var r = host.getBoundingClientRect();
+        if (r.width < 50 || r.height < 50) return Promise.resolve(update());
+        var v = doc.createElement('div'); veil = v;
+        v.id = 'nr-curtain';
+        v.style.cssText = 'position:fixed;z-index:45;left:' + Math.round(r.left) + 'px;top:' + Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px;background:var(--surface-solid,var(--bg,#fff));opacity:0;transition:opacity .16s ease;pointer-events:all;border-radius:inherit';
+        doc.body.appendChild(v);
+        void v.offsetWidth;
+        v.style.opacity = '1';
+        var done = false;
+        function leave() {
+            if (done) return; done = true;
+            v.style.transition = 'opacity .34s ease'; v.style.opacity = '0';
+            setTimeout(function () { try { v.remove(); } catch (_) {} if (veil === v) veil = null; }, 420);
+        }
+        var hard = setTimeout(leave, 2500);
+        return new Promise(function (res) { setTimeout(res, 170); })
+            .then(function () { return update(); })
+            .then(function () { return opts.ready ? opts.ready() : null; })
+            .then(function () { return imagesReady(opts.scope || '#tab-rnp', opts.cap || 1200); })
+            .catch(function () {})
+            .then(function () { clearTimeout(hard); leave(); });
+    }
+    root.NrCurtain = { run: run, waitFor: waitFor };
+})(window);
 /* Меню с подразделами: у «Продвижения», «Логистики» и «Аналитики» выезжает панель подразделов (как у «Инструментов»),
  * а над заголовком страницы появляется цепочка «Раздел › Подраздел» с возвратом. Подпись под логотипом.
  * Панели строятся здесь до инициализации боковых панелей в dashboard.html, чтобы работали их наведение, булавка и закрытие. */
@@ -453,13 +505,20 @@
             if (want !== cur) { cur = want; paint(); subs.slice().forEach(function (f) { try { f(want); } catch (e) { /* ок */ } }); try { doc.dispatchEvent(new CustomEvent('nr-mp-change', { detail: { mp: want } })); } catch (_) { /* старый браузер */ } }
             else paint();
         }
-        function set(m) {
-            if (MODES.indexOf(m) < 0 || m === cur) return;
-            if (!avail()[m]) return; // площадка не подключена: кнопка не нажимается
+        function apply(m) {
             pref = m; cur = m; try { localStorage.setItem(KEY, m); } catch (_) { /* без памяти */ }
             paint();
             subs.slice().forEach(function (f) { try { f(m); } catch (e) { if (root.console) console.error('[NrMp]', e); } });
             try { doc.dispatchEvent(new CustomEvent('nr-mp-change', { detail: { mp: m } })); } catch (_) { /* старый браузер */ }
+        }
+        function set(m) {
+            if (MODES.indexOf(m) < 0 || m === cur) return;
+            if (!avail()[m]) return; // площадка не подключена: кнопка не нажимается
+            // В РНП смена площадки идёт под плавной «шторкой»: прежний экран держится, пока не нарисуются новые цифры и фото, потом мягкий переход
+            // (как при смене темы), чтобы люди не видели, как догружаются фото и каркас (владелец, 2 декабря 2026).
+            if (root.NrCurtain && doc.querySelector('#tab-rnp.active')) {
+                root.NrCurtain.run(function () { apply(m); }, { ready: function () { return root.NrCurtain.waitFor(function () { return !(root.RNP && root.RNP.ready) || root.RNP.ready(); }, 1800); }, scope: '#tab-rnp' });
+            } else apply(m);
         }
         doc.addEventListener('cabinet-changed', function () { setTimeout(fit, 0); });
         root.NrMp = { get: function () { return cur; }, set: set, fit: fit, avail: avail, onChange: function (f) { subs.push(f); }, label: function (m) { return LBL[m || cur]; } };
