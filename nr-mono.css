@@ -3770,3 +3770,12 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
 @media (max-width: 768px) {
   html body .rnp-sheet-table { width: 100% !important; min-width: 100% !important; }
 }
+
+/* Дашборд телефона, тёмная тема (владелец, 2 декабря 2026): карточки ниже блока «Заказано / Выкуплено» того же тёмного цвета и без контура, как он,
+   а не серое стекло (раньше они отличались). Цвет тот же, что у `.nrob` (--nb-card). */
+@media (max-width: 768px) {
+  html[data-theme="neon"] body:not(#nr-x):not(#nr-y) :is(.nmd-card, .nmd-hero) {
+    background: #2a2a2c !important; border: 0 !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important;
+  }
+}
