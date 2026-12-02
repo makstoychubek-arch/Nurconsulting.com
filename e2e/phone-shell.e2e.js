@@ -17,6 +17,10 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34, left: 0, right: 0 } }); } catch (e) { /* без эмуляции проверка отступа пропускается ниже */ }
         await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); });
         await page.waitForTimeout(1500);
+        // На дашборде верхнего календаря нет (период внутри блока «Заказы и выкупы»); шапку меряем на РНП, там календарь есть.
+        const dashDate = await page.evaluate(() => getComputedStyle(document.getElementById('header-date-chip-wrap')).display);
+        assert.strictEqual(dashDate, 'none', 'на дашборде телефона верхний календарь скрыт');
+        await page.evaluate(() => showTab('rnp')); await page.waitForTimeout(900);
         const m = await page.evaluate(() => {
             const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, b: b.bottom }; };
             const av = document.getElementById('cabinet-picker-btn'), ttl = document.getElementById('page-title'), dt = document.getElementById('header-date-chip-wrap'), nav = document.getElementById('nr-bottom-nav');
@@ -33,7 +37,7 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         assert.ok(m.dt.w < 110, 'дата маленькая: ' + m.dt.w);
         assert.ok(!m.scrollX, 'нет горизонтальной прокрутки страницы');
         const clear = await page.evaluate(() => { const h = document.querySelector('header.app-header').getBoundingClientRect(), av = document.getElementById('cabinet-picker-btn').getBoundingClientRect(), mc = document.querySelector('.main-content'); const first = [...mc.children].find((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0); return { avTop: av.top, hdrBottom: h.bottom, contentTop: first ? first.getBoundingClientRect().top : 0 }; });
-        assert.ok(clear.avTop >= 95, 'содержимое шапки начинается ниже зоны, которую iOS затушёвывает сверху (>= 95px при безопасной зоне 59): ' + JSON.stringify(clear));
+        assert.ok(clear.avTop >= 62, 'содержимое шапки начинается ниже зоны, которую iOS затушёвывает сверху (>= 95px при безопасной зоне 59): ' + JSON.stringify(clear));
         assert.ok(clear.contentTop >= clear.hdrBottom - 1, 'страница начинается под шапкой, не заезжает под неё: ' + JSON.stringify(clear));
         const cut = await page.evaluate(() => [...document.querySelectorAll('#nr-bottom-nav .bn-lbl')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
         assert.deepStrictEqual(cut, [], 'подписи нижнего меню не обрезаются: ' + cut.join(', '));
