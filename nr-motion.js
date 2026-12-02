@@ -256,6 +256,25 @@
                 var b = res && (res.balance != null ? res.balance : res.net); if (b != null) { m.adv = Number(b); paint(); }
             }).catch(function () {});
         }
+        // Остатки на телефоне (владелец, 1 декабря 2026, макет «Остатки на телефоне»): «Вместе» итог, полоса долей и четыре цифры; одна площадка итог и склады списком.
+        function stockCard() {
+            var rows, tot;
+            try { rows = _dashStockByWarehouse; tot = _dashStockTotals; } catch (e) { return ''; }
+            if (!rows || !rows.length || !tot || !(tot.total > 0)) return '';
+            var mode = root.NrMp && root.NrMp.get ? root.NrMp.get() : 'wb', wb = 0, oz = 0, fbo = 0, fbs = 0;
+            rows.forEach(function (w) { var q = Number(w.qty) || 0; if (/^Ozon\b/i.test(String(w.warehouse_name || ''))) oz += q; else wb += q; if (w.scheme === 'fbs') fbs += q; else fbo += q; });
+            var total = wb + oz, pw = total ? wb / total * 100 : 0, c = '';
+            if (mode === 'all') {
+                c = '<div class="nmd-st-bar"><i style="width:' + pw.toFixed(1) + '%;background:var(--wb,#8b3dff)"></i><i style="width:' + (total ? 100 - pw : 0).toFixed(1) + '%;background:var(--oz,#005bff)"></i></div><div class="nmd-st-grid">' +
+                    '<div><span><u style="background:var(--wb,#8b3dff)"></u>Wildberries</span><b>' + fmt(wb) + '</b></div><div><span><u style="background:var(--oz,#005bff)"></u>Ozon</span><b>' + fmt(oz) + '</b></div>' +
+                    '<div><span>FBO</span><b>' + fmt(fbo) + '</b></div><div><span>FBS</span><b>' + fmt(fbs) + '</b></div></div>';
+            } else {
+                var list = rows.filter(function (w) { return Number(w.qty) > 0; }).sort(function (a, b) { return b.qty - a.qty; });
+                c = '<div class="nmd-st-list">' + list.slice(0, 4).map(function (w) { return '<div class="nmd-st-row"><span>' + esc(w.warehouse_name) + '<em>' + (w.scheme === 'fbs' ? 'FBS' : 'FBO') + '</em></span><b>' + fmt(w.qty) + '</b></div>'; }).join('') +
+                    (list.length > 4 ? '<div data-nmd="go:goods-groups" class="nmd-st-row nmd-st-more"><span>Все склады (' + list.length + ')</span><b>›</b></div>' : '') + '</div>';
+            }
+            return '<div data-nmd="go:goods-groups" class="nmd-card nmd-stock"><div class="nmd-lbl">Остатки' + (mode === 'all' ? ' · вместе' : mode === 'ozon' ? ' · Ozon' : ' · Wildberries') + '</div><span class="nmd-st-arrow">↗</span><div class="nmd-big">' + fmt(total) + ' <small>шт.</small></div>' + c + '</div>';
+        }
         function build() {
             var cab = cabId(), M = S.money[cab] || {};
             var t = { orders: ['#m-orders-sum', '#m-orders-count', '#trend-m-orders-sum', 'spark-orders'], sales: ['#m-sales-sum', '#m-sales-count', '#trend-m-sales-sum', 'spark-sales'], profit: ['#m-profit', '#m-margin', '#trend-m-profit', 'spark-profit'] }[S.tab];
@@ -263,8 +282,7 @@
             if (!ok(big)) return null;
             var h = '';
             var tb = function (k, l) { return '<span data-nmd="tab:' + k + '" class="nmd-pill ' + (S.tab === k ? 'on' : '') + '">' + l + '</span>'; };
-            h += '<div class="nmd-card nmd-hero"><div class="nmd-tabs">' + tb('orders', 'Заказы') + tb('sales', 'Выкупы') + tb('profit', 'Прибыль') + '</div>' +
-                '<div class="nmd-big">' + esc(big) + '</div><div class="nmd-sm">' + esc(ok(sub) ? sub : '') + ' ' + trendTag(t[2]) + '</div>' + bars(series(t[3])) + '</div>';
+            // Верхняя карточка «Заказы / Выкупы / Прибыль» убрана: заказы и выкупы теперь в блоке #nr-ob (владелец, 1 декабря 2026).
             var tiles = [['rnp', 'РНП', 'chart'], ['advertising', 'РК', 'ad'], ['goods-groups', 'Остатки', 'box'], ['deductions', 'Штрафы', 'warn']].filter(function (x) { return allowed(x[0] === 'deductions' ? 'dashboard' : x[0]); });
             var pen = num(txt('#m-dash-penalty'));
             h += '<div class="nmd-sheet"><div class="nmd-tiles">' + tiles.map(function (x) { return '<div data-nmd="go:' + x[0] + '" class="nmd-tile">' + (x[0] === 'deductions' && pen > 0 ? '<em>!</em>' : '') + '<div class="nmd-sq">' + ICON[x[2]] + '</div><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
@@ -285,6 +303,7 @@
             }
             var k4 = [['Выкуп', pctTxt(txt('#m-conversion')), ''], ['ДРР', isFinite(drr) ? drr.toFixed(1).replace('.', ',') + '%' : '—', isFinite(drr) ? (drr > 12 ? tag('o', 'выше цели') : tag('g', 'норма')) : ''], ['ROI', roi, ''], ['Возвраты', txt('#m-returns'), '']];
             h += '<div class="nmd-card nmd-k4">' + k4.map(function (x) { return '<div><div class="nmd-lbl">' + x[0] + '</div><b>' + esc(ok(x[1]) ? x[1] : '—') + '</b>' + x[2] + '</div>'; }).join('') + '</div>';
+            h += stockCard();
             var real = num(txt('#pnl-real')), pm = root.__pnlM, comm = pm ? Math.round((Number(pm.commissionSum) || 0) + (Number(pm.acquiringSum) || 0)) : Math.abs(num(txt('#tab-dashboard [data-metric="commission"]'))), lg = Math.abs(num(txt('#m-logistics'))), cs = Math.abs(num(txt('#tab-dashboard [data-metric="cost-of-sales"]'))), pr = num(prof);
             var parts = [['Комиссия WB', comm, '#f59e0b'], ['Логистика', lg, '#7dd3fc'], ['Реклама', ads, '#a855f7'], ['Себестоимость', cs, '#fb7185'], ['Остаётся', pr, '#22c55e']].filter(function (x) { return isFinite(x[1]) && x[1] > 0; });
             if (real > 0 && parts.length) {
@@ -307,7 +326,7 @@
             var tab = $('#tab-dashboard'); if (!tab) return;
             if (!mq.matches) { tab.classList.remove('nmd-on'); return; }
             var host = $('#nr-md');
-            if (!host) { host = doc.createElement('div'); host.id = 'nr-md'; host.className = 'nmd'; tab.insertBefore(host, tab.firstChild); }
+            if (!host) { host = doc.createElement('div'); host.id = 'nr-md'; host.className = 'nmd'; var ob = $('#nr-ob'); if (ob && ob.parentNode === tab) ob.after(host); else tab.insertBefore(host, tab.firstChild); }
             var h = build();
             if (h == null) {
                 if (S.emptySince == null) S.emptySince = Date.now();

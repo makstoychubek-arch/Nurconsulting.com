@@ -182,6 +182,9 @@ const VIEWER_READ_ACTIONS = new Set([
     'advert_bids_min', 'adv_cluster_board', 'goods_stocks_groups',
 ]);
 
+// А/Б-менеджер (cabinet_viewers.role = 'ab') кроме чтения может менять фото карточки и искать карточки/позиции для теста; рекламу и остальное нет.
+const AB_MANAGER_ACTIONS = new Set(['media_save', 'content_cards', 'seo_keyword_positions']);
+
 serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
@@ -252,9 +255,11 @@ serve(async (req) => {
 
         // Владелец и гость кабинета (cabinet_viewers) только читают: из действий пускаем лишь чтение.
         let viewerRead = false;
-        if (!cab && !cabErr && !allCabinets && VIEWER_READ_ACTIONS.has(String(action))) {
-            const { data: grant } = await admin.from('cabinet_viewers').select('cabinet_id')
+        if (!cab && !cabErr && !allCabinets && (VIEWER_READ_ACTIONS.has(String(action)) || AB_MANAGER_ACTIONS.has(String(action)))) {
+            const { data: grant } = await admin.from('cabinet_viewers').select('cabinet_id, role')
                 .eq('cabinet_id', cabinet_id).eq('user_id', user.id).maybeSingle();
+            // Действия А/Б-менеджера доступны только ему, обычному гостю нет
+            if (grant && !VIEWER_READ_ACTIONS.has(String(action)) && (grant as { role?: string }).role !== 'ab') return json({ error: 'Режим просмотра: изменять данные нельзя' }, 403);
             if (grant) {
                 const r = await admin.from('cabinets').select('wb_token, name, user_id').eq('id', cabinet_id).maybeSingle();
                 cab = r.data; cabErr = r.error; viewerRead = true;
@@ -1367,10 +1372,14 @@ serve(async (req) => {
                 let imageBytes: Uint8Array;
                 let mimeType = 'image/jpeg';
 
+                // А/Б-менеджер: ссылка только на хранилище А/Б тестов или картинку WB (чтобы прокси не ходил по чужим адресам)
+                if (viewerRead && !/\/storage\/v1\/object\/(?:public|authenticated|sign)\/abtest-photos\//.test(photoUrl) && !/^https:\/\/[a-z0-9.-]*wbbasket\.ru\//i.test(photoUrl)) return json({ error: 'Недопустимая ссылка на фото' }, 403);
                 const storageMatch = photoUrl.match(/\/storage\/v1\/object\/(?:public|authenticated|sign)\/([^/]+)\/(.+?)(?:\?|$)/);
                 if (storageMatch) {
                     const bucket = storageMatch[1];
                     const path = decodeURIComponent(storageMatch[2]);
+                    // А/Б-менеджер берёт фото только из хранилища А/Б тестов (не из других папок проекта)
+                    if (viewerRead && bucket !== 'abtest-photos') return json({ error: 'Фото можно брать только из хранилища А/Б тестов' }, 403);
                     const { data: blob, error: dlErr } = await admin.storage.from(bucket).download(path);
                     if (dlErr || !blob) {
                         return json({

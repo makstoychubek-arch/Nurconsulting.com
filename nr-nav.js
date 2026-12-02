@@ -421,7 +421,7 @@
             ozon: '<svg viewBox="0 0 42 14" aria-hidden="true"><text x="21" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">Ozon</text></svg>',
             all: '<svg viewBox="0 0 26 14" aria-hidden="true"><circle cx="9" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
         };
-        var cur = 'wb', subs = [];
+        var cur = 'all', subs = []; // по умолчанию «Вместе» (владелец, 1 декабря 2026); если на кабинете подключена одна площадка, fit() переключит на неё
         try { var v = localStorage.getItem(KEY); if (MODES.indexOf(v) >= 0) cur = v; } catch (_) { /* без памяти */ }
         function paint() {
             var bar = doc.getElementById('nr-mp'); if (!bar) return;

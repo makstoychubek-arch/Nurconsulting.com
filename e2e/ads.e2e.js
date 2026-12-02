@@ -112,7 +112,8 @@ test('Дашборд на телефоне: новый компактный ви
         const set = (s, t) => { const e = document.querySelector(s); if (e) { e.textContent = t; e.classList.remove('nr-skel'); } };
         set('#m-orders-sum', '6 275 018 ₽'); set('#m-orders-count', '1 229 шт'); set('#pnl-profit', '317 975 ₽');
     });
-    await page.waitForFunction(() => /6 275 018/.test(document.getElementById('nr-md').innerText) && /317 975/.test(document.getElementById('nr-md').innerText), null, { timeout: 2000 });
+    await page.waitForFunction(() => /317 975/.test(document.getElementById('nr-md').innerText), null, { timeout: 2000 });
+    assert.ok(await page.evaluate(() => !document.querySelector('#nr-md .nmd-hero')), 'верхней карточки заказов нет: заказы теперь в блоке #nr-ob');
     const hiddenOld = await page.evaluate(() => getComputedStyle(document.getElementById('dash-pnl')).display);
     assert.strictEqual(hiddenOld, 'none', 'старые блоки скрыты на телефоне');
 });
@@ -143,14 +144,13 @@ test('Дашборд на телефоне: число с барабанами �
     await page.evaluate(() => showTab('dashboard'));
     await page.waitForFunction(() => document.getElementById('tab-dashboard').classList.contains('nmd-on'), null, { timeout: 3000 });
     await page.evaluate(() => {
-        const host = document.getElementById('m-orders-sum');
+        const host = document.getElementById('pnl-profit');
         host.classList.remove('nr-skel');
         window.NrWow.tickHost(host, '0', '1 200 000');
-        const c = document.getElementById('m-orders-count'); if (c) c.textContent = '220 шт';
-        const p = document.getElementById('pnl-profit'); if (p) p.textContent = '50 000';
+        const o = document.getElementById('m-orders-sum'); if (o) { o.classList.remove('nr-skel'); o.textContent = '6 000 000'; }
     });
     await page.waitForTimeout(800);
-    const dbg = await page.evaluate(() => ({ md: document.getElementById('nr-md').innerText.slice(0, 120), host: document.getElementById('m-orders-sum').outerHTML.slice(0, 200) }));
+    const dbg = await page.evaluate(() => ({ md: document.getElementById('nr-md').innerText.slice(0, 120), host: document.getElementById('pnl-profit').outerHTML.slice(0, 200) }));
     assert.ok(/1 200 000/.test(dbg.md) && !/NaN/.test(dbg.md), JSON.stringify(dbg));
 });
 

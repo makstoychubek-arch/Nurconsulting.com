@@ -153,8 +153,8 @@
             var ctl = overlay(d, function (v) { resolve(!!v); }, o.preview);
             if (o.preview) { resolve(false); return; }
             no.addEventListener('click', function () { ctl.close(false); });
-            if (o.danger && root.NrMotion && root.matchMedia && !root.matchMedia('(hover: none)').matches) {
-                /* Опасное действие мышью: удержать кнопку; с клавиатуры подтверждается сразу */
+            if (o.danger && /^Удалить/i.test(o.confirmLabel || '') && root.NrMotion && root.matchMedia && !root.matchMedia('(hover: none)').matches) {
+                /* Удаление мышью: удержать кнопку (остальные опасные действия, например «Завершить», подтверждаются обычным кликом, как на телефоне); с клавиатуры подтверждается сразу */
                 yes.classList.add('nrm-hold'); yes.appendChild(el('i')); var tm = null, held = false;
                 yes.title = 'Удерживайте кнопку';
                 yes.addEventListener('pointerdown', function (e) { if (e.button) return; held = false; yes.classList.add('holding'); tm = setTimeout(function () { held = true; yes.classList.remove('holding'); ctl.close(true); }, 700); });

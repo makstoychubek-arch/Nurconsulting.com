@@ -1,0 +1,198 @@
+/* Дашборд: блок «Заказы и выкупы по дням» (владелец, 1 декабря 2026, макеты «Заказы и выкупы по дням» ПК и телефон).
+   Одно место для заказов и выкупов: вкладки «Заказано / Выкуплено», выбор периода (7, 14, 28 дней и календарь),
+   график по дням, итог по WB и Ozon. Период общий с дашбордом (activeDateFrom / activeDateTo), площадки берутся из переключателя NrMp.
+   Каркас блока лежит в dashboard.html и виден с первого кадра (высоты фиксированы, цифры размыты); данные берутся из кэша на устройстве
+   и обновляются в фоне без перерисовки каркаса. Заказы WB: wb_orders, выкупы WB: wb_sales; заказы Ozon: ozon_postings (без отменённых),
+   выкупы Ozon: отправления со статусом delivered по дате заказа. Дни считаются по Бишкеку (UTC+6). */
+(function (root) {
+    'use strict';
+    var doc = root.document;
+    var MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    var MONTHS_N = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    var S = { k: 'o', sel: -1, rows: null, key: '', menu: false, pend: null, calY: 0, calM: 0, seq: 0, busy: false };
+
+    function $(id) { return doc.getElementById(id); }
+    function nf(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function isoOf(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+    function bishkekDay(ts) { var t = new Date(ts).getTime(); return isNaN(t) ? '' : new Date(t + 6 * 3600 * 1000).toISOString().slice(0, 10); }
+    function todayIso() { return new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10); }
+    function yesterdayIso() { try { if (typeof root.nrYesterday === 'function') return root.nrYesterday(); } catch (e) { /* свой расчёт */ } return new Date(Date.now() + 6 * 3600 * 1000 - 864e5).toISOString().slice(0, 10); }
+    function addDays(iso, n) { var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return isoOf(d); }
+    function daysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5) + 1; }
+    function dm(iso) { return Number(iso.slice(8, 10)) + ' ' + MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3); }
+    function range() { try { return [activeDateFrom, activeDateTo]; } catch (e) { return ['', '']; } } // eslint-disable-line no-undef
+    function cab() { try { return (typeof currentCabinetId !== 'undefined' ? currentCabinetId : '') || localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
+    function mode() { var m = root.NrMp && root.NrMp.get ? root.NrMp.get() : 'all'; return m === 'ozon' ? 'ozon' : (m === 'wb' ? 'wb' : 'all'); }
+    function db() { try { return typeof supabase !== 'undefined' ? supabase : null; } catch (e) { return null; } }
+
+    // ===== Чистые расчёты (проверяются тестом) =====
+    function listDays(from, to) {
+        var out = [], n = daysBetween(from, to);
+        if (!(n > 0) || n > 400) return out;
+        for (var i = 0; i < n; i++) out.push(addDays(from, i));
+        return out;
+    }
+    // rows: {wbO: [ts], wbS: [ts], ozO: [ts], ozS: [ts]} → массив по дням
+    function bucket(days, src) {
+        var idx = {}, out = days.map(function (d, i) { idx[d] = i; return { d: d, wb: 0, oz: 0, bw: 0, bo: 0 }; });
+        [['wbO', 'wb'], ['ozO', 'oz'], ['wbS', 'bw'], ['ozS', 'bo']].forEach(function (p) {
+            (src[p[0]] || []).forEach(function (ts) { var i = idx[bishkekDay(ts)]; if (i != null) out[i][p[1]]++; });
+        });
+        return out;
+    }
+    function parts(m, orders) { return m === 'wb' ? [orders ? 'wb' : 'bw'] : m === 'ozon' ? [orders ? 'oz' : 'bo'] : (orders ? ['oz', 'wb'] : ['bo', 'bw']); }
+    function sumBy(rows, f) { return rows.reduce(function (s, x) { return s + (x[f] || 0); }, 0); }
+    function chipLabel(from, to) {
+        var n = daysBetween(from, to);
+        if (to === yesterdayIso() && (n === 7 || n === 14 || n === 28)) return [n === 7 ? '7 дней' : n + ' дней', dm(from) + ' – ' + dm(to)];
+        return ['', dm(from) + ' – ' + dm(to)];
+    }
+
+    // ===== Данные =====
+    function cacheKey(c, from, to) { return 'nr_ob_v1_' + c + '_' + from + '_' + to; }
+    function readCache(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+    function writeCache(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без памяти */ } }
+    async function pull(table, col, c, from, to, extra) {
+        var sb = db(); if (!sb) return [];
+        var out = [], from0 = from + 'T00:00:00+06:00', to1 = addDays(to, 1) + 'T00:00:00+06:00';
+        for (var page = 0; page < 30; page++) {
+            var q = sb.from(table).select(extra ? col + ',' + extra : col).eq('cabinet_id', c).gte(col, from0).lt(col, to1).order(col, { ascending: true }).range(page * 1000, page * 1000 + 999);
+            var r = await q;
+            if (r.error) throw r.error;
+            var d = r.data || [];
+            out = out.concat(d);
+            if (d.length < 1000) break;
+        }
+        return out;
+    }
+    async function load(c, from, to) {
+        var res = await Promise.all([
+            pull('wb_orders', 'order_date', c, from, to, 'is_return').catch(function () { return []; }),
+            pull('wb_sales', 'sale_date', c, from, to, 'is_return').catch(function () { return []; }),
+            pull('ozon_postings', 'created_at', c, from, to, 'status,cancelled').catch(function () { return []; })
+        ]);
+        var days = listDays(from, to);
+        return bucket(days, {
+            wbO: res[0].filter(function (r) { return !r.is_return; }).map(function (r) { return r.order_date; }),
+            wbS: res[1].filter(function (r) { return !r.is_return; }).map(function (r) { return r.sale_date; }),
+            ozO: res[2].filter(function (r) { return !r.cancelled; }).map(function (r) { return r.created_at; }),
+            ozS: res[2].filter(function (r) { return String(r.status || '') === 'delivered'; }).map(function (r) { return r.created_at; })
+        });
+    }
+
+    // ===== Рисование =====
+    function chartSvg(rows, m, orders, W, H) {
+        var P = parts(m, orders), pr = 34, pt = 8, pb = 22, iw = W - pr, ih = H - pt - pb;
+        var tot = rows.map(function (x) { return P.reduce(function (s, f) { return s + (x[f] || 0); }, 0); });
+        var mx = Math.max(1, Math.ceil(Math.max.apply(null, tot.concat([1])) / 10) * 10), bw = iw / Math.max(1, rows.length), w = Math.max(3, bw * 0.62), h = '';
+        [0, 0.5, 1].forEach(function (f) { var y = pt + ih - ih * f; h += '<line x1="0" x2="' + iw + '" y1="' + y + '" y2="' + y + '" class="nrob-gl"/><text class="nrob-ax" x="' + (iw + 6) + '" y="' + (y + 3) + '">' + Math.round(mx * f) + '</text>'; });
+        var step = rows.length > 16 ? 2 : 1;
+        rows.forEach(function (x, i) {
+            var cx = i * bw + (bw - w) / 2, y = pt + ih, op = (S.sel < 0 || S.sel === i) ? 1 : 0.35;
+            h += '<g data-i="' + i + '"><rect x="' + (i * bw) + '" y="' + pt + '" width="' + bw + '" height="' + ih + '" fill="transparent"/>';
+            P.forEach(function (f) {
+                var hh = ih * (x[f] || 0) / mx; y -= hh;
+                var col = (f === 'wb' || f === 'bw') ? 'var(--wb)' : 'var(--oz)';
+                h += '<rect x="' + cx + '" y="' + y + '" width="' + w + '" height="' + Math.max(0, hh) + '" rx="2" fill="' + col + '" opacity="' + op + '"/>';
+            });
+            if (S.sel === i) h += '<rect x="' + (cx - 2) + '" y="' + (pt - 2) + '" width="' + (w + 4) + '" height="' + (ih + 4) + '" rx="4" fill="none" class="nrob-sel"/>';
+            h += '</g>';
+            if (i % step === 0) h += '<text class="nrob-ax" text-anchor="middle" x="' + (i * bw + bw / 2) + '" y="' + (H - 4) + '">' + Number(x.d.slice(8, 10)) + '</text>';
+        });
+        return h;
+    }
+    function dot(c) { return '<i class="nrob-d" style="background:var(--' + c + ')"></i>'; }
+    function summaryHtml(rows, m, orders) {
+        var P = parts(m, orders), names = { wb: ['WB', 'wb'], bw: ['WB', 'wb'], oz: ['Ozon', 'oz'], bo: ['Ozon', 'oz'] };
+        var lbl = orders ? 'Заказано' : 'Выкуплено', x = S.sel >= 0 ? rows[S.sel] : null;
+        if (x) {
+            var rowsH = P.slice().reverse().map(function (f) { return '<span>' + dot(names[f][1]) + names[f][0] + '</span><b>' + nf(x[f]) + ' шт</b>'; }).join('');
+            return '<div class="nrob-day"><span class="nrob-dt">' + dm(x.d) + '</span><div class="nrob-dr">' + rowsH + '</div><button type="button" class="nrob-x" data-clr="1" aria-label="Закрыть">×</button></div>';
+        }
+        var total = P.reduce(function (s, f) { return s + sumBy(rows, f); }, 0);
+        var sub = m === 'all' ? '<div class="nrob-sub">' + P.slice().reverse().map(function (f) { return '<span>' + dot(names[f][1]) + names[f][0] + ' <b>' + nf(sumBy(rows, f)) + '</b></span>'; }).join('') + '</div>' : '';
+        return '<div class="nrob-sum"><div class="nrob-t">' + lbl + '</div><div class="nrob-v">' + nf(total) + ' <small>шт</small></div>' + sub + '</div>';
+    }
+    function menuHtml(from, to) {
+        var n = daysBetween(from, to), done = to === yesterdayIso();
+        var pre = [[7, 'Неделя'], [14, '14 дней'], [28, '28 дней']].map(function (p) { return '<button type="button" data-n="' + p[0] + '" aria-selected="' + (done && n === p[0]) + '">' + p[1] + '</button>'; }).join('');
+        var y = S.calY, mo = S.calM, first = new Date(Date.UTC(y, mo, 1)), off = (first.getUTCDay() + 6) % 7, dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), yd = yesterdayIso();
+        var cal = '<div class="nrob-calh"><button type="button" data-nav="-1" aria-label="Назад">‹</button><span>' + MONTHS_N[mo] + ' ' + y + '</span><button type="button" data-nav="1" aria-label="Вперёд">›</button></div><div class="nrob-cal">' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(function (x) { return '<div class="nrob-h">' + x + '</div>'; }).join('');
+        for (var i = 0; i < off; i++) cal += '<span></span>';
+        for (var d = 1; d <= dim; d++) {
+            var iso = y + '-' + pad(mo + 1) + '-' + pad(d), dis = iso > yd, c = '';
+            if (S.pend) c = iso === S.pend ? 'a' : '';
+            else if (iso === from) c = 'a'; else if (iso === to) c = 'b'; else if (iso > from && iso < to) c = 'in';
+            cal += '<button type="button" data-d="' + iso + '" class="' + c + '"' + (dis ? ' disabled' : '') + '>' + d + '</button>';
+        }
+        return '<div class="nrob-pre">' + pre + '</div>' + cal + '</div>';
+    }
+
+    function paint() {
+        var host = $('nr-ob'); if (!host) return;
+        var r = range(), rows = S.rows, m = mode(), orders = S.k === 'o';
+        var lab = chipLabel(r[0], r[1]);
+        var ct = $('nrob-chipt'); if (ct) ct.textContent = lab[0] || lab[1];
+        var cd = $('nrob-chipd'); if (cd) cd.textContent = lab[0] ? lab[1] : '';
+        host.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-k') === S.k ? 'true' : 'false'); });
+        if (S.menu) { var mn = $('nrob-menu'); if (mn) { mn.hidden = false; mn.innerHTML = menuHtml(r[0], r[1]); } } else { var mh = $('nrob-menu'); if (mh) mh.hidden = true; }
+        var sk = $('nrob-sum'), ch = $('nrob-chart');
+        if (!rows) { host.classList.add('nrob-loading'); return; }
+        host.classList.remove('nrob-loading');
+        if (S.sel >= rows.length) S.sel = -1;
+        var h1 = summaryHtml(rows, m, orders); if (sk && sk.__h !== h1) { sk.innerHTML = h1; sk.__h = h1; }
+        var wide = !!(root.matchMedia && root.matchMedia('(min-width: 769px)').matches), h2 = chartSvg(rows, m, orders, wide ? 900 : 340, wide ? 230 : 170) + '|' + (wide ? 'w' : 'n');
+        if (ch && ch.__h !== h2) { ch.setAttribute('viewBox', '0 0 ' + (wide ? 900 : 340) + ' ' + (wide ? 230 : 170)); ch.innerHTML = h2.slice(0, h2.lastIndexOf('|')); ch.__h = h2; }
+    }
+
+    async function refresh() {
+        var c = cab(), r = range(); if (!c || !r[0] || !r[1]) return;
+        var key = cacheKey(c, r[0], r[1]), seq = ++S.seq;
+        if (S.key !== key) { S.key = key; S.sel = -1; S.rows = readCache(key); paint(); }
+        try {
+            var rows = await load(c, r[0], r[1]);
+            if (seq !== S.seq) return;
+            writeCache(key, rows);
+            if (JSON.stringify(rows) !== JSON.stringify(S.rows)) { S.rows = rows; paint(); }
+            else if (!S.rows) { S.rows = rows; paint(); }
+        } catch (e) { if (root.console) console.warn('[nr-ob]', e && e.message); }
+    }
+
+    function setPeriod(from, to) {
+        if (typeof root.nrSetPeriod === 'function') root.nrSetPeriod(from, to);
+        S.menu = false; S.pend = null; paint(); refresh();
+    }
+    function onClick(e) {
+        var host = $('nr-ob'); if (!host) return;
+        var t = e.target;
+        if (!host.contains(t)) { if (S.menu) { S.menu = false; paint(); } return; }
+        var b = t.closest ? t.closest('button,[data-i]') : null; if (!b) return;
+        if (b.hasAttribute('data-k')) { S.k = b.getAttribute('data-k'); paint(); return; }
+        if (b.id === 'nrob-chip') { var r = range(); var d = new Date(r[1] + 'T00:00:00Z'); S.calY = d.getUTCFullYear(); S.calM = d.getUTCMonth(); S.menu = !S.menu; S.pend = null; paint(); return; }
+        if (b.hasAttribute('data-clr')) { S.sel = -1; paint(); return; }
+        if (b.hasAttribute('data-n')) { var n = Number(b.getAttribute('data-n')), y = yesterdayIso(); setPeriod(addDays(y, 1 - n), y); return; }
+        if (b.hasAttribute('data-nav')) { var mo = S.calM + Number(b.getAttribute('data-nav')), yy = S.calY; if (mo < 0) { mo = 11; yy--; } if (mo > 11) { mo = 0; yy++; } S.calY = yy; S.calM = mo; paint(); return; }
+        if (b.hasAttribute('data-d') && !b.disabled) {
+            var iso = b.getAttribute('data-d');
+            if (!S.pend) { S.pend = iso; paint(); } else { var a = S.pend < iso ? S.pend : iso, z = S.pend < iso ? iso : S.pend; setPeriod(a, z); }
+            return;
+        }
+        if (b.hasAttribute('data-i')) { var i = Number(b.getAttribute('data-i')); S.sel = S.sel === i ? -1 : i; paint(); }
+    }
+    function onSvgClick(e) {
+        var g = e.target.closest ? e.target.closest('g[data-i]') : null;
+        if (!g) return; var i = Number(g.getAttribute('data-i')); S.sel = S.sel === i ? -1 : i; paint();
+    }
+
+    function init() {
+        var host = $('nr-ob'); if (!host || host.__init) return; host.__init = true;
+        doc.addEventListener('click', onClick);
+        var ch = $('nrob-chart'); if (ch) ch.addEventListener('click', onSvgClick);
+        ['nr-period', 'cabinet-changed', 'nr-mp-change'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(function () { if (ev === 'nr-mp-change') paint(); else refresh(); }, 0); }); });
+        root.addEventListener('resize', function () { var c = $('nrob-chart'); if (c) c.__h = ''; paint(); });
+        setTimeout(refresh, 0); setTimeout(refresh, 1500);
+    }
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
+    root.NrOb = { init: init, refresh: refresh, paint: paint, _t: { bucket: bucket, listDays: listDays, parts: parts, chipLabel: chipLabel, bishkekDay: bishkekDay, daysBetween: daysBetween } };
+})(window);
