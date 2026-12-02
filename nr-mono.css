@@ -3821,7 +3821,7 @@ html body .nrob.nrob-stale .nrob-chart, html body .nrob.nrob-stale .nrob-sumhost
    отступ сверху меньше (всё равно ниже строки состояния iPhone). Остальной экран не меняется. */
 @media (max-width: 768px) {
   /* Шапка как в Ozon (владелец, 2 декабря 2026): панель от самого верха экрана до скруглённых нижних углов, цвет чуть светлее фона, тонкая линия по низу */
-  html body header.glass.app-header:not(#nr-x):not(#nr-y) { background: var(--surface-solid) !important; border: 0 !important; border-top: 1px solid var(--border-strong) !important; border-bottom: 1px solid var(--border-strong) !important; border-radius: 0 0 30px 30px !important; box-shadow: none !important; clip-path: none !important; padding: calc(env(safe-area-inset-top, 0px) + 6px) 14px 10px !important; }
+  html body header.glass.app-header:not(#nr-x):not(#nr-y) { background: var(--surface-solid) !important; border: 0 !important; border-left: 1px solid var(--accent) !important; border-right: 1px solid var(--accent) !important; border-bottom: 1px solid var(--accent) !important; border-radius: 0 0 30px 30px !important; box-shadow: none !important; clip-path: none !important; padding: calc(env(safe-area-inset-top, 0px) + 6px) 14px 10px !important; }
   html body header.glass.app-header:not(#nr-x):not(#nr-y) .app-header-main { background: transparent; border: 0; border-radius: 0; padding: 0 !important; }
   html body header.glass.app-header .nr-notify { right: 2px !important; top: 2px !important; }
   html body header.glass.app-header #cabinet-picker-label[data-short] { font-size: 0 !important; }
