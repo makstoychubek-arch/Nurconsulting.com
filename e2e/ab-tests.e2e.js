@@ -137,6 +137,18 @@ test('ПК: «Завершить» подтверждается обычным �
     await page.waitForFunction(() => allABTests.find((t) => t.id === 'ab2').status === 'finished', null, { timeout: 2000 });
 });
 
+test('окно «Новый А/Б тест»: включённые «Реклама» и «Воронка» читаются, цвет текста не сливается с фоном', async ({ page }) => {
+    await page.evaluate(() => { showNewTestForm(); document.getElementById('ab-wizard-rest')?.classList.remove('hidden'); });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+        const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+        const dlg = document.querySelector('.ab-new-dialog'); let bg = 'rgb(0,0,0)'; for (let e = document.getElementById('ab-src-ads'); e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) { bg = b; break; } }
+        const out = {}; ['ab-src-ads', 'ab-src-funnel'].forEach((id) => { const e = document.getElementById(id); out[id] = Math.abs(lum(getComputedStyle(e).color) - lum(bg)); });
+        return out;
+    });
+    assert.ok(r['ab-src-ads'] > 0.4 && r['ab-src-funnel'] > 0.4, 'контраст текста включённых источников с фоном: ' + JSON.stringify(r));
+});
+
 test('РК: в карточке один ровный ряд; в мастере РК артикула не отмечаются сами; лишнюю РК можно убрать в «Редактировать»', async ({ page }) => {
     await page.evaluate(() => {
         const t = allABTests.find((x) => x.id === 'ab1'); t.settings = { ...(t.settings || {}), campaigns: [111, 222, 333, 444], campaignNames: { 111: 'Первая', 222: 'Вторая' } }; renderABTests();

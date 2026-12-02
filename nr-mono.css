@@ -672,6 +672,8 @@ html body .ab-new-dialog .ab-pill { height: auto; padding: 8px 16px; border: 1px
 html body .ab-new-dialog .ab-pill.active { background: transparent; color: var(--text-primary); border-color: var(--text-primary); box-shadow: none; }
 html body .ab-new-dialog .ab-pill.active::before { content: none; }
 html body .ab-new-dialog .ab-pill:not(.active):hover { background: transparent; color: var(--text-primary); border-color: var(--text-primary); }
+/* Включённые «Реклама / Воронка / Работают / Все» были тёмными на тёмном и казались пустыми: человек нажимал, чтобы «включить», и выключал источники (тесты шли с нулями). Правило неона выше красило их в #262624, здесь возвращаем читаемый цвет (владелец, 2 декабря 2026). */
+html[data-theme="neon"] body .ab-new-dialog .ab-pill.active { color: var(--text-primary) !important; }
 html body .ab-new-dialog .ab-camp-status { margin-bottom: 10px; }
 html body .ab-new-dialog .ab-selected-card, html body .ab-new-dialog .ab-campaign-list { background: transparent; border: 1px solid var(--text-primary); border-radius: 20px; }
 html body .ab-new-dialog .ab-campaign-row { padding: 11px 16px; font-size: 14px; font-weight: 800; border-bottom: 1px solid var(--border); }
