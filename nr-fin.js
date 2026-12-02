@@ -1,0 +1,174 @@
+/* Телефон, дашборд: блок «Финансы» зеркалом WB | Ozon (владелец, 2 декабря 2026, макет «Финансы: зеркало WB и Ozon»).
+   Строки в порядке РНП сверху вниз: Реализация, Комиссия, Логистика (с хранением), Штрафы, Прочие удержания, Реклама, К выводу, Себестоимость,
+   Опер. прибыль. Слева WB, справа Ozon, полосы это доля от реализации своей площадки; внизу «Кто приносит больше прибыли».
+   Формулы те же, что в РНП «Общий»: WB из итогов кабинета rnp_cabinet_totals и раскладки удержаний rnp_cabinet_fin_split (сом), Ozon из ozon_finance_daily
+   (сом); себестоимость = (продажи − возвраты) × (себестоимость + прочие расходы) по артикулам; налог берётся из настроек РНП, если включён.
+   Каркас лежит в dashboard.html (высота фиксирована), данные из кэша устройства сразу, свежие подставляются без перерисовки каркаса.
+   Только телефон (на ПК блок скрыт, там карточки «Финансовый результат»). */
+(function (root) {
+    'use strict';
+    var doc = root.document;
+    var LABELS = { comm: 'Комиссия', logi: 'Логистика', pen: 'Штрафы', other: 'Прочие', ad: 'Реклама', tax: 'Налог', net: 'К выводу', cost: 'Себестоимость', profit: 'Опер. прибыль' };
+
+    function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+    function nf(n) { var s = String(Math.abs(Math.round(num(n)))).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (n < 0 && Math.round(n) !== 0 ? '−' : '') + s; }
+    function pc(v, t) { var x = t > 0 ? Math.abs(v) / t * 100 : 0; return (x > 0 && x < 0.05 ? '<0,1' : x.toFixed(1).replace('.', ',')) + '%'; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function sum(rows, k) { return (rows || []).reduce(function (s, r) { return s + num(r && r[k]); }, 0); }
+
+    // ===== Чистые расчёты (проверяются тестом) =====
+    /** WB: tot — строки rnp_cabinet_totals (по дням, сом), split — rnp_cabinet_fin_split (ded_adv), cost — себестоимость периода, taxPct — % налога. */
+    function calcWb(tot, split, cost, taxPct) {
+        var real = sum(tot, 'realization'), tt = sum(tot, 'to_transfer'), comp = sum(tot, 'compensation'), add = sum(tot, 'additional');
+        var del = sum(tot, 'delivery'), stor = sum(tot, 'storage'), pen = sum(tot, 'penalty'), acc = sum(tot, 'acceptance'), ded = sum(tot, 'deduction');
+        var adv = sum(split, 'ded_adv');
+        var comm = Math.max(0, real - (tt - comp));
+        var tax = num(taxPct) / 100 * real;
+        var other = ded - adv - add - comp + acc;
+        var net = tt + add - del - stor - pen - acc - ded - tax;
+        return { real: real, comm: comm, logi: del + stor, pen: pen, other: other, ad: adv, tax: tax, net: net, cost: cost, profit: net - cost };
+    }
+    /** Ozon: rows — строки ozon_finance_daily (сом). К выводу = к перечислению − логистика − хранение − штрафы − удержания − реклама Ozon − налог. */
+    function calcOz(rows, cost, taxPct) {
+        var real = sum(rows, 'realization'), tt = sum(rows, 'to_transfer'), del = sum(rows, 'delivery_sum'), stor = sum(rows, 'storage_sum');
+        var pen = sum(rows, 'penalty_sum'), ded = sum(rows, 'deduction_sum'), ad = sum(rows, 'ad_charged');
+        var tax = num(taxPct) / 100 * real;
+        var net = tt - del - stor - pen - ded - ad - tax;
+        return { real: real, comm: Math.max(0, real - tt), logi: del + stor, pen: pen, other: ded, ad: ad, tax: tax, net: net, cost: cost, profit: net - cost };
+    }
+    /** Себестоимость: Σ (продажи − возвраты) × (себестоимость + прочие расходы) по артикулам. */
+    function calcCost(rows, arts) {
+        var by = {};
+        (arts || []).forEach(function (a) { by[String(a.nm_id)] = num(a.cost_price) + (a.other_costs_unit != null && a.other_costs_unit !== '' ? num(a.other_costs_unit) : num(a.other_costs)); });
+        return (rows || []).reduce(function (s, r) { return s + Math.max(0, num(r.sales_count) - num(r.returns_count)) * (by[String(r.nm_id)] || 0); }, 0);
+    }
+    /** Строки зеркала: [ключ, подпись, значение WB, значение Ozon, тип]; тип: real | cost | key | prof. */
+    function rows(w, o) {
+        var r = [['real', 'Реализация', w.real, o.real, 'real'], ['comm', LABELS.comm, -w.comm, -o.comm, 'cost'], ['logi', LABELS.logi, -w.logi, -o.logi, 'cost'], ['pen', LABELS.pen, -w.pen, -o.pen, 'cost'], ['other', LABELS.other, -w.other, -o.other, 'cost'], ['ad', LABELS.ad, -w.ad, -o.ad, 'cost']];
+        if (w.tax || o.tax) r.push(['tax', LABELS.tax, -w.tax, -o.tax, 'cost']);
+        r.push(['net', LABELS.net, w.net, o.net, 'key'], ['cost', LABELS.cost, -w.cost, -o.cost, 'cost'], ['profit', LABELS.profit, w.profit, o.profit, 'prof']);
+        return r;
+    }
+
+    // ===== Отрисовка =====
+    var S = { mode: 'som', data: null, key: '', cab: '', seq: 0, stale: false };
+    function $(id) { return doc.getElementById(id); }
+    function html(data) {
+        var w = data.wb, o = data.oz, R = rows(w, o), hasO = !!data.hasOz;
+        var h = '<div class="nrf-hd"><span class="nrf-t">Финансы · ' + esc(data.label || '') + '</span><span class="nrf-mini"><b data-fm="som" class="' + (S.mode === 'som' ? 'on' : '') + '">Сом</b><b data-fm="pct" class="' + (S.mode === 'pct' ? 'on' : '') + '">%</b></span></div>';
+        h += '<div class="nrf-sides"><div class="nrf-s"><span class="nrf-nm"><i style="background:var(--wb,#8b3dff)"></i>Wildberries</span><span class="nrf-vl">' + nf(w.real) + '</span></div><div class="nrf-c">сом</div><div class="nrf-s nrf-r"><span class="nrf-nm">Ozon<i style="background:var(--oz,#005bff)"></i></span><span class="nrf-vl">' + (hasO ? nf(o.real) : '—') + '</span></div></div>';
+        var pw = w.profit, po = o.profit, ps = pw + po, kw = w.net, ko = o.net, ks = kw + ko;
+        R.forEach(function (r, i) {
+            if (i === 0) return;
+            var a = r[2], b = r[3], pa = w.real > 0 ? Math.abs(a) / w.real * 100 : 0, pb = o.real > 0 ? Math.abs(b) / o.real * 100 : 0;
+            var key = r[4] === 'key' || r[4] === 'prof', cost = r[4] === 'cost', small = Math.max(pa, pb) < 0.5, bl = false, br = false;
+            if (hasO && !small && a !== b) { if (cost) { bl = pa < pb; br = pb < pa; } else { bl = pa > pb; br = pb > pa; } }
+            function vals(v, t, best, side, show) {
+                if (!show) return '<div class="nrf-v"><b>—</b><u></u></div>';
+                var main = S.mode === 'som' ? nf(v) : pc(v, t), sub = S.mode === 'som' ? pc(v, t) : nf(v), bb = '<b>' + main + '</b>', uu = '<u>' + sub + '</u>';
+                return '<div class="nrf-v' + (best ? ' best' : '') + (r[4] === 'prof' ? ' gn' : '') + '">' + (side === 'l' ? bb + uu : uu + bb) + '</div>';
+            }
+            var shL = '', shR = '';
+            if (hasO && (r[0] === 'net' || r[0] === 'profit') && ((r[0] === 'net' ? ks : ps) > 0)) {
+                var s1 = (r[0] === 'net' ? kw / ks : pw / ps), s2 = 1 - s1;
+                if (s1 >= 0 && s1 <= 1) { shL = '<span class="nrf-sh nrf-shl">' + Math.round(s1 * 100) + '% от общего</span>'; shR = '<span class="nrf-sh nrf-shr">' + Math.round(s2 * 100) + '% от общего</span>'; }
+            }
+            h += '<div class="nrf-row' + (key ? ' nrf-key' : '') + '"><div class="nrf-lc"><div class="nrf-bar"><i style="width:' + Math.min(pa * 1.8, 100).toFixed(1) + '%;background:var(--wb,#8b3dff);opacity:' + (cost ? '.5' : '1') + '"></i></div>' + vals(a, w.real, bl, 'l', true) + shL + '</div>' +
+                '<div class="nrf-n">' + esc(r[1]) + '</div><div class="nrf-rc"><div class="nrf-bar"><i style="width:' + (hasO ? Math.min(pb * 1.8, 100).toFixed(1) : 0) + '%;background:var(--oz,#005bff);opacity:' + (cost ? '.5' : '1') + '"></i></div>' + vals(b, o.real, br, 'r', hasO) + shR + '</div></div>';
+        });
+        var tot = pw + po, wp = hasO && tot > 0 ? Math.max(0, Math.min(100, Math.round(pw / tot * 100))) : 100;
+        var allReal = w.real + o.real, marg = allReal > 0 ? tot / allReal * 100 : 0;
+        h += '<div class="nrf-who"><div class="nrf-wt"><span>' + (hasO ? 'Кто приносит больше прибыли' : 'Опер. прибыль') + '</span><span>' + nf(tot) + ' сом</span></div>' +
+            '<div class="nrf-sp"><i style="width:' + wp + '%;background:var(--wb,#8b3dff)"></i><i style="width:' + (100 - wp) + '%;background:var(--oz,#005bff)"></i></div>' +
+            (hasO ? '<div class="nrf-lb"><span><b style="color:var(--wb,#8b3dff)">WB</b>' + nf(pw) + '<u>' + wp + '%</u></span><span><u>' + (100 - wp) + '%</u>' + nf(po) + '<b style="color:var(--oz,#005bff)">Ozon</b></span></div>' : '') +
+            '<div class="nrf-pill">маржа ' + marg.toFixed(1).replace('.', ',') + '%' + (hasO ? ' · WB ' + (w.real > 0 ? (pw / w.real * 100).toFixed(1).replace('.', ',') : '0') + '% · Ozon ' + (o.real > 0 ? (po / o.real * 100).toFixed(1).replace('.', ',') : '0') + '%' : '') + '</div></div>';
+        return h;
+    }
+    function paint() {
+        var host = $('nr-fin'); if (!host) return;
+        if (!S.data) { host.classList.add('nrf-loading'); return; }
+        host.classList.remove('nrf-loading');
+        host.classList.toggle('nrf-stale', !!S.stale);
+        var h = html(S.data);
+        if (host.__h !== h) { host.innerHTML = h; host.__h = h; }
+    }
+
+    // ===== Данные =====
+    function db() { try { return typeof supabase !== 'undefined' ? supabase : null; } catch (e) { return null; } }
+    function cab() { try { return (typeof currentCabinetId !== 'undefined' ? currentCabinetId : '') || localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
+    function range() { try { return [activeDateFrom, activeDateTo]; } catch (e) { return ['', '']; } } // eslint-disable-line no-undef
+    function dm(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '.' + m[2] : ''; }
+    function viewer() { return !!(root.NrViewer && root.NrViewer.on); }
+    function cacheKey(c, f, t) { return 'nr_fin_v1_' + c + '_' + f + '_' + t; }
+    function readCache(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+    function writeCache(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без памяти */ } }
+    async function pullRows(sb, table, cols, c, from, to) {
+        var out = [];
+        for (var page = 0; page < 40; page++) {
+            var r = await sb.from(table).select(cols).eq('cabinet_id', c).gte('date', from).lte('date', to).range(page * 1000, page * 1000 + 999);
+            if (r.error) throw r.error;
+            var d = r.data || []; out = out.concat(d);
+            if (d.length < 1000) break;
+        }
+        return out;
+    }
+    async function load(c, from, to) {
+        var sb = db(); if (!sb) throw new Error('нет базы');
+        var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
+        var okR = function (r) { return r && !r.error ? (r.data || []) : []; };
+        var optP = Promise.resolve(sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle()).catch(function () { return null; });
+        var wbP = avail.wb === false ? Promise.resolve(null) : Promise.all([
+            sb.rpc('rnp_cabinet_totals', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null }),
+            Promise.resolve(sb.rpc('rnp_cabinet_fin_split', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null })).catch(function () { return { data: [] }; }),
+            sb.from('rnp_articles').select('nm_id,cost_price,other_costs,other_costs_unit').eq('cabinet_id', c),
+            pullRows(sb, 'rnp_daily_data', 'nm_id,date,sales_count,returns_count', c, from, to).catch(function () { return []; }),
+        ]);
+        var ozP = avail.ozon === false ? Promise.resolve(null) : Promise.all([
+            Promise.resolve(sb.rpc('ozon_finance_daily', { p_cabinet: c, p_from: from, p_to: to })).catch(function () { return { data: [] }; }),
+            Promise.resolve(sb.rpc('ozon_rnp_articles', { p_cabinet: c })).catch(function () { return { data: [] }; }),
+        ]);
+        var res = await Promise.all([optP, wbP, ozP]);
+        var opt = res[0] && res[0].data && res[0].data.options || {}, taxPct = opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0;
+        var w = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, tax: 0, net: 0, cost: 0, profit: 0 }, o = Object.assign({}, w), hasOz = false;
+        if (res[1]) {
+            if (res[1][0] && res[1][0].error) throw res[1][0].error;
+            w = calcWb(okR(res[1][0]), okR(res[1][1]), calcCost(res[1][3], okR({ data: res[1][2].data })), taxPct);
+        }
+        if (res[2]) {
+            var fr = okR(res[2][0]);
+            if (fr.length) { hasOz = true; o = calcOz(fr, calcCost(fr, okR(res[2][1])), taxPct); }
+        }
+        return { wb: w, oz: o, hasOz: hasOz, label: dm(from) + ' – ' + dm(to), at: Date.now() };
+    }
+    async function refresh() {
+        var c = cab(), r = range(); if (!c || !r[0] || !r[1] || viewer()) return;
+        if (!root.matchMedia || !root.matchMedia('(max-width: 768px)').matches) return;
+        var key = cacheKey(c, r[0], r[1]), seq = ++S.seq;
+        if (S.key !== key) {
+            var sameCab = S.cab === c, cached = readCache(key);
+            S.key = key; S.cab = c;
+            // Другой период: прежние цифры остаются приглушёнными, без размытия; другой кабинет: старое не показываем.
+            if (cached) { S.data = cached; S.stale = false; } else if (sameCab && S.data) S.stale = true; else { S.data = null; S.stale = false; }
+            paint();
+        }
+        try {
+            var data = await load(c, r[0], r[1]);
+            if (seq !== S.seq) return;
+            writeCache(key, data); S.data = data; S.stale = false; paint();
+        } catch (e) { if (root.console) console.warn('[nr-fin]', e && e.message); }
+    }
+    function init() {
+        var host = $('nr-fin'); if (!host || host.__init) return; host.__init = true;
+        host.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-fm]') : null;
+            if (!b) return; S.mode = b.getAttribute('data-fm'); paint();
+        });
+        ['nr-period', 'cabinet-changed'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(refresh, 0); }); });
+        root.addEventListener('resize', function () { setTimeout(refresh, 0); });
+        setTimeout(refresh, 0); setTimeout(refresh, 1500);
+    }
+    var api = { calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
+    root.NrFin = api;
+    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }
+})(typeof window !== 'undefined' ? window : globalThis);

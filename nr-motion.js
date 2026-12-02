@@ -326,7 +326,7 @@
             var tab = $('#tab-dashboard'); if (!tab) return;
             if (!mq.matches) { tab.classList.remove('nmd-on'); return; }
             var host = $('#nr-md');
-            if (!host) { host = doc.createElement('div'); host.id = 'nr-md'; host.className = 'nmd'; var ob = $('#nr-ob'); if (ob && ob.parentNode === tab) ob.after(host); else tab.insertBefore(host, tab.firstChild); }
+            if (!host) { host = doc.createElement('div'); host.id = 'nr-md'; host.className = 'nmd'; var ob = $('#nr-fin') || $('#nr-ob'); if (ob && ob.parentNode === tab) ob.after(host); else tab.insertBefore(host, tab.firstChild); }
             var h = build();
             if (h == null) {
                 if (S.emptySince == null) S.emptySince = Date.now();
