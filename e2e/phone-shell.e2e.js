@@ -25,9 +25,11 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         });
         assert.ok(m.navShown && m.nav.h > 40 && m.nav.b <= 845, 'нижнее меню видно: ' + JSON.stringify(m.nav));
         assert.deepStrictEqual(m.labels, ['Дашборд', 'РНП', 'Продвижение', 'Логистика', 'Ещё'], 'подписи разделов: ' + m.labels.join(', '));
-        assert.ok(m.av.w <= 40 && Math.abs(m.av.w - m.av.h) < 1 && /50%|18px|9999|[0-9]+px/.test(m.avRound), 'аватарка круглая: ' + JSON.stringify(m.av));
-        assert.ok(Math.abs(m.av.t + m.av.h / 2 - (m.ttl.t + m.ttl.h / 2)) < 10 && Math.abs(m.av.t + m.av.h / 2 - (m.dt.t + m.dt.h / 2)) < 12, 'аватарка, название и календарь в одном ряду: ' + JSON.stringify([m.av, m.ttl, m.dt]));
-        assert.ok(m.av.l < m.ttl.l && m.ttl.l < m.dt.l && m.dt.l + m.dt.w <= m.vw + 1, 'порядок слева направо: аватарка, название, календарь, ничего не вылезает за экран');
+        // Кабинет по центру сверху (как в приложении WB), под ним в одном ряду название страницы и календарь (владелец, 2 декабря 2026)
+        assert.ok(m.av.h <= 40 && Math.abs((m.av.l + m.av.w / 2) - m.vw / 2) < 24, 'кабинет по центру шапки: ' + JSON.stringify(m.av));
+        assert.ok(m.av.b <= m.ttl.t + 6, 'название страницы ниже кабинета: ' + JSON.stringify({ av: m.av, ttl: m.ttl }));
+        assert.ok(Math.abs(m.ttl.t + m.ttl.h / 2 - (m.dt.t + m.dt.h / 2)) < 14, 'название и календарь в одном ряду');
+        assert.ok(m.ttl.l < m.dt.l && m.dt.l + m.dt.w <= m.vw + 1, 'порядок слева направо: название, календарь, ничего не вылезает');
         assert.ok(m.dt.w < 110, 'дата маленькая: ' + m.dt.w);
         assert.ok(!m.scrollX, 'нет горизонтальной прокрутки страницы');
         const clear = await page.evaluate(() => { const h = document.querySelector('header.app-header').getBoundingClientRect(), av = document.getElementById('cabinet-picker-btn').getBoundingClientRect(), mc = document.querySelector('.main-content'); const first = [...mc.children].find((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0); return { avTop: av.top, hdrBottom: h.bottom, contentTop: first ? first.getBoundingClientRect().top : 0 }; });
@@ -41,7 +43,7 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
             assert.ok(pb.pad >= pb.nav - 2, 'внизу страницы «' + tab + '» оставлено место под нижнее меню, последние строки не прячутся: ' + JSON.stringify(pb));
         }
         await page.evaluate(() => showTab('rnp')); await page.waitForTimeout(800);
-        const mp = await page.evaluate(() => { const b = document.getElementById('nr-mp'), h = document.querySelector('header.app-header'), r = b.getBoundingClientRect(), a = document.getElementById('cabinet-picker-btn').getBoundingClientRect(); return { inHeader: h.contains(b), disp: getComputedStyle(b).display, h: r.height, w: r.width, sameRow: Math.abs((r.top + r.height / 2) - (a.top + a.height / 2)) < 14, vw: innerWidth, right: r.right }; });
+        const mp = await page.evaluate(() => { const b = document.getElementById('nr-mp'), h = document.querySelector('header.app-header'), r = b.getBoundingClientRect(), a = document.getElementById('page-title').getBoundingClientRect(); return { inHeader: h.contains(b), disp: getComputedStyle(b).display, h: r.height, w: r.width, sameRow: Math.abs((r.top + r.height / 2) - (a.top + a.height / 2)) < 14, vw: innerWidth, right: r.right }; });
         assert.ok(mp.inHeader && mp.disp !== 'none' && mp.disp !== 'contents' && mp.h === 34 && mp.w === 34 && mp.sameRow && mp.right <= mp.vw, 'площадка круглой кнопкой 34px в верхнем ряду: ' + JSON.stringify(mp));
         const cal = await page.evaluate(() => { const c = document.getElementById('header-date-chip-wrap').getBoundingClientRect(), m = document.getElementById('nr-mp').getBoundingClientRect(); return { w: c.width, h: c.height, sameSize: Math.abs(c.width - m.width) < 1 && Math.abs(c.height - m.height) < 1, sub: (document.getElementById('nr-subdate') || {}).textContent }; });
         assert.ok(cal.sameSize && cal.w === 34 && cal.sub && cal.sub.length > 3, 'календарь той же круглой формы без текста даты, дата под названием: ' + JSON.stringify(cal));
