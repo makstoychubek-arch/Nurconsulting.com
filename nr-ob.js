@@ -140,6 +140,7 @@
         var sk = $('nrob-sum'), ch = $('nrob-chart');
         if (!rows) { host.classList.add('nrob-loading'); return; }
         host.classList.remove('nrob-loading');
+        host.classList.toggle('nrob-stale', !!S.stale);
         if (S.sel >= rows.length) S.sel = -1;
         var h1 = summaryHtml(rows, m, orders); if (sk && sk.__h !== h1) { sk.innerHTML = h1; sk.__h = h1; }
         var wide = !!(root.matchMedia && root.matchMedia('(min-width: 769px)').matches), h2 = chartSvg(rows, m, orders, wide ? 900 : 340, wide ? 230 : 170) + '|' + (wide ? 'w' : 'n');
@@ -149,11 +150,21 @@
     async function refresh() {
         var c = cab(), r = range(); if (!c || !r[0] || !r[1]) return;
         var key = cacheKey(c, r[0], r[1]), seq = ++S.seq;
-        if (S.key !== key) { S.key = key; S.sel = -1; S.rows = readCache(key); paint(); }
+        if (S.key !== key) {
+            // Другой период: старый график остаётся на месте (чуть приглушённый), пока не придут новые данные, без размытия и пустого каркаса.
+            // При смене кабинета старое не показываем (владелец, 2 декабря 2026).
+            var sameCab = S.cab === c, cached = readCache(key);
+            S.key = key; S.cab = c; S.sel = -1;
+            if (cached) { S.rows = cached; S.stale = false; }
+            else if (sameCab && S.rows) S.stale = true;
+            else { S.rows = null; S.stale = false; }
+            paint();
+        }
         try {
             var rows = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
             writeCache(key, rows);
+            if (S.stale) { S.stale = false; S.rows = rows; paint(); return; }
             if (JSON.stringify(rows) !== JSON.stringify(S.rows)) { S.rows = rows; paint(); }
             else if (!S.rows) { S.rows = rows; paint(); }
         } catch (e) { if (root.console) console.warn('[nr-ob]', e && e.message); }

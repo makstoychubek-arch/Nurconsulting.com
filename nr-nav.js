@@ -500,7 +500,9 @@
             return a;
         }
         var pref = cur; // выбор человека; если на этом кабинете он недоступен, показываем доступную, а выбор не теряем
+        var mixTmp = false; // на телефонном дашборде временно «Вместе» (выбор человека pref и память не трогаем)
         function fit() {
+            if (mixTmp) { paint(); return; }
             var a = avail(), want = a[pref] ? pref : (a.wb ? 'wb' : (a.ozon ? 'ozon' : cur));
             if (want !== cur) { cur = want; paint(); subs.slice().forEach(function (f) { try { f(want); } catch (e) { /* ок */ } }); try { doc.dispatchEvent(new CustomEvent('nr-mp-change', { detail: { mp: want } })); } catch (_) { /* старый браузер */ } }
             else paint();
@@ -521,6 +523,21 @@
             } else apply(m);
         }
         doc.addEventListener('cabinet-changed', function () { setTimeout(fit, 0); });
+        function emitMp(m) { subs.slice().forEach(function (f) { try { f(m); } catch (e) { /* ок */ } }); try { doc.dispatchEvent(new CustomEvent('nr-mp-change', { detail: { mp: m } })); } catch (_) { /* старый браузер */ } }
+        // Телефон, дашборд: если подключены обе площадки, всегда «Вместе», переключателя WB / Ozon там нет (владелец, 2 декабря 2026).
+        function dashMix() {
+            var phone = !!(root.matchMedia && root.matchMedia('(max-width: 768px)').matches), on = phone && !!doc.querySelector('#tab-dashboard.active'), a = avail();
+            if (on && a.all) { if (cur !== 'all') { mixTmp = true; cur = 'all'; paint(); emitMp('all'); } else if (!mixTmp && pref !== 'all') mixTmp = true; }
+            else if (mixTmp) { mixTmp = false; var want = a[pref] ? pref : (a.wb ? 'wb' : (a.ozon ? 'ozon' : cur)); if (want !== cur) { cur = want; paint(); emitMp(want); } }
+        }
+        (function watchDash() {
+            var t = doc.getElementById('tab-dashboard');
+            if (!t) { setTimeout(watchDash, 300); return; }
+            try { new MutationObserver(dashMix).observe(t, { attributes: true, attributeFilter: ['class'] }); } catch (_) { /* без наблюдателя */ }
+            root.addEventListener('resize', dashMix);
+            doc.addEventListener('cabinet-changed', function () { setTimeout(dashMix, 80); });
+            dashMix();
+        })();
         root.NrMp = { get: function () { return cur; }, set: set, fit: fit, avail: avail, onChange: function (f) { subs.push(f); }, label: function (m) { return LBL[m || cur]; } };
         // ПК: в шапке сразу справа от даты. Телефон: шапка тесная, поэтому отдельной строкой над содержимым.
         function place(bar) {

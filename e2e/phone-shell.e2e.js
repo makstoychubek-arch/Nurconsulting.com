@@ -17,6 +17,10 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34, left: 0, right: 0 } }); } catch (e) { /* без эмуляции проверка отступа пропускается ниже */ }
         await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); });
         await page.waitForTimeout(1500);
+        // На дашборде верхнего календаря нет (период внутри блока «Заказы и выкупы»); шапку меряем на РНП, там календарь есть.
+        const dashDate = await page.evaluate(() => getComputedStyle(document.getElementById('header-date-chip-wrap')).display);
+        assert.strictEqual(dashDate, 'none', 'на дашборде телефона верхний календарь скрыт');
+        await page.evaluate(() => showTab('rnp')); await page.waitForTimeout(900);
         const m = await page.evaluate(() => {
             const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, b: b.bottom }; };
             const av = document.getElementById('cabinet-picker-btn'), ttl = document.getElementById('page-title'), dt = document.getElementById('header-date-chip-wrap'), nav = document.getElementById('nr-bottom-nav');

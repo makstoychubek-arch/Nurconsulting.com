@@ -3806,3 +3806,13 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
   html body:not(#nr-x):not(#nr-y) .nrob .nrob-day { border-color: var(--border-strong); }
   html[data-theme] body:not(#nr-x):not(#nr-y) :is(.nmd-card, .nmd-hero) { background: transparent !important; border: 1px solid var(--accent) !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--text-primary) !important; }
 }
+
+/* Телефон, дашборд: общий календарь блока «Заказы и выкупы» есть внутри блока, поэтому верхний календарь и переключатель WB / Ozon скрыты;
+   при смене периода старый график остаётся на месте приглушённым, без размытия (владелец, 2 декабря 2026). */
+@media (max-width: 768px) {
+  html body:has(#tab-dashboard.active) header.glass.app-header #header-date-chip-wrap,
+  html body:has(#tab-dashboard.active) header.glass.app-header .app-header-main > .nr-mp,
+  html body:has(#tab-dashboard.active) .main-content > .nr-mp { display: none !important; }
+}
+html body .nrob .nrob-chart, html body .nrob .nrob-sumhost { transition: opacity .2s ease; }
+html body .nrob.nrob-stale .nrob-chart, html body .nrob.nrob-stale .nrob-sumhost { opacity: .45; }
