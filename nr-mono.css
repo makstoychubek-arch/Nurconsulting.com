@@ -3765,3 +3765,8 @@ html body .nrob.nrob-loading .nrob-chart { background: repeating-linear-gradient
   html body .nrob .nrob-v { font-size: 28px; }
 }
 html body #tab-dashboard #pnl-chart-card { display: none; }
+
+/* РНП на телефоне: таблица артикула всегда на всю ширину блока, ИТОГ у правого края, даже когда дней мало (владелец, 2 декабря 2026) */
+@media (max-width: 768px) {
+  html body .rnp-sheet-table { width: 100% !important; min-width: 100% !important; }
+}
