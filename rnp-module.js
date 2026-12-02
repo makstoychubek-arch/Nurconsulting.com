@@ -10489,7 +10489,14 @@ const RNP = (() => {
         }, { passive: true });
     }
 
-    async function pick(nmId, group) {
+    function pick(nmId, group) {
+        // Смена вкладки (Общий, группа, артикул) под плавной шторкой: пока таблица и фото не готовы, держится прежний вид (владелец, 2 декабря 2026).
+        if (window.NrCurtain && !_isPhone() && document.querySelector('#tab-rnp.active') && document.getElementById('rnp-sheet-body')) {
+            return window.NrCurtain.run(() => _pickInner(nmId, group), { scope: '#tab-rnp' });
+        }
+        return _pickInner(nmId, group);
+    }
+    async function _pickInner(nmId, group) {
         _activeGroup = (nmId === GENERAL_TAB || nmId === 'general') && group ? String(group) : null;
         if (nmId === BYART_TAB) _activeNm = BYART_TAB;
         else if (nmId === GENERAL_TAB || nmId === 'general') _activeNm = GENERAL_TAB;
@@ -11301,7 +11308,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder };
 })();
