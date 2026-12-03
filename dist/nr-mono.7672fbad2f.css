@@ -3877,3 +3877,62 @@ html body .nrf { display: none; }
   html body .nrf-lb u { text-decoration: none; font-size: 10px; color: var(--text-muted); font-weight: 700; }
   html body .nrf-pill { display: inline-block; margin-top: 10px; border: 1px solid #16a34a; color: #16a34a; border-radius: 99px; padding: 1px 8px; font-size: 10.5px; font-weight: 800; }
 }
+
+/* ===== Дашборд телефона: ряд кнопок под графиком, «Баланс» WB+Ozon, окна баланса и остатков (владелец, 3 декабря 2026, макет «Телефон: весь дашборд») ===== */
+html body #nr-tiles { display: none; }
+@media (max-width: 768px) {
+  html body #nr-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+  html body #nr-tiles .nmd-tile { text-align: center; cursor: pointer; }
+  html body #nr-tiles .nmd-tile[hidden] { display: none; }
+  html body #nr-tiles .nmd-sq svg { width: 25px; height: 25px; }
+  html body .nmd-st-two { grid-template-columns: 1fr 1fr; }
+  html body .nmd-st-two > div { border-top: 0; padding: 0; }
+  html body .nmd-bal2 { position: relative; cursor: pointer; }
+  html body .nmd-bgrid { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
+  html body .nmd-bgrid.one { grid-template-columns: 1fr; }
+  html body .nmd-bcol { min-width: 0; padding-right: 12px; }
+  html body .nmd-bcol + .nmd-bcol { padding: 0 0 0 12px; border-left: 1px solid var(--border-strong, var(--border)); }
+  html body .nmd-bcol .nmd-lbl u, html body .nmd-bgrid .nmd-lbl u { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  html body .nmd-bbig { font-size: 24px; font-weight: 900; letter-spacing: -.03em; margin-top: 4px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  html body .nmd-bbig small, html body .nmd-bmid small { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  html body .nmd-bpill { display: inline-block; margin-top: 6px; border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; font-size: 10.5px; font-weight: 800; }
+  html body .nmd-bpill.up { color: #16a34a; } html body .nmd-bpill.dn { color: #dc2626; }
+  html body .nmd-bpay { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+  html body .nmd-bmid { font-size: 15px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  html body .nmd-bsub { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+  html body .nmd-btot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding-top: 10px; border-top: 1.5px solid var(--accent); }
+  html body .nmd-btot b { font-size: 20px; letter-spacing: -.03em; color: var(--text-primary); }
+}
+/* окна: баланс, история выводов, остатки; фон размывает общее правило по [data-nr-blur] */
+html body .nrx-ov { position: fixed; inset: 0; z-index: 10100; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.35); animation: nrxFade .12s ease-out; }
+html body .nrx-sh { position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface-solid, var(--bg-card)); color: var(--text-primary); border: 1px solid var(--accent); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px)); animation: nrxUp .18s ease-out; }
+@keyframes nrxFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes nrxUp { from { transform: translateY(24px); opacity: .6 } to { transform: none; opacity: 1 } }
+html body .nrx-grab { width: 40px; height: 4px; border-radius: 9px; background: var(--border-strong, var(--border)); margin: 0 auto 10px; }
+html body .nrx-x { position: absolute; top: 10px; right: 14px; width: 30px; height: 30px; border: 0; background: transparent; color: var(--text-muted); font-size: 24px; line-height: 1; cursor: pointer; }
+html body .nrx-tabs { display: inline-flex; gap: 6px; margin: 8px 0 4px; }
+html body .nrx-tabs button { border: 1px solid var(--accent); border-radius: 99px; background: transparent; color: var(--text-primary); font: inherit; font-size: 12px; font-weight: 800; padding: 6px 14px; cursor: pointer; }
+html body .nrx-tabs button.on { background: var(--accent); color: var(--on-accent, var(--bg)); }
+html body .nrx-sum { display: flex; gap: 22px; margin: 8px 0 0; }
+html body .nrx-sum b, html body .nrx-big { font-size: 22px; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+html body .nrx-big { font-size: 34px; margin: 6px 0 2px; }
+html body .nrx-big small { font-size: 14px; color: var(--text-muted); }
+html body .nrx-svg { margin: 8px 0; color: var(--text-primary); }
+html body .nrx-r { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--border); font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+html body .nrx-r b { font-weight: 900; }
+html body .nrx-hd { cursor: default; font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--text-muted); border-top: 0; padding-bottom: 2px; }
+html body .nrx-r2 { cursor: default; } html body .nrx-r3 { cursor: default; grid-template-columns: 70px 1fr auto; }
+html body .nrx-t { color: var(--text-muted); font-weight: 700; }
+html body .nrx-w { min-width: 0; } html body .nrx-r2 .nrx-w { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+html body .nrx-w em { display: block; font-style: normal; font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+html body .nrx-r .up, html body .nrx-sum .up { color: #16a34a; } html body .nrx-r .dn, html body .nrx-sum .dn { color: #dc2626; } html body .nrx-r .mute { color: var(--text-muted); }
+html body .nrx-note { font-size: 10.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.5; }
+html body .nrx-ttl { font-size: 18px; font-weight: 900; margin: 4px 0 6px; } html body .nrx-back { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 8px; cursor: pointer; }
+html body .nrx-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+html body .nrx-two > div { border: 1px solid var(--border); border-radius: 14px; padding: 8px 12px; } html body .nrx-two span { display: block; font-size: 10px; font-weight: 800; letter-spacing: .09em; color: var(--text-muted); } html body .nrx-two b { font-size: 18px; font-weight: 900; }
+html body .nrx-wh { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding: 9px 0; font-size: 13px; }
+html body .nrx-wh > div { flex: 1; min-width: 0; } html body .nrx-wh span { display: block; } html body .nrx-wh u { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; } html body .nrx-wh em { font-style: normal; font-size: 10px; color: var(--text-muted); margin-left: 6px; } html body .nrx-wh i { display: block; height: 5px; border-radius: 9px; margin-top: 5px; opacity: .85; } html body .nrx-wh b { font-weight: 900; }
+html body .nrx-more { text-align: center; margin-top: 12px; font-size: 12px; font-weight: 800; color: var(--text-muted); cursor: pointer; }
+
+/* Телефон, РНП и Продвижение: только раздельно, кнопки «Вместе» нет (владелец, 3 декабря 2026) */
+html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }

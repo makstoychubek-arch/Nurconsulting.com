@@ -21,7 +21,7 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   await page.waitForFunction(()=>document.querySelector('#nr-md .nmd-stock'),null,{timeout:4000});
   const t=await page.evaluate(()=>({big:document.querySelector('.nmd-stock .nmd-big').textContent.replace(/\s+/g,' ').trim(),vals:[...document.querySelectorAll('.nmd-st-grid b')].map(b=>b.textContent.replace(/\s/g,'')),over:document.documentElement.scrollWidth}));
   assert.ok(/29\s?267/.test(t.big),'итог: '+t.big);
-  assert.deepStrictEqual(t.vals,['25214','4053','22498','6769'],'WB, Ozon, FBO, FBS');
+  assert.deepStrictEqual(t.vals,['25214','4053'],'WB и Ozon; FBO и FBS только в окне (владелец, 3 декабря 2026)');
   assert.ok(t.over<=390,'без горизонтальной прокрутки: '+t.over);
   assert.deepStrictEqual(errs,[],'нет ошибок страницы');
   console.log('e2e остатки на телефоне: все проверки прошли');
