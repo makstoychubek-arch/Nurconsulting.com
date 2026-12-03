@@ -10490,10 +10490,8 @@ const RNP = (() => {
     }
 
     function pick(nmId, group) {
-        // Смена вкладки (Общий, группа, артикул) под плавной шторкой: пока таблица и фото не готовы, держится прежний вид (владелец, 2 декабря 2026).
-        if (window.NrCurtain && !_isPhone() && document.querySelector('#tab-rnp.active') && document.getElementById('rnp-sheet-body')) {
-            return window.NrCurtain.run(() => _pickInner(nmId, group), { scope: '#tab-rnp' });
-        }
+        // Смена вкладки (Общий, группа, артикул, «по артикулам») идёт сразу, без шторки и затемнения (владелец, 3 декабря 2026):
+        // шторка нужна только при смене площадки WB / Ozon / Вместе (nr-nav.js, NrMp).
         return _pickInner(nmId, group);
     }
     async function _pickInner(nmId, group) {
