@@ -3936,3 +3936,14 @@ html body .nrx-more { text-align: center; margin-top: 12px; font-size: 12px; fon
 
 /* Телефон, РНП и Продвижение: только раздельно, кнопки «Вместе» нет (владелец, 3 декабря 2026) */
 html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
+
+/* ПК, дашборд, «Вместе»: финансовые карточки с итогом и строками WB и Ozon (nr-fin-pc.js, владелец, 3 декабря 2026). Родные блоки карточки скрыты, высота карточки зафиксирована скриптом. */
+html body #tab-dashboard :is(#dash-pnl > .pnl-card, #pnl-mini > .pnl-mini)[data-nrfp] > :not(.pnl-title):not(.nrfp):not(.pnl-ff-sw) { display: none !important; }
+html body #tab-dashboard .nrfp .pnl-bar { display: flex; gap: 2px; overflow: hidden; }
+html body #tab-dashboard .nrfp .pnl-bar > i { display: block; height: 100%; }
+html body #tab-dashboard .nrfp .nrfp-sk { filter: blur(6px); }
+html body #tab-dashboard #pnl-mini > .pnl-mini[data-nrfp] .nrfp .pnl-big { font-size: 22px; }
+html body #tab-dashboard #dash-pnl .pnl-card--profit .nrfp .pnl-row b { display: inline !important; opacity: 1 !important; visibility: visible !important; color: inherit !important; font-size: 13px !important; }
+html body #tab-dashboard #dash-pnl .nrfp .pnl-dot { display: inline-block !important; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; flex: none; }
+html body #tab-dashboard #pnl-mini .nrfp .pnl-bar { display: none; }
+html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
