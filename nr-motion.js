@@ -242,6 +242,8 @@
             if (Date.now() - m.at < 120000) return;
             m.at = Date.now();
             Promise.resolve(sb.from('wb_balance_daily').select('date,current,for_withdraw').eq('cabinet_id', cab).order('date', { ascending: false }).limit(9)).then(function (r) { m.wbHist = r && r.data || m.wbHist || []; m.bal = m.wbHist[0] || m.bal; paint(); }).catch(function () {});
+            // WB: снимки баланса по часам (журнал wb-balance-log, 8 дней)
+            Promise.resolve(sb.from('wb_balance_log').select('at,current,delta').eq('cabinet_id', cab).order('at', { ascending: false }).limit(220)).then(function (r) { m.wbLog = r && r.data || m.wbLog || []; paint(); }).catch(function () {});
             // Ozon: снимки баланса по часам (журнал ozon-balance-log, 8 дней), ближайшая выплата и курс.
             Promise.resolve(sb.from('ozon_balance_log').select('at,closing,delta,diff').eq('cabinet_id', cab).order('at', { ascending: false }).limit(220)).then(function (r) { m.ozLog = r && r.data || m.ozLog || []; paint(); }).catch(function () {});
             Promise.resolve(sb.from('ozon_cashflow').select('period_begin,period_end,eb:detail->>end_balance_amount').eq('cabinet_id', cab).order('period_end', { ascending: false }).limit(8)).then(function (r) { m.ozPays = (r && r.data || []).filter(function (x) { return x.eb != null; }); paint(); }).catch(function () {});
@@ -377,23 +379,20 @@
             var h = '<div class="nmd-lbl">Баланс · ' + (plat === 'wb' ? 'Wildberries' : 'Ozon') + '</div>' + platTabs(av);
             if (SH.dayKey) {
                 var day = SH.dayKey, r0 = rows.filter(function (r) { return r.d === day; })[0], hrs = [];
-                if (plat === 'oz') {
-                    var L = (M.ozLog || []).slice().reverse();
-                    L.forEach(function (x) { var t = new Date(x.at), ld = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); if (ld === day) hrs.push({ t: ('0' + t.getHours()).slice(-2) + ':00', dl: Number(x.delta) || 0, why: ozWhy(x.diff) }); });
-                    hrs.reverse();
-                }
+                var L = ((plat === 'oz' ? M.ozLog : M.wbLog) || []).slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
+                L.forEach(function (x) { var t = new Date(x.at), ld = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); if (ld === day) hrs.push({ t: ('0' + t.getHours()).slice(-2) + ':00', dl: Number(x.delta) || 0, why: plat === 'oz' ? ozWhy(x.diff) : 'баланс ' + fmt(Number(x.current)) + ' сом' }); });
+                hrs.reverse();
                 h += '<div class="nrx-back" data-nrx="day:' + day + '">‹ все дни</div><div class="nrx-ttl">' + esc(dmon(day)) + ' по часам</div>';
-                if (plat === 'wb') h += '<div class="nrx-note">Почасовой журнал баланса WB начинает копиться, пока показываем итог дня' + (r0 && r0.wb ? ': к выводу ' + sgn(r0.wb.net) + ' сом, чистая прибыль ' + sgn(r0.wb.profit) + ' сом' : '') + '.</div>';
-                else if (!hrs.length) h += '<div class="nrx-note">Для этого дня почасовых записей нет: журнал хранит 8 последних дней.</div>';
-                else h += hrs.map(function (x) { return '<div class="nrx-r nrx-r2"><span class="nrx-t">' + x.t + '</span><span class="nrx-w">' + esc(x.why || '—') + '</span><b class="' + (x.dl < 0 ? 'dn' : 'up') + '">' + sgn(x.dl) + '</b></div>'; }).join('') + '<div class="nrx-note">Суммы в рублях (баланс Ozon). Красным часы с минусом.</div>';
+                if (!hrs.length) h += '<div class="nrx-note">' + (plat === 'wb' ? 'Почасовой журнал баланса WB ведётся с 3 декабря, раньше записей нет' + (r0 && r0.wb ? '. Итог дня: к выводу ' + sgn(r0.wb.net) + ' сом, чистая прибыль ' + sgn(r0.wb.profit) + ' сом' : '') : 'Для этого дня почасовых записей нет: журнал хранит 8 последних дней') + '.</div>';
+                else h += hrs.map(function (x) { return '<div class="nrx-r nrx-r2"><span class="nrx-t">' + x.t + '</span><span class="nrx-w">' + esc(x.why || '—') + '</span><b class="' + (x.dl < 0 ? 'dn' : 'up') + '">' + sgn(x.dl) + '</b></div>'; }).join('') + '<div class="nrx-note">' + (plat === 'oz' ? 'Суммы в рублях (баланс Ozon).' : 'Суммы в сомах, изменение баланса за час.') + ' Красным часы с минусом.</div>';
                 return h;
             }
             if (!d) return h + '<div class="nrx-note">Считаю по дням…</div>';
             if (!list.length) return h + '<div class="nrx-note">' + (d.err ? 'Не получилось загрузить, закройте окно и откройте снова.' : 'За последние 7 дней данных нет.') + '</div>';
             var sumN = list.reduce(function (a, r) { return a + r[key].net; }, 0), sumP = list.reduce(function (a, r) { return a + r[key].profit; }, 0);
-            h += '<div class="nrx-sum"><div><div class="nmd-lbl">К выводу за 7 дней</div><b>' + fmt(sumN) + ' ' + cur + '</b></div><div><div class="nmd-lbl">Чистая прибыль</div><b class="' + (sumP < 0 ? 'dn' : 'up') + '">' + sgn(sumP) + ' ' + cur + '</b></div></div>' + trendSvg(list.map(function (r) { return r[key].net; }), col) +
+            h += '<div class="nrx-sum"><div><div class="nmd-lbl">К выводу за 7 дней</div><b>' + fmt(sumN) + ' ' + cur + '</b></div><div><div class="nmd-lbl">Чистая прибыль</div><b class="' + (sumP < 0 ? 'dn' : 'up') + '">' + sgn(sumP) + ' ' + cur + '</b></div></div>' + trendSvg(list.slice().reverse().map(function (r) { return r[key].net; }), col) +
                 '<div class="nrx-r nrx-hd"><span class="nrx-t">День</span><span class="nrx-w">К выводу</span><b>Чистая</b></div>' +
-                list.slice().reverse().map(function (r) { return '<div class="nrx-r" data-nrx="day:' + r.d + '"><span class="nrx-t">' + esc(dmon(r.d)) + '</span><b class="nrx-w ' + (r[key].net < 0 ? 'dn' : '') + '">' + (r[key].net < 0 ? '−' : '') + fmt(Math.abs(r[key].net)) + ' ' + cur + '</b><b class="' + (r[key].profit < 0 ? 'dn' : 'up') + '">' + sgn(r[key].profit) + '</b></div>'; }).join('') +
+                list.map(function (r) { return '<div class="nrx-r" data-nrx="day:' + r.d + '"><span class="nrx-t">' + esc(dmon(r.d)) + '</span><b class="nrx-w ' + (r[key].net < 0 ? 'dn' : '') + '">' + (r[key].net < 0 ? '−' : '') + fmt(Math.abs(r[key].net)) + ' ' + cur + '</b><b class="' + (r[key].profit < 0 ? 'dn' : 'up') + '">' + sgn(r[key].profit) + '</b></div>'; }).join('') +
                 '<div class="nrx-note">«К выводу» это сколько за день копится к выплате: продажи минус комиссия, логистика, хранение, штрафы' + (plat === 'oz' ? ', реклама' : '') + ' и налог. Чистая прибыль после себестоимости. Нажмите на день: по часам.</div>';
             return h;
         }

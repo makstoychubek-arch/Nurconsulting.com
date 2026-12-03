@@ -13,6 +13,7 @@ const tables = {
     wb_balance_daily: [{ cabinet_id: CAB, date: day(0), current: 644110, for_withdraw: 200000 }, { cabinet_id: CAB, date: day(1), current: 636500, for_withdraw: 190000 }],
     ozon_balance_log: [{ cabinet_id: CAB, at: hoursAgo(0.1), closing: 1028575, delta: -1592, diff: [{ key: 'cashflows.services.logistics.amount', delta: -460 }] }, { cabinet_id: CAB, at: hoursAgo(1.2), closing: 1030167, delta: 800, diff: [] }],
     ozon_cashflow: [{ cabinet_id: CAB, period_begin: '2026-11-16', period_end: '2026-11-30', eb: '937393.04' }],
+    wb_balance_log: [11, 12, 13].map((h, i) => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(h, 5, 0, 0); return { cabinet_id: CAB, at: d.toISOString(), current: 640000 + i * 1000, delta: i ? 1000 : -2500 }; }),
     exchange_rates: [{ pair: 'RUB_KGS', date: day(0), rate: 1.0562 }],
 };
 (async () => {
@@ -48,6 +49,11 @@ const tables = {
     if (process.env.SHOTM) { await page.waitForTimeout(1500); await page.screenshot({ path: process.env.SHOTM + '-bal.png' }); }
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('#nrx-ov')).backdropFilter);
     assert.ok(/blur\(8px\)/.test(blur), 'фон модалки размыт: ' + blur);
+    await page.waitForSelector('#nrx-ov .nrx-r[data-nrx^="day:"]', { timeout: 4000 });
+    await page.click('#nrx-ov .nrx-r[data-nrx^="day:"]');
+    const hrs = await page.evaluate(() => [...document.querySelectorAll('#nrx-ov .nrx-r2')].map((e) => e.textContent.replace(/\s+/g, ' ')));
+    assert.strictEqual(hrs.length, 3, 'WB по часам: три снимка журнала ' + JSON.stringify(hrs));
+    assert.ok(/13:00.*642\s?000/.test(hrs[0]) && /11:00.*640\s?000.*2\s?500/.test(hrs[2]), 'WB по часам: баланс и изменение ' + JSON.stringify(hrs));
     await page.click('#nrx-ov .nrx-x'); assert.ok(!(await page.$('#nrx-ov')), 'окно закрылось');
     await page.click('.nmd-bpay'); await page.waitForSelector('#nrx-ov .nrx-r3', { timeout: 2000 });
     if (process.env.SHOTM) await page.screenshot({ path: process.env.SHOTM + '-pay.png' });
