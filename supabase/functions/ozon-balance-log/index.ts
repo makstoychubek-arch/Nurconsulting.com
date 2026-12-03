@@ -26,33 +26,34 @@ Deno.serve(async (req) => {
         const creds: OzonCreds = { clientId: String(cab.ozon_client_id || '').trim(), apiKey: String(cab.ozon_api_key || '').trim() };
         if (!creds.clientId || !creds.apiKey) continue;
         try {
-            const now = new Date();
-            const today = now.toISOString().slice(0, 10);
-            const yest = new Date(now.getTime() - 86400_000).toISOString().slice(0, 10);
-            const first = today.slice(0, 8) + '01';
-            // Баланс как в приложении Ozon («Текущий баланс») совпал с окном «вчера–сегодня»; окно «с начала месяца» даёт другое число (проверено 3 декабря 2026).
-            // Основной снимок это окно вчера–сегодня, окно месяца пишем рядом (alt) для сверки.
-            const r = await ozonCall(creds, '/v1/finance/balance', { date_from: yest, date_to: today }, fetchFn);
-            let alt: Record<string, number> | null = null;
-            try {
-                const rm = await ozonCall(creds, '/v1/finance/balance', { date_from: first, date_to: today }, fetchFn);
-                const tm = (rm.total || {}) as { closing_balance?: { value?: number }; opening_balance?: { value?: number } };
-                alt = { month_closing: Number(tm.closing_balance?.value) || 0, month_opening: Number(tm.opening_balance?.value) || 0 };
-            } catch { alt = null; }
-            const t = (r.total || {}) as { closing_balance?: { value?: number; currency_code?: string }; opening_balance?: { value?: number } };
-            const flat = flatten(r);
+            // Дата Ozon по Москве (UTC+3). Баланс как в приложении («Текущий баланс») = закрытие окна «сегодня–сегодня»
+            // (проверено 3 декабря 2026: 1 028 574,77 и в приложении 1 028 575). Из чего он состоит и что списывало берём из окна «с начала месяца»:
+            // оно непрерывно в течение месяца, поэтому разницу между снимками можно честно считать.
+            const msk = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+            const first = msk.slice(0, 8) + '01';
+            const rd = await ozonCall(creds, '/v1/finance/balance', { date_from: msk, date_to: msk }, fetchFn);
+            const rm = await ozonCall(creds, '/v1/finance/balance', { date_from: first, date_to: msk }, fetchFn);
+            const td = (rd.total || {}) as { closing_balance?: { value?: number; currency_code?: string }; opening_balance?: { value?: number } };
+            const tm = (rm.total || {}) as { accrued?: { value?: number }; closing_balance?: { value?: number }; opening_balance?: { value?: number } };
+            const flat = flatten(rm);
+            // «Начислено в <месяце>» в приложении = начислено за месяц без подписки «Аналитика Pro» и медийной рекламы (сошлось до рубля 3 декабря 2026)
+            const accrued = Number(tm.accrued?.value) || 0;
+            const accruedApp = Math.round((accrued - (flat['cashflows.services.analytics_pro.amount'] || 0) - (flat['cashflows.services.display_advertising_placement.amount'] || 0)) * 100) / 100;
+            const alt = { v: 3, day: msk, month_closing: Number(tm.closing_balance?.value) || 0, month_opening: Number(tm.opening_balance?.value) || 0, day_opening: Number(td.opening_balance?.value) || 0, accrued_month: accrued, accrued_app: accruedApp };
             const { data: prevRow } = await admin.from('ozon_balance_log').select('closing, flat, alt').eq('cabinet_id', cab.id).order('at', { ascending: false }).limit(1).maybeSingle();
-            // прежние снимки (до 3 декабря) были по окну месяца: с ними не сравниваем, иначе разница будет ложной
-            const prevAny = prevRow as { closing?: number; flat?: Record<string, number>; alt?: unknown } | null;
-            const prev = prevAny && prevAny.alt ? prevAny : null;
-            const closing = Number(t.closing_balance?.value) || 0;
-            const diff = prev ? diffFlat(prev.flat, flat) : [];
+            const prevAny = prevRow as { closing?: number; flat?: Record<string, number>; alt?: { v?: number } | null } | null;
+            // совместимы снимки с окном месяца: старые (без alt) и новые (v: 3); снимок v: 2 (окно вчера–сегодня) не сравниваем
+            const compat = !!prevAny && (!prevAny.alt || prevAny.alt.v === 3);
+            const closing = Number(td.closing_balance?.value) || 0;
+            const prevClosing = prevAny && prevAny.alt && prevAny.alt.v === 3 ? Number(prevAny.closing || 0) : (prevAny ? Number(prevAny.closing || 0) : 0);
+            const diff = compat ? diffFlat(prevAny!.flat, flat) : [];
+            const delta = prevAny && prevAny.alt && prevAny.alt.v === 3 ? Math.round((closing - prevClosing) * 100) / 100 : null;
             const { error: insErr } = await admin.from('ozon_balance_log').insert({
-                cabinet_id: cab.id, closing, opening: Number(t.opening_balance?.value) || 0, currency: t.closing_balance?.currency_code || 'RUB',
-                delta: prev ? Math.round((closing - Number(prev.closing || 0)) * 100) / 100 : null, flat, diff: diff.slice(0, 60), raw: r, alt,
+                cabinet_id: cab.id, closing, opening: Number(td.opening_balance?.value) || 0, currency: td.closing_balance?.currency_code || 'RUB',
+                delta, flat, diff: diff.slice(0, 60), raw: rm, alt,
             });
             if (insErr) throw new Error(insErr.message);
-            results.push({ cabinet: cab.name, closing, delta: prev ? Math.round((closing - Number(prev.closing || 0)) * 100) / 100 : null, changed: diff.length });
+            results.push({ cabinet: cab.name, closing, delta, accrued_app: accruedApp, changed: diff.length });
         } catch (e) {
             results.push({ cabinet: cab.name, error: e instanceof OzonError ? `Ozon ${e.status}: ${e.message}` : String((e as Error)?.message || e) });
         }
