@@ -31,6 +31,9 @@
         var v = doc.createElement('div'); veil = v;
         v.id = 'nr-curtain';
         v.style.cssText = 'position:fixed;z-index:45;left:' + Math.round(r.left) + 'px;top:' + Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px;background:var(--surface-solid,var(--bg,#fff));opacity:0;transition:opacity .16s ease;pointer-events:all;border-radius:inherit';
+        // Посередине шторки логотип NR, чтобы не было пустого серого экрана (владелец, 3 декабря 2026).
+        if (!doc.getElementById('nr-curtain-css')) { var cs = doc.createElement('style'); cs.id = 'nr-curtain-css'; cs.textContent = '@keyframes nrcp{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:.95;transform:scale(1)}}#nr-curtain{display:grid;place-items:center}#nr-curtain img{width:64px;height:64px;animation:nrcp 1.1s ease-in-out infinite;pointer-events:none}'; doc.head.appendChild(cs); }
+        var lg = doc.createElement('img'); lg.src = '/icons/logo-nr.svg'; lg.alt = ''; lg.width = 64; lg.height = 64; v.appendChild(lg);
         doc.body.appendChild(v);
         void v.offsetWidth;
         v.style.opacity = '1';
