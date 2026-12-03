@@ -53,6 +53,8 @@ Deno.serve(async (req) => {
                 delta, flat, diff: diff.slice(0, 60), raw: rm, alt,
             });
             if (insErr) throw new Error(insErr.message);
+            // Храним неделю: старше 8 дней удаляем (владелец, 3 декабря 2026), чтобы журнал не рос
+            await admin.from('ozon_balance_log').delete().eq('cabinet_id', cab.id).lt('at', new Date(Date.now() - 8 * 86400_000).toISOString());
             results.push({ cabinet: cab.name, closing, delta, accrued_app: accruedApp, changed: diff.length });
         } catch (e) {
             results.push({ cabinet: cab.name, error: e instanceof OzonError ? `Ozon ${e.status}: ${e.message}` : String((e as Error)?.message || e) });
