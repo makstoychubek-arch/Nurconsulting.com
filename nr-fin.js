@@ -56,7 +56,7 @@
     function html(data) {
         var w = data.wb, o = data.oz, R = rows(w, o), hasO = !!data.hasOz;
         var h = '<div class="nrf-hd"><span class="nrf-t">Финансы · ' + esc(data.label || '') + '</span><span class="nrf-mini"><b data-fm="som" class="' + (S.mode === 'som' ? 'on' : '') + '">Сом</b><b data-fm="pct" class="' + (S.mode === 'pct' ? 'on' : '') + '">%</b></span></div>';
-        h += '<div class="nrf-sides"><div class="nrf-s"><span class="nrf-nm"><i style="background:var(--wb,#8b3dff)"></i>Wildberries</span><span class="nrf-vl">' + nf(w.real) + '</span></div><div class="nrf-c">сом</div><div class="nrf-s nrf-r"><span class="nrf-nm">Ozon<i style="background:var(--oz,#005bff)"></i></span><span class="nrf-vl">' + (hasO ? nf(o.real) : '—') + '</span></div></div>';
+        h += '<div class="nrf-sides"><div class="nrf-s"><span class="nrf-nm"><i style="background:var(--wb,#8b3dff)"></i>Wildberries</span><span class="nrf-vl">' + nf(w.real) + '</span></div><div class="nrf-c">Реализация</div><div class="nrf-s nrf-r"><span class="nrf-nm">Ozon<i style="background:var(--oz,#005bff)"></i></span><span class="nrf-vl">' + (hasO ? nf(o.real) : '—') + '</span></div></div>';
         var pw = w.profit, po = o.profit, ps = pw + po, kw = w.net, ko = o.net, ks = kw + ko;
         R.forEach(function (r, i) {
             if (i === 0) return;
@@ -112,10 +112,10 @@
         }
         return out;
     }
-    async function load(c, from, to) {
+    /** Сырые данные периода: WB (итоги по дням, удержания, артикулы, продажи) и Ozon (строки по дням и артикулы). */
+    async function fetchRaw(c, from, to) {
         var sb = db(); if (!sb) throw new Error('нет базы');
         var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
-        var okR = function (r) { return r && !r.error ? (r.data || []) : []; };
         var optP = Promise.resolve(sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle()).catch(function () { return null; });
         var wbP = avail.wb === false ? Promise.resolve(null) : Promise.all([
             sb.rpc('rnp_cabinet_totals', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null }),
@@ -128,7 +128,12 @@
             Promise.resolve(sb.rpc('ozon_rnp_articles', { p_cabinet: c })).catch(function () { return { data: [] }; }),
         ]);
         var res = await Promise.all([optP, wbP, ozP]);
-        var opt = res[0] && res[0].data && res[0].data.options || {}, taxPct = opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0;
+        var opt = res[0] && res[0].data && res[0].data.options || {};
+        return { res: res, taxPct: opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0 };
+    }
+    function okR(r) { return r && !r.error ? (r.data || []) : []; }
+    async function load(c, from, to) {
+        var raw = await fetchRaw(c, from, to), res = raw.res, taxPct = raw.taxPct;
         var w = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, tax: 0, net: 0, cost: 0, profit: 0 }, o = Object.assign({}, w), hasOz = false;
         if (res[1]) {
             if (res[1][0] && res[1][0].error) throw res[1][0].error;
@@ -139,6 +144,22 @@
             if (fr.length) { hasOz = true; o = calcOz(fr, calcCost(fr, okR(res[2][1])), taxPct); }
         }
         return { wb: w, oz: o, hasOz: hasOz, label: dm(from) + ' – ' + dm(to), at: Date.now() };
+    }
+    /** По дням: «К выводу» и чистая прибыль WB и Ozon за каждый день периода (сом), по тем же формулам, что и «Финансы». */
+    async function loadDaily(c, from, to) {
+        var raw = await fetchRaw(c, from, to), res = raw.res, tp = raw.taxPct, out = [];
+        var tot = res[1] ? okR(res[1][0]) : [], spl = res[1] ? okR(res[1][1]) : [], arts = res[1] ? okR({ data: res[1][2].data }) : [], sales = res[1] ? (res[1][3] || []) : [];
+        var oz = res[2] ? okR(res[2][0]) : [], oza = res[2] ? okR(res[2][1]) : [];
+        var key = function (r) { return String(r.d || r.date || '').slice(0, 10); };
+        var d0 = new Date(from + 'T00:00:00Z'), d1 = new Date(to + 'T00:00:00Z');
+        for (var t = d0.getTime(); t <= d1.getTime(); t += 864e5) {
+            var d = new Date(t).toISOString().slice(0, 10);
+            var w = res[1] ? calcWb(tot.filter(function (r) { return key(r) === d; }), spl.filter(function (r) { return key(r) === d; }), calcCost(sales.filter(function (r) { return key(r) === d; }), arts), tp) : null;
+            var fr = oz.filter(function (r) { return key(r) === d; });
+            var o = fr.length ? calcOz(fr, calcCost(fr, oza), tp) : null;
+            out.push({ d: d, wb: w ? { net: w.net, profit: w.profit } : null, oz: o ? { net: o.net, profit: o.profit } : null });
+        }
+        return out;
     }
     async function refresh() {
         var c = cab(), r = range(); if (!c || !r[0] || !r[1] || viewer()) return;
@@ -167,7 +188,7 @@
         root.addEventListener('resize', function () { setTimeout(refresh, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
-    var api = { calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
+    var api = { loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
     root.NrFin = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }

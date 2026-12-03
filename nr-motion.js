@@ -241,10 +241,14 @@
             var m = S.money[cab] || (S.money[cab] = { at: 0 });
             if (Date.now() - m.at < 120000) return;
             m.at = Date.now();
-            Promise.resolve(sb.from('wb_balance_daily').select('date,current,for_withdraw').eq('cabinet_id', cab).order('date', { ascending: false }).limit(1)).then(function (r) { m.bal = r && r.data && r.data[0] || m.bal; paint(); }).catch(function () {});
+            Promise.resolve(sb.from('wb_balance_daily').select('date,current,for_withdraw').eq('cabinet_id', cab).order('date', { ascending: false }).limit(9)).then(function (r) { m.wbHist = r && r.data || m.wbHist || []; m.bal = m.wbHist[0] || m.bal; paint(); }).catch(function () {});
+            // Ozon: снимки баланса по часам (журнал ozon-balance-log, 8 дней), ближайшая выплата и курс.
+            Promise.resolve(sb.from('ozon_balance_log').select('at,closing,delta,diff').eq('cabinet_id', cab).order('at', { ascending: false }).limit(220)).then(function (r) { m.ozLog = r && r.data || m.ozLog || []; paint(); }).catch(function () {});
+            Promise.resolve(sb.from('ozon_cashflow').select('period_begin,period_end,eb:detail->>end_balance_amount').eq('cabinet_id', cab).order('period_end', { ascending: false }).limit(8)).then(function (r) { m.ozPays = (r && r.data || []).filter(function (x) { return x.eb != null; }); paint(); }).catch(function () {});
+            Promise.resolve(sb.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1)).then(function (r) { var v = r && r.data && r.data[0]; if (v) { m.rate = Number(v.rate); paint(); } }).catch(function () {});
             Promise.resolve(sb.rpc('rnp_cabinet_payouts', { p_cabinet: cab, p_weeks: 8 })).then(function (r) {
                 var today = iso(new Date()), list = (r && r.data || []).filter(function (p) { return p.closed && String(p.pay_date) >= today; }).sort(function (a, b) { return String(a.pay_date).localeCompare(String(b.pay_date)); });
-                m.next = list[0] || null; paint();
+                m.next = list[0] || null; m.pays = r && r.data || []; paint();
             }).catch(function () {});
         }
         function loadAdBalance() {
@@ -256,25 +260,173 @@
                 var b = res && (res.balance != null ? res.balance : res.net); if (b != null) { m.adv = Number(b); paint(); }
             }).catch(function () {});
         }
-        // Остатки на телефоне (владелец, 1 декабря 2026, макет «Остатки на телефоне»): «Вместе» итог, полоса долей и четыре цифры; одна площадка итог и склады списком.
-        function stockCard() {
+        // ===== Остатки: коротко (владелец, 3 декабря 2026, макет «Телефон: весь дашборд»): итог, полоса долей WB и Ozon, две цифры. Подробности в окне. =====
+        function stockData() {
             var rows, tot;
-            try { rows = _dashStockByWarehouse; tot = _dashStockTotals; } catch (e) { return ''; }
-            if (!rows || !rows.length || !tot || !(tot.total > 0)) return '';
-            var mode = root.NrMp && root.NrMp.get ? root.NrMp.get() : 'wb', wb = 0, oz = 0, fbo = 0, fbs = 0;
-            rows.forEach(function (w) { var q = Number(w.qty) || 0; if (/^Ozon\b/i.test(String(w.warehouse_name || ''))) oz += q; else wb += q; if (w.scheme === 'fbs') fbs += q; else fbo += q; });
-            var total = wb + oz, pw = total ? wb / total * 100 : 0, c = '';
-            if (mode === 'all') {
-                c = '<div class="nmd-st-bar"><i style="width:' + pw.toFixed(1) + '%;background:var(--wb,#8b3dff)"></i><i style="width:' + (total ? 100 - pw : 0).toFixed(1) + '%;background:var(--oz,#005bff)"></i></div><div class="nmd-st-grid">' +
-                    '<div><span><u style="background:var(--wb,#8b3dff)"></u>Wildberries</span><b>' + fmt(wb) + '</b></div><div><span><u style="background:var(--oz,#005bff)"></u>Ozon</span><b>' + fmt(oz) + '</b></div>' +
-                    '<div><span>FBO</span><b>' + fmt(fbo) + '</b></div><div><span>FBS</span><b>' + fmt(fbs) + '</b></div></div>';
-            } else {
-                var list = rows.filter(function (w) { return Number(w.qty) > 0; }).sort(function (a, b) { return b.qty - a.qty; });
-                c = '<div class="nmd-st-list">' + list.slice(0, 4).map(function (w) { return '<div class="nmd-st-row"><span>' + esc(w.warehouse_name) + '<em>' + (w.scheme === 'fbs' ? 'FBS' : 'FBO') + '</em></span><b>' + fmt(w.qty) + '</b></div>'; }).join('') +
-                    (list.length > 4 ? '<div data-nmd="go:goods-groups" class="nmd-st-row nmd-st-more"><span>Все склады (' + list.length + ')</span><b>›</b></div>' : '') + '</div>';
-            }
-            return '<div data-nmd="go:goods-groups" class="nmd-card nmd-stock"><div class="nmd-lbl">Остатки' + (mode === 'all' ? ' · вместе' : mode === 'ozon' ? ' · Ozon' : ' · Wildberries') + '</div><span class="nmd-st-arrow">↗</span><div class="nmd-big">' + fmt(total) + ' <small>шт.</small></div>' + c + '</div>';
+            try { rows = _dashStockByWarehouse; tot = _dashStockTotals; } catch (e) { return null; }
+            if (!rows || !rows.length || !tot || !(tot.total > 0)) return null;
+            var d = { rows: rows, wb: 0, oz: 0, fbo: 0, fbs: 0 };
+            rows.forEach(function (w) { var q = Number(w.qty) || 0; if (/^Ozon\b/i.test(String(w.warehouse_name || ''))) d.oz += q; else d.wb += q; if (w.scheme === 'fbs') d.fbs += q; else d.fbo += q; });
+            d.total = d.wb + d.oz; return d;
         }
+        function stockCard() {
+            var d = stockData(); if (!d) return '';
+            var mode = root.NrMp && root.NrMp.get ? root.NrMp.get() : 'wb', total = mode === 'all' ? d.total : mode === 'ozon' ? d.oz : d.wb, pw = d.total ? d.wb / d.total * 100 : 0, c = '';
+            if (mode === 'all') {
+                c = '<div class="nmd-st-bar"><i style="width:' + pw.toFixed(1) + '%;background:var(--wb,#8b3dff)"></i><i style="width:' + (d.total ? 100 - pw : 0).toFixed(1) + '%;background:var(--oz,#005bff)"></i></div><div class="nmd-st-grid nmd-st-two">' +
+                    '<div><span><u style="background:var(--wb,#8b3dff)"></u>Wildberries</span><b>' + fmt(d.wb) + '</b></div><div><span><u style="background:var(--oz,#005bff)"></u>Ozon</span><b>' + fmt(d.oz) + '</b></div></div>';
+            }
+            return '<div data-nmd="sheet:stock" class="nmd-card nmd-stock"><div class="nmd-lbl">Остатки' + (mode === 'all' ? ' · вместе' : mode === 'ozon' ? ' · Ozon' : ' · Wildberries') + '</div><span class="nmd-st-arrow">↗</span><div class="nmd-big">' + fmt(total) + ' <small>шт.</small></div>' + c + '</div>';
+        }
+        // ===== Баланс WB и Ozon одной карточкой и окна по нажатию (владелец, 3 декабря 2026) =====
+        // Ozon «к выводу» в сомах: в кабинете Ozon за 16–30 нояб показано 971 962 с при балансе отчёта 937 393,04 ₽; формула кабинета нам не известна, пока считаем с этим коэффициентом.
+        var PAY_RATE = 971962 / 937393.04;
+        function avail() { var a = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : null; return a || { wb: true, ozon: true }; }
+        function dm(d) { var x = String(d || '').slice(0, 10); return x ? x.slice(8, 10) + '.' + x.slice(5, 7) : ''; }
+        var MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+        function dmon(d) { var x = String(d || '').slice(0, 10); return x ? Number(x.slice(8, 10)) + ' ' + MON[Number(x.slice(5, 7)) - 1] : ''; }
+        function addDays(d, n) { var t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+        function pill(cls, t) { return '<span class="nmd-bpill ' + cls + '">' + esc(t) + '</span>'; }
+        function ozNow(M) { return M.ozLog && M.ozLog.length ? M.ozLog[0] : null; }
+        function ozHourDelta(M) {
+            var l = M.ozLog || []; if (l.length < 2) return null;
+            var now = new Date(l[0].at).getTime(), prev = null;
+            for (var i = 1; i < l.length; i++) { if (now - new Date(l[i].at).getTime() >= 50 * 60000) { prev = l[i]; break; } }
+            return prev ? Number(l[0].closing) - Number(prev.closing) : null;
+        }
+        function ozNext(M) {
+            var today = iso(new Date()), l = (M.ozPays || []).map(function (x) { return { end: String(x.period_end).slice(0, 10), begin: String(x.period_begin).slice(0, 10), eb: Number(x.eb), pay: addDays(x.period_end, 15) }; });
+            var f = l.filter(function (x) { return x.pay >= today; }).sort(function (a, b) { return a.pay.localeCompare(b.pay); });
+            return f[0] || null;
+        }
+        function balCard(M) {
+            var av = avail(), wbOn = av.wb !== false && !!M.bal, oz = ozNow(M), ozOn = av.ozon !== false && !!oz;
+            if (!wbOn && !ozOn) return '';
+            var wbc = '', ozc = '', rate = M.rate || 0, total = 0;
+            if (wbOn) {
+                var h = M.wbHist || [], pv = h[1] && Number(h[1].current) > 0 ? (Number(h[0].current) - Number(h[1].current)) / Number(h[1].current) * 100 : null;
+                var nx = M.next, nl = nx ? 'К выводу · ' + dmon(nx.pay_date) : 'Доступно к выводу', nv = nx ? fmt(nx.to_withdraw) : (M.bal.for_withdraw != null ? fmt(M.bal.for_withdraw) : '—');
+                var ns = nx ? 'за ' + dm(nx.week_start) + '–' + dm(nx.week_end) + ', закрытая неделя, как в РНП' : '';
+                total += Number(M.bal.current) || 0;
+                wbc = '<div class="nmd-bcol"><div class="nmd-lbl"><u style="background:var(--wb,#8b3dff)"></u>Wildberries</div><div class="nmd-bbig">' + fmt(M.bal.current) + ' <small>сом</small></div>' +
+                    (pv != null ? pill(pv >= 0 ? 'up' : 'dn', (pv >= 0 ? '+' : '−') + Math.abs(pv).toFixed(1).replace('.', ',') + '% за день') : '') +
+                    '<div data-nmd="sheet:pay" class="nmd-bpay"><div class="nmd-lbl">' + esc(nl) + ' ›</div><div class="nmd-bmid">' + nv + ' <small>сом</small></div>' + (ns ? '<div class="nmd-bsub">' + esc(ns) + '</div>' : '') + '</div></div>';
+            }
+            if (ozOn) {
+                var dl = ozHourDelta(M), pn = ozNext(M);
+                total += rate ? Number(oz.closing) * rate : 0;
+                ozc = '<div class="nmd-bcol"><div class="nmd-lbl"><u style="background:var(--oz,#005bff)"></u>Ozon</div><div class="nmd-bbig">' + fmt(Number(oz.closing)) + ' <small>₽</small></div>' +
+                    (dl != null ? pill(dl >= 0 ? 'up' : 'dn', (dl >= 0 ? '+' : '−') + fmt(Math.abs(dl)) + ' за час') : '') +
+                    (pn ? '<div data-nmd="sheet:pay:oz" class="nmd-bpay"><div class="nmd-lbl">К выводу · ' + esc(dmon(pn.pay)) + ' ›</div><div class="nmd-bmid">' + fmt(pn.eb * PAY_RATE) + ' <small>с</small></div><div class="nmd-bsub">за ' + dm(pn.begin) + '–' + dm(pn.end) + ', как в кабинете</div></div>' : '') + '</div>';
+            }
+            var both = wbOn && ozOn;
+            return '<div data-nmd="sheet:bal" class="nmd-card nmd-bal2"><span class="nmd-st-arrow">↗</span><div class="nmd-lbl">Баланс</div><div class="nmd-bgrid' + (both ? '' : ' one') + '">' + wbc + ozc + '</div>' +
+                (both && rate ? '<div class="nmd-btot"><span class="nmd-lbl">Всего в сомах</span><b>≈ ' + fmt(total) + '</b></div>' : '') + '</div>';
+        }
+        // --- окна ---
+        var SH = { open: null, plat: 'wb', daily: {}, dayKey: null };
+        function closeSheet() { var o = doc.getElementById('nrx-ov'); if (o) o.remove(); SH.open = null; }
+        function openSheet(kind, arg) {
+            closeSheet(); SH.open = kind; SH.arg = arg || null;
+            var o = doc.createElement('div'); o.id = 'nrx-ov'; o.className = 'nrx-ov'; o.setAttribute('data-nr-blur', '');
+            o.innerHTML = '<div class="nrx-sh" role="dialog" aria-modal="true"><div class="nrx-grab"></div><button type="button" class="nrx-x" data-nrx="close" aria-label="Закрыть">×</button><div class="nrx-body" id="nrx-body"></div></div>';
+            o.addEventListener('click', function (e) {
+                if (e.target === o || (e.target.closest && e.target.closest('[data-nrx="close"]'))) { closeSheet(); return; }
+                var a = e.target.closest && e.target.closest('[data-nrx]'); if (!a) return;
+                var p = a.getAttribute('data-nrx').split(':');
+                if (p[0] === 'plat') { SH.plat = p[1]; SH.dayKey = null; fillSheet(); }
+                else if (p[0] === 'day') { SH.dayKey = SH.dayKey === p[1] ? null : p[1]; fillSheet(); }
+                else if (p[0] === 'smode') { SH.stockMode = p[1]; fillSheet(); }
+                else if (p[0] === 'goto') { closeSheet(); if (root.showTab) root.showTab(p[1]); }
+            });
+            doc.body.appendChild(o); fillSheet(); loadSheetData();
+        }
+        doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && SH.open) closeSheet(); });
+        function loadSheetData() {
+            var cab = cabId(); if (!cab || !root.NrFin || !root.NrFin.loadDaily) return;
+            var c = SH.daily[cab]; if (c && Date.now() - c.at < 300000) return;
+            var to = addDays(iso(new Date()), -1), from = addDays(to, -6);
+            Promise.resolve(root.NrFin.loadDaily(cab, from, to)).then(function (rows) { SH.daily[cab] = { at: Date.now(), rows: rows }; if (SH.open === 'bal') fillSheet(); }).catch(function () { SH.daily[cab] = { at: Date.now(), rows: [], err: true }; if (SH.open === 'bal') fillSheet(); });
+        }
+        function sgn(n) { return (n < 0 ? '−' : '+') + fmt(Math.abs(n)); }
+        function trendSvg(vals, col) {
+            if (vals.length < 2) return '';
+            var mx = Math.max.apply(0, vals.concat([0])), mn = Math.min.apply(0, vals.concat([0])), r = (mx - mn) || 1, z = 95 - ((0 - mn) / r) * 80, step = 330 / (vals.length - 1);
+            var pts = vals.map(function (v, i) { return (i * step).toFixed(1) + ',' + (95 - ((v - mn) / r) * 80).toFixed(1); }).join(' ');
+            return '<svg viewBox="0 0 330 110" width="100%" class="nrx-svg"><line x1="0" y1="' + z.toFixed(1) + '" x2="330" y2="' + z.toFixed(1) + '" stroke="currentColor" opacity=".25" stroke-dasharray="3 3"/><polyline fill="none" stroke="' + col + '" stroke-width="2.4" points="' + pts + '"/>' +
+                vals.map(function (v, i) { return '<circle cx="' + (i * step).toFixed(1) + '" cy="' + (95 - ((v - mn) / r) * 80).toFixed(1) + '" r="' + (v < 0 ? 4 : 2.6) + '" fill="' + (v < 0 ? 'var(--red,#dc2626)' : col) + '"/>'; }).join('') + '</svg>';
+        }
+        var OZ_WHY = { sales: 'Продажи', service_discount: 'скидки Ozon', logistics: 'логистика', reverse_logistics: 'обратная логистика', cross_docking: 'кросс-докинг', pay_per_click: 'клики', display_advertising_placement: 'медийная реклама', promotion_with_cost_per_order: 'оплата за заказ', returns: 'возвраты', analytics_pro: 'аналитика', seller_bonuses_mailing: 'бонусы продавца', accelerated_review_collection: 'отзывы за баллы' };
+        function ozWhy(diff) {
+            var out = []; (diff || []).forEach(function (x) {
+                var k = String(x.key || ''); if (!/^cashflows\./.test(k) || /amount_details|\.revenue$/.test(k) || !/\.amount$/.test(k)) return;
+                var seg = k.split('.'), nm = seg[seg.length - 2]; if (nm === 'sales' || nm === 'returns') nm = nm; out.push([OZ_WHY[nm] || nm, Number(x.delta) || 0]);
+            });
+            out.sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); });
+            return out.slice(0, 4).filter(function (x) { return Math.abs(x[1]) >= 1; }).map(function (x) { return x[0] + ' ' + sgn(x[1]); }).join(', ');
+        }
+        function platTabs(av) {
+            if (!(av.wb !== false && av.ozon !== false)) return '';
+            return '<div class="nrx-tabs"><button type="button" data-nrx="plat:wb" class="' + (SH.plat === 'wb' ? 'on' : '') + '">Wildberries</button><button type="button" data-nrx="plat:oz" class="' + (SH.plat === 'oz' ? 'on' : '') + '">Ozon</button></div>';
+        }
+        function sheetBal() {
+            var cab = cabId(), M = S.money[cab] || {}, av = avail(), d = SH.daily[cab], plat = SH.plat;
+            if (av.wb === false) plat = 'oz'; if (av.ozon === false) plat = 'wb'; SH.plat = plat;
+            var rows = d && d.rows || [], key = plat === 'wb' ? 'wb' : 'oz', cur = plat === 'wb' ? 'сом' : 'сом', col = plat === 'wb' ? 'var(--wb,#8b3dff)' : 'var(--oz,#005bff)';
+            var list = rows.filter(function (r) { return r[key]; }).slice().reverse();
+            var h = '<div class="nmd-lbl">Баланс · ' + (plat === 'wb' ? 'Wildberries' : 'Ozon') + '</div>' + platTabs(av);
+            if (SH.dayKey) {
+                var day = SH.dayKey, r0 = rows.filter(function (r) { return r.d === day; })[0], hrs = [];
+                if (plat === 'oz') {
+                    var L = (M.ozLog || []).slice().reverse();
+                    L.forEach(function (x) { var t = new Date(x.at), ld = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); if (ld === day) hrs.push({ t: ('0' + t.getHours()).slice(-2) + ':00', dl: Number(x.delta) || 0, why: ozWhy(x.diff) }); });
+                    hrs.reverse();
+                }
+                h += '<div class="nrx-back" data-nrx="day:' + day + '">‹ все дни</div><div class="nrx-ttl">' + esc(dmon(day)) + ' по часам</div>';
+                if (plat === 'wb') h += '<div class="nrx-note">Почасовой журнал баланса WB начинает копиться, пока показываем итог дня' + (r0 && r0.wb ? ': к выводу ' + sgn(r0.wb.net) + ' сом, чистая прибыль ' + sgn(r0.wb.profit) + ' сом' : '') + '.</div>';
+                else if (!hrs.length) h += '<div class="nrx-note">Для этого дня почасовых записей нет: журнал хранит 8 последних дней.</div>';
+                else h += hrs.map(function (x) { return '<div class="nrx-r nrx-r2"><span class="nrx-t">' + x.t + '</span><span class="nrx-w">' + esc(x.why || '—') + '</span><b class="' + (x.dl < 0 ? 'dn' : 'up') + '">' + sgn(x.dl) + '</b></div>'; }).join('') + '<div class="nrx-note">Суммы в рублях (баланс Ozon). Красным часы с минусом.</div>';
+                return h;
+            }
+            if (!d) return h + '<div class="nrx-note">Считаю по дням…</div>';
+            if (!list.length) return h + '<div class="nrx-note">' + (d.err ? 'Не получилось загрузить, закройте окно и откройте снова.' : 'За последние 7 дней данных нет.') + '</div>';
+            var sumN = list.reduce(function (a, r) { return a + r[key].net; }, 0), sumP = list.reduce(function (a, r) { return a + r[key].profit; }, 0);
+            h += '<div class="nrx-sum"><div><div class="nmd-lbl">К выводу за 7 дней</div><b>' + fmt(sumN) + ' ' + cur + '</b></div><div><div class="nmd-lbl">Чистая прибыль</div><b class="' + (sumP < 0 ? 'dn' : 'up') + '">' + sgn(sumP) + ' ' + cur + '</b></div></div>' + trendSvg(list.map(function (r) { return r[key].net; }), col) +
+                '<div class="nrx-r nrx-hd"><span class="nrx-t">День</span><span class="nrx-w">К выводу</span><b>Чистая</b></div>' +
+                list.slice().reverse().map(function (r) { return '<div class="nrx-r" data-nrx="day:' + r.d + '"><span class="nrx-t">' + esc(dmon(r.d)) + '</span><b class="nrx-w ' + (r[key].net < 0 ? 'dn' : '') + '">' + (r[key].net < 0 ? '−' : '') + fmt(Math.abs(r[key].net)) + ' ' + cur + '</b><b class="' + (r[key].profit < 0 ? 'dn' : 'up') + '">' + sgn(r[key].profit) + '</b></div>'; }).join('') +
+                '<div class="nrx-note">«К выводу» это сколько за день копится к выплате: продажи минус комиссия, логистика, хранение, штрафы' + (plat === 'oz' ? ', реклама' : '') + ' и налог. Чистая прибыль после себестоимости. Нажмите на день: по часам.</div>';
+            return h;
+        }
+        function sheetPay() {
+            var cab = cabId(), M = S.money[cab] || {}, av = avail(), plat = SH.arg === 'oz' ? 'oz' : (av.wb === false ? 'oz' : SH.plat), today = iso(new Date());
+            if (SH.arg === 'oz') SH.plat = 'oz';
+            var h = '<div class="nmd-lbl">История выводов</div>' + platTabs(av), rows = [];
+            if (SH.plat === 'wb' && av.wb !== false) {
+                rows = (M.pays || []).slice().sort(function (a, b) { return String(b.pay_date).localeCompare(String(a.pay_date)); }).map(function (x) {
+                    var paid = String(x.pay_date) < today, st = paid ? 'выплачено' : (x.closed ? 'ожидает' : 'неделя идёт');
+                    return [dmon(x.pay_date), fmt(x.to_withdraw) + ' сом', st, paid ? 'up' : (x.closed ? '' : 'mute'), 'за ' + dm(x.week_start) + '–' + dm(x.week_end)];
+                });
+            } else {
+                rows = (M.ozPays || []).map(function (x) { var pay = addDays(x.period_end, 15), paid = pay < today; return [dmon(pay), fmt(Number(x.eb) * PAY_RATE) + ' с', paid ? 'выплачено' : 'ожидает', paid ? 'up' : '', 'за ' + dm(x.period_begin) + '–' + dm(x.period_end)]; });
+            }
+            if (!rows.length) return h + '<div class="nrx-note">Выплат пока нет.</div>';
+            return h + rows.map(function (r) { return '<div class="nrx-r nrx-r3"><span class="nrx-t">' + esc(r[0]) + '</span><span class="nrx-w"><b>' + esc(r[1]) + '</b><em>' + esc(r[4]) + '</em></span><b class="' + r[3] + '">' + esc(r[2]) + '</b></div>'; }).join('') +
+                '<div class="nrx-note">Дата слева: плановая выплата. ' + (SH.plat === 'wb' ? 'По отчёту WB, как «К выводу» в РНП.' : 'Сумма в сомах как в кабинете Ozon, считаем по отчёту Ozon.') + '</div>';
+        }
+        function sheetStock() {
+            var d = stockData(); if (!d) return '<div class="nrx-note">Остатков пока нет.</div>';
+            var mode = SH.stockMode || (root.NrMp && root.NrMp.get ? root.NrMp.get() : 'all'); if (mode !== 'wb' && mode !== 'ozon') mode = 'all';
+            var rows = d.rows.filter(function (w) { var oz = /^Ozon\b/i.test(String(w.warehouse_name || '')); return mode === 'all' || (mode === 'ozon') === oz; });
+            var wb = 0, oz = 0, fbo = 0, fbs = 0; rows.forEach(function (w) { var q = Number(w.qty) || 0; if (/^Ozon\b/i.test(String(w.warehouse_name || ''))) oz += q; else wb += q; if (w.scheme === 'fbs') fbs += q; else fbo += q; });
+            var tot = wb + oz, pw = tot ? wb / tot * 100 : 0, list = rows.filter(function (w) { return Number(w.qty) > 0; }).sort(function (a, b) { return b.qty - a.qty; }), mx = list.length ? list[0].qty : 1;
+            var tb = function (k, l) { return '<button type="button" data-nrx="smode:' + k + '" class="' + (mode === k ? 'on' : '') + '">' + l + '</button>'; };
+            return '<div class="nmd-lbl">Остатки</div><div class="nrx-tabs">' + tb('all', 'Вместе') + tb('wb', 'Wildberries') + tb('ozon', 'Ozon') + '</div><div class="nrx-big">' + fmt(tot) + ' <small>шт.</small></div>' +
+                (mode === 'all' ? '<div class="nmd-st-bar"><i style="width:' + pw.toFixed(1) + '%;background:var(--wb,#8b3dff)"></i><i style="width:' + (tot ? 100 - pw : 0).toFixed(1) + '%;background:var(--oz,#005bff)"></i></div>' : '') +
+                '<div class="nrx-two"><div><span>FBO</span><b>' + fmt(fbo) + '</b></div><div><span>FBS</span><b>' + fmt(fbs) + '</b></div></div><div class="nmd-lbl" style="margin-top:12px">По складам</div>' +
+                list.map(function (w) { var o = /^Ozon\b/i.test(String(w.warehouse_name || '')); return '<div class="nrx-wh"><div><span><u style="background:' + (o ? 'var(--oz,#005bff)' : 'var(--wb,#8b3dff)') + '"></u>' + esc(w.warehouse_name) + '<em>' + (w.scheme === 'fbs' ? 'FBS' : 'FBO') + '</em></span><i style="width:' + Math.max(3, Math.round(w.qty / mx * 100)) + '%;background:' + (o ? 'var(--oz,#005bff)' : 'var(--wb,#8b3dff)') + '"></i></div><b>' + fmt(w.qty) + '</b></div>'; }).join('') +
+                '<div data-nrx="goto:goods-groups" class="nrx-more">Страница остатков ›</div>';
+        }
+        function fillSheet() { var b = doc.getElementById('nrx-body'); if (!b) return; b.innerHTML = SH.open === 'bal' ? sheetBal() : SH.open === 'pay' ? sheetPay() : sheetStock(); }
         function build() {
             var cab = cabId(), M = S.money[cab] || {};
             var t = { orders: ['#m-orders-sum', '#m-orders-count', '#trend-m-orders-sum', 'spark-orders'], sales: ['#m-sales-sum', '#m-sales-count', '#trend-m-sales-sum', 'spark-sales'], profit: ['#m-profit', '#m-margin', '#trend-m-profit', 'spark-profit'] }[S.tab];
@@ -283,17 +435,12 @@
             var h = '';
             var tb = function (k, l) { return '<span data-nmd="tab:' + k + '" class="nmd-pill ' + (S.tab === k ? 'on' : '') + '">' + l + '</span>'; };
             // Верхняя карточка «Заказы / Выкупы / Прибыль» убрана: заказы и выкупы теперь в блоке #nr-ob (владелец, 1 декабря 2026).
-            var tiles = [['rnp', 'РНП', 'chart'], ['advertising', 'РК', 'ad'], ['goods-groups', 'Остатки', 'box'], ['deductions', 'Штрафы', 'warn']].filter(function (x) { return allowed(x[0] === 'deductions' ? 'dashboard' : x[0]); });
+            // Ряд кнопок теперь отдельный статичный блок #nr-tiles под графиком (владелец, 3 декабря 2026); «Штрафы» убраны из ряда.
             var pen = num(txt('#m-dash-penalty'));
-            h += '<div class="nmd-sheet"><div class="nmd-tiles">' + tiles.map(function (x) { return '<div data-nmd="go:' + x[0] + '" class="nmd-tile">' + (x[0] === 'deductions' && pen > 0 ? '<em>!</em>' : '') + '<div class="nmd-sq">' + ICON[x[2]] + '</div><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
+            h += '<div class="nmd-sheet">';
             var prof = txt('#pnl-profit'), marg = txt('#pnl-margin'), roi = pctTxt(txt('#m-roi'));
-            h += '<div class="nmd-two"><div class="nmd-card nmd-green"><div class="nmd-lbl">Операц. прибыль</div><div class="nmd-big">' + esc(ok(prof) ? prof : '—') + '</div><div class="nmd-sm">' + (ok(marg) ? 'маржа ' + esc(marg) : '') + (ok(roi) ? ' · ROI ' + esc(roi) : '') + '</div></div>';
-            if (!viewer()) {
-                var bal = M.bal ? fmt(M.bal.current) : '—', nx = M.next ? fmt(M.next.to_withdraw) : (M.bal && M.bal.for_withdraw != null ? fmt(M.bal.for_withdraw) : '—');
-                var nl = M.next ? 'К выводу ' + String(M.next.pay_date).slice(8, 10) + '.' + String(M.next.pay_date).slice(5, 7) : 'Доступно к выводу';
-                h += '<div class="nmd-card nmd-bal"><div class="nmd-lbl">Баланс WB</div><div class="nmd-big">' + bal + ' <small>сом</small></div><div class="nmd-dash"><div class="nmd-lbl">' + nl + '</div><div class="nmd-mid">' + nx + ' <small>сом</small></div></div></div>';
-            }
-            h += '</div>';
+            h += '<div class="nmd-card nmd-green"><div class="nmd-lbl">Операц. прибыль</div><div class="nmd-big">' + esc(ok(prof) ? prof : '—') + '</div><div class="nmd-sm">' + (ok(marg) ? 'маржа ' + esc(marg) : '') + (ok(roi) ? ' · ROI ' + esc(roi) : '') + '</div></div>';
+            if (!viewer()) h += balCard(M);
             var ordSum = num(txt('#m-orders-sum')), adsTxt = txt('#m-ads'), ads = num(adsTxt), drr = ordSum > 0 && isFinite(ads) ? ads / ordSum * 100 : NaN, d = days();
             if (M.adv != null) {
                 var perDay = isFinite(ads) && d ? ads / d : 0, left = perDay > 0 ? M.adv / perDay : null;
@@ -301,8 +448,6 @@
                     (left != null ? '<div class="nmd-sm">расход ≈ ' + fmt(perDay) + ' в день · хватит на <b class="' + (left < 3 ? 'nmd-neg' : '') + '">' + (left < 10 ? left.toFixed(1).replace('.', ',') : Math.round(left)) + ' дн.</b></div>' : '') + '</div>' +
                     '<div data-nmd="go:advertising" class="nmd-btn">+ Пополнить</div></div>';
             }
-            var k4 = [['Выкуп', pctTxt(txt('#m-conversion')), ''], ['ДРР', isFinite(drr) ? drr.toFixed(1).replace('.', ',') + '%' : '—', isFinite(drr) ? (drr > 12 ? tag('o', 'выше цели') : tag('g', 'норма')) : ''], ['ROI', roi, ''], ['Возвраты', txt('#m-returns'), '']];
-            h += '<div class="nmd-card nmd-k4">' + k4.map(function (x) { return '<div><div class="nmd-lbl">' + x[0] + '</div><b>' + esc(ok(x[1]) ? x[1] : '—') + '</b>' + x[2] + '</div>'; }).join('') + '</div>';
             h += stockCard();
             var real = num(txt('#pnl-real')), pm = root.__pnlM, comm = pm ? Math.round((Number(pm.commissionSum) || 0) + (Number(pm.acquiringSum) || 0)) : Math.abs(num(txt('#tab-dashboard [data-metric="commission"]'))), lg = Math.abs(num(txt('#m-logistics'))), cs = Math.abs(num(txt('#tab-dashboard [data-metric="cost-of-sales"]'))), pr = num(prof);
             var parts = [['Комиссия WB', comm, '#f59e0b'], ['Логистика', lg, '#7dd3fc'], ['Реклама', ads, '#a855f7'], ['Себестоимость', cs, '#fb7185'], ['Остаётся', pr, '#22c55e']].filter(function (x) { return isFinite(x[1]) && x[1] > 0; });
@@ -338,18 +483,21 @@
                 return;
             }
             S.emptySince = null;
+            syncTiles();
             if (h !== S.last) { S.last = h; host.innerHTML = h; }
             tab.classList.add('nmd-on');
         }
+        function syncTiles() { var t = $('#nr-tiles'); if (!t) return; t.querySelectorAll('.nmd-tile').forEach(function (n) { n.hidden = !allowed(n.getAttribute('data-tab')); }); }
         var tmr = null;
         function later() { clearTimeout(tmr); tmr = setTimeout(function () { paint(); loadMoney(); loadAdBalance(); }, 160); }
         // Пока держим скелет — больше ничего в DOM может и не измениться (нет данных на этот период),
         // а наблюдатель ниже молчит без мутаций. Перепроверяем сами, чтобы таймаут выше вообще сработал.
         setInterval(function () { if (S.emptySince != null && !document.hidden) paint(); }, 2000);
         doc.addEventListener('click', function (e) {
-            var a = e.target.closest && e.target.closest('#nr-md [data-nmd]'); if (!a) return;
+            var a = e.target.closest && e.target.closest('#nr-md [data-nmd], #nr-tiles [data-nmd]'); if (!a) return;
             var p = a.getAttribute('data-nmd').split(':');
-            if (p[0] === 'go') { if (root.showTab) root.showTab(p[1]); }
+            if (p[0] === 'go') { if (p[1] === 'planfact' && root.nrOpenRnp) root.nrOpenRnp('planfact'); else if (root.showTab) root.showTab(p[1]); }
+            else if (p[0] === 'sheet') { openSheet(p[1], p[2]); }
             else if (p[0] === 'tab') { S.tab = p[1]; paint(); }
             else if (p[0] === 'chip') {
                 var k = p[1];

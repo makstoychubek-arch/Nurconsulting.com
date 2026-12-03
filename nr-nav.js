@@ -524,16 +524,21 @@
         }
         doc.addEventListener('cabinet-changed', function () { setTimeout(fit, 0); });
         function emitMp(m) { subs.slice().forEach(function (f) { try { f(m); } catch (e) { /* ок */ } }); try { doc.dispatchEvent(new CustomEvent('nr-mp-change', { detail: { mp: m } })); } catch (_) { /* старый браузер */ } }
-        // Телефон, дашборд: если подключены обе площадки, всегда «Вместе», переключателя WB / Ozon там нет (владелец, 2 декабря 2026).
+        // Телефон: дашборд всегда «Вместе» (владелец, 2 декабря 2026); РНП и Продвижение только раздельно, WB или Ozon (владелец, 3 декабря 2026), кнопки «Вместе» там нет.
+        // Выбор человека pref и память не трогаем: на выходе со страницы возвращаем его.
+        var SPLIT_TABS = ['rnp', 'advertising'];
         function dashMix() {
             var phone = !!(root.matchMedia && root.matchMedia('(max-width: 768px)').matches), on = phone && !!doc.querySelector('#tab-dashboard.active'), a = avail();
+            var split = phone && SPLIT_TABS.some(function (id) { return !!doc.querySelector('#tab-' + id + '.active'); });
+            if (split) doc.documentElement.setAttribute('data-mp-split', '1'); else doc.documentElement.removeAttribute('data-mp-split');
             if (on && a.all) { if (cur !== 'all') { mixTmp = true; cur = 'all'; paint(); emitMp('all'); } else if (!mixTmp && pref !== 'all') mixTmp = true; }
+            else if (split && a.all) { if (cur === 'all') { mixTmp = true; cur = a.wb ? 'wb' : 'ozon'; paint(); emitMp(cur); } else if (!mixTmp && pref === 'all') mixTmp = true; }
             else if (mixTmp) { mixTmp = false; var want = a[pref] ? pref : (a.wb ? 'wb' : (a.ozon ? 'ozon' : cur)); if (want !== cur) { cur = want; paint(); emitMp(want); } }
         }
         (function watchDash() {
-            var t = doc.getElementById('tab-dashboard');
-            if (!t) { setTimeout(watchDash, 300); return; }
-            try { new MutationObserver(dashMix).observe(t, { attributes: true, attributeFilter: ['class'] }); } catch (_) { /* без наблюдателя */ }
+            var ids = ['tab-dashboard'].concat(SPLIT_TABS.map(function (x) { return 'tab-' + x; })), els = ids.map(function (id) { return doc.getElementById(id); });
+            if (els.some(function (e) { return !e; })) { setTimeout(watchDash, 300); return; }
+            els.forEach(function (t) { try { new MutationObserver(dashMix).observe(t, { attributes: true, attributeFilter: ['class'] }); } catch (_) { /* без наблюдателя */ } });
             root.addEventListener('resize', dashMix);
             doc.addEventListener('cabinet-changed', function () { setTimeout(dashMix, 80); });
             dashMix();
