@@ -28,7 +28,7 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
             return { av: r(av), avRound: getComputedStyle(av).borderRadius, ttl: r(ttl), dt: r(dt), nav: r(nav), navShown: getComputedStyle(nav).display !== 'none', labels, scrollX: document.documentElement.scrollWidth > innerWidth + 1, vw: innerWidth, hdr: r(document.querySelector('header.app-header')) };
         });
         assert.ok(m.navShown && m.nav.h > 40 && m.nav.b <= 845, 'нижнее меню видно: ' + JSON.stringify(m.nav));
-        assert.deepStrictEqual(m.labels, ['Дашборд', 'РНП', 'Продвижение', 'Логистика', 'Ещё'], 'подписи разделов: ' + m.labels.join(', '));
+        assert.deepStrictEqual(m.labels, ['Дашборд', 'РНП', 'Реклама', 'Логистика', 'Ещё'], 'подписи разделов: ' + m.labels.join(', '));
         // Кабинет по центру сверху (как в приложении WB), под ним в одном ряду название страницы и календарь (владелец, 2 декабря 2026)
         assert.ok(m.av.h <= 40 && Math.abs((m.av.l + m.av.w / 2) - m.vw / 2) < 24, 'кабинет по центру шапки: ' + JSON.stringify(m.av));
         assert.ok(m.av.b <= m.ttl.t + 6, 'название страницы ниже кабинета: ' + JSON.stringify({ av: m.av, ttl: m.ttl }));
