@@ -123,7 +123,37 @@
             S.ozBalCab = c; paint();
         }, function () {});
     }
-    if (doc) doc.addEventListener('nr-mp-change', function () { if (mpIsOz() && S.ozBalCab !== cab()) loadOzBal(cab()); else paint(); });
+    // «Вместе» (владелец, 4 декабря 2026, «на ПК также»): баланс WB (сом) и Ozon (₽, пересчёт в сом по курсу RUB_KGS), как на телефоне.
+    var PAY_RATE = 971962 / 937393.04; // как в nr-motion.js: выплата Ozon в сомах = конец периода по отчёту × это число
+    function mpIsAll() { var a = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true }; return !!(root.NrMp && root.NrMp.get() === 'all' && a.wb !== false && a.ozon !== false); }
+    function loadOzAll(c) {
+        var d = db(); if (!d || !c || S.ozAllBusy === c) return;
+        S.ozAllBusy = c;
+        var q = function (p) { return Promise.resolve(p).then(function (r) { return r && !r.error ? r.data : null; }, function () { return null; }); };
+        Promise.all([
+            q(d.from('ozon_balance_daily').select('d,closing').eq('cabinet_id', c).order('d', { ascending: false }).limit(1)),
+            q(d.from('ozon_cashflow').select('period_begin,period_end,eb:detail->>end_balance_amount').eq('cabinet_id', c).order('period_end', { ascending: false }).limit(8)),
+            q(d.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1))
+        ]).then(function (r) {
+            S.ozAllBusy = '';
+            if (c !== cab()) return;
+            var b = r[0] && r[0][0], today = todayBishkek(), pays = (r[1] || []).filter(function (x) { return x.eb != null; }).map(function (x) { var e = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 15); return { pay: e.toISOString().slice(0, 10), eb: Number(x.eb) }; }).filter(function (x) { return x.pay >= today; }).sort(function (a, b) { return a.pay.localeCompare(b.pay); });
+            S.ozAll = { cab: c, bal: b ? { date: b.d, current: Number(b.closing) || 0 } : null, next: pays[0] || null, rate: r[2] && r[2][0] ? Number(r[2][0].rate) : 0 };
+            paint();
+        });
+    }
+    function dotC(c) { return '<i style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--' + c + ',#888)"></i>'; }
+    function allBalHtml(D) {
+        var A = S.ozAll && S.ozAll.cab === cab() ? S.ozAll : null, wb = D.bal, nx = D.next, sk = A ? '' : ' style="filter:blur(5px)"';
+        var wbv = wb ? Number(wb.current) || 0 : 0, ozv = A && A.bal ? A.bal.current : 0, tot = wbv + (A && A.rate ? ozv * A.rate : 0);
+        return '<div class="l"><span>Баланс · вместе</span>' + (wb ? '<em class="chip">' + dm(wb.date) + '</em>' : '') + '</div>' +
+            '<div class="v"' + sk + '>' + (A && A.rate ? '≈ ' + fmt(tot) : fmt(wbv)) + ' <small>сом</small></div>' +
+            '<div class="r"><span>' + dotC('wb') + 'Wildberries</span><b>' + (wb ? fmt(wbv) + ' сом' : '—') + '</b></div>' +
+            '<div class="r"' + sk + '><span>' + dotC('oz') + 'Ozon</span><b>' + (A && A.bal ? fmt(ozv) + ' ₽' : '—') + '</b></div>' +
+            '<div class="r hi"><span>К выводу WB' + (nx ? ' · ' + dm(nx.date) : '') + '</span><b>' + (nx ? fmt(nx.amount) + ' сом' : '—') + '</b></div>' +
+            '<div class="r hi"' + sk + '><span>К выводу Ozon' + (A && A.next ? ' · ' + dm(A.next.pay) : '') + '</span><b>' + (A && A.next ? fmt(A.next.eb * PAY_RATE) + ' сом' : '—') + '</b></div>';
+    }
+    if (doc) doc.addEventListener('nr-mp-change', function () { if (mpIsAll()) loadOzAll(cab()); if (mpIsOz() && S.ozBalCab !== cab()) loadOzBal(cab()); else paint(); });
     function load(c) {
         var d = db();
         if (!d || !c || S.busy) return;
@@ -195,11 +225,13 @@
         if (!row || !D) return;
         var today = todayBishkek();
         // Валюта баланса приходит от WB вместе с суммой (у кабинетов Кыргызстана это сомы): раньше здесь всегда стоял знак рубля.
+        var all = mpIsAll(); if (all && !(S.ozAll && S.ozAll.cab === cab())) loadOzAll(cab());
         var oz = mpIsOz(), bal = oz ? S.ozBal : D.bal, next = oz ? null : D.next;
         if (oz && S.ozBalCab !== cab()) loadOzBal(cab());
         var cur = curSign(bal && bal.currency);
         var ly = !oz && D.ly ? '<div class="hint" title="Вывод за тот же месяц год назад">В ' + MONTHS[D.ly.month - 1] + ' ' + D.ly.year + ': ≈ ' + fmt(D.ly.sum) + '</div>' : '';
         var set = function (k, html) { var el = doc.getElementById('nrdb-' + k); if (el && el.__h !== html) { el.innerHTML = html; el.__h = html; } };
+        if (all) set('bal', allBalHtml(D)); else
         set('bal', '<div class="l"><span>Баланс ' + (oz ? 'Ozon' : 'WB') + '</span>' + (bal ? '<em class="chip">' + dm(bal.date) + '</em>' : '') + '</div><div class="v">' + (bal ? fmt(bal.current) : '—') + (bal && cur ? ' <small>' + cur + '</small>' : '') + '</div>' +
             (oz ? (bal ? '<div class="r"><span>На начало месяца</span><b>' + fmt(bal.opening) + '</b></div>' : '') : next ? '<div class="r hi"><span>К выводу ' + dm(next.date) + '</span><b>' + fmt(next.amount) + '</b></div>' : '<div class="r"><span>К выводу</span><b>—</b></div>') + ly);
         var T = D.transit, W = D.wb || { total: 0, n: 0, byWh: {}, list: [] };
