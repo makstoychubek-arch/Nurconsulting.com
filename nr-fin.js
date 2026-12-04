@@ -21,10 +21,11 @@
     function calcWb(tot, split, cost, taxPct) {
         var real = sum(tot, 'realization'), tt = sum(tot, 'to_transfer'), comp = sum(tot, 'compensation'), add = sum(tot, 'additional');
         var del = sum(tot, 'delivery'), stor = sum(tot, 'storage'), pen = sum(tot, 'penalty'), acc = sum(tot, 'acceptance'), ded = sum(tot, 'deduction');
-        var adv = sum(split, 'ded_adv');
-        var comm = Math.max(0, real - (tt - comp));
+        var adv = sum(split, 'ded_adv'), acq = sum(tot, 'acquiring');
+        // Комиссия как в РНП: реализация − эквайринг − (к перечислению без компенсаций); эквайринг отдельно уходит в «Прочие».
+        var comm = Math.max(0, real - acq - (tt - comp));
         var tax = num(taxPct) / 100 * real;
-        var other = ded - adv - add - comp + acc;
+        var other = ded - adv - add - comp + acc + (real - (tt - comp) - comm);
         var net = tt + add - del - stor - pen - acc - ded - tax;
         return { real: real, comm: comm, logi: del + stor, pen: pen, other: other, ad: adv, tax: tax, net: net, cost: cost, profit: net - cost };
     }
@@ -169,13 +170,14 @@
             var sameCab = S.cab === c, cached = readCache(key);
             S.key = key; S.cab = c;
             // Другой период: прежние цифры остаются приглушёнными, без размытия; другой кабинет: старое не показываем.
-            if (cached) { S.data = cached; S.stale = false; } else if (sameCab && S.data) S.stale = true; else { S.data = null; S.stale = false; }
+            var last = !cached && !(sameCab && S.data) ? readCache('nr_fin_last_' + c) : null;
+            if (cached) { S.data = cached; S.stale = false; } else if (sameCab && S.data) S.stale = true; else if (last) { S.data = last; S.stale = true; } else { S.data = null; S.stale = false; }
             paint();
         }
         try {
             var data = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
-            writeCache(key, data); S.data = data; S.stale = false; paint();
+            writeCache(key, data); writeCache('nr_fin_last_' + c, data); S.data = data; S.stale = false; paint();
         } catch (e) { if (root.console) console.warn('[nr-fin]', e && e.message); }
     }
     function init() {

@@ -7,29 +7,28 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const yIso = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const addD = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const wbO = [], wbS = [], oz = [];
+// Источник как у РНП: rnp_orders_daily (WB) и ozon_orders_daily (Ozon), по дню {order_date, orders_count, sales_count}
+const wbR = [], ozR = [];
 for (let i = 0; i < 28; i++) {
-    const day = addD(yIso(), -i), ts = day + 'T12:00:00+06:00';
-    for (let k = 0; k < (i % 5) + 1; k++) wbO.push({ cabinet_id: CAB, order_date: ts, is_return: false });
-    wbS.push({ cabinet_id: CAB, sale_date: ts, is_return: false });
-    for (let k = 0; k < (i % 3) + 1; k++) oz.push({ cabinet_id: CAB, created_at: ts, status: k % 2 ? 'delivered' : 'awaiting_deliver', cancelled: false });
+    const day = addD(yIso(), -i);
+    wbR.push({ nm_id: 1, order_date: day, orders_count: (i % 5) + 1, sales_count: 1 });
+    ozR.push({ nm_id: 2, order_date: day, orders_count: (i % 3) + 1, sales_count: Math.floor(((i % 3) + 1) / 2) });
 }
 const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }],
     cabinets: [{ id: CAB, name: 'Zevina 1', wb_token_set: true, ozon_client_id: '1', ozon_api_key_set: true, user_id: ADMIN_ID }],
-    wb_orders: wbO, wb_sales: wbS, ozon_postings: oz,
 };
-const dayOf = (ts) => new Date(new Date(ts).getTime() + 6 * 3600e3).toISOString().slice(0, 10);
-const inR = (ts, f, t) => { const d = dayOf(ts); return d >= f && d <= t; };
+const inR = (d, f, t) => d >= f && d <= t;
 let sumWbO, sumWbS, sumOzO, sumOzS;
-const calc = (f, t) => { sumWbO = wbO.filter((r) => inR(r.order_date, f, t)).length; sumWbS = wbS.filter((r) => inR(r.sale_date, f, t)).length; sumOzO = oz.filter((r) => inR(r.created_at, f, t)).length; sumOzS = oz.filter((r) => r.status === 'delivered' && inR(r.created_at, f, t)).length; };
+const sm = (rows, k, f, t) => rows.filter((r) => inR(r.order_date, f, t)).reduce((x, r) => x + r[k], 0);
+const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR, 'sales_count', f, t); sumOzO = sm(ozR, 'orders_count', f, t); sumOzS = sm(ozR, 'sales_count', f, t); };
 
 (async () => {
     const srv = await serve();
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
         const base = 'http://127.0.0.1:' + srv.address().port;
-        const mk = async (phone, latency) => openApp(browser, base, { phone, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latency, tables, rpcs: { is_super_admin: true }, functions: { 'wb-proxy': async () => ({}) } });
+        const mk = async (phone, latency) => openApp(browser, base, { phone, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latency, tables, rpcs: { is_super_admin: true, rnp_orders_daily: wbR, ozon_orders_daily: ozR }, functions: { 'wb-proxy': async () => ({}) } });
 
         // ПК
         let env = await mk(false, 250);

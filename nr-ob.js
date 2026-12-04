@@ -50,35 +50,38 @@
     }
 
     // ===== Данные =====
-    function cacheKey(c, from, to) { return 'nr_ob_v1_' + c + '_' + from + '_' + to; }
+    // Источник тот же, что у РНП: WB rnp_orders_daily, Ozon ozon_orders_daily (штуки, без отмен у Ozon). Так цифры сходятся с РНП и кабинетом.
+    // Каждый день хранится на устройстве отдельно (nr_ob_d2_<кабинет>): любой период показывается сразу из памяти, свежее подставляется в фоне.
+    function dayKey(c) { return 'nr_ob_d2_' + c; }
     function readCache(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
     function writeCache(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без памяти */ } }
-    async function pull(table, col, c, from, to, extra) {
-        var sb = db(); if (!sb) return [];
-        var out = [], from0 = from + 'T00:00:00+06:00', to1 = addDays(to, 1) + 'T00:00:00+06:00';
-        for (var page = 0; page < 30; page++) {
-            var q = sb.from(table).select(extra ? col + ',' + extra : col).eq('cabinet_id', c).gte(col, from0).lt(col, to1).order(col, { ascending: true }).range(page * 1000, page * 1000 + 999);
-            var r = await q;
-            if (r.error) throw r.error;
-            var d = r.data || [];
-            out = out.concat(d);
-            if (d.length < 1000) break;
-        }
-        return out;
+    function rowsFromMap(map, from, to) {
+        var days = listDays(from, to), have = 0;
+        var rows = days.map(function (d) { var v = map && map[d]; if (v) have++; return { d: d, wb: v ? v[0] : 0, oz: v ? v[1] : 0, bw: v ? v[2] : 0, bo: v ? v[3] : 0 }; });
+        return { rows: rows, have: have, total: days.length };
+    }
+    function arr(d) { return Array.isArray(d) ? d : (d && typeof d === 'object' ? Object.keys(d).map(function (k) { return d[k]; }) : []); }
+    // rows РНП-формы {order_date, orders_count, sales_count} → карта день → [wb, oz, bw, bo]
+    function addRpc(map, list, io, is) {
+        arr(list).forEach(function (r) {
+            var d = String(r && r.order_date || '').slice(0, 10); if (!d) return;
+            var v = map[d] || (map[d] = [0, 0, 0, 0]);
+            v[io] += Number(r.orders_count) || 0; v[is] += Number(r.sales_count) || 0;
+        });
     }
     async function load(c, from, to) {
+        var sb = db(); if (!sb) throw new Error('нет базы');
+        var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
         var res = await Promise.all([
-            pull('wb_orders', 'order_date', c, from, to, 'is_return').catch(function () { return []; }),
-            pull('wb_sales', 'sale_date', c, from, to, 'is_return').catch(function () { return []; }),
-            pull('ozon_postings', 'created_at', c, from, to, 'status,cancelled').catch(function () { return []; })
+            avail.wb === false ? { data: [] } : sb.rpc('rnp_orders_daily', { p_cabinet_id: c, p_from: from, p_to: to }),
+            avail.ozon === false ? { data: [] } : Promise.resolve(sb.rpc('ozon_orders_daily', { p_cabinet: c, p_from: from, p_to: to })).catch(function () { return { error: true }; })
         ]);
-        var days = listDays(from, to);
-        return bucket(days, {
-            wbO: res[0].filter(function (r) { return !r.is_return; }).map(function (r) { return r.order_date; }),
-            wbS: res[1].filter(function (r) { return !r.is_return; }).map(function (r) { return r.sale_date; }),
-            ozO: res[2].filter(function (r) { return !r.cancelled; }).map(function (r) { return r.created_at; }),
-            ozS: res[2].filter(function (r) { return String(r.status || '') === 'delivered'; }).map(function (r) { return r.created_at; })
-        });
+        if (res[0].error) throw res[0].error;
+        var map = {};
+        listDays(from, to).forEach(function (d) { map[d] = [0, 0, 0, 0]; });
+        addRpc(map, res[0].data, 0, 2);
+        if (!res[1].error) addRpc(map, res[1].data, 1, 3);
+        return map;
     }
 
     // ===== Рисование =====
@@ -148,25 +151,27 @@
     }
 
     async function refresh() {
-        var c = cab(), r = range(); if (!c || !r[0] || !r[1]) return;
-        var key = cacheKey(c, r[0], r[1]), seq = ++S.seq;
+        var c = cab(), r = range(); paint(); if (!c || !r[0] || !r[1]) return;
+        var key = c + '|' + r[0] + '|' + r[1], seq = ++S.seq, store = readCache(dayKey(c)) || {};
         if (S.key !== key) {
-            // Другой период: старый график остаётся на месте (чуть приглушённый), пока не придут новые данные, без размытия и пустого каркаса.
-            // При смене кабинета старое не показываем (владелец, 2 декабря 2026).
-            var sameCab = S.cab === c, cached = readCache(key);
+            // Любой период собирается из сохранённых дней и показывается сразу; чего нет в памяти, дорисуется после загрузки.
+            var sameCab = S.cab === c, fm = rowsFromMap(store, r[0], r[1]);
             S.key = key; S.cab = c; S.sel = -1;
-            if (cached) { S.rows = cached; S.stale = false; }
+            if (fm.have > 0) { S.rows = fm.rows; S.stale = fm.have < fm.total; }
             else if (sameCab && S.rows) S.stale = true;
             else { S.rows = null; S.stale = false; }
             paint();
         }
         try {
-            var rows = await load(c, r[0], r[1]);
+            var map = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
-            writeCache(key, rows);
+            var st = readCache(dayKey(c)) || {}, ks;
+            Object.keys(map).forEach(function (d) { st[d] = map[d]; });
+            ks = Object.keys(st).sort(); if (ks.length > 420) ks.slice(0, ks.length - 420).forEach(function (d) { delete st[d]; });
+            writeCache(dayKey(c), st);
+            var rows = rowsFromMap(map, r[0], r[1]).rows;
             if (S.stale) { S.stale = false; S.rows = rows; paint(); return; }
             if (JSON.stringify(rows) !== JSON.stringify(S.rows)) { S.rows = rows; paint(); }
-            else if (!S.rows) { S.rows = rows; paint(); }
         } catch (e) { if (root.console) console.warn('[nr-ob]', e && e.message); }
     }
 
@@ -205,5 +210,5 @@
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
-    root.NrOb = { init: init, refresh: refresh, paint: paint, _t: { bucket: bucket, listDays: listDays, parts: parts, chipLabel: chipLabel, bishkekDay: bishkekDay, daysBetween: daysBetween } };
+    root.NrOb = { init: init, refresh: refresh, paint: paint, _t: { rowsFromMap: rowsFromMap, addRpc: addRpc, listDays: listDays, parts: parts, chipLabel: chipLabel, bishkekDay: bishkekDay, daysBetween: daysBetween } };
 })(window);
