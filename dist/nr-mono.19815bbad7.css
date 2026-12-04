@@ -3936,3 +3936,20 @@ html body .nrx-more { text-align: center; margin-top: 12px; font-size: 12px; fon
 
 /* Телефон, РНП и Продвижение: только раздельно, кнопки «Вместе» нет (владелец, 3 декабря 2026) */
 html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
+
+/* Телефон: шапка одинакова на всех страницах (владелец, 4 декабря 2026, «зафиксировать, чтобы при переходах не менялась»).
+   У «Продвижения» и «Контента» была своя сетка шапки: кабинет схлопывался в кружок и сдвигался. Возвращаем общую: кабинет по центру, колокольчик справа, ниже название и период. */
+@media (max-width: 768px) {
+  html#nr-root.nr-f-adv body header.glass.app-header .app-header-main { display: flex !important; flex-wrap: wrap !important; align-items: center; gap: 8px; row-gap: 6px; position: relative; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-wrap { order: -2 !important; flex: 0 0 100% !important; width: 100% !important; display: flex !important; justify-content: center; min-height: 40px; margin: 0; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-btn { width: auto !important; min-width: 0; height: 36px !important; padding: 0 10px !important; border-radius: 99px !important; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-label { display: inline !important; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: block; }
+}
+
+/* Телефон: вкладки «Агентов» не рвут слова («кабинета / м»): подпись в одну строку, вкладки прокручиваются вбок (4 декабря 2026) */
+@media (max-width: 768px) {
+  html body .agents-page-tab { white-space: nowrap; flex: 0 0 auto; word-break: normal; overflow-wrap: normal; }
+  html body .agents-page-tab:not(#nr-x) { padding-inline: 14px; }
+  html body :has(> .agents-page-tab) { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+}
