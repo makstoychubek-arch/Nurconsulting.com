@@ -3936,3 +3936,43 @@ html body .nrx-more { text-align: center; margin-top: 12px; font-size: 12px; fon
 
 /* Телефон, РНП и Продвижение: только раздельно, кнопки «Вместе» нет (владелец, 3 декабря 2026) */
 html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
+
+/* Телефон: шапка одинакова на всех страницах (владелец, 4 декабря 2026, «зафиксировать, чтобы при переходах не менялась»).
+   У «Продвижения» и «Контента» была своя сетка шапки: кабинет схлопывался в кружок и сдвигался. Возвращаем общую: кабинет по центру, колокольчик справа, ниже название и период. */
+@media (max-width: 768px) {
+  html#nr-root.nr-f-adv body header.glass.app-header .app-header-main { display: flex !important; flex-wrap: wrap !important; align-items: center; gap: 8px; row-gap: 6px; position: relative; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-wrap { order: -2 !important; flex: 0 0 100% !important; width: 100% !important; display: flex !important; justify-content: center; min-height: 40px; margin: 0; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-btn { width: auto !important; min-width: 0; height: 36px !important; padding: 0 10px !important; border-radius: 99px !important; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-label { display: inline !important; }
+  html#nr-root.nr-f-adv body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: block; }
+}
+
+/* Телефон: вкладки «Агентов» не рвут слова («кабинета / м»): подпись в одну строку, вкладки прокручиваются вбок (4 декабря 2026) */
+@media (max-width: 768px) {
+  html body .agents-page-tab { white-space: nowrap; flex: 0 0 auto; word-break: normal; overflow-wrap: normal; }
+  html body .agents-page-tab:not(#nr-x) { padding-inline: 14px; }
+  html body :has(> .agents-page-tab) { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+}
+
+/* Телефон: нижняя граница шапки на всех страницах на одной высоте (владелец, 4 декабря 2026: «внизу шапка не ровная»).
+   Раньше высота зависела от строк (путь, название, период) и граница прыгала при переходах. Дашборд без заголовка остаётся компактным. */
+@media (max-width: 768px) {
+  html body:not(#nr-x) header.glass.app-header { min-height: calc(env(safe-area-inset-top, 0px) + 116px); }
+  html.nr-f-dash body:not(#nr-x) header.glass.app-header { min-height: 0; }
+}
+
+/* Телефон: кабинет меняется только на дашборде (владелец, 4 декабря 2026). На остальных страницах название кабинета просто подпись: без стрелки, не нажимается. */
+@media (max-width: 768px) {
+  html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn { pointer-events: none; cursor: default; }
+  html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: none !important; }
+}
+/* ПК, дашборд, «Вместе»: финансовые карточки с итогом и строками WB и Ozon (nr-fin-pc.js, владелец, 3 декабря 2026). Родные блоки карточки скрыты, высота карточки зафиксирована скриптом. */
+html body #tab-dashboard :is(#dash-pnl > .pnl-card, #pnl-mini > .pnl-mini)[data-nrfp] > :not(.pnl-title):not(.nrfp):not(.pnl-ff-sw) { display: none !important; }
+html body #tab-dashboard .nrfp .pnl-bar { display: flex; gap: 2px; overflow: hidden; }
+html body #tab-dashboard .nrfp .pnl-bar > i { display: block; height: 100%; }
+html body #tab-dashboard .nrfp .nrfp-sk { filter: blur(6px); }
+html body #tab-dashboard #pnl-mini > .pnl-mini[data-nrfp] .nrfp .pnl-big { font-size: 22px; }
+html body #tab-dashboard #dash-pnl .pnl-card--profit .nrfp .pnl-row b { display: inline !important; opacity: 1 !important; visibility: visible !important; color: inherit !important; font-size: 13px !important; }
+html body #tab-dashboard #dash-pnl .nrfp .pnl-dot { display: inline-block !important; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; flex: none; }
+html body #tab-dashboard #pnl-mini .nrfp .pnl-bar { display: none; }
+html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
