@@ -4,6 +4,7 @@
  */
 (function (root) {
     var DOW = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+    var DOW_S = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']; // на телефоне колонка узкая: показываем коротко (CSS .pf-dow::after)
     var FILL_PLAN = '#93C47D';
     var FILL_FACT = '#B6D7A8';
     var FILL_DARK = '#274E13';
@@ -313,7 +314,7 @@
                 var future = week.dates[i] > model.today;
                 // сегодняшняя дата — фиолетовая (правило «Сегодня» в Excel)
                 h2 += th('pf-day pf-date' + (week.dates[i] === model.today ? ' pf-today' : ''), '', ddmm(week.dates[i]));
-                h3 += th('pf-day pf-dow', '', DOW[i]);
+                h3 += '<th class="pf-day pf-dow" data-s="' + DOW_S[i] + '">' + DOW[i] + '</th>';
                 h4 += th('pf-day pf-coeff' + (future ? '' : coeffClass(tot.coeffNums && tot.coeffNums[i])), '', future ? '' : (tot.coeffs ? tot.coeffs[i] : ''));
                 h5 += th('pf-day pf-total', future ? '' : scale3Style(tot.daySums && tot.daySums[i], sMin, sMid, sMax), future ? '' : showInt(tot.daySums && tot.daySums[i], true));
             }
