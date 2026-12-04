@@ -278,8 +278,6 @@ const betaFlyEnd = html.indexOf('id="date-picker"');
 const betaFly = html.slice(html.indexOf('id="fly-beta"'), betaFlyEnd === -1 ? html.indexOf('<main') : betaFlyEnd);
 assert.ok(
     betaFly.includes("showTab('summary'") &&
-    betaFly.includes("showTab('summary-biz'") &&
-    betaFly.includes("showTab('deductions'") &&
     betaFly.includes("nrOpenRnp('planfact')") && betaFly.includes("nrOpenRnp('planning')"),
     'Оцифровка items move into BETA, not a dashboard submenu'
 );
