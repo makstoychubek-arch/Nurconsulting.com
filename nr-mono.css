@@ -3976,3 +3976,9 @@ html body #tab-dashboard #dash-pnl .pnl-card--profit .nrfp .pnl-row b { display:
 html body #tab-dashboard #dash-pnl .nrfp .pnl-dot { display: inline-block !important; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; flex: none; }
 html body #tab-dashboard #pnl-mini .nrfp .pnl-bar { display: none; }
 html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
+
+/* Телефон, «План/факт»: дни недели в узких колонках коротко (пн, вт, …), а не «поне…», «вторн…» (4 декабря 2026) */
+@media (max-width: 768px) {
+  html body .pf-dow { font-size: 0 !important; }
+  html body .pf-dow::after { content: attr(data-s); font-size: 12px; }
+}
