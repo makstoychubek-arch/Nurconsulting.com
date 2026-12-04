@@ -4033,3 +4033,13 @@ html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
   html body .rnp-workspace > #rnp-action-bar-wrap { min-height: 0; height: 0; overflow: hidden; }
   html body #rnp-sheet-tabs { min-height: 44px; padding-top: 6px; }
 }
+
+/* РНП на телефоне: группа это одна пилюля из двух половин, слева название (лучший артикул), справа «Σ» (вся группа) (владелец, 4 декабря 2026, вариант B). Макет: claude.ai/artifact/Ty7PaE4FDBmKgv9eoKv2xf */
+@media (max-width: 768px) {
+  html body .rnp-cat-group .rnp-cat-header { border: 1px solid var(--g-line, var(--border-strong)); border-radius: 999px; padding: 0 4px 0 12px; height: 34px; min-height: 34px; gap: 6px; background: transparent; color: var(--text-primary); }
+  html body .rnp-cat-group .rnp-cat-header.has-active { background: var(--text-primary); color: var(--bg-primary, #fff); border-color: var(--text-primary); }
+  html body .rnp-cat-group .rnp-cat-header.has-active .rnp-cat-count { background: transparent; color: inherit; opacity: .6; }
+  html body .rnp-cat-group .rnp-cat-sigma { display: inline-flex !important; align-items: center; justify-content: center; margin: 0 0 0 4px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: inherit; font-size: 15px; font-weight: 800; }
+  html body .rnp-cat-group .rnp-cat-sigma.active { background: var(--text-primary); color: var(--bg-primary, #fff); }
+  html body .rnp-cat-group .rnp-cat-header:has(.rnp-cat-sigma.active) { border-color: var(--text-primary); }
+}
