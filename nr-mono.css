@@ -3957,7 +3957,7 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
 /* Телефон: нижняя граница шапки на всех страницах на одной высоте (владелец, 4 декабря 2026: «внизу шапка не ровная»).
    Раньше высота зависела от строк (путь, название, период) и граница прыгала при переходах. Дашборд без заголовка остаётся компактным. */
 @media (max-width: 768px) {
-  html body:not(#nr-x) header.glass.app-header { min-height: calc(env(safe-area-inset-top, 0px) + 118px); }
+  html body:not(#nr-x) header.glass.app-header { min-height: calc(env(safe-area-inset-top, 0px) + 60px); }
   html.nr-f-dash body:not(#nr-x) header.glass.app-header { min-height: 0; }
 }
 
@@ -3988,9 +3988,17 @@ html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
    под названием строка периода. Название и период стоят на одном месте на каждой странице. */
 @media (max-width: 768px) {
   html body:not(#nr-x) header.glass.app-header #header-back-btn.hidden { display: block !important; visibility: hidden; pointer-events: none; }
-  html body:not(#nr-x) header.glass.app-header .header-page-title { display: flex !important; flex-direction: column; justify-content: flex-start; min-height: 55px; gap: 0 !important; row-gap: 0 !important; }
-  html body:not(#nr-x) header.glass.app-header .header-page-title .nr-crumbs { display: flex !important; height: 16px; min-height: 16px; line-height: 16px; align-items: center; }
-  html body:not(#nr-x) header.glass.app-header .header-page-title #nr-subdate { display: block; min-height: 14px; margin-top: 0; }
+  html body:not(#nr-x) header.glass.app-header .header-page-title { display: flex !important; flex-direction: column; justify-content: flex-start; min-height: 49px; gap: 0 !important; row-gap: 0 !important; }
+  html body:not(#nr-x) header.glass.app-header .header-page-title .nr-crumbs { display: flex !important; height: 12px; min-height: 12px; line-height: 12px; font-size: 11px; align-items: center; }
+  html body:not(#nr-x) header.glass.app-header .header-page-title #nr-subdate { display: block; min-height: 12px; margin-top: 0; line-height: 12px; }
   html.nr-f-dash body:not(#nr-x) header.glass.app-header .header-page-title { min-height: 0; }
   html.nr-f-dash body:not(#nr-x) header.glass.app-header #header-back-btn.hidden { display: none !important; }
+}
+
+/* Телефон: кабинет и колокольчик только на дашборде (владелец, 4 декабря 2026). На остальных страницах шапка начинается с названия. */
+@media (max-width: 768px) {
+  html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-wrap,
+  html:not(.nr-f-dash) body header.glass.app-header .nr-notify,
+  html#nr-root.nr-f-adv:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-wrap,
+  html#nr-root.nr-f-adv:not(.nr-f-dash) body header.glass.app-header .nr-notify { display: none !important; }
 }
