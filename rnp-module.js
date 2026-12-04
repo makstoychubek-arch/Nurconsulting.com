@@ -4758,12 +4758,12 @@ const RNP = (() => {
             const dragAttr = _editMode && cat !== UNCATEGORIZED ? ' draggable="true"' : '';
             const catAttr = cat.replace(/"/g, '&quot;');
             return `<div class="rnp-cat-group${collapsed ? ' collapsed' : ''}${_editMode ? ' is-editable' : ''}" data-cat="${catAttr}"${dragAttr}>
-              <div class="rnp-cat-header${hasActive ? ' has-active' : ''}" onclick="RNP.toggleCategory('${catEsc}')" title="${_editMode ? 'Перетащите, чтобы поменять порядок групп' : 'Свернуть/развернуть группу'}">
+              <div class="rnp-cat-header${hasActive ? ' has-active' : ''}" onclick="RNP.${_isPhone() && cat !== UNCATEGORIZED && !_editMode ? 'pickHit' : 'toggleCategory'}('${catEsc}')" title="${_editMode ? 'Перетащите, чтобы поменять порядок групп' : (_isPhone() ? 'Лучший артикул группы' : 'Свернуть/развернуть группу')}">
                 ${_editMode && cat !== UNCATEGORIZED ? '<span class="rnp-cat-grip" aria-hidden="true">⋮⋮</span>' : ''}
                 <span class="rnp-cat-arrow">${collapsed ? '▸' : '▾'}</span>
                 <span class="rnp-cat-name">${cat.replace(/</g, '&lt;')}</span>
                 <span class="rnp-cat-count">${list.length}</span>
-                ${cat !== UNCATEGORIZED && !_editMode && !_isPhone() ? `<button type="button" class="rnp-cat-sigma${_activeNm === GENERAL_TAB && _activeGroup === cat ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе: все артикулы за день одной цифрой">Σ Общее</button>` : ''}
+                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${_activeNm === GENERAL_TAB && _activeGroup === cat ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе: все артикулы за день одной цифрой">${_isPhone() ? 'Σ' : 'Σ Общее'}</button>` : ''}
               </div>
               <div class="rnp-cat-tabs">${tabsHtml}</div>
             </div>`;
@@ -8579,7 +8579,7 @@ const RNP = (() => {
         _hydratePhotoCacheFromDom();
         _ensureActiveVisible();
         // Телефон: только по артикулам. «Общий», «Общее по артикулам» и «Σ Общее» считают весь кабинет и слишком тяжёлые.
-        if (_isPhone() && (_activeNm === BYART_TAB || _activeNm === SUMMARY_TAB || (_activeNm === GENERAL_TAB && _activeGroup))) {
+        if (_isPhone() && (_activeNm === BYART_TAB || _activeNm === SUMMARY_TAB)) {
             const first = _rnpVisibleArticles()[0];
             if (first) { _activeNm = Number(first.nm_id); _activeGroup = null; _writeSavedActiveNm(); _updateTabHighlight(); }
         }
@@ -10529,6 +10529,34 @@ const RNP = (() => {
         }
     }
 
+    /** Лучший артикул группы по заказам за выбранный период («локомотив»). */
+    function _hitArticle(cat) {
+        const list = _rnpVisibleArticles().filter(a => _articleCategory(a) === cat);
+        if (!list.length) return null;
+        let cal = null;
+        try { cal = _buildCalendar(); } catch (e) { return list[0]; }
+        let best = list[0], bv = -1;
+        list.forEach(a => {
+            let v = 0;
+            try { v = Number(_periodSummary(a, _dataCache[a.nm_id] || {}, cal).orders_count) || 0; } catch (e) {}
+            if (v > bv) { bv = v; best = a; }
+        });
+        return best;
+    }
+
+    /** Нажатие на название группы на телефоне: открывает группу и выбирает её лучший артикул. */
+    function pickHit(cat) {
+        const a = _hitArticle(cat);
+        if (!a) return;
+        try {
+            let map = {};
+            try { map = JSON.parse(localStorage.getItem('rnp_collapsed_cats') || '{}'); } catch (e) {}
+            if (map[cat]) { map[cat] = false; localStorage.setItem('rnp_collapsed_cats', JSON.stringify(map)); }
+        } catch (e) {}
+        _refreshTabsBar();
+        return pick(a.nm_id);
+    }
+
     async function pickGroup(cat) {
         const name = String(cat || '').trim();
         await pick('general', name || undefined);
@@ -11306,7 +11334,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder };
 })();

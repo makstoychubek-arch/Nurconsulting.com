@@ -4018,3 +4018,28 @@ html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
   html body .bottom-nav-btn .bn-lbl { font-size: 10px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { html body .bottom-nav .bn-sel { transition: none; } }
+
+/* РНП, шапка группы на телефоне: «Остаток группы» и «Средняя до ПВЗ» в один ряд, низкий блок (владелец, 4 декабря 2026) */
+@media (max-width: 768px) {
+  html body .rnp-gs-sum { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: end; padding-top: 6px; min-width: 0; }
+  html body .rnp-gs-sum > i:nth-of-type(1) { grid-column: 1; grid-row: 1; }
+  html body .rnp-gs-sum > b { grid-column: 1; grid-row: 2; font-size: 18px; line-height: 1.1; white-space: nowrap; }
+  html body .rnp-gs-sum > i:nth-of-type(2) { grid-column: 2; grid-row: 1; }
+  html body .rnp-gs-sum > strong { grid-column: 2; grid-row: 2; font-size: 18px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+}
+
+/* РНП на телефоне: пустая полоса над вкладками убрана (панель действий на телефоне скрыта, а её место 32px оставалось), полоса вкладок ниже (владелец, 4 декабря 2026, «выше сделай, место есть») */
+@media (max-width: 768px) {
+  html body .rnp-workspace > #rnp-action-bar-wrap { min-height: 0; height: 0; overflow: hidden; }
+  html body #rnp-sheet-tabs { min-height: 44px; padding-top: 6px; }
+}
+
+/* РНП на телефоне: группа это одна пилюля из двух половин, слева название (лучший артикул), справа «Σ» (вся группа) (владелец, 4 декабря 2026, вариант B). Макет: claude.ai/artifact/Ty7PaE4FDBmKgv9eoKv2xf */
+@media (max-width: 768px) {
+  html body .rnp-cat-group .rnp-cat-header { border: 1px solid var(--g-line, var(--border-strong)); border-radius: 999px; padding: 0 4px 0 12px; height: 34px; min-height: 34px; gap: 6px; background: transparent; color: var(--text-primary); }
+  html body .rnp-cat-group .rnp-cat-header.has-active { background: var(--text-primary); color: var(--bg-primary, #fff); border-color: var(--text-primary); }
+  html body .rnp-cat-group .rnp-cat-header.has-active .rnp-cat-count { background: transparent; color: inherit; opacity: .6; }
+  html body .rnp-cat-group .rnp-cat-sigma { display: inline-flex !important; align-items: center; justify-content: center; margin: 0 0 0 4px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: inherit; font-size: 15px; font-weight: 800; }
+  html body .rnp-cat-group .rnp-cat-sigma.active { background: var(--text-primary); color: var(--bg-primary, #fff); }
+  html body .rnp-cat-group .rnp-cat-header:has(.rnp-cat-sigma.active) { border-color: var(--text-primary); }
+}
