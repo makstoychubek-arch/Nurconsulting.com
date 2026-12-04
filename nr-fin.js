@@ -85,13 +85,37 @@
             '<div class="nrf-pill">маржа ' + marg.toFixed(1).replace('.', ',') + '%' + (hasO ? ' · WB ' + (w.real > 0 ? (pw / w.real * 100).toFixed(1).replace('.', ',') : '0') + '% · Ozon ' + (o.real > 0 ? (po / o.real * 100).toFixed(1).replace('.', ',') : '0') + '%' : '') + '</div></div>';
         return h;
     }
+    /** Короткая карточка на дашборде (владелец, 5 декабря 2026): реализация WB и Ozon, прибыль, доли. Вся таблица открывается в окне по нажатию. */
+    function compact(data) {
+        var w = data.wb, o = data.oz, hasO = !!data.hasOz, pw = w.profit, po = o.profit, tot = pw + po, allReal = w.real + o.real;
+        var wp = hasO && tot > 0 ? Math.max(0, Math.min(100, Math.round(pw / tot * 100))) : 100, marg = allReal > 0 ? tot / allReal * 100 : 0;
+        var dot = function (c) { return '<i style="background:var(--' + c + ',#888)"></i>'; };
+        return '<div class="nrfc"><div class="nrfc-hd"><span class="nrf-t">Финансы · ' + esc(data.label || '') + '</span><span class="nrfc-ar">↗</span></div>' +
+            '<div class="nrfc-two"><div><span class="nrf-nm">' + dot('wb') + 'Wildberries</span><b class="nrfc-big">' + nf(w.real) + '</b><u>реализация</u></div><div><span class="nrf-nm">' + dot('oz') + 'Ozon</span><b class="nrfc-big">' + (hasO ? nf(o.real) : '—') + '</b><u>реализация</u></div></div>' +
+            '<div class="nrfc-pr"><span>Опер. прибыль</span><span><b class="' + (tot < 0 ? 'neg' : 'gn') + '">' + nf(tot) + ' сом</b><em class="nrfc-pill">маржа ' + marg.toFixed(1).replace('.', ',') + '%</em></span></div>' +
+            '<div class="nrfc-sp"><i style="width:' + wp + '%;background:var(--wb,#8b3dff)"></i><i style="width:' + (100 - wp) + '%;background:var(--oz,#005bff)"></i></div>' +
+            (hasO ? '<div class="nrfc-lb"><span>WB ' + wp + '% · ' + nf(pw) + '</span><span>Ozon ' + (100 - wp) + '% · ' + nf(po) + '</span></div>' : '') + '</div>';
+    }
+    function closeModal() { var o = doc.getElementById('nrf-ov'); if (o) o.remove(); }
+    function openModal() {
+        if (!S.data || doc.getElementById('nrf-ov')) return;
+        var o = doc.createElement('div'); o.id = 'nrf-ov'; o.className = 'nrx-ov'; o.setAttribute('data-nr-blur', '');
+        o.innerHTML = '<div class="nrx-sh" role="dialog" aria-modal="true"><button type="button" class="nrx-x" data-nrf="close" aria-label="Закрыть">×</button><div class="nrf nrf-modal" id="nrf-modal">' + html(S.data) + '</div></div>';
+        o.addEventListener('click', function (e) {
+            if (e.target === o || (e.target.closest && e.target.closest('[data-nrf="close"]'))) { closeModal(); return; }
+            var b = e.target.closest ? e.target.closest('[data-fm]') : null;
+            if (b) { S.mode = b.getAttribute('data-fm'); var m = doc.getElementById('nrf-modal'); if (m && S.data) m.innerHTML = html(S.data); }
+        });
+        doc.body.appendChild(o);
+    }
     function paint() {
         var host = $('nr-fin'); if (!host) return;
         if (!S.data) { host.classList.add('nrf-loading'); return; }
         host.classList.remove('nrf-loading');
         host.classList.toggle('nrf-stale', !!S.stale);
-        var h = html(S.data);
+        var h = compact(S.data);
         if (host.__h !== h) { host.innerHTML = h; host.__h = h; }
+        var m = doc.getElementById('nrf-modal'); if (m) m.innerHTML = html(S.data);
     }
 
     // ===== Данные =====
@@ -184,10 +208,7 @@
     }
     function init() {
         var host = $('nr-fin'); if (!host || host.__init) return; host.__init = true;
-        host.addEventListener('click', function (e) {
-            var b = e.target.closest ? e.target.closest('[data-fm]') : null;
-            if (!b) return; S.mode = b.getAttribute('data-fm'); paint();
-        });
+        host.addEventListener('click', function () { openModal(); });
         ['nr-period', 'cabinet-changed'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(refresh, 0); }); });
         root.addEventListener('resize', function () { setTimeout(refresh, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
