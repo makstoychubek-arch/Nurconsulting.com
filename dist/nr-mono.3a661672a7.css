@@ -3960,3 +3960,9 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
   html body:not(#nr-x) header.glass.app-header { min-height: calc(env(safe-area-inset-top, 0px) + 116px); }
   html.nr-f-dash body:not(#nr-x) header.glass.app-header { min-height: 0; }
 }
+
+/* Телефон: кабинет меняется только на дашборде (владелец, 4 декабря 2026). На остальных страницах название кабинета просто подпись: без стрелки, не нажимается. */
+@media (max-width: 768px) {
+  html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn { pointer-events: none; cursor: default; }
+  html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: none !important; }
+}
