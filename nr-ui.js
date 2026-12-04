@@ -66,9 +66,12 @@
     function wrapEl() { if (!wrap || !wrap.isConnected) { wrap = el('div', 'nru-wrap'); wrap.setAttribute('aria-live', 'polite'); doc.body.appendChild(wrap); } return wrap; }
 
     /* ───── Уведомление ───── */
+    // Технические ошибки (таймаут, нет соединения, 5xx, обрыв) красным не показываем: пишем в консоль, экран остаётся чистым (владелец, 5 декабря 2026).
+    var TECH = /таймаут|тайм-аут|timeout|time out|ошибка соединения|failed to fetch|load failed|networkerror|network request|abort|econn|время ожидания|нет соединения|превышен|\b5\d\d\b|bad gateway|service unavailable|gateway/i;
     function toast(type, title, text, opts) {
         opts = opts || {};
         type = COLOR[type] ? type : 'info';
+        if (type === 'error' && TECH.test(String(title || '') + ' ' + String(text || ''))) { try { console.warn('[nr-ui] скрыто:', title, text); } catch (e) { /* без консоли */ } return { el: null, timer: null, left: 0, started: 0, update: function () {}, close: function () {}, hidden: true }; }
         var t = el('div', 'nru-toast'); t.setAttribute('role', type === 'error' ? 'alert' : 'status');
         var h = { el: t, timer: null, left: 0, started: 0 };
         function paint(ty, ti, tx) {
@@ -109,7 +112,7 @@
         t.addEventListener('mouseenter', function () { if (h.timer) { clearTimeout(h.timer); h.left = Math.max(800, h.left - (Date.now() - h.started)); } });
         t.addEventListener('mouseleave', function () { if (!t.classList.contains('sticky') && h.left) { h.started = Date.now(); h.timer = setTimeout(function () { h.close(); }, h.left); } });
         h.close = function () { clearTimeout(h.timer); t.classList.remove('on'); setTimeout(function () { t.remove(); }, 260); };
-        h.update = function (ty, ti, tx, o2) { opts.loading = false; if (o2) { for (var k in o2) opts[k] = o2[k]; } paint(ty, ti, tx); schedule(); };
+        h.update = function (ty, ti, tx, o2) { if (ty === 'error' && TECH.test(String(ti || '') + ' ' + String(tx || ''))) { try { console.warn('[nr-ui] скрыто:', ti, tx); } catch (e) { /* без консоли */ } h.close(); return; } opts.loading = false; if (o2) { for (var k in o2) opts[k] = o2[k]; } paint(ty, ti, tx); schedule(); };
         schedule();
         if (type === 'error' && root.NrMotion) root.NrMotion.shake(t);
         (function swipe() {

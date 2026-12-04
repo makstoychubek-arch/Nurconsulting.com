@@ -4073,3 +4073,35 @@ html body .nmd-ffc .nmd-ffb button { border: 1px solid var(--text-primary); back
 html body .nmd-ffc .nmd-ffb button[data-ff="openextra"] { background: var(--text-primary); color: var(--bg-card, #111); }
 html body .nmd-ffc .nmd-ffw { color: var(--red, #d93636); margin-top: 6px; }
 html body .nmd-ffc.nmd-ffsk { filter: blur(6px); pointer-events: none; }
+
+/* ═══ Телефон (владелец, 5 декабря 2026, «делай все»): «Финансы» коротко, окна одного размера по центру, красные ошибки скрыты ═══ */
+@media (max-width: 768px) {
+  html body:has(#tab-dashboard.active) #nr-fin.nrf { min-height: 0; height: 204px; overflow: hidden; cursor: pointer; padding: 14px 16px; }
+  html body #nr-fin .nrfc { display: grid; gap: 8px; }
+  html body #nr-fin .nrfc-hd { display: flex; justify-content: space-between; align-items: center; }
+  html body #nr-fin .nrfc-ar { color: var(--text-muted); font-size: 16px; }
+  html body #nr-fin .nrfc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  html body #nr-fin .nrfc-two > div { display: flex; flex-direction: column; min-width: 0; }
+  html body #nr-fin .nrfc-big { font-size: 22px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; }
+  html body #nr-fin .nrfc-two u { text-decoration: none; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  html body #nr-fin .nrfc-pr { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--text-muted); font-weight: 700; }
+  html body #nr-fin .nrfc-pr b { color: var(--text-primary); font-size: 14px; }
+  html body #nr-fin .nrfc-pr b.gn { color: var(--green, #12a150); }
+  html body #nr-fin .nrfc-pr b.neg { color: var(--red, #d93636); }
+  html body #nr-fin .nrfc-pill { font-style: normal; margin-left: 8px; border: 1px solid var(--border-strong, var(--border)); border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 800; color: var(--text-muted); }
+  html body #nr-fin .nrfc-sp { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; }
+  html body #nr-fin .nrfc-sp i { display: block; height: 100%; }
+  html body #nr-fin .nrfc-lb { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+  html body:has(#tab-dashboard.active) .nrf.nrf-modal, html body .nrf.nrf-modal { display: block; min-height: 0; height: auto; margin: 0; border: 0; padding: 22px 0 0; cursor: default; overflow: visible; }
+
+  /* Все окна и листы на телефоне одного размера, по центру, фон размыт (общее правило по [data-nr-blur]) */
+  html body .nrx-ov { align-items: center; padding: 16px; }
+  html body .nrx-sh { width: min(360px, 100%); max-width: none; height: min(600px, calc(100dvh - 140px)); max-height: none; border: 1px solid var(--accent); border-radius: 28px; padding: 18px; animation: nrxFade .15s ease-out; }
+  html body .nrx-grab { display: none; }
+  html body .ffm-ov { place-items: center; padding: 16px; }
+  html body .ffm-ov .ffm { width: min(360px, 100%); max-width: none; height: min(600px, calc(100dvh - 140px)); max-height: none; border-radius: 28px; padding: 18px; overflow: auto; }
+  html body #nrdb-modal { place-items: center; padding: 16px; }
+  html body #nrdb-modal > .m { width: min(360px, 100%); height: min(600px, calc(100dvh - 140px)); max-height: none; border-radius: 28px; }
+}
+/* Красные технические сообщения (таймаут, нет соединения, «последние сохранённые цифры») пользователю не показываем (владелец, 5 декабря 2026) */
+html body .dash-finance-note { display: none !important; }

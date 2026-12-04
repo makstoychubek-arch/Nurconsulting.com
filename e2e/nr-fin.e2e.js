@@ -28,28 +28,31 @@ const ozfin = Array.from({ length: 3 }, (_, d) => ({ date: day(d + 1), nm_id: 77
         await page.waitForSelector('#nr-fin', { timeout: 15000 });
         await page.waitForTimeout(150);
         const before = await geo();
-        await run('блок «Финансы» виден на телефоне, каркас фиксированной высоты', async () => { assert.notStrictEqual(before.disp, 'none'); assert.ok(before.h >= 600, 'высота каркаса: ' + before.h); });
-        await page.waitForFunction(() => document.querySelectorAll('#nr-fin .nrf-row').length >= 8, null, { timeout: 20000 });
-        const after = await geo();
+        await run('блок «Финансы» виден на телефоне, каркас фиксированной высоты', async () => { assert.notStrictEqual(before.disp, 'none'); assert.ok(before.h >= 180 && before.h <= 230, 'высота каркаса: ' + before.h); });
+        await page.waitForSelector('#nr-fin .nrfc', { timeout: 20000 });
+        const afterGeo = await geo();
+        await page.click('#nr-fin');
+        await page.waitForFunction(() => document.querySelectorAll('#nrf-modal .nrf-row').length >= 8, null, { timeout: 5000 });
+        const after = afterGeo;
         await run('данные пришли, блок и следующий за ним не сдвинулись', async () => { assert.ok(Math.abs(after.top - before.top) <= 1, 'сверху: ' + before.top + ' → ' + after.top); assert.ok(Math.abs(after.h - before.h) <= 40, 'высота: ' + before.h + ' → ' + after.h); });
         await run('строки в порядке РНП', async () => {
-            const names = await page.evaluate(() => [...document.querySelectorAll('#nr-fin .nrf-n')].map((e) => e.textContent.trim()));
+            const names = await page.evaluate(() => [...document.querySelectorAll('#nrf-modal .nrf-n')].map((e) => e.textContent.trim()));
             assert.deepStrictEqual(names, ['Комиссия', 'Логистика', 'Штрафы', 'Прочие', 'Реклама', 'К выводу', 'Себестоимость', 'Опер. прибыль']);
         });
         await run('WB слева, Ozon справа: реализация 3000 и 1500', async () => {
-            const t = await page.evaluate(() => [...document.querySelectorAll('#nr-fin .nrf-vl')].map((e) => e.textContent.replace(/\s/g, '')));
+            const t = await page.evaluate(() => [...document.querySelectorAll('#nrf-modal .nrf-vl')].map((e) => e.textContent.replace(/\s/g, '')));
             assert.deepStrictEqual(t, ['3000', '1500']);
         });
         await run('лестница сходится: прибыль всего = WB + Ozon', async () => {
-            const t = await page.evaluate(() => { const v = [...document.querySelectorAll('#nr-fin .nrf-lb b')].length; const tot = document.querySelector('#nr-fin .nrf-wt span:last-child').textContent.replace(/[^\d−-]/g, '').replace('−', '-'); return { v, tot: Number(tot) }; });
+            const t = await page.evaluate(() => { const v = [...document.querySelectorAll('#nrf-modal .nrf-lb b')].length; const tot = document.querySelector('#nrf-modal .nrf-wt span:last-child').textContent.replace(/[^\d−-]/g, '').replace('−', '-'); return { v, tot: Number(tot) }; });
             // WB: к выводу 3×700−3×100−3×5−3×50−(реклама ded_adv 20 учтена внутри удержаний) = 2100−300−15−150 = 1635, себестоимость 5 дней×10×100 = 5000 → −3365
             // Ozon: 3×390−3×60−3×2−3×30−3×20 = 1170−180−6−90−60 = 834, себестоимость 12×50 = 600 → 234
             assert.strictEqual(t.v, 2); assert.strictEqual(t.tot, -3365 + 234);
         });
         await run('переключатель «Сом / %» меняет главную цифру', async () => {
-            const a = await page.evaluate(() => document.querySelector('#nr-fin .nrf-row .nrf-v b').textContent);
-            await page.click('#nr-fin [data-fm="pct"]');
-            const b = await page.evaluate(() => document.querySelector('#nr-fin .nrf-row .nrf-v b').textContent);
+            const a = await page.evaluate(() => document.querySelector('#nrf-modal .nrf-row .nrf-v b').textContent);
+            await page.click('#nrf-modal [data-fm="pct"]');
+            const b = await page.evaluate(() => document.querySelector('#nrf-modal .nrf-row .nrf-v b').textContent);
             assert.notStrictEqual(a, b); assert.ok(/%$/.test(b));
         });
         await page.setViewportSize({ width: 1400, height: 900 });
