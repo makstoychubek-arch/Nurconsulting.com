@@ -3957,7 +3957,7 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
 /* Телефон: нижняя граница шапки на всех страницах на одной высоте (владелец, 4 декабря 2026: «внизу шапка не ровная»).
    Раньше высота зависела от строк (путь, название, период) и граница прыгала при переходах. Дашборд без заголовка остаётся компактным. */
 @media (max-width: 768px) {
-  html body:not(#nr-x) header.glass.app-header { min-height: calc(env(safe-area-inset-top, 0px) + 116px); }
+  html body:not(#nr-x) header.glass.app-header { min-height: calc(env(safe-area-inset-top, 0px) + 118px); }
   html.nr-f-dash body:not(#nr-x) header.glass.app-header { min-height: 0; }
 }
 
@@ -3981,4 +3981,16 @@ html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
 @media (max-width: 768px) {
   html body .pf-dow { font-size: 0 !important; }
   html body .pf-dow::after { content: attr(data-s); font-size: 12px; }
+}
+
+/* Телефон: единая шапка страницы (владелец, 4 декабря 2026, «надпись и дата во всех в одном месте»).
+   Слева место под стрелку «назад» всегда занято (даже когда её нет), над названием строка пути всегда занята (даже когда пустая),
+   под названием строка периода. Название и период стоят на одном месте на каждой странице. */
+@media (max-width: 768px) {
+  html body:not(#nr-x) header.glass.app-header #header-back-btn.hidden { display: block !important; visibility: hidden; pointer-events: none; }
+  html body:not(#nr-x) header.glass.app-header .header-page-title { display: flex !important; flex-direction: column; justify-content: flex-start; min-height: 55px; gap: 0 !important; row-gap: 0 !important; }
+  html body:not(#nr-x) header.glass.app-header .header-page-title .nr-crumbs { display: flex !important; height: 16px; min-height: 16px; line-height: 16px; align-items: center; }
+  html body:not(#nr-x) header.glass.app-header .header-page-title #nr-subdate { display: block; min-height: 14px; margin-top: 0; }
+  html.nr-f-dash body:not(#nr-x) header.glass.app-header .header-page-title { min-height: 0; }
+  html.nr-f-dash body:not(#nr-x) header.glass.app-header #header-back-btn.hidden { display: none !important; }
 }
