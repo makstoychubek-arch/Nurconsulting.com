@@ -4059,3 +4059,33 @@ html body .nr-mp button svg { width: 22px !important; height: 22px !important; f
   html#nr-root.nr-f-dp #header-date-chip-wrap #date-range { color: inherit; }
   html#nr-root:is(.nr-f-dp, .nr-f-cab) body header.glass.app-header:not(#nr-x)::before, html#nr-root[data-theme="neon"]:is(.nr-f-dp, .nr-f-cab) body header.glass.app-header:not(#nr-x)::before { background: var(--nr-frame) !important; }
 }
+
+/* Долг ФФ (владелец, 4 декабря 2026, макет «Баланс ФФ»): карточка с суммой и история, под токены «Минимализма» */
+#nr-ffd[hidden]{display:none!important}
+#nr-ffd{display:flex;flex-direction:column;gap:12px}
+#nr-ffd .nrfd-top{background:var(--bg-card);border:1px solid var(--border);border-radius:26px;padding:20px}
+#nr-ffd .nrfd-l{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted)}
+#nr-ffd .nrfd-n{font-size:40px;line-height:1;font-weight:900;letter-spacing:-.02em;margin:10px 0 4px;color:var(--text-primary);font-variant-numeric:tabular-nums}
+#nr-ffd .nrfd-n small{font-size:16px;font-weight:700;color:var(--text-muted);margin-left:6px;letter-spacing:0}
+#nr-ffd .nrfd-s{font-size:12px;color:var(--text-muted)}
+#nr-ffd .nrfd-a{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#nr-ffd .nrfd-a button,#nrfd-sh .nrfd-b button{font:inherit;font-weight:800;font-size:14px;border-radius:16px;padding:13px;border:1px solid var(--text-primary);background:transparent;color:var(--text-primary);cursor:pointer}
+#nr-ffd .nrfd-a button.p,#nrfd-sh .nrfd-b button.p{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+#nr-ffd .nrfd-h{border:1px solid var(--text-primary);border-radius:26px;padding:6px 18px;background:var(--bg-card)}
+#nr-ffd .nrfd-r{display:grid;grid-template-columns:36px 1fr auto auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+#nr-ffd .nrfd-r:first-child{border-top:0}
+#nr-ffd .nrfd-d{text-align:center;line-height:1}#nr-ffd .nrfd-d b{display:block;font-size:17px;font-weight:800}
+#nr-ffd .nrfd-d span{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+#nr-ffd .nrfd-t{font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nr-ffd .nrfd-v{font-size:15px;font-weight:800;text-align:right}
+#nr-ffd .nrfd-v.up{color:var(--green)}#nr-ffd .nrfd-v.dn{color:var(--red)}
+#nr-ffd .nrfd-x{font:inherit;font-size:12px;font-weight:700;color:var(--text-muted);background:none;border:0;padding:4px 6px;cursor:pointer}
+#nr-ffd .nrfd-x.on{color:var(--red)}
+#nr-ffd .nrfd-r:not(:has(.nrfd-x)){grid-template-columns:36px 1fr auto}
+#nr-ffd .nrfd-more{display:block;width:100%;font:inherit;font-size:12px;font-weight:700;color:var(--text-muted);background:none;border:0;border-top:1px solid var(--border);padding:12px 0;cursor:pointer}
+#nrfd-sh{position:fixed;inset:0;z-index:10060;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@media(min-width:769px){#nrfd-sh{align-items:center}}
+#nrfd-sh .nrfd-sheet{width:100%;max-width:390px;background:var(--bg-card);border:1px solid var(--text-primary);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:10px;color:var(--text-primary)}
+#nrfd-sh h3{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+#nrfd-sh input{font:inherit;font-size:16px;border:1px solid var(--text-primary);border-radius:14px;padding:12px 14px;background:transparent;color:var(--text-primary);width:100%;box-sizing:border-box}
+#nrfd-sh .nrfd-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
