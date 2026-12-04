@@ -472,9 +472,9 @@
         var KEY = 'nr_mp', MODES = ['wb', 'ozon', 'all'], LBL = { wb: 'WB', ozon: 'Ozon', all: 'Вместе' };
         // Логотипы вместо названий: одноцветные (цвет берут у кнопки), WB и Ozon словами-знаками, «Вместе» двумя пересекающимися кругами.
         var LOGO = {
-            wb: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" style="fill:var(--wb,#8b3dff)"/><text x="12" y="16" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10.5" fill="#fff" letter-spacing="-.4">WB</text></svg>',
-            ozon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" style="fill:var(--oz,#005bff)"/><text x="12" y="15.2" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="7.6" fill="#fff" letter-spacing="-.2">ozon</text></svg>',
-            all: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="7" style="fill:var(--wb,#8b3dff)"/><circle cx="15" cy="12" r="7" style="fill:var(--oz,#005bff);fill-opacity:.9"/></svg>'
+            wb: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.8" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="9.5" fill="currentColor" letter-spacing="-.4">WB</text></svg>',
+            ozon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="6.8" fill="currentColor" letter-spacing="-.2">ozon</text></svg>',
+            all: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
         };
         var cur = 'all', subs = []; // по умолчанию «Вместе» (владелец, 1 декабря 2026); если на кабинете подключена одна площадка, fit() переключит на неё
         try { var v = localStorage.getItem(KEY); if (MODES.indexOf(v) >= 0) cur = v; } catch (_) { /* без памяти */ }
@@ -564,6 +564,8 @@
             var dim = doc.createElement('div'); dim.className = 'nr-mp-dim'; doc.body.appendChild(dim);
             function shut() { bar.classList.remove('open'); dim.classList.remove('on'); }
             dim.addEventListener('click', shut);
+            // Нажали вне списка (календарь, кабинет и т.д.): список и затемнение закрываем сразу, иначе размытие накладывается дважды
+            doc.addEventListener('click', function (e) { if (bar.classList.contains('open') && !bar.contains(e.target) && e.target !== dim) shut(); }, true);
             doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
             bar.addEventListener('click', function (e) {
                 var phone = root.matchMedia && root.matchMedia('(max-width: 768px)').matches;
