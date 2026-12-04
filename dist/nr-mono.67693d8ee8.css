@@ -4043,3 +4043,19 @@ html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
   html body .rnp-cat-group .rnp-cat-sigma.active { background: var(--text-primary); color: var(--bg-primary, #fff); }
   html body .rnp-cat-group .rnp-cat-header:has(.rnp-cat-sigma.active) { border-color: var(--text-primary); }
 }
+
+/* Переключатель площадки: цветные логотипы WB (фиолетовый), Ozon (синий), «Вместе» два круга (владелец, 4 декабря 2026) */
+html body .nr-mp button svg { width: 22px !important; height: 22px !important; flex: none; }
+@media (max-width: 768px) {
+  html body header.glass.app-header .nr-mp.open button svg { width: 26px !important; height: 26px !important; }
+  html body header.glass.app-header .nr-mp.open button[data-mp="wb"]::after { content: "Wildberries"; }
+  html body header.glass.app-header .nr-mp.open button[data-mp="ozon"]::after { content: "Ozon"; }
+  html body header.glass.app-header .nr-mp.open button[data-mp="all"]::after { content: "Вместе"; }
+  /* Календарь и список кабинетов: фон размыт, как под списком площадки; шапка и кнопка даты остаются обычными, не белыми и не затемнёнными */
+  html#nr-root.nr-f-dp::after, html#nr-root.nr-f-cab::after { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  html#nr-root.nr-f-dp header.glass.app-header :is(.header-page-title, button:not(.nr-keep)), html#nr-root.nr-f-cab header.glass.app-header :is(.header-page-title, #header-date-chip-wrap) { opacity: 1; }
+  html#nr-root.nr-f-dp #header-date-chip-wrap { background: var(--g-bg) !important; box-shadow: inset 0 1px 0 var(--g-hi), inset 0 -1px 0 var(--g-lo); }
+  html#nr-root.nr-f-dp .module-date-label { background: transparent; }
+  html#nr-root.nr-f-dp #header-date-chip-wrap #date-range { color: inherit; }
+  html#nr-root:is(.nr-f-dp, .nr-f-cab) body header.glass.app-header:not(#nr-x)::before, html#nr-root[data-theme="neon"]:is(.nr-f-dp, .nr-f-cab) body header.glass.app-header:not(#nr-x)::before { background: var(--nr-frame) !important; }
+}

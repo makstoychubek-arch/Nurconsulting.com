@@ -472,9 +472,9 @@
         var KEY = 'nr_mp', MODES = ['wb', 'ozon', 'all'], LBL = { wb: 'WB', ozon: 'Ozon', all: 'Вместе' };
         // Логотипы вместо названий: одноцветные (цвет берут у кнопки), WB и Ozon словами-знаками, «Вместе» двумя пересекающимися кругами.
         var LOGO = {
-            wb: '<svg viewBox="0 0 30 14" aria-hidden="true"><text x="15" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">WB</text></svg>',
-            ozon: '<svg viewBox="0 0 42 14" aria-hidden="true"><text x="21" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">Ozon</text></svg>',
-            all: '<svg viewBox="0 0 26 14" aria-hidden="true"><circle cx="9" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+            wb: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" style="fill:var(--wb,#8b3dff)"/><text x="12" y="16" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10.5" fill="#fff" letter-spacing="-.4">WB</text></svg>',
+            ozon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" style="fill:var(--oz,#005bff)"/><text x="12" y="15.2" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="7.6" fill="#fff" letter-spacing="-.2">ozon</text></svg>',
+            all: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="7" style="fill:var(--wb,#8b3dff)"/><circle cx="15" cy="12" r="7" style="fill:var(--oz,#005bff);fill-opacity:.9"/></svg>'
         };
         var cur = 'all', subs = []; // по умолчанию «Вместе» (владелец, 1 декабря 2026); если на кабинете подключена одна площадка, fit() переключит на неё
         try { var v = localStorage.getItem(KEY); if (MODES.indexOf(v) >= 0) cur = v; } catch (_) { /* без памяти */ }
