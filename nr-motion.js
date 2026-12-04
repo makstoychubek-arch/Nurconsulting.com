@@ -301,6 +301,18 @@
             var f = l.filter(function (x) { return x.pay >= today; }).sort(function (a, b) { return a.pay.localeCompare(b.pay); });
             return f[0] || null;
         }
+        // «Долг ФФ» на телефоне (владелец, 5 декабря 2026, «в дашборд добавить мобильный»): читаем уже посчитанную карточку #ff-sum (её считает nr-ff.js),
+        // нажатие и кнопки «Оплата» / «Услуги» работают через те же data-ff, что и на ПК.
+        function ffCard() {
+            var host = $('#ff-sum'); if (!host) return '';
+            var pay = host.querySelector('.ff-pay');
+            var big = pay && pay.firstChild ? String(pay.firstChild.textContent).trim() : '', un = ((host.querySelector('.ff-un') || {}).textContent || '').trim();
+            // Каркас карточки с первого кадра (размытая заглушка), цифры подставляются без сдвига остального.
+            if (!/\d/.test(big)) return '<div class="nmd-card nmd-ffc nmd-ffsk"><div class="nmd-lbl">Долг ФФ</div><div class="nmd-big">0 000 000 <small>сом</small></div><div class="nmd-sm">0 000 000 ₽</div><div class="nmd-ffb"><button type="button">Оплата</button><button type="button">Услуги</button></div></div>';
+            var som = ((host.querySelector('.ff-som') || {}).textContent || '').trim(), warn = !!host.querySelector('.ff-warn');
+            return '<div data-ff="open" class="nmd-card nmd-ffc"><div class="nmd-lbl">Долг ФФ</div><div class="nmd-big">' + esc(big) + ' <small>' + esc(un) + '</small></div>' + (som ? '<div class="nmd-sm">' + esc(som) + '</div>' : '') +
+                (host.querySelector('.ff-btns') ? '<div class="nmd-ffb"><button type="button" data-ff="openpay">Оплата</button><button type="button" data-ff="openextra">Услуги</button></div>' : '') + (warn ? '<div class="nmd-sm nmd-ffw">Нет цены у части заказов или коробов</div>' : '') + '</div>';
+        }
         function balCard(M) {
             var av = avail(), wbOn = av.wb !== false && !!M.bal, oz = ozNow(M), ozOn = av.ozon !== false && !!oz;
             if (!wbOn && !ozOn) return '';
@@ -440,6 +452,7 @@
             var prof = txt('#pnl-profit'), marg = txt('#pnl-margin'), roi = pctTxt(txt('#m-roi'));
             h += '<div class="nmd-card nmd-green"><div class="nmd-lbl">Операц. прибыль</div><div class="nmd-big">' + esc(ok(prof) ? prof : '—') + '</div><div class="nmd-sm">' + (ok(marg) ? 'маржа ' + esc(marg) : '') + (ok(roi) ? ' · ROI ' + esc(roi) : '') + '</div></div>';
             if (!viewer()) h += balCard(M);
+            h += ffCard();
             var ordSum = num(txt('#m-orders-sum')), adsTxt = txt('#m-ads'), ads = num(adsTxt), drr = ordSum > 0 && isFinite(ads) ? ads / ordSum * 100 : NaN, d = days();
             if (M.adv != null) {
                 var perDay = isFinite(ads) && d ? ads / d : 0, left = perDay > 0 ? M.adv / perDay : null;
