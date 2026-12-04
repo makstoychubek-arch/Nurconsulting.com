@@ -103,14 +103,16 @@
     function cacheKey(c, f, t) { return 'nr_fin_v1_' + c + '_' + f + '_' + t; }
     function readCache(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
     function writeCache(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без памяти */ } }
+    // Страницы по 1000 строк: первая с общим числом, остальные параллельно (раньше шли по очереди, на телефоне это секунды). Порядок задан, чтобы страницы не пересекались.
     async function pullRows(sb, table, cols, c, from, to) {
-        var out = [];
-        for (var page = 0; page < 40; page++) {
-            var r = await sb.from(table).select(cols).eq('cabinet_id', c).gte('date', from).lte('date', to).range(page * 1000, page * 1000 + 999);
-            if (r.error) throw r.error;
-            var d = r.data || []; out = out.concat(d);
-            if (d.length < 1000) break;
-        }
+        var q = function (p) { return sb.from(table).select(cols, p === 0 ? { count: 'exact' } : undefined).eq('cabinet_id', c).gte('date', from).lte('date', to).order('date', { ascending: true }).order('nm_id', { ascending: true }).range(p * 1000, p * 1000 + 999); };
+        var r0 = await q(0); if (r0.error) throw r0.error;
+        var out = r0.data || [], total = Number(r0.count) || 0;
+        if (out.length < 1000) return out;
+        var pages = total > 1000 ? Math.min(40, Math.ceil(total / 1000)) : 40, rest = [];
+        for (var p = 1; p < pages; p++) rest.push(q(p));
+        var rs = await Promise.all(rest);
+        rs.forEach(function (r) { if (r.error) throw r.error; out = out.concat(r.data || []); });
         return out;
     }
     /** Сырые данные периода: WB (итоги по дням, удержания, артикулы, продажи) и Ozon (строки по дням и артикулы). */
