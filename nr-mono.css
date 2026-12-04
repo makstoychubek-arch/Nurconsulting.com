@@ -3953,3 +3953,10 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
   html body .agents-page-tab:not(#nr-x) { padding-inline: 14px; }
   html body :has(> .agents-page-tab) { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 }
+
+/* Телефон: нижняя граница шапки на всех страницах на одной высоте (владелец, 4 декабря 2026: «внизу шапка не ровная»).
+   Раньше высота зависела от строк (путь, название, период) и граница прыгала при переходах. Дашборд без заголовка остаётся компактным. */
+@media (max-width: 768px) {
+  html body:not(#nr-x) header.glass.app-header { min-height: calc(env(safe-area-inset-top, 0px) + 116px); }
+  html.nr-f-dash body:not(#nr-x) header.glass.app-header { min-height: 0; }
+}
