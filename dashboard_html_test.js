@@ -302,7 +302,7 @@ assert.ok(html.includes('id="nr-bottom-nav"'), 'mobile bottom nav must exist');
         'bottom nav order: Дашборд, РНП, Продвижение, Логистика, Ещё'
     );
     assert.ok(
-        bn.includes('bn-lbl">Продвижение') &&
+        bn.includes('bn-lbl">Реклама') &&
         !bn.includes('id="bn-agents"') &&
         bn.includes('bn-lbl">Логистика') &&
         bn.includes('bn-lbl">Ещё') &&
