@@ -228,12 +228,14 @@
         var t = S.total || blank();
         var base = hasDepAll() ? Math.abs(t.payableRub) : t.payableRub, lg = lgTotals(), A = acct(), sum = A.has ? A.due : base + lg.extra - lg.pay;
         el.setAttribute('data-ff', 'open'); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
+        // Вид «Долг ФФ» (владелец, 4 декабря 2026, макет «Баланс ФФ»): сумма крупно в сомах, ниже ₽, две кнопки. Цифры прежние, меняется только подача.
+        var som = S.rate > 0, big = som ? fmt(sum * S.rate) : fmt(sum), unit = som ? 'сом' : '₽';
+        var warn = (t.missing || t.boxMissing) ? '<div class="ff-warn" title="Нет цены у ' + fmt((t.missing || 0) + (t.boxMissing || 0)) + ' заказов или коробов: укажите в «Логистика → FBS»">Нет цены у ' + fmt((t.missing || 0) + (t.boxMissing || 0)) + '</div>' : '';
         el.innerHTML =
-            '<div class="pnl-title">Фулфилмент</div>' +
-            '<div class="pnl-big ff-pay">' + fmt(sum) + ' ₽</div>' +
-            (S.rate > 0 ? '<div class="ff-som" title="По актуальному курсу НБКР: 1 ₽ = ' + S.rate.toFixed(4).replace(/0+$/, '').replace('.', ',') + ' сом">К выплате · ≈ ' + fmt(sum * S.rate) + ' сом</div>' : '') +
-            (A.has ? '<div class="ff-dets">Начислено ' + fmt(A.charge) + ' · оплачено ' + fmt(A.pay) + '</div>' : ((lg.pay || lg.extra) ? '<div class="ff-dets">Начислено ' + fmt(base + lg.extra) + ' · оплачено ' + fmt(lg.pay) + '</div>' : '')) +
-            ((t.missing || t.boxMissing) ? '<div class="ff-warn" title="Нет цены у ' + fmt((t.missing || 0) + (t.boxMissing || 0)) + ' заказов или коробов: укажите в «Логистика → FBS»">Нет цены у ' + fmt((t.missing || 0) + (t.boxMissing || 0)) + ' заказов или коробов: укажите в «Логистика → FBS»</div>' : '');
+            '<div class="pnl-title">Долг ФФ</div>' +
+            '<div class="pnl-big ff-pay">' + big + ' <small class="ff-un">' + unit + '</small></div>' +
+            (som ? '<div class="ff-som" title="По актуальному курсу НБКР: 1 ₽ = ' + S.rate.toFixed(4).replace(/0+$/, '').replace('.', ',') + ' сом">' + fmt(sum) + ' ₽</div>' : '') +
+            (S.readonly ? '' : '<div class="ff-btns"><button type="button" data-ff="openpay">Оплата</button><button type="button" class="p" data-ff="openextra">Услуги</button></div>') + warn;
         if ($('ffm-ov')) paintFfModal();
     }
     function hasDepAll() { return (S.deposits || []).length > 0 && S.sel !== 'all' ? hasDep() : false; }
@@ -493,6 +495,7 @@
             var a = b.dataset.ff;
             if (a === 'sel') { S.sel = b.dataset.id; try { localStorage.setItem(selKey(), S.sel); } catch (x) {} renderSummary(); renderChart(); return; }
             if (a === 'open') { openFf(); return; }
+            if (a === 'openpay' || a === 'openextra') { e.stopPropagation(); openFf(); var ty = $('ffl-type'); if (ty) { ty.value = a === 'openextra' ? 'extra' : 'pay'; ty.dispatchEvent(new Event('change', { bubbles: true })); var am = $('ffl-amt'); if (am) am.focus(); } return; }
             if (a === 'ffclose') { closeFf(); return; }
             if (a === 'adj') { openAdj(b.dataset.kind); return; }
             if (a === 'close') { closeAdj(); return; }

@@ -4059,3 +4059,9 @@ html body .nr-mp button svg { width: 22px !important; height: 22px !important; f
   html#nr-root.nr-f-dp #header-date-chip-wrap #date-range { color: inherit; }
   html#nr-root:is(.nr-f-dp, .nr-f-cab) body header.glass.app-header:not(#nr-x)::before, html#nr-root[data-theme="neon"]:is(.nr-f-dp, .nr-f-cab) body header.glass.app-header:not(#nr-x)::before { background: var(--nr-frame) !important; }
 }
+
+/* Долг ФФ: карточка «Фулфилмент» в новом виде (владелец, 4 декабря 2026): крупная сумма, ₽ ниже, кнопки «Оплата» и «Услуги» */
+#tab-dashboard #ff-sum .ff-un { font-size: 13px; font-weight: 700; color: var(--text-muted); letter-spacing: 0; }
+#tab-dashboard #ff-sum .ff-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+#tab-dashboard #ff-sum .ff-btns button { font: inherit; font-size: 12px; font-weight: 800; border-radius: 12px; padding: 7px 0; border: 1px solid var(--text-primary); background: transparent; color: var(--text-primary); cursor: pointer; }
+#tab-dashboard #ff-sum .ff-btns button.p { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
