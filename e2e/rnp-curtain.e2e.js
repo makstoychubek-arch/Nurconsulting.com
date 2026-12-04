@@ -35,6 +35,9 @@ const tables = {
         const dim = await page.evaluate(() => !!document.querySelector('.nr-curtain, .nrc-on, html.nr-curtain'));
         assert.ok(!dim, 'экран не затемнён');
         await page.evaluate(() => NrMp.set('ozon'));
+        await page.waitForSelector('#nr-curtain img', { state: 'attached', timeout: 1500 });
+        const lg = await page.evaluate(() => { const i = document.querySelector('#nr-curtain img'); const r = i.getBoundingClientRect(), v = i.parentElement.getBoundingClientRect(); return Math.abs((r.left + r.width / 2) - (v.left + v.width / 2)) < 3 && Math.abs((r.top + r.height / 2) - (v.top + v.height / 2)) < 3; });
+        assert.ok(lg, 'логотип по центру шторки');
         await page.waitForTimeout(600);
         const m = await page.evaluate(() => window.__cur);
         assert.ok(m >= 1, 'при смене площадки шторка остаётся: ' + m);
