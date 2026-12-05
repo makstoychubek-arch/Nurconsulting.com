@@ -67,7 +67,7 @@
 
     /* ───── Уведомление ───── */
     // Технические ошибки (таймаут, нет соединения, 5xx, обрыв) красным не показываем: пишем в консоль, экран остаётся чистым (владелец, 5 декабря 2026).
-    var TECH = /таймаут|тайм-аут|timeout|time out|ошибка соединения|failed to fetch|load failed|networkerror|network request|abort|econn|время ожидания|нет соединения|превышен|\b5\d\d\b|bad gateway|service unavailable|gateway/i;
+    var TECH = /дольше обычного|проверьте соединение|таймаут|тайм-аут|timeout|time out|ошибка соединения|failed to fetch|load failed|networkerror|network request|abort|econn|время ожидания|нет соединения|превышен|\b5\d\d\b|bad gateway|service unavailable|gateway/i;
     function toast(type, title, text, opts) {
         opts = opts || {};
         type = COLOR[type] ? type : 'info';
