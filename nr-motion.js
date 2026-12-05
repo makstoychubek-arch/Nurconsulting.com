@@ -516,7 +516,7 @@
         doc.addEventListener('click', function (e) {
             var a = e.target.closest && e.target.closest('#nr-md [data-nmd], #nr-tiles [data-nmd]'); if (!a) return;
             var p = a.getAttribute('data-nmd').split(':');
-            if (p[0] === 'go') { if (p[1] === 'planfact' && root.nrOpenRnp) root.nrOpenRnp('planfact'); else if (root.showTab) root.showTab(p[1]); }
+            if (p[0] === 'go') { if (p[1] === 'planfact' && root.nrOpenRnp) root.nrOpenRnp('planfact'); else if (p[1] === 'rnp-prices' && root.nrOpenRnp) root.nrOpenRnp('prices'); else if (root.showTab) root.showTab(p[1]); }
             else if (p[0] === 'sheet') { openSheet(p[1], p[2]); }
             else if (p[0] === 'tab') { S.tab = p[1]; paint(); }
             else if (p[0] === 'chip') {
