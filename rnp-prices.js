@@ -617,7 +617,7 @@
             return '<div class="rp-hrow"><span>' + esc(String(x.created_at).slice(8, 10) + '.' + String(x.created_at).slice(5, 7)) + '</span><span>' + esc(a.name || x.nm_id) + ' ' + fmt(o) + ' → ' + fmt(n) + '</span></div>';
         }).join('') + '</div>';
     }
-    function closeModal() { S.modal = null; var m = doc.getElementById('rp-modal'); if (m) m.remove(); }
+    function closeModal() { S.modal = null; var m = doc.getElementById('rp-modal'); if (m) m.remove(); try { doc.documentElement.classList.remove('rp-lock'); } catch (_) {} }
     function openModal(kind, g) {
         var nms = nmsOf(g); if (!nms.length) return;
         S.modal = { kind: kind, nms: nms, mode: 'one', val: '', target: '', confirm: false, busy: false, tab: 'p', all: nms.slice(), pick: {} };
@@ -631,6 +631,7 @@
         }
         var m = doc.getElementById('rp-modal');
         if (!m) { m = doc.createElement('div'); m.id = 'rp-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); doc.body.appendChild(m); bindModal(m); }
+        try { doc.documentElement.classList.add('rp-lock'); } catch (_) {}
         paintModal();
         var inp = doc.getElementById('rp-val'); if (inp) setTimeout(function () { try { inp.focus(); } catch (_) {} }, 30);
     }
