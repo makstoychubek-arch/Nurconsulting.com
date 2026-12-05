@@ -4184,3 +4184,14 @@ html body .rp-tbl td.n, html body .rp-tbl th.n { white-space: nowrap; }
   html body .rp-dh b { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   html body .rp-hint { font-size: 11.5px; }
 }
+
+/* ───── Уведомления «Мини» (владелец, 5 декабря 2026, вариант Б): узкая плашка справа, одна строка, не больше двух ───── */
+html body .nru-wrap, html body .nru-wrap[popover] { left: auto; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 50px); width: 200px; max-width: calc(100vw - 20px); gap: 8px; align-items: flex-end; }
+@media (min-width: 641px) { html body .nru-wrap, html body .nru-wrap[popover] { right: 16px; top: 16px; } }
+html body .nru-toast { width: 200px; max-width: 100%; padding: 7px 9px; gap: 7px; border-radius: 14px; align-items: center; }
+html body .nru-toast .nru-ic { width: 18px; height: 18px; font-size: 10px; margin-top: 0; }
+html body .nru-toast .nru-tx b { font-size: 12px; line-height: 1.25; margin: 0; }
+html body .nru-toast .nru-tx span { display: none !important; }
+html body .nru-toast[role="alert"] .nru-tx span { display: -webkit-box !important; -webkit-line-clamp: 2; font-size: 11px; line-height: 1.3; }   /* у отказа остаётся причина */
+html body .nru-toast .nru-act { margin-top: 3px; font-size: 11.5px; }
+html body .nru-toast .nru-x { font-size: 16px; margin: 0; }
