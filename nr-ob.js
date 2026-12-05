@@ -69,6 +69,20 @@
             v[io] += Number(r.orders_count) || 0; v[is] += Number(r.sales_count) || 0;
         });
     }
+    /** Серверный снимок периода (таблица dash_snapshots, обновляется раз в 10 минут): подходит, если покрывает нужные дни. */
+    async function snapMap(c, from, to) {
+        try {
+            var sb = db(); if (!sb) return null;
+            var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
+            var r = await sb.from('dash_snapshots').select('payload,d_from,d_to').eq('cabinet_id', c).eq('kind', 'ob').maybeSingle();
+            var row = r && !r.error ? r.data : null;
+            if (!row || !row.payload || String(row.d_from) > from || String(row.d_to) < to) return null;
+            var map = {}; listDays(from, to).forEach(function (d) { map[d] = [0, 0, 0, 0]; });
+            if (avail.wb !== false) addRpc(map, row.payload.wb, 0, 2);
+            if (avail.ozon !== false) addRpc(map, row.payload.oz, 1, 3);
+            return map;
+        } catch (e) { return null; }
+    }
     async function load(c, from, to) {
         var sb = db(); if (!sb) throw new Error('нет базы');
         var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
@@ -162,6 +176,11 @@
             else { S.rows = null; S.stale = false; }
             paint();
         }
+        // Готовые цифры с сервера («как фото»): пока на устройстве пусто, показываем их сразу, свежие считаются параллельно.
+        if (!S.rows) snapMap(c, r[0], r[1]).then(function (sm) {
+            if (!sm || seq !== S.seq || S.rows) return;
+            var f2 = rowsFromMap(sm, r[0], r[1]); if (f2.have > 0) { S.rows = f2.rows; S.stale = false; paint(); }
+        });
         try {
             var map = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
