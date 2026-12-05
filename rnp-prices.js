@@ -9,7 +9,7 @@
     var PAYOUT = 0.70;      // примерная доля цены, которую WB перечисляет продавцу (по финотчётам 70–72%)
     var LOW_PROFIT = 300;   // ниже этой прибыли на штуку (до логистики) строка красная и кнопка переспрашивает
     var CATS = ['Костюмы классические', 'Свитера', 'Пиджаки', 'Спортивные костюмы', 'Летние костюмы', 'Платья и верхняя одежда', 'Другое'];
-    var S = { cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
+    var S = { rules: {}, rulesCab: '', cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
 
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function fmt(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -118,6 +118,7 @@
         }
         S.load = { arts: true, prices: true, stock: true, sales: true };
         paint();
+        loadRules(cab);
         var per = period();
         loadRatio(cab, my);
         function done(k) { if (my === S.token) { S.load[k] = false; schedule(); } }
@@ -364,7 +365,7 @@
         function rowHtml(g, key, catLine) {
             return '<div class="rp-row"><div class="rp-nm" data-nm="' + (g.loco || g.items[0].nm_id) + '"><em class="rp-catg">Категория · ' + esc(catLine) + '</em><b>' + esc(g.title) + '</b><span>' + g.items.length + ' арт.' + (g.min ? ' · ' + fmt(g.min) + (g.max > g.min ? '–' + fmt(g.max) : '') : '') + '</span></div>' +
                 '<div class="rp-shelf">' + g.items.map(function (a) { return tile(a, a.nm_id === g.loco); }).join('') + '</div>' +
-                '<div class="rp-side">' + rings(g, key) + '<div class="rp-acts"><button type="button" class="rp-btn" data-act="price" data-g="' + key + '">Цена</button></div></div></div>';
+                '<div class="rp-side">' + rings(g, key) + '<div class="rp-acts"><button type="button" class="rp-btn" data-act="price" data-g="' + key + '">Цена</button>' + autoChip(key) + '</div></div></div>';
         }
         if (rg.length) {
             // Группы, названия и порядок общие с РНП (rnp_settings: groupNames, groupOrder, artOrder), одна группа = один блок
@@ -533,17 +534,108 @@
 
     /* ───── окна: цена и перенос ───── */
     function nmsOf(g) { return g === 'sel' ? Object.keys(S.sel).map(Number) : ((S.gmap[g] && S.gmap[g].nms) || []).map(Number); }
+
+    /* ───── Автоцена (владелец, 5 декабря 2026): правила «↓ Авто» и «↑ Авто» по склейке, хранятся в price_auto_rules ───── */
+    var RULE_DEF = { down: { on: false, step: 3, every: 7, days: 7, stock: 100, floor: 0 }, up: { on: false, step: 2, every: 7, stock: 40, ord: 6, ceil: 0 } };
+    var RULE_LIM = { down: { step: [1, 10], every: [1, 30], days: [1, 30], stock: [10, 2000], floor: [0, 1000000] }, up: { step: [1, 10], every: [1, 30], stock: [10, 1000], ord: [1, 100], ceil: [0, 1000000] } };
+    var RULE_STEP = { step: 1, every: 1, days: 1, stock: 10, ord: 1, floor: 50, ceil: 50 };
+    function loadRules(cab) {
+        if (!sb() || !cab) return;
+        Promise.resolve(sb().from('price_auto_rules').select('group_key,down,up').eq('cabinet_id', cab)).then(function (r) {
+            if (cab !== S.cab && cab !== cabId()) return;
+            var m = {}; ((r && r.data) || []).forEach(function (x) { m[x.group_key] = { down: Object.assign({}, RULE_DEF.down, x.down || {}), up: Object.assign({}, RULE_DEF.up, x.up || {}) }; });
+            S.rules = m; S.rulesCab = cab; if (S.view === 'prices') schedule();
+        }).catch(function () {});
+    }
+    function ruleOf(k) { var r = S.rules[k]; return { down: Object.assign({}, RULE_DEF.down, r && r.down), up: Object.assign({}, RULE_DEF.up, r && r.up) }; }
+    // Минимум цены по умолчанию: себестоимость самого дорогого артикула группы / (70% доли WB − 8% маржи), округляем вверх до 50 сом
+    function suggestFloor(nms) { var c = 0; nms.forEach(function (nm) { var a = artOf(nm); if (a && Number(a.cost_price) > c) c = Number(a.cost_price); }); return c ? Math.ceil(c / (PAYOUT - 0.08) / 50) * 50 : 0; }
+    function ruleStat(m, kind) {
+        var r = m.rule[kind], base = m.avg || 0, pts = [base], p = base, i;
+        for (i = 0; i < 6; i++) { p = kind === 'down' ? Math.max(r.floor || 0, p * (1 - r.step / 100)) : Math.min(r.ceil > 0 ? r.ceil : Infinity, p * (1 + r.step / 100)); pts.push(Math.round(p)); }
+        return pts;
+    }
+    function sparkSvg(m, kind) {
+        var r = m.rule[kind], pts = ruleStat(m, kind), lim = kind === 'down' ? r.floor : r.ceil, all = pts.concat(lim > 0 ? [lim] : []), lo = Math.min.apply(null, all) - 40, hi = Math.max.apply(null, all) + 40, W = 300, H = 64;
+        if (!(pts[0] > 0)) return '';
+        var X = function (i) { return 6 + i * (W - 12) / 6; }, Y = function (v) { return 6 + (hi - v) / (hi - lo || 1) * (H - 12); };
+        var d = pts.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+        return '<svg class="rp-spark ' + kind + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + (lim > 0 ? '<line x1="0" x2="' + W + '" y1="' + Y(lim).toFixed(1) + '" y2="' + Y(lim).toFixed(1) + '"/>' : '') + '<path d="' + d + '"/><circle cx="' + X(6).toFixed(1) + '" cy="' + Y(pts[6]).toFixed(1) + '" r="4"/></svg>';
+    }
+    function stepRow(kind, key, label, unit, v) {
+        return '<div class="rp-f"><span>' + label + '</span><span class="rp-st"><button type="button" data-ru="' + kind + ':' + key + ':-' + RULE_STEP[key] + '" aria-label="Меньше">−</button><b>' + (key === 'floor' || key === 'ceil' ? (v > 0 ? fmt(v) : '—') : fmt(v)) + unit + '</b><button type="button" data-ru="' + kind + ':' + key + ':' + RULE_STEP[key] + '" aria-label="Больше">+</button></span></div>';
+    }
+    function ruleCard(M, kind) {
+        var r = M.rule[kind], d = kind === 'down', last = pts6(M, kind);
+        var why = d ? 'Если за <b>' + r.days + ' дн.</b> заказов нет, а остаток больше <b>' + r.stock + ' шт</b>, цена снижается на шаг.' : 'Если остаток меньше <b>' + r.stock + ' шт</b> или заказов больше <b>' + r.ord + ' в день</b>, цена растёт на шаг.';
+        var rows = d ? stepRow('down', 'step', 'Шаг снижения', '%', r.step) + stepRow('down', 'every', 'Не чаще, чем раз в', ' дн', r.every) + stepRow('down', 'days', 'Смотреть заказы за', ' дн', r.days) + stepRow('down', 'stock', 'Остаток больше', ' шт', r.stock) + stepRow('down', 'floor', 'Не ниже', ' с', r.floor)
+            : stepRow('up', 'step', 'Шаг повышения', '%', r.step) + stepRow('up', 'every', 'Не чаще, чем раз в', ' дн', r.every) + stepRow('up', 'stock', 'Остаток меньше', ' шт', r.stock) + stepRow('up', 'ord', 'Заказов больше, в день', '', r.ord) + stepRow('up', 'ceil', 'Не выше', ' с', r.ceil);
+        return '<div class="rp-rule' + (r.on ? '' : ' off') + '"><div class="rp-rh"><b><span class="rp-ar ' + kind + '">' + (d ? '↓' : '↑') + '</span>' + (d ? 'Автопонижение' : 'Автоповышение') + '</b><button type="button" class="rp-sw' + (r.on ? ' on' : '') + '" data-rt="' + kind + '" role="switch" aria-checked="' + (r.on ? 'true' : 'false') + '" aria-label="' + (d ? 'Автопонижение' : 'Автоповышение') + '"></button></div>' +
+            '<div class="rp-why">' + why + '</div>' + rows + '<div class="rp-lab">Как пойдёт цена, 6 шагов</div>' + sparkSvg(M, kind) + '<div class="rp-hint">' + (M.avg ? fmt(M.avg) + ' → ' + fmt(last) + ' с' + (d && r.floor > 0 ? ', ниже ' + fmt(r.floor) + ' не опустится.' : (!d && r.ceil > 0 ? ', выше ' + fmt(r.ceil) + ' не поднимется.' : '.')) : 'Цена WB ещё не загрузилась.') + '</div></div>';
+    }
+    function pts6(M, kind) { var p = ruleStat(M, kind); return p[p.length - 1]; }
+    function saveRules() {
+        var M = S.modal; if (!M || !M.k || M.busy) return;
+        var r = M.rule;
+        if (r.down.on && !(r.down.floor > 0)) { toast('error', 'Укажите минимум цены', 'Автопонижение без нижней границы не включаем.'); return; }
+        var cab = S.cab, k = M.k, prev = S.rules[k], snap = {};
+        M.all.forEach(function (nm) { if (S.prices[nm]) snap[nm] = S.prices[nm]; });
+        S.rules[k] = { down: Object.assign({}, r.down), up: Object.assign({}, r.up) };   // экран меняется сразу, база подтверждает в фоне
+        closeModal(); paint();
+        toast('success', 'Правила сохранены', (r.down.on ? '↓ вкл' : '↓ выкл') + (r.up.on ? ' · ↑ вкл' : ' · ↑ выкл') + ' · пока считаем без отправки в WB');
+        var row = { cabinet_id: cab, group_key: k, title: M.title, nm_ids: M.all.slice(), down: r.down, up: r.up, snapshot: snap, updated_at: new Date().toISOString() };
+        Promise.resolve(sb().auth && sb().auth.getUser ? sb().auth.getUser() : null).then(function (u) { try { row.updated_by = u && u.data && u.data.user && u.data.user.id || null; } catch (_) {} return sb().from('price_auto_rules').upsert(row, { onConflict: 'cabinet_id,group_key' }); }).then(function (res) {
+            if (res && res.error) throw res.error;
+        }).catch(function () { if (prev) S.rules[k] = prev; else delete S.rules[k]; paint(); toast('error', 'Правила не сохранились', 'Попробуйте ещё раз.'); });
+    }
+    function lastChanges(M) {
+        if (M.hist !== undefined || !sb() || !M.all.length) return;
+        M.hist = null;
+        Promise.resolve(sb().from('price_changes').select('nm_id,old_price,new_price,old_discount,new_discount,created_at').eq('cabinet_id', S.cab).in('nm_id', M.all).order('created_at', { ascending: false }).limit(3)).then(function (r) {
+            if (S.modal !== M) return; M.hist = (r && r.data) || []; paintModal();
+        }).catch(function () { M.hist = []; });
+    }
+
+    function autoChip(key) {
+        var gm = S.gmap[key], r = gm && S.rules[gm.k], d = r && r.down && r.down.on, u = r && r.up && r.up.on;
+        return '<button type="button" class="rp-auto' + (d || u ? ' on' : '') + '" data-act="price" data-g="' + key + '" data-tab="' + (d || !u ? 'd' : 'u') + '" aria-label="Автоцена"><i></i>' + (d || u ? 'Авто ' + (d ? '↓' : '') + (u ? '↑' : '') : 'Авто выкл') + '</button>';
+    }
+    function tabsHtml(M) {
+        var t = [['p', 'Цена'], ['d', '↓ Авто'], ['u', '↑ Авто']];
+        return '<div class="rp-tabs" role="tablist">' + t.map(function (x) { return '<button type="button" role="tab" class="' + (M.tab === x[0] ? 'on' : '') + '" data-mt="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    }
+    // Выбор цветов: по умолчанию вся группа, нажали на фото и правится только он (или несколько отмеченных)
+    function pickHtml(M) {
+        var n = Object.keys(M.pick).filter(function (k) { return M.pick[k]; }).length, all = n === M.all.length;
+        return '<div class="rp-pickh"><div class="rp-seg"><button type="button" class="rp-sg' + (all ? ' on' : '') + '" data-pk="all">Вся группа · ' + M.all.length + '</button><button type="button" class="rp-sg' + (all ? '' : ' on') + '" data-pk="sel">Выбранные · ' + (all ? 0 : n) + '</button></div></div>' +
+            '<div class="rp-pick">' + M.all.map(function (nm) { var a = artOf(nm) || {}, on = M.pick[nm]; return '<button type="button" class="rp-pk' + (on ? ' on' : '') + '" data-pn="' + nm + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(a.name || nm) + '"><span class="rp-ph">' + (pic(a) ? '<img src="' + esc(pic(a)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span><i>' + (S.prices[nm] ? fmt(S.prices[nm]) : '—') + '</i></button>'; }).join('') + '</div>';
+    }
+    function histHtml(M) {
+        var h = M.hist; if (!h || !h.length) return '';
+        return '<div class="rp-rule"><div class="rp-lab">Последние изменения цены</div>' + h.map(function (x) {
+            var a = artOf(x.nm_id) || {}, o = Math.round((x.old_price || 0) * (1 - (x.old_discount || 0) / 100)), n = Math.round((x.new_price || 0) * (1 - (x.new_discount || 0) / 100));
+            return '<div class="rp-hrow"><span>' + esc(String(x.created_at).slice(8, 10) + '.' + String(x.created_at).slice(5, 7)) + '</span><span>' + esc(a.name || x.nm_id) + ' ' + fmt(o) + ' → ' + fmt(n) + '</span></div>';
+        }).join('') + '</div>';
+    }
     function closeModal() { S.modal = null; var m = doc.getElementById('rp-modal'); if (m) m.remove(); }
     function openModal(kind, g) {
         var nms = nmsOf(g); if (!nms.length) return;
-        S.modal = { kind: kind, nms: nms, mode: 'one', val: '', target: '', confirm: false, busy: false };
+        S.modal = { kind: kind, nms: nms, mode: 'one', val: '', target: '', confirm: false, busy: false, tab: 'p', all: nms.slice(), pick: {} };
+        nms.forEach(function (nm) { S.modal.pick[nm] = true; });
+        var gm = g && g !== 'sel' ? S.gmap[g] : null;
+        if (gm && kind === 'price') {
+            S.modal.k = gm.k; S.modal.title = gm.title; S.modal.avg = gm.avg || 0; S.modal.rule = ruleOf(gm.k);
+            if (!(S.modal.rule.down.floor > 0)) S.modal.rule.down.floor = suggestFloor(nms);
+            if (!(S.modal.rule.up.ceil > 0) && gm.avg) S.modal.rule.up.ceil = Math.round(gm.avg * 1.15 / 50) * 50;
+            if (S.modal.tabHint) S.modal.tab = S.modal.tabHint;
+        }
         var m = doc.getElementById('rp-modal');
         if (!m) { m = doc.createElement('div'); m.id = 'rp-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); doc.body.appendChild(m); bindModal(m); }
         paintModal();
         var inp = doc.getElementById('rp-val'); if (inp) setTimeout(function () { try { inp.focus(); } catch (_) {} }, 30);
     }
     function priceRows(M) {
-        return M.nms.map(function (nm) {
+        return M.nms.filter(function (nm) { return !M.pick || M.pick[nm]; }).map(function (nm) {
             var a = artOf(nm) || {}, cur = S.prices[nm] || 0, t = M.val === '' ? cur : nextPrice(cur, M.mode, M.val), cost = Number(a.cost_price) || 0;
             var pf = cost ? Math.round(t * PAYOUT - cost) : null, pf0 = cost ? Math.round(cur * PAYOUT - cost) : null;
             return { nm: nm, name: a.name || nm, cur: cur, t: t, pf: pf, pf0: pf0, bad: pf != null && pf < LOW_PROFIT, wrong: !(cur > 0) || t < 100 || t > 1000000 };
@@ -556,15 +648,21 @@
             var rows = priceRows(M), anyBad = rows.some(function (r) { return r.bad && M.val !== ''; }), anyWrong = rows.some(function (r) { return r.wrong && M.val !== ''; });
             var seg = [['one', 'Одна цена'], ['down', '−%'], ['up', '+%'], ['abs', '−/+ сом']].map(function (x) { return '<button type="button" class="rp-sg' + (M.mode === x[0] ? ' on' : '') + '" data-pm="' + x[0] + '">' + x[1] + '</button>'; }).join('');
             var lab = { one: 'Новая цена со скидкой, сом', down: 'Снизить на, %', up: 'Поднять на, %', abs: 'Изменить на, сом (минус снижает)' }[M.mode];
-            head = 'Цена: ' + M.nms.length + ' арт.';
-            body = '<div class="rp-seg">' + seg + '</div><label class="rp-lab" for="rp-val">' + lab + '</label><input id="rp-val" class="rp-inp" inputmode="decimal" autocomplete="off" value="' + esc(M.val) + '">' +
+            head = M.rule ? 'Цена · ' + M.title : 'Цена: ' + rows.length + ' арт.';
+            var pre = M.rule ? tabsHtml(M) + pickHtml(M) : '';
+            body = pre + '<div class="rp-seg">' + seg + '</div><label class="rp-lab" for="rp-val">' + lab + '</label><input id="rp-val" class="rp-inp" inputmode="decimal" autocomplete="off" value="' + esc(M.val) + '">' +
                 '<div class="rp-tw"><table class="rp-tbl"><tr><th>Артикул</th><th class="n">Было</th><th class="n">Станет</th><th class="n">Покупатель</th><th class="n">≈ прибыль/шт</th></tr>' + rows.map(function (r) {
                     return '<tr><td>' + esc(r.name) + '</td><td class="n">' + (r.cur ? fmt(r.cur) : '—') + '</td><td class="n' + (M.val !== '' && !r.wrong ? (r.t < r.cur ? ' dn' : (r.t > r.cur ? ' up' : '')) : '') + '">' + (M.val === '' ? '—' : fmt(r.t)) + '</td><td class="n">' + (buyerOf(r.nm, M.val === '' ? r.cur : r.t) ? fmt(buyerOf(r.nm, M.val === '' ? r.cur : r.t)) : '—') + '</td><td class="n' + (r.bad && M.val !== '' ? ' dn' : '') + '">' + (r.pf == null ? '—' : (r.pf0 != null && M.val !== '' ? fmt(r.pf0) + ' → ' : '') + fmt(r.pf)) + '</td></tr>';
                 }).join('') + '</table></div>' +
                 '<p class="rp-hint">Покупатель: цена для покупателя после скидки WB (по свежим заказам). Прибыль примерная: цена × 70% (доля, которую WB перечисляет) − себестоимость, без логистики и налога. Скидку артикула не трогаем, цена до скидки пересчитывается сама. Прошлые цены сохраняются в журнале цен.</p>' +
                 (anyWrong ? '<p class="rp-warn">Цена должна быть от 100 сом, у артикула должна быть текущая цена из WB.</p>' : '') +
                 (anyBad ? '<p class="rp-warn">У части артикулов примерная прибыль ниже ' + LOW_PROFIT + ' сом на штуку.</p>' : '');
-            foot = '<button type="button" class="rp-btn q" data-mc="close">Отмена</button><button type="button" class="rp-btn go" data-mc="apply"' + (M.val === '' || anyWrong || M.busy ? ' disabled' : '') + '>' + (anyBad && !M.confirm ? 'Применить к ' + M.nms.length + ' (проверьте прибыль)' : 'Применить к ' + M.nms.length) + '</button>';
+            foot = '<button type="button" class="rp-btn q" data-mc="close">Отмена</button><button type="button" class="rp-btn go" data-mc="apply"' + (M.val === '' || anyWrong || M.busy ? ' disabled' : '') + '>' + (anyBad && !M.confirm ? 'Применить к ' + rows.length + ' (проверьте прибыль)' : 'Применить к ' + rows.length) + '</button>';
+            if (M.rule && M.tab !== 'p') {
+                lastChanges(M);
+                body = tabsHtml(M) + ruleCard(M, M.tab === 'd' ? 'down' : 'up') + (M.tab === 'd' ? '<div class="rp-guard">🛡 Минимум по умолчанию = себестоимость + 8% маржи с учётом доли WB (70%). Ниже система цену не опустит.</div>' : histHtml(M));
+                foot = '<button type="button" class="rp-btn q" data-mc="close">Отмена</button><button type="button" class="rp-btn go" data-mc="save">Сохранить правила</button>';
+            }
         } else {
             var curImt = {}; M.nms.forEach(function (nm) { var a = artOf(nm); if (a) curImt[a.imt_id || ('nm' + nm)] = 1; });
             var opts = Object.keys(S.gmap).map(function (k) { return { k: k, g: S.gmap[k] }; }).filter(function (o) { return o.g.imt && !curImt[o.g.imt]; });
@@ -584,6 +682,20 @@
             var M = S.modal; if (!M) return;
             if (e.target === m || e.target.closest('[data-mc="close"]')) { closeModal(); return; }
             var b;
+            if ((b = e.target.closest('[data-mt]'))) { M.tab = b.getAttribute('data-mt'); paintModal(); return; }
+            if ((b = e.target.closest('[data-pk]'))) { M.pick = {}; if (b.getAttribute('data-pk') === 'all') M.all.forEach(function (nm) { M.pick[nm] = true; }); else if (M.all[0]) M.pick[M.all[0]] = true; M.confirm = false; paintModal(); return; }
+            if ((b = e.target.closest('[data-pn]'))) {
+                var pn = b.getAttribute('data-pn'), cnt = Object.keys(M.pick).filter(function (k) { return M.pick[k]; }).length, full = cnt === M.all.length;
+                if (full) { M.pick = {}; M.pick[pn] = true; } else if (M.pick[pn]) { if (cnt > 1) delete M.pick[pn]; } else M.pick[pn] = true;
+                M.confirm = false; paintModal(); return;
+            }
+            if ((b = e.target.closest('[data-rt]'))) { var rk = b.getAttribute('data-rt'); M.rule[rk].on = !M.rule[rk].on; paintModal(); return; }
+            if ((b = e.target.closest('[data-ru]'))) {
+                var pr = b.getAttribute('data-ru').split(':'), rr = M.rule[pr[0]], lim = RULE_LIM[pr[0]][pr[1]], dv = Number(pr[2]);
+                var cur = rr[pr[1]]; if ((pr[1] === 'floor' || pr[1] === 'ceil') && !(cur > 0)) cur = Math.round((M.avg || 0) / 50) * 50;
+                rr[pr[1]] = Math.max(lim[0], Math.min(lim[1], cur + dv)); paintModal(); return;
+            }
+            if (e.target.closest('[data-mc="save"]')) { saveRules(); return; }
             if ((b = e.target.closest('[data-pm]'))) { M.mode = b.getAttribute('data-pm'); M.confirm = false; paintModal(); return; }
             if ((b = e.target.closest('[data-tg]'))) { M.target = b.getAttribute('data-tg'); paintModal(); return; }
             if (e.target.closest('[data-mc="apply"]')) { M.kind === 'price' ? applyPrice() : applyMove(); }
@@ -594,7 +706,7 @@
     function applyPrice() {
         var M = S.modal; if (!M || M.busy) return;
         var rows = priceRows(M); if (rows.some(function (r) { return r.wrong; })) return;
-        if (rows.some(function (r) { return r.bad; }) && !M.confirm) { M.confirm = true; paintModal(); var d = doc.querySelector('#rp-modal [data-mc="apply"]'); if (d) d.textContent = 'Всё равно применить к ' + M.nms.length; return; }
+        if (rows.some(function (r) { return r.bad; }) && !M.confirm) { M.confirm = true; paintModal(); var d = doc.querySelector('#rp-modal [data-mc="apply"]'); if (d) d.textContent = 'Всё равно применить к ' + rows.length; return; }
         var cab = S.cab, items = [], old = {}, prevP = {}, prevD = {};
         rows.forEach(function (r) {
             var pd = S.pd[r.nm] || { price: 0, discount: 0 };
@@ -917,7 +1029,7 @@
                 if (act === 'clear') { S.sel = {}; paint(); return; }
                 if (act === 'settings') { openSettings(); return; }
                 if (act === 'costimport') { openCostImport(); return; }
-                openModal(act, b.getAttribute('data-g')); return;
+                openModal(act, b.getAttribute('data-g')); var tb = b.getAttribute('data-tab'); if (tb && S.modal && S.modal.rule) { S.modal.tab = tb; paintModal(); } return;
             }
             if ((b = e.target.closest('[data-nm]'))) goRnp(b.getAttribute('data-nm'));
         });
@@ -927,7 +1039,7 @@
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }
     // Сайт сообщает о смене кабинета событием document «cabinet-changed» (кабинет к этому моменту уже выбран): сбрасываем чужие данные и грузим новые
-    function onCabinetChanged() { OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); }
+    function onCabinetChanged() { S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); }
     doc.addEventListener('cabinet-changed', onCabinetChanged);
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') uPop(null); });
     doc.addEventListener('nr-mp-change', function () { if (S.view === 'prices') { if (mpMode() !== 'wb') loadOz(); else paint(); } });
