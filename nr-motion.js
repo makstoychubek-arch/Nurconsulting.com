@@ -469,14 +469,9 @@
                     '<div data-nmd="go:advertising" class="nmd-btn">+ Пополнить</div></div>';
             }
             h += stockCard();
-            var real = num(txt('#pnl-real')), pm = root.__pnlM, comm = pm ? Math.round((Number(pm.commissionSum) || 0) + (Number(pm.acquiringSum) || 0)) : Math.abs(num(txt('#tab-dashboard [data-metric="commission"]'))), lg = Math.abs(num(txt('#m-logistics'))), cs = Math.abs(num(txt('#tab-dashboard [data-metric="cost-of-sales"]'))), pr = num(prof);
-            var parts = [['Комиссия WB', comm, '#f59e0b'], ['Логистика', lg, '#7dd3fc'], ['Реклама', ads, '#a855f7'], ['Себестоимость', cs, '#fb7185'], ['Остаётся', pr, '#22c55e']].filter(function (x) { return isFinite(x[1]) && x[1] > 0; });
-            if (real > 0 && parts.length) {
-                h += '<div class="nmd-card"><div class="nmd-row"><b>Куда уходит выручка</b>' + tag('b', fmt(real)) + '</div><div class="nmd-seg">' + parts.map(function (x) { return '<i style="width:' + (x[1] / real * 100).toFixed(1) + '%;background:' + x[2] + '"></i>'; }).join('') + '</div>' +
-                    parts.map(function (x) { return '<div class="nmd-leg"><u style="background:' + x[2] + '"></u>' + x[0] + '<b>' + fmt(x[1]) + '</b><em>' + Math.round(x[1] / real * 100) + '%</em></div>'; }).join('') + '</div>';
-            }
+            // «Куда уходит выручка» убрана с дашборда (владелец, 5 декабря 2026): юнит-экономика живёт отдельно в «РНП → Товары»
             var at = [];
-            if (pen > 0) at.push([ICON.warn, 'Штрафы ' + fmt(pen) + ' сом', 'удержания ' + txt('#m-dash-deduction'), tag('r', 'срочно')]);
+            // штрафы теперь отдельной страницей (кнопка «Штрафы»), в «Требует внимания» их нет
             if (isFinite(drr) && drr > 12) at.push([ICON.chart, 'ДРР ' + drr.toFixed(1).replace('.', ',') + '%', 'выше цели 12%', tag('o', 'проверить')]);
             if (M.adv != null && isFinite(ads) && d && ads / d > 0 && M.adv / (ads / d) < 3) at.push([ICON.ad, 'Баланс рекламы заканчивается', 'пополните, чтобы РК не встали', tag('r', 'пополнить')]);
             h += '<div class="nmd-card"><div class="nmd-row"><b>Требует внимания</b>' + (at.length ? tag('r', String(at.length)) : tag('g', 'всё хорошо')) + '</div>' +

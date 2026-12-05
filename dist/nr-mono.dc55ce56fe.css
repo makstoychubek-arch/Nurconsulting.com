@@ -4235,3 +4235,15 @@ html body .nru-toast .nru-x { font-size: 16px; margin: 0; }
 .pp-pill { font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--border, rgba(0,0,0,.2)); color: var(--text-muted, #777); }
 .pp-pill.pp-g { color: #16a34a; border-color: #16a34a; }
 @media (min-width: 769px) { #tab-phone-fines .pp-host, #tab-phone-reviews .pp-host { max-width: 520px; margin: 0 auto; } }
+
+/* Владелец, 5 декабря 2026: «Штрафы» убраны из дашборда на ПК (теперь страница «Штрафы» на телефоне), у А/Б на телефоне нет кнопки-квадрата «Завершить» */
+html body #tab-dashboard .dash-cost-card { display: none !important; }
+@media (max-width: 768px) { html body #abtests-list button[onclick^="finishABTest"] { display: none !important; } }
+/* Товары: слева и справа отступ на телефоне, склеенные по цене плитки */
+@media (max-width: 768px) { html body #rnp-prices-pane { padding-left: 14px; padding-right: 14px; } }
+html body .rp-gn { position: absolute; left: 3px; top: 3px; background: var(--accent, #000); color: var(--on-accent, #fff); border-radius: 999px; font-size: 10px; font-weight: 900; line-height: 1; padding: 3px 6px; font-variant-numeric: tabular-nums; }
+html body .rp-gt.open .rp-ph { box-shadow: 0 0 0 2px var(--text-primary); }
+html body .rp-gt .rp-ph { box-shadow: 4px 4px 0 -1px var(--mono-4, #d0d0d0), 0 0 0 0 transparent; }
+html body .rp-sub { grid-column: 1 / -1; display: flex; gap: 8px 6px; flex-wrap: wrap; padding: 14px 8px 4px; margin-top: 4px; border: 1px dashed var(--border, rgba(0,0,0,.25)); border-radius: 16px; }
+html body .rp-sub .rp-it { flex: none; width: 64px; }
+html body .rp-sub .rp-it .rp-ph { height: 84px; }
