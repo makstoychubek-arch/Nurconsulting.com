@@ -188,6 +188,23 @@
         }
         return out;
     }
+    /** Те же цифры из сырых данных серверного снимка (dash_snapshots, kind = fin), без запросов к тяжёлым функциям. */
+    function fromRaw(raw, from, to) {
+        var w = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, tax: 0, net: 0, cost: 0, profit: 0 }, o = Object.assign({}, w), hasOz = false, tp = num(raw.taxPct);
+        if (raw.tot) w = calcWb(raw.tot || [], raw.split || [], calcCost(raw.sales || [], raw.arts || []), tp);
+        var fr = raw.ozfin || [];
+        if (fr.length) { hasOz = true; o = calcOz(fr, calcCost(raw.ozsales || [], raw.ozarts || []), tp); }
+        return { wb: w, oz: o, hasOz: hasOz, label: dm(from) + ' – ' + dm(to), at: Date.now() };
+    }
+    async function snapFin(c, from, to) {
+        try {
+            var sb = db(); if (!sb) return null;
+            var r = await sb.from('dash_snapshots').select('payload,d_from,d_to').eq('cabinet_id', c).eq('kind', 'fin').maybeSingle();
+            var row = r && !r.error ? r.data : null;
+            if (!row || !row.payload || String(row.d_from) !== from || String(row.d_to) !== to) return null;
+            return fromRaw(row.payload, from, to);
+        } catch (e) { return null; }
+    }
     async function refresh() {
         var c = cab(), r = range(); if (!c || !r[0] || !r[1] || viewer()) return;
         if (!root.matchMedia || !root.matchMedia('(max-width: 768px)').matches) return;
@@ -200,6 +217,10 @@
             if (cached) { S.data = cached; S.stale = false; } else if (sameCab && S.data) S.stale = true; else if (last) { S.data = last; S.stale = true; } else { S.data = null; S.stale = false; }
             paint();
         }
+        if (!S.data || S.stale) snapFin(c, r[0], r[1]).then(function (d) {
+            if (!d || seq !== S.seq || (S.data && !S.stale)) return;
+            S.data = d; S.stale = false; paint();
+        });
         try {
             var data = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
@@ -213,7 +234,7 @@
         root.addEventListener('resize', function () { setTimeout(refresh, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
-    var api = { load: load, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
+    var api = { fromRaw: fromRaw, load: load, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
     root.NrFin = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }
