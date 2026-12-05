@@ -9,7 +9,7 @@
     'use strict';
     var doc = root.document;
     if (!doc) return;
-    var DUR = { success: 5000, info: 6000, warning: 8000, error: 0 };
+    var DUR = { success: 3000, info: 3000, warning: 4000, error: 4000 };
     var COLOR = { success: 'var(--green,#16803c)', error: 'var(--red,#c42b2b)', warning: 'var(--text-primary,#0b0b0b)', info: 'var(--text-primary,#0b0b0b)' };
     var GLYPH = { success: '✓', error: '!', warning: '!', info: 'i' };
 
@@ -95,7 +95,8 @@
         if (opts.preview) { t.classList.add('static'); if (!(opts.duration || DUR[type]) || opts.sticky || opts.loading) t.classList.add('sticky'); opts.preview.appendChild(t); h.close = function () {}; return h; }
         var w = wrapEl(); lift(w);
         if (opts.key) { var ex = null; for (var i = 0; i < w.children.length; i++) { if (w.children[i].getAttribute('data-k') === String(opts.key)) { ex = w.children[i]; break; } } if (ex) ex.remove(); t.setAttribute('data-k', opts.key); }
-        while (w.children.length >= 4) w.firstChild.remove();
+        for (var j = w.children.length - 1; j >= 0; j--) { var tb = w.children[j].querySelector('.nru-tx b'); if (tb && tb.textContent === String(title || '')) w.children[j].remove(); }   // одинаковые склеиваем
+        while (w.children.length >= 2) w.firstChild.remove();   // не больше двух сразу
         w.appendChild(t);
         requestAnimationFrame(function () { t.classList.add('on'); });
         function arm(ms) {
