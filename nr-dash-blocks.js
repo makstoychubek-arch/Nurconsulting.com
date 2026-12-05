@@ -133,11 +133,12 @@
         Promise.all([
             q(d.from('ozon_balance_daily').select('d,closing').eq('cabinet_id', c).order('d', { ascending: false }).limit(1)),
             q(d.from('ozon_cashflow').select('period_begin,period_end,eb:detail->>end_balance_amount').eq('cabinet_id', c).order('period_end', { ascending: false }).limit(8)),
-            q(d.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1))
+            q(d.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1)),
+            q(d.from('ozon_balance_daily').select('d,opening').eq('cabinet_id', c).order('d', { ascending: false }).limit(70))
         ]).then(function (r) {
             S.ozAllBusy = '';
             if (c !== cab()) return;
-            var b = r[0] && r[0][0], today = todayBishkek(), pays = (r[1] || []).filter(function (x) { return x.eb != null; }).map(function (x) { var e = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 15); return { pay: e.toISOString().slice(0, 10), eb: Number(x.eb) }; }).filter(function (x) { return x.pay >= today; }).sort(function (a, b) { return a.pay.localeCompare(b.pay); });
+            var b = r[0] && r[0][0], today = todayBishkek(), pays = (r[1] || []).filter(function (x) { return x.eb != null; }).map(function (x) { var e = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 15); var n = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); n.setUTCDate(n.getUTCDate() + 1); var op = (r[3] || []).filter(function (o) { return String(o.d).slice(0, 10) === n.toISOString().slice(0, 10) && o.opening != null; })[0]; return { pay: e.toISOString().slice(0, 10), eb: op ? Number(op.opening) : Number(x.eb) }; }).filter(function (x) { return x.pay >= today; }).sort(function (a, b) { return a.pay.localeCompare(b.pay); });
             S.ozAll = { cab: c, bal: b ? { date: b.d, current: Number(b.closing) || 0 } : null, next: pays[0] || null, rate: r[2] && r[2][0] ? Number(r[2][0].rate) : 0 };
             paint();
         });
