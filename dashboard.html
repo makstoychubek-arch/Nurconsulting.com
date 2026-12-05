@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="b478fac721">
+    <meta name="nr-build" content="e874ee5c87">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6013,7 +6013,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             var __nrPathMap = { '/cabinets': 'cabinets-hub', '/ab-testing': 'ab-testing', '/advertising': 'advertising', '/seo': 'seo', '/marking': 'marking', '/logistics': 'logistics', '/rnp': 'rnp', '/agents': 'agents', '/telegram-bots': 'agents', '/goods': 'goods-groups', '/content': 'content-factory', '/analytics': 'analytics', '/reports': 'summary' };
             var __nrAliases = { abtests: 'ab-testing', ads: 'advertising', positions: 'seo', goods: 'goods-groups' };
             // Держать в синхроне с PUBLIC_TABS ниже (проверяет public_modules_test.js).
-            var __nrPublic = ['dashboard', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'tg-owner', 'akylai', 'summary', 'tariffs'];
+            var __nrPublic = ['dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'tg-owner', 'akylai', 'summary', 'tariffs'];
             var __nrLive = { 'cabinets-hub': 1, dashboard: 1, settings: 1, rnp: 1, 'rnp-settings': 1, 'rnp-planfact': 1, 'rnp-planning': 1, advertising: 1, 'ab-testing': 1, 'goods-groups': 1, 'content-factory': 1, analytics: 1, agents: 1, 'tg-owner': 1, akylai: 1, summary: 1, tariffs: 1 };
             var __nrTab = __nrPathMap[__nrPath] || null;
             if (!__nrTab) {
@@ -6108,7 +6108,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.e91901e665.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.df58160909.css">
-<link rel="stylesheet" href="/dist/nr-mono.31f93249c9.css">
+<link rel="stylesheet" href="/dist/nr-mono.633046205c.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6404,7 +6404,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 <div class="nrob-sumhost" id="nrob-sum"><div class="nrob-sum"><div class="nrob-t">Заказано</div><div class="nrob-v nrob-sk">0 000 <small>шт</small></div><div class="nrob-sub nrob-sk"><span>WB <b>0 000</b></span><span>Ozon <b>0 000</b></span></div></div></div>
                 <svg id="nrob-chart" class="nrob-chart" viewBox="0 0 340 170" role="img" aria-label="По дням"></svg>
             </div>
-            <div id="nr-tiles" class="nmd-tiles" aria-label="Быстрые разделы"><div data-nmd="go:rnp" data-tab="rnp" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2v10h10A10 10 0 0 0 12 2z"/><path d="M10 4a9 9 0 1 0 10 10H10z"/></svg></div><span>РНП</span></div><div data-nmd="go:advertising" data-tab="advertising" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3c4 0 7 3 7 7-3 0-5 1-7 3l-3-3c2-2 3-4 3-7zM5 14l5 5c-2 1-5 1-7 0 0-2 0-4 2-5z"/></svg></div><span>РК</span></div><div data-nmd="go:planfact" data-tab="rnp" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M21 12h-3"/></svg></div><span>План</span></div><div data-nmd="go:goods-groups" data-tab="goods-groups" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l5 3-5 3-5-3zM7 7l5 3v6l-5-3zM17 7v6l-5 3v-6zM2 13l5 3v5l-5-3zM12 17l5-3 5 3-5 3z"/></svg></div><span>Остатки</span></div></div>
+            <div id="nr-tiles" class="nmd-tiles" aria-label="Быстрые разделы"><div data-nmd="go:phone-fines" data-tab="phone-fines" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg></div><span>Штрафы</span></div><div data-nmd="go:ab-testing" data-tab="ab-testing" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/></svg></div><span>А/Б</span></div><div data-nmd="go:phone-reviews" data-tab="phone-reviews" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></div><span>Отзывы</span></div><div data-nmd="go:rnp-prices" data-tab="rnp" class="nmd-tile" role="button" tabindex="0"><div class="nmd-sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg></div><span>Цены</span></div></div>
             <div id="nr-fin" class="nrf nrf-loading" aria-label="Финансы: WB и Ozon"><div class="nrf-hd"><span class="nrf-t">Финансы</span></div></div>
             <div id="dash-data-note" class="dash-finance-note" hidden></div>
             <div id="dash-finance-note" class="dash-finance-note" hidden></div>
@@ -7317,6 +7317,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
         <div id="tab-rnp-planfact" class="tab-content"><div id="rnp-pfp-host" class="rnp-pfp-host"></div></div>
         <div id="tab-rnp-planning" class="tab-content"><div id="rnp-plp-host" class="rnp-pfp-host"></div></div>
+
+        <div id="tab-phone-fines" class="tab-content"><div id="pp-fines" class="pp-host"></div></div>
+        <div id="tab-phone-reviews" class="tab-content"><div id="pp-reviews" class="pp-host"></div></div>
 
         <div id="tab-ab-testing" class="tab-content space-y-4">
             <div class="ads-hq-bulk ab-toolbar">
@@ -8233,7 +8236,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ff.09b1abefdb.min.js"></script>
 <script src="/dist/nr-hints.6004b3f51f.min.js"></script>
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
-<script src="/dist/nr-motion.c4e3e45a81.min.js"></script>
+<script src="/dist/nr-motion.fdfb5ccde3.min.js"></script>
 <script src="/dist/nr-ui.0b560914c8.min.js"></script>
 <script src="/dist/nr-goods-ui.308d354006.min.js"></script>
 <script src="/dist/nr-analytics.e8238dd842.min.js"></script>
@@ -8244,7 +8247,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ads-ozon.6c9d8f3cd2.min.js"></script>
 <script src="/dist/nr-nav.6e00b13677.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
-<script src="/dist/nr-dash-blocks.dd805d5114.min.js"></script><script src="/dist/nr-ob.b388f6b3e4.min.js"></script><script src="/dist/nr-fin.da548afd87.min.js"></script><script src="/dist/nr-fin-pc.0f47ff345a.min.js"></script>
+<script src="/dist/nr-dash-blocks.dd805d5114.min.js"></script><script src="/dist/nr-ob.b388f6b3e4.min.js"></script><script src="/dist/nr-fin.da548afd87.min.js"></script><script src="/dist/nr-fin-pc.0f47ff345a.min.js"></script><script src="/dist/nr-phone-pages.def389001a.min.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -8300,7 +8303,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
        внутренние страницы — видно только команде (team_staff / суперадмин).
        Выводить раздел в общий показ — только с разрешения владельца: список
        закреплён тестом public_modules_test.js, без правки теста он не пройдёт. */
-    const PUBLIC_TABS = new Set(['dashboard', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'tg-owner', 'akylai', 'summary', 'tariffs']);
+    const PUBLIC_TABS = new Set(['dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'tg-owner', 'akylai', 'summary', 'tariffs']);
     let hasPaid = (() => {
         try { return localStorage.getItem('nr_paid') === '1'; } catch (_) { return false; }
     })();
@@ -8336,7 +8339,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             if (any && !anyPublic) sec.setAttribute('data-staff-only', '1');
         });
     }
-    const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs']);
+    const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs']);
     let hasUserCabinets = false;
     // До загрузки кабинетов из БД не показываем экран «подключите кабинет» (иначе мигает у активных).
     let cabinetsLoaded = false;
@@ -9495,7 +9498,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     const PATH_TO_TAB = Object.fromEntries(Object.entries(MODULE_PATHS).map(([k, v]) => [v, k]));
 
     const tabTitles = {
-        dashboard:'Дашборд', summary:'Сводный отчёт', 'summary-biz':'Сводный по бизнесу', deductions:'Прочие удержания', 'plan-fact':'План-факт',
+        dashboard:'Дашборд', 'phone-fines':'Штрафы', 'phone-reviews':'Отзывы', summary:'Сводный отчёт', 'summary-biz':'Сводный по бизнесу', deductions:'Прочие удержания', 'plan-fact':'План-факт',
         dds:'ДДС', operations:'Операции', obligations:'Обязательства', 'finance-extra':'Дополнительно',
         cost:'Себестоимость', 'goods-groups':'Логистика', 'tg-owner':'Настройки', warehouse:'Склады',
         rnp:'Модуль РНП', 'rnp-settings':'Настройки РНП', 'rnp-planfact':'План/факт', 'rnp-planning':'Планирование', planning:'Планирование',
