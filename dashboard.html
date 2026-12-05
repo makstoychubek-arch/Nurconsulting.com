@@ -5488,7 +5488,8 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                 left: 0; right: 0;
                 bottom: 0;
                 z-index: 10001;
-                max-height: min(78vh, 640px);
+                max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 64px);
+                height: calc(100dvh - env(safe-area-inset-top, 0px) - 64px);
                 background: var(--surface-solid);
                 border-radius: 20px 20px 0 0;
                 transform: translateY(110%);
@@ -13315,36 +13316,31 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         document.querySelectorAll('.sidebar-flyout').forEach(f => f.classList.remove('mobile-active'));
     }
 
+    // Меню «Ещё» на телефоне (владелец, 5 декабря 2026): те же разделы с подразделами, что в левом меню на ПК (РНП, Продвижение, Логистика, Аналитика),
+    // плюс «Кабинет» и пара пунктов из BETA. Собирается заново при каждом открытии (права и список подразделов бывают не сразу).
     function ensureBetaSheet() {
         const body = document.getElementById('nr-beta-sheet-body');
-        const src = document.querySelector('#fly-beta .flyout-body');
-        if (!body || !src || body.dataset.ready === '1') return;
-        const live = `<div class="flyout-sec">Кабинет</div>
-            <div class="nav-item" onclick="showTab('tariffs', this)">
-                <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
-                <span class="nav-item-label">Тарифы</span>
-            </div>
-            <div class="nav-item" onclick="showTab('ab-testing', this)">
-                <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4"/></svg>
-                <span class="nav-item-label">А/Б Тесты</span>
-            </div>
-            <div class="nav-item" onclick="showTab('settings', this)">
-                <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                <span class="nav-item-label">Настройки</span>
-            </div>`;
-        body.innerHTML = live + src.innerHTML;
-        // Тема — в подвале меню, между «Настройки» и «Выйти».
-        body.querySelectorAll('.beta-theme-row').forEach((row) => {
-            const sec = row.previousElementSibling;
-            if (sec && sec.classList.contains('flyout-sec')) sec.remove();
-            row.remove();
+        if (!body) return;
+        const staff = (() => { try { return typeof isStaff !== 'undefined' && !!isStaff; } catch (_) { return false; } })();
+        const ico = (path) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+        const item = (tab, label, path) => `<div class="nav-item" onclick="showTab('${tab}', this)">${ico(path)}<span class="nav-item-label">${label}</span></div>`;
+        const parts = [`<div class="flyout-sec">Кабинет</div>` +
+            item('tariffs', 'Тарифы', '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>') +
+            ((document.querySelector("#fly-tools .nav-item[onclick*='ab-testing']") || {}).outerHTML || item('ab-testing', 'А/Б Тесты', '<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18"/>')) +
+            item('settings', 'Настройки', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>')];
+        [['fly-rnp', 'РНП', false], ['fly-promo', 'Продвижение', false], ['fly-logi', 'Логистика', false], ['fly-analytics', 'Аналитика', true]].forEach(([id, title, staffOnly]) => {
+            if (staffOnly && !staff) return;
+            const src = document.querySelector('#' + id + ' .flyout-body'); if (!src) return;
+            const items = [...src.querySelectorAll('.nav-item')].filter(n => !(n.hasAttribute('data-nrn-staff') && !staff)).map(n => n.outerHTML).join('');
+            if (items) parts.push(`<div class="flyout-sec">${title}</div>` + items);
         });
-        // Тарифы уже в «Кабинете» — дубль из BETA-списка убираем.
-        body.querySelectorAll(`.nav-item[onclick^="showTab('tariffs'"]`).forEach((n, i) => { if (i > 0) n.remove(); });
-        applyModuleVisibility(body);
-        // Агенты уже вверху, в «Кабинет» — убираем дубль из клона BETA.
-        body.querySelectorAll(`.nav-item[onclick^="showTab('agents'"]`).forEach((n, i) => { if (i > 0) n.remove(); });
-        body.dataset.ready = '1';
+        // Из BETA оставляем SEO-позиции и подключение Ozon; агенты и боты только команде
+        const beta = document.querySelector('#fly-beta .flyout-body');
+        const pull = (tab, onlyStaff) => { const n = beta && beta.querySelector(`.nav-item[onclick^="showTab('${tab}'"]`); return n && (!onlyStaff || staff) ? n.outerHTML : ''; };
+        const more = pull('seo') + pull('ozon') + pull('agents', true) + pull('telegram-bots', true);
+        if (more) parts.push('<div class="flyout-sec">Ещё</div>' + more);
+        body.innerHTML = parts.join('');
+        if (typeof applyModuleVisibility === 'function') applyModuleVisibility(body);
     }
     function openBetaSheet() {
         if (window.innerWidth > 768) return;
