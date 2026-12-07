@@ -4273,3 +4273,15 @@ html body img.nr-img-bad { opacity: 0; }
 }
 @media (max-width: 768px) { html body tr.rnp-section-hdr > td, html body tr.rnp-section-hdr > th { height: 36px; } }
 @media (max-width: 768px) { html body .rnp-byart-total-th small { display: none; } }
+
+/* Аудит телефона (7 декабря 2026): читаемость и размер нажатий */
+html[data-theme] body #tab-settings .nrs-cab i.nrs-ok { color: var(--green, #16803c); border-color: var(--green, #16803c); }
+html[data-theme] body #tab-settings .nrs-cab i.nrs-no { color: var(--red, #c42b2b); border-color: var(--red, #c42b2b); }
+@media (max-width: 760px) {
+    html body .nh-i { position: relative; }
+    html body .nh-i::after, html body #tab-settings .nrs-link::after, html body .ps-cst::after { content: ""; position: absolute; inset: -12px; }
+    html body #tab-settings .nrs-link, html body .ps-cst { position: relative; min-height: 36px; display: inline-flex; align-items: center; }
+    html body .agent-fn-desc, html body .ps-m, html body .ps-shl, html body .phone-fines .pp-sub, html body .phone-reviews .pp-sub { color: var(--text-secondary); }
+}
+html body .ps-table th:not([class*="ps-gh"]), html body .ps-pk th, html body .ps-ptab th { color: var(--text-secondary); }
+html body .ps-wtab .ps-totrow .ps-t0 { background: #c42b2b; }
