@@ -119,7 +119,9 @@
         var d = db(); if (!d || !c) return;
         Promise.resolve(d.from('ozon_balance_daily').select('d,closing,opening,currency').eq('cabinet_id', c).order('d', { ascending: false }).limit(1)).then(function (r) {
             if (c !== cab()) return;
-            S.ozBal = r && !r.error && r.data && r.data[0] ? { date: r.data[0].d, current: Number(r.data[0].closing) || 0, opening: Number(r.data[0].opening) || 0, currency: r.data[0].currency } : null;
+            // Ошибка запроса не должна стирать уже показанный баланс Ozon (раньше при обрыве сети он пропадал)
+            if (!r || r.error) return;
+            S.ozBal = r.data && r.data[0] ? { date: r.data[0].d, current: Number(r.data[0].closing) || 0, opening: Number(r.data[0].opening) || 0, currency: r.data[0].currency } : null;
             S.ozBalCab = c; paint();
         }, function () {});
     }
@@ -138,6 +140,7 @@
         ]).then(function (r) {
             S.ozAllBusy = '';
             if (c !== cab()) return;
+            if (r[0] === null && r[1] === null) return; // оба запроса не дошли: оставляем прежние цифры
             var b = r[0] && r[0][0], today = todayBishkek(), pays = (r[1] || []).filter(function (x) { return x.eb != null; }).map(function (x) { var e = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 15); var n = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); n.setUTCDate(n.getUTCDate() + 1); var op = (r[3] || []).filter(function (o) { return String(o.d).slice(0, 10) === n.toISOString().slice(0, 10) && o.opening != null; })[0]; return { pay: e.toISOString().slice(0, 10), eb: op ? Number(op.opening) : Number(x.eb) }; }).filter(function (x) { return x.pay >= today; }).sort(function (a, b) { return a.pay.localeCompare(b.pay); });
             S.ozAll = { cab: c, bal: b ? { date: b.d, current: Number(b.closing) || 0 } : null, next: pays[0] || null, rate: r[2] && r[2][0] ? Number(r[2][0].rate) : 0 };
             paint();
@@ -172,6 +175,9 @@
         ]).then(function (r) {
             S.busy = false;
             if (c !== cab()) return;
+            // Баланс, выплаты и поставки не пришли (сеть, база): оставляем то, что уже на экране и в кэше,
+            // иначе пустой ответ затирал цифры и их тут же сохраняло в память телефона.
+            if (r[0] === null && r[1] === null && r[3] === null && S.data && S.cab === c) return;
             var today = todayBishkek();
             var data = {
                 bal: r[0] && r[0][0] || null, next: nextPayout(r[1], today), ly: lastYear(r[2], today),
@@ -182,6 +188,9 @@
             try { localStorage.setItem(KEY(c), JSON.stringify(data)); } catch (e) { /* без кэша */ }
             paint();
             loadSupplies(c);
+        }).catch(function (e) {
+            // Любая ошибка в разборе не должна оставлять S.busy = true: иначе блоки больше не обновлялись до перезагрузки страницы
+            S.busy = false; try { console.warn('[dash-blocks] load:', e && e.message); } catch (x) { /* консоли нет */ }
         });
     }
 

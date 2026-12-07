@@ -501,3 +501,13 @@
     }
     root.NrDesign = { get: get, set: set, render: paint };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* Фото, которое не загрузилось (WB отдал 404, нет сети): прячем значок «сломанной картинки», чтобы не портил сетку */
+document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && !t.classList.contains('nr-img-bad')) t.classList.add('nr-img-bad');
+}, true);
+document.addEventListener('load', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.classList.contains('nr-img-bad')) t.classList.remove('nr-img-bad');
+}, true);
