@@ -373,7 +373,12 @@
         saveView(); paint();
         loadArticles().then(function () { if (state.cur === s && state.tab === 'calc') paint(); });
         var before = JSON.stringify(state.rows);
-        try { var fresh = await loadRows(s.id); state.rows = fresh; } catch (e) { toast('error', 'Раздачи', 'Строки не загрузились: ' + e.message); }
+        var freshOk = false;
+        try { var fresh = await loadRows(s.id); if (state.cur === s) { state.rows = fresh; freshOk = true; } } catch (e) { if (state.cur === s) toast('error', 'Раздачи', 'Строки не загрузились: ' + e.message); }
+        // Человек уже открыл другую раздачу или вышел: чужие строки в неё не подставляем и в её кэш не пишем
+        // (раньше поздний ответ первой раздачи затирал строки второй)
+        if (state.cur !== s) return;
+        void freshOk;
         state.rowsLoaded = true;
         saveRowsCache();
         if (state.cur === s && (JSON.stringify(state.rows.map(function (r) { return { id: r.id, set_id: r.set_id, pos: r.pos, data: r.data }; })) !== before || !cached)) paint();

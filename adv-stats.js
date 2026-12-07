@@ -37,6 +37,8 @@
     function ymdOf(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
     function parseYmd(s) { var p = String(s || '').slice(0, 10).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
     function addDays(ymd, n) { var d = parseYmd(ymd); d.setUTCDate(d.getUTCDate() + n); return ymdOf(d); }
+    // Дата вида 2026-12-07 и реально существующий день. Функции не было, поэтому выбранный в шапке период молча не применялся (срабатывал запасной «последние 30 дней»)
+    function validYmd(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && !isNaN(parseYmd(s).getTime()); }
     function todayYmd() { return ymdOf(new Date(Date.now() + 3 * 3600e3)); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
     function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
