@@ -112,6 +112,7 @@
             db.rpc('dashboard_ff_penalties', { p_cabinet_id: cab, p_from: from, p_to: end }).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }),
         ]);
         if (res[0].error) throw res[0].error;
+        if (res[1].error) throw res[1].error;
         var oidx = T.ordersIndex(res[3]), adj = (res[1].data || []).map(function (a) { return Object.assign({}, a, { ff_name: cn(a.ff_name) }); });
         (res[5] || []).forEach(function (p) {
             var amt = Number(p.amount) || 0, nm = Number(p.nm_id);
@@ -447,6 +448,7 @@
             db.rpc('dashboard_ff_penalties', { p_cabinet_id: cab, p_from: from, p_to: to }).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }),
         ]);
         if (res[0].error) throw res[0].error;
+        if (res[1].error) throw res[1].error;
         S.orders = res[0].data || [];
         S.items = (res[1].data || []).map(function (a) { return Object.assign({}, a, { ff_name: cn(a.ff_name) }); });
         // ФФ = склады FBS; доля товара на каждом — по остатку
