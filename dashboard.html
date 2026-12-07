@@ -15045,9 +15045,15 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     // рекламе для теста. localStorage оставляем как мгновенный кэш для UI.
     function saveABSettings(testId, settings) {
         try { localStorage.setItem(abSettingsKey(testId), JSON.stringify(settings)); } catch (e) {}
-        supabase.from('ab_tests').update({ settings }).eq('id', testId).then(({ error }) => {
-            if (error) console.warn('[AB] settings->DB save failed:', error.message);
+        // Настройки теста (РК, смена по показам) нужны серверу: при отказе базы или сети пробуем ещё раз через 4 секунды,
+        // раньше они оставались только на этом устройстве и серверная смена фото шла без них.
+        const put = (again) => Promise.resolve(supabase.from('ab_tests').update({ settings }).eq('id', testId)).then(({ error }) => {
+            if (error) throw new Error(error.message);
+        }).catch((e) => {
+            console.warn('[AB] settings->DB save failed:', e && e.message);
+            if (again) setTimeout(() => put(false), 4000);
         });
+        put(true);
     }
     function loadABSettings(testId) {
         try { return JSON.parse(localStorage.getItem(abSettingsKey(testId)) || '{}'); } catch (e) { return {}; }
@@ -15687,9 +15693,15 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         const abKey = 'nr_ab_' + currentCabinetId;
         if (abTestsCab !== currentCabinetId) { allABTests = []; abTestsCab = currentCabinetId; }
         if (!allABTests.length) { try { const c = JSON.parse(localStorage.getItem(abKey) || 'null'); if (c && c.length) { allABTests = c; renderABTests(); } } catch (e) {} }
+        // Несколько загрузок подряд (создание теста, смена фото, таймер) раньше могли закончиться не по порядку:
+        // старый ответ затирал свежий. Берём номер загрузки, применяем только последнюю. Если за время запроса
+        // сменили кабинет, чужие тесты на экран не попадают.
+        const myLoad = (window.__abLoadSeq = (window.__abLoadSeq || 0) + 1), cabAtStart = currentCabinetId;
+        const stale = () => myLoad !== window.__abLoadSeq || cabAtStart !== currentCabinetId;
         try {
             const { data: testsAll, error } = await supabase.from('ab_tests').select('*').eq('cabinet_id', currentCabinetId).order('created_at', { ascending: false });
             if (error) throw error;
+            if (stale()) return;
             // Удалённые тесты не стираются из базы, а лежат в «Удалённых» (вернуть можно в любой момент).
             const tests = (testsAll || []).filter((t) => t.finish_reason !== 'deleted');
             window.nrAbDeleted = (testsAll || []).filter((t) => t.finish_reason === 'deleted');
@@ -15698,7 +15710,10 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             const built = [];
             const variantsByTest = new Map();
             if (tests.length) {
-                const { data: allVariants } = await supabase.from('ab_test_variants').select('*').in('test_id', tests.map((t) => t.id)).order('variant_label');
+                const { data: allVariants, error: vErr } = await supabase.from('ab_test_variants').select('*').in('test_id', tests.map((t) => t.id)).order('variant_label');
+                // Ошибка запроса фото-вариантов раньше давала тесты без вариантов, и такой «пустой» список ещё записывался в память
+                if (vErr) throw vErr;
+                if (stale()) return;
                 (allVariants || []).forEach((v) => {
                     if (!variantsByTest.has(v.test_id)) variantsByTest.set(v.test_id, []);
                     variantsByTest.get(v.test_id).push(v);
@@ -15932,35 +15947,49 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         const elapsedCheck = dueSinceCheck ? Date.now() - new Date(dueSinceCheck).getTime() : Infinity;
         if (!force && elapsedCheck < intervalMsCheck) { await loadABTests(); return false; }
 
+        // Занимаем смену условным обновлением: если другое устройство, вкладка или серверный cron успели раньше,
+        // строка уже изменилась и мы выходим. Раньше все открытые вкладки меняли фото одновременно (двойная смена).
+        const claimAt = new Date().toISOString();
+        if (!force) {
+            let claim = supabase.from('ab_tests').update({ last_rotated_at: claimAt }).eq('id', testId).eq('status', 'active');
+            claim = freshTest.last_rotated_at ? claim.eq('last_rotated_at', freshTest.last_rotated_at) : claim.is('last_rotated_at', null);
+            const { data: got, error: claimErr } = await claim.select('id');
+            if (claimErr || !got || !got.length) return false;
+        }
+        const releaseClaim = async () => { if (!force) { try { await supabase.from('ab_tests').update({ last_rotated_at: freshTest.last_rotated_at || null }).eq('id', testId); } catch (_) {} } };
         const cached = allABTests.find(t => String(t.id) === String(testId));
         const test = { ...freshTest };
         const { data: freshVariants } = await supabase.from('ab_test_variants').select('*').eq('test_id', testId).order('variant_label');
         const variants = freshVariants || cached?.variants || [];
-        if (variants.length < 2) return false;
+        if (variants.length < 2) { await releaseClaim(); return false; }
         const nextIdx = ((test.current_variant_index || 0) + 1) % variants.length;
         const nextVariant = variants[nextIdx];
         const currentVariant = variants[test.current_variant_index || 0];
+        const addMin = force && Number.isFinite(elapsedCheck) ? Math.max(1, Math.round(elapsedCheck / 60000)) : (test.rotation_interval_min || 60);
         if (currentVariant) {
             await supabase.from('ab_test_variants').update({
-                minutes_active: (currentVariant.minutes_active || 0) + (force && Number.isFinite(elapsedCheck) ? Math.max(1, Math.round(elapsedCheck / 60000)) : (test.rotation_interval_min || 60)),
+                minutes_active: (currentVariant.minutes_active || 0) + addMin,
                 is_currently_on_wb: false
             }).eq('id', currentVariant.id);
         }
         const ok = await rotateTestPhoto(testId, nextIdx, nextVariant.photo_url, test.nm_id, nextVariant.variant_label);
         if (!ok) {
-            // WB не принял фото: возвращаем прежнее фото «сейчас» в базе
-            if (currentVariant) await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', currentVariant.id);
+            // WB не принял фото: возвращаем прежнее фото «сейчас» в базе и не засчитываем минуты, которых не было
+            if (currentVariant) await supabase.from('ab_test_variants').update({ is_currently_on_wb: true, minutes_active: currentVariant.minutes_active || 0 }).eq('id', currentVariant.id);
+            await releaseClaim();
             return false;
         }
         const newRotCount = (test.rotation_count || 0) + 1;
         const shouldFinish = test.max_rotations && newRotCount >= test.max_rotations;
-        await supabase.from('ab_tests').update({
+        const { error: advErr } = await supabase.from('ab_tests').update({
             current_variant_index: nextIdx,
             rotation_count: newRotCount,
             last_rotated_at: new Date().toISOString(),
             status: shouldFinish ? 'finished' : 'active',
             finished_at: shouldFinish ? new Date().toISOString() : null
         }).eq('id', testId);
+        // Фото на WB уже сменилось, а запись не прошла: иначе следующая смена снова поставила бы то же фото
+        if (advErr) console.warn('[AB] не записалась смена фото:', advErr.message);
         await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', nextVariant.id);
         if (shouldFinish) {
             clearInterval(abRotationTimers[String(testId)]);
@@ -15999,14 +16028,33 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             const ok = await showConfirmModal('Завершить тест?', 'Ротация фото остановится. Выбранные РК встанут на паузу, чтобы не жечь бюджет.');
             if (!ok) return;
         }
+        // Двойное нажатие «Завершить» не должно считать минуты и ставить на паузу РК дважды
+        window.__abFinishing = window.__abFinishing || {};
+        if (window.__abFinishing[testId]) return;
+        window.__abFinishing[testId] = 1;
+        try { await finishABTestInner(test, finishReason, testId); } finally { delete window.__abFinishing[testId]; }
+    }
+    async function finishABTestInner(test, finishReason, testId) {
         const prevStatus = test.status;
         test.status = 'finished'; renderABTests();
 
+        // Сначала сам тест: если запись не прошла, фото-варианты остаются нетронутыми (раньше их помечали заранее)
+        const { error } = await supabase.from('ab_tests').update({
+            status: 'finished',
+            finished_at: new Date().toISOString(),
+            finish_reason: finishReason,
+        }).eq('id', testId);
+        if (error) {
+            test.status = prevStatus; renderABTests();
+            showPremiumModal('error', 'Не удалось завершить', error.message);
+            return;
+        }
+
         const current = (test.variants || [])[test.current_variant_index || 0];
         if (current) {
-            const elapsedMin = test.last_rotated_at
-                ? Math.floor((Date.now() - new Date(test.last_rotated_at).getTime()) / 60000)
-                : 0;
+            // Минуты считаем от последней смены, а если смен не было, от старта теста (раньше выходило 0)
+            const sinceIso = test.last_rotated_at || test.started_at;
+            const elapsedMin = sinceIso ? Math.max(0, Math.floor((Date.now() - new Date(sinceIso).getTime()) / 60000)) : 0;
             await supabase.from('ab_test_variants').update({
                 minutes_active: (current.minutes_active || 0) + elapsedMin,
                 is_currently_on_wb: false
@@ -16023,29 +16071,22 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             });
             const winner = ranked[0];
             if (winner?.photo_url) {
-                await rotateTestPhoto(
+                const wonOk = await rotateTestPhoto(
                     testId,
                     variants.findIndex((v) => String(v.id) === String(winner.id)),
                     winner.photo_url,
                     test.nm_id,
                     winner.variant_label,
                 );
-                await supabase.from('ab_test_variants').update({ is_currently_on_wb: false }).eq('test_id', testId);
-                await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', winner.id);
-                stopLabel = winner.variant_label;
+                // Победитель помечается «на WB» только если WB принял фото (раньше метка ставилась и при отказе)
+                if (wonOk) {
+                    await supabase.from('ab_test_variants').update({ is_currently_on_wb: false }).eq('test_id', testId);
+                    await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', winner.id);
+                    stopLabel = winner.variant_label;
+                } else if (window.NrUi) {
+                    window.NrUi.toast('warning', 'Фото победителя не встало', 'Поставьте его в карточке WB вручную.');
+                }
             }
-        }
-
-        const { error } = await supabase.from('ab_tests').update({
-            status: 'finished',
-            finished_at: new Date().toISOString(),
-            finish_reason: finishReason,
-        }).eq('id', testId);
-
-        if (error) {
-            test.status = prevStatus; renderABTests();
-            showPremiumModal('error', 'Не удалось завершить', error.message);
-            return;
         }
 
         const paused = await pauseABTestCampaigns(test);
@@ -16380,7 +16421,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             if (applied) {
                 await supabase.from('ab_test_variants').update({ is_currently_on_wb: false }).eq('test_id', testId);
                 await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', variantId);
-                if (test.status === 'active') await supabase.from('ab_tests').update({ current_variant_index: vi }).eq('id', testId);
+                // last_rotated_at тоже обновляем: иначе следующая смена фото считала бы срок от старой и могла сработать сразу
+                if (test.status === 'active') await supabase.from('ab_tests').update({ current_variant_index: vi, last_rotated_at: new Date().toISOString() }).eq('id', testId);
             }
         } catch (e) { console.warn('[AB] apply:', e); applied = false; }
         if (!applied) (test.variants || []).forEach((v, i) => { v.is_currently_on_wb = prev[i]; });
@@ -16488,7 +16530,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         if (!test) return;
         const indices = Object.keys(abEditNewFiles).map(Number).sort((a, b) => a - b).filter(i => abEditNewFiles[i]);
         if (!indices.length) { showPremiumModal('warning', 'Нет новых фото', 'Добавьте хотя бы один новый вариант.'); return; }
-        const startLabel = (test.variants?.length || 0);
+        // Метки новых фото продолжают самую большую из существующих (при неполной загрузке вариантов по числу выходили дубли «A»)
+        const labels = (test.variants || []).map(v => String(v.variant_label || ''));
+        const startLabel = Math.max(test.variants?.length || 0, ...labels.map(l => { for (let k = 0; k < 40; k++) if (abVariantLabel(k) === l) return k + 1; return 0; }));
         const files = indices.map(i => abEditNewFiles[i]);
         closeABEditModal();
         abOk('Фото добавляются', 'Загрузка идёт в фоне.');
