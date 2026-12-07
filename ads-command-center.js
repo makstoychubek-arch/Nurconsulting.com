@@ -2196,7 +2196,8 @@
             // на .upsert() (для него нужен реальный constraint в БД).
             let existingQuery = sb.from('autobidder_rules').select('id').eq('campaign_id', it.uuid);
             existingQuery = clusterId ? existingQuery.eq('cluster_id', clusterId) : existingQuery.is('cluster_id', null);
-            const { data: existing } = await existingQuery.maybeSingle();
+            const { data: existing, error: exErr } = await existingQuery.maybeSingle();
+            if (exErr) continue; // не смогли проверить: не плодим дубль правила
             const { error } = existing && existing.id
                 ? await sb.from('autobidder_rules').update(payload).eq('id', existing.id)
                 : await sb.from('autobidder_rules').insert(payload);

@@ -526,7 +526,8 @@
 
     async function loadArts() {
         if (S.artsFor === S.cab) return;
-        const { data } = await sb().from('rnp_articles').select('nm_id, name, photo_url').eq('cabinet_id', S.cab).limit(2000);
+        const { data, error } = await sb().from('rnp_articles').select('nm_id, name, photo_url').eq('cabinet_id', S.cab).limit(2000);
+        if (error) return;
         S.arts = new Map();
         (data || []).forEach(a => {
             if (a.name) S.arts.set(String(a.name).toLowerCase(), a);

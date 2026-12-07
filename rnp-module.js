@@ -1745,8 +1745,10 @@ const RNP = (() => {
     async function _loadSettings(cab, gen) {
         _settingsInDb = false;
         try {
-            const { data } = await _db.from('rnp_settings').select('*').eq('cabinet_id', cab).maybeSingle();
+            const { data, error: _setErr } = await _db.from('rnp_settings').select('*').eq('cabinet_id', cab).maybeSingle();
             if (_isStaleInit(gen, cab)) return;
+            // Ошибка чтения не значит «настроек нет»: иначе «настройки по умолчанию» перезапишут настоящие (в т.ч. токен)
+            if (_setErr) { _settingsInDb = true; console.warn('[RNP] settings load:', _setErr.message); return; }
             if (data) {
                 _settingsInDb = true;
                 _settings = {
