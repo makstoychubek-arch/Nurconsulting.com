@@ -224,6 +224,7 @@
         function next() {
             return Promise.resolve(sb().from('wb_orders').select('size:data->>techSize,cancel:data->>isCancel').eq('cabinet_id', cab).eq('nm_id', nm)
                 .gte('order_date', per.from).lt('order_date', ymd(new Date(Date.parse(per.to) + 86400e3))).range(page * 1000, page * 1000 + 999)).then(function (r) {
+                if (r && r.error) throw r.error; // неполный ответ не выдаём за полный
                 var rows = (r && r.data) || [];
                 rows.forEach(function (x) { var k = String(x.size || '').trim(); if (!k) return; var o = out[k] = out[k] || { n: 0, c: 0 }; o.n++; if (String(x.cancel) === 'true') o.c++; });
                 if (rows.length === 1000 && ++page < 5) return next();

@@ -835,6 +835,8 @@ const RNP = (() => {
         return (await _fetchAllRowsWb(table, filters, columns)).concat(oz);
     }
 
+    // Таблицы, которые в последний раз загрузились не до конца (страница не прошла даже со второй попытки)
+    const _partialFetch = new Set();
     let _noSnap = false; // свежая выгрузка в обход кэша устройства (после правки себестоимости в «Товарах»)
     async function _fetchAllRowsWb(table, filters, columns = '*') {
         // Сначала упакованная выгрузка с кэшем устройства (nr-snap.js): одна компактная загрузка вместо десятков страниц.
@@ -842,8 +844,9 @@ const RNP = (() => {
         if (window.NrSnap && !_noSnap) {
             _pwRecord(table, filters);
             const packed = await window.NrSnap.fetchRows(_db, table, filters, columns);
-            if (packed) return packed;
+            if (packed) { _partialFetch.delete(table); return packed; }
         }
+        _partialFetch.delete(table);
         const PAGE = 1000;
         const MAX_PAGES = 40;
         const BATCH = 6; // страницы после первой тянем пачками параллельно, а не по одной
@@ -866,8 +869,14 @@ const RNP = (() => {
             const n = page === 0 ? 1 : Math.min(BATCH, MAX_PAGES - page);
             const results = await Promise.all(Array.from({ length: n }, (_, k) => pageQuery((page + k) * PAGE)));
             for (let k = 0; k < results.length; k++) {
-                const { data, error } = results[k];
-                if (error) { console.error(`[RNP fetchAllRows] ${table}:`, error.message); finished = true; break; }
+                let { data, error } = results[k];
+                // Одна неудачная страница (обрыв сети, перегрузка базы) не должна молча обрезать данные: пробуем ещё раз
+                if (error) {
+                    await new Promise((r) => setTimeout(r, 500));
+                    const again = await pageQuery((page + k) * PAGE);
+                    data = again.data; error = again.error;
+                }
+                if (error) { console.error(`[RNP fetchAllRows] ${table}:`, error.message); _partialFetch.add(table); finished = true; break; }
                 if (!data?.length) { finished = true; break; }
                 const sig = `${data.length}:${data[0]?.id ?? data[0]?.nm_id ?? ''}:${data[data.length - 1]?.id ?? ''}`;
                 if (sig === prevSig && data.length >= PAGE) {
@@ -1799,6 +1808,8 @@ const RNP = (() => {
             ]);
             if (gen !== undefined && _isStaleInit(gen, cab)) return;
             if (cab !== _cab) return;
+            // Неполная загрузка (страница не прошла) не заменяет уже показанный список: иначе часть артикулов пропадала с экрана
+            if (_partialFetch.has('rnp_articles') && _articlesCab === cab && _articles.length > (data || []).length) return;
             _articles = (data || []).sort((a, b) => Number(a.nm_id) - Number(b.nm_id));
             _articlesCab = cab;
         } catch(e) { console.warn('[RNP] articles load:', e.message); }
@@ -1858,7 +1869,7 @@ const RNP = (() => {
                 const keepSet = new Set(allNmIds.map(Number));
                 const staleIds = _cabArticles().filter(a => !keepSet.has(Number(a.nm_id))).map(a => a.nm_id);
                 // Неполный ответ WB (например, оборвалась загрузка) не должен стереть половину артикулов кабинета
-                const mass = staleIds.length > 5 && staleIds.length > _cabArticles().length * 0.5;
+                const mass = _partialFetch.has('rnp_articles') || (staleIds.length > 5 && staleIds.length > _cabArticles().length * 0.5);
                 if (mass) console.warn('[RNP] удаление пропущено: пропало слишком много артикулов сразу (' + staleIds.length + '), похоже на неполный ответ WB');
                 for (let i = 0; i < staleIds.length && !mass; i += 200) {
                     if (stale()) return { ok: false, added: toInsert.length };

@@ -96,6 +96,9 @@
         var out = [], page = 0;
         function next() {
             return Promise.resolve(make().range(page * 1000, page * 1000 + 999)).then(function (r) {
+                // Ошибка базы на любой странице обрывает всю загрузку: раньше она считалась «данных больше нет»,
+                // и список товаров, остатки и продажи показывались неполными и ещё и записывались в память устройства.
+                if (r && r.error) throw r.error;
                 var rows = (r && r.data) || []; out = out.concat(rows);
                 if (rows.length === 1000 && ++page < 12) return next();
                 return out;
