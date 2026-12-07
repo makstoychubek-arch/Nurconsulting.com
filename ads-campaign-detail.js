@@ -72,6 +72,7 @@
     async function loadProducts(cab, camp) {
         var r = range();
         var res = await sb().from('advertising_daily_stats').select('data').eq('cabinet_id', cab).eq('campaign_id', Number(camp)).gte('stat_date', r.from).lte('stat_date', r.to);
+        if (res.error) throw new Error(res.error.message);
         var by = {};
         (res.data || []).forEach(function (row) {
             var apps = row && row.data && Array.isArray(row.data.apps) ? row.data.apps : [];

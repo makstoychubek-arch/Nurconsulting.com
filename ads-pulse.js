@@ -300,10 +300,11 @@
         if (S.arts[cabId]) return S.arts[cabId].promise || Promise.resolve(S.arts[cabId]);
         var rec = S.arts[cabId] = { list: [], by: {}, loaded: false };
         rec.promise = Promise.resolve(db().from('rnp_articles').select('nm_id,name,photo_url,is_active,manual_data').eq('cabinet_id', cabId).range(0, 1999)).then(function (r) {
+            if (r && r.error) { delete S.arts[cabId]; rec.loaded = true; return rec; } // не кэшируем пустой список после ошибки
             rec.list = (r.data || []).filter(function (a) { return a.is_active !== false; });
             rec.list.forEach(function (a) { rec.by[a.nm_id] = a; });
             rec.loaded = true; return rec;
-        }).catch(function () { rec.loaded = true; return rec; }).then(function () {
+        }).catch(function () { delete S.arts[cabId]; rec.loaded = true; return rec; }).then(function () {
             return Promise.resolve(db().from('wb_stocks').select('nm_id,quantity').eq('cabinet_id', cabId).range(0, 4999)).then(function (r) {
                 var st = {}; (r.data || []).forEach(function (x) { st[x.nm_id] = (st[x.nm_id] || 0) + (Number(x.quantity) || 0); }); rec.stock = st;
             }).catch(function () { /* остатки не критичны */ }).then(function () { return rec; });
