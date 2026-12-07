@@ -13842,7 +13842,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 const finId = requestId;
                 const finCabinet = snapshotCabinet;
                 // Фулфилмент за период (блок на дашборде) считается параллельно с финотчётом.
-                const ffPromise = window.NrFF ? NrFF.update(supabase, snapshotCabinet, from, to, summary.cur_daily).catch(function (e) { console.warn('[NrFF]', e && e.message); return null; }) : Promise.resolve(null);
+                const ffPromise = fromCache ? Promise.resolve(pass.hit.ffTot || null) : window.NrFF ? NrFF.update(supabase, snapshotCabinet, from, to, summary.cur_daily).catch(function (e) { console.warn('[NrFF]', e && e.message); return null; }) : Promise.resolve(null);
                 const settings = {
                     taxRate: Number(localStorage.getItem('tax_rate_v2') || 0),
                     opex: Number(localStorage.getItem('opex') || 0),
@@ -13859,6 +13859,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     settings.costOfGoods = fromCache ? (pass.hit.cost || {}) : await loadCostOfGoodsMap(snapshotCabinet);
                     if (pass && !fromCache) { pass.bag.fin = fin; pass.bag.cost = settings.costOfGoods; }
                     const ffTot = await ffPromise;
+                    if (pass && !fromCache) pass.bag.ffTot = ffTot ? { payable: ffTot.payable } : null;
                     if (ffTot) settings.ffPeriod = ffTot.payable;
                     if (finId !== _loadRequestId || finCabinet !== currentCabinetId) return;
                     // Расход РК берём ровно за те дни, что покрыл отчёт, иначе
