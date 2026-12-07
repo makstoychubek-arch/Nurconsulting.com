@@ -32,6 +32,7 @@
             var acc = {}, off = 0;
             for (var page = 0; page < 30; page++) {
                 var r = await d.from('wb_stocks').select('nm_id, tech_size, quantity').eq('cabinet_id', c).range(off, off + 999);
+                if (r && r.error) throw r.error; // не затираем прежние размеры неполным ответом
                 var rows = (r && r.data) || [];
                 rows.forEach(function (x) {
                     var z = String(x.tech_size == null ? '' : x.tech_size).trim(); if (!z || z === '0') return;

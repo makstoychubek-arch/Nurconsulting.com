@@ -258,7 +258,8 @@
             Promise.resolve(sb.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1)).then(function (r) { var v = r && r.data && r.data[0]; if (v) { m.rate = Number(v.rate); paint(); } }).catch(function () {});
             Promise.resolve(sb.rpc('rnp_cabinet_payouts', { p_cabinet: cab, p_weeks: 8 })).then(function (r) {
                 var today = iso(new Date()), list = (r && r.data || []).filter(function (p) { return p.closed && String(p.pay_date) >= today; }).sort(function (a, b) { return String(a.pay_date).localeCompare(String(b.pay_date)); });
-                m.next = list[0] || null; m.pays = r && r.data || []; paint();
+                if (!r || r.error) return; // ошибка не должна стирать уже известную ближайшую выплату
+                m.next = list[0] || null; m.pays = r.data || []; paint();
             }).catch(function () {});
         }
         function loadAdBalance() {
