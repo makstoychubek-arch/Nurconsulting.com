@@ -241,7 +241,7 @@
             var m = S.money[cab] || (S.money[cab] = { at: 0 });
             if (Date.now() - m.at < 120000) return;
             m.at = Date.now();
-            Promise.resolve(sb.from('wb_balance_daily').select('date,current,for_withdraw').eq('cabinet_id', cab).order('date', { ascending: false }).limit(9)).then(function (r) { m.wbHist = r && r.data || m.wbHist || []; m.bal = m.wbHist[0] || m.bal; paint(); }).catch(function () {});
+            Promise.resolve(sb.from('wb_balance_daily').select('date,current,for_withdraw').eq('cabinet_id', cab).order('date', { ascending: false }).limit(9)).then(function (r) { if (!r || r.error) { m.at = Date.now() - 90000; return; } m.wbHist = r.data || m.wbHist || []; m.bal = m.wbHist[0] || m.bal; paint(); }).catch(function () { m.at = Date.now() - 90000; /* баланс не пришёл: повторим через 30 секунд, а не через 2 минуты */ });
             // WB: снимки баланса по часам (журнал wb-balance-log, 8 дней)
             Promise.resolve(sb.from('wb_balance_log').select('at,current,delta').eq('cabinet_id', cab).order('at', { ascending: false }).limit(220)).then(function (r) { m.wbLog = r && r.data || m.wbLog || []; paint(); }).catch(function () {});
             // Ozon: снимки баланса по часам (журнал ozon-balance-log, 8 дней), ближайшая выплата и курс.

@@ -1850,14 +1850,20 @@ const RNP = (() => {
             }
             for (let i = 0; i < toInsert.length; i += 200) {
                 if (stale()) return { ok: false, added: 0 };
-                await _db.from('rnp_articles').upsert(toInsert.slice(i, i + 200), { onConflict: 'cabinet_id,nm_id', ignoreDuplicates: true });
+                // supabase-js не бросает исключение при отказе базы: раньше новые артикулы тихо не записывались
+                const ins = await _db.from('rnp_articles').upsert(toInsert.slice(i, i + 200), { onConflict: 'cabinet_id,nm_id', ignoreDuplicates: true });
+                if (ins && ins.error) { console.warn('[RNP] новые артикулы не записались:', ins.error.message); return { ok: false, added: 0 }; }
             }
             if (prune) {
                 const keepSet = new Set(allNmIds.map(Number));
                 const staleIds = _cabArticles().filter(a => !keepSet.has(Number(a.nm_id))).map(a => a.nm_id);
-                for (let i = 0; i < staleIds.length; i += 200) {
+                // Неполный ответ WB (например, оборвалась загрузка) не должен стереть половину артикулов кабинета
+                const mass = staleIds.length > 5 && staleIds.length > _cabArticles().length * 0.5;
+                if (mass) console.warn('[RNP] удаление пропущено: пропало слишком много артикулов сразу (' + staleIds.length + '), похоже на неполный ответ WB');
+                for (let i = 0; i < staleIds.length && !mass; i += 200) {
                     if (stale()) return { ok: false, added: toInsert.length };
-                    await _db.from('rnp_articles').delete().eq('cabinet_id', cab).in('nm_id', staleIds.slice(i, i + 200));
+                    const del = await _db.from('rnp_articles').delete().eq('cabinet_id', cab).in('nm_id', staleIds.slice(i, i + 200));
+                    if (del && del.error) { console.warn('[RNP] не удалось убрать лишние артикулы:', del.error.message); break; }
                 }
             }
             if (stale()) return { ok: false, added: toInsert.length };
@@ -1934,11 +1940,13 @@ const RNP = (() => {
             const newRows = toUpsert.filter((r) => !known.has(Number(r.nm_id)));
             for (let i = 0; i < knownRows.length; i += 200) {
                 if (_cab !== cab) return { ok: false, added: 0 };
-                await _db.from('rnp_articles').upsert(knownRows.slice(i, i + 200), { onConflict: 'cabinet_id,nm_id' });
+                const u1 = await _db.from('rnp_articles').upsert(knownRows.slice(i, i + 200), { onConflict: 'cabinet_id,nm_id' });
+                if (u1 && u1.error) { console.warn('[RNP] карточки WB не записались:', u1.error.message); return { ok: false, added: 0 }; }
             }
             for (let i = 0; i < newRows.length; i += 200) {
                 if (_cab !== cab) return { ok: false, added: 0 };
-                await _db.from('rnp_articles').upsert(newRows.slice(i, i + 200), { onConflict: 'cabinet_id,nm_id', ignoreDuplicates: true });
+                const u2 = await _db.from('rnp_articles').upsert(newRows.slice(i, i + 200), { onConflict: 'cabinet_id,nm_id', ignoreDuplicates: true });
+                if (u2 && u2.error) { console.warn('[RNP] новые карточки WB не записались:', u2.error.message); return { ok: false, added: 0 }; }
             }
             if (_cab !== cab) return { ok: false, added };
             await _loadArticles(cab);
@@ -1955,10 +1963,11 @@ const RNP = (() => {
         if (_mp() !== 'wb') return true; // массовое включение трогает все артикулы кабинета (WB), в режиме Ozon его быть не должно
         if (!_db || !_cab) return true;
         if (!_articles.some(a => a.is_active !== on)) return true;
-        const prev = _articles;
+        const prev = _articles, cab0 = _cab;
         _articles = _articles.map(a => ({ ...a, is_active: on }));
-        const { error } = await _db.from('rnp_articles').update({ is_active: on }).eq('cabinet_id', _cab);
-        if (error) { console.warn('[RNP] setAllActive:', error.message); _articles = prev; return false; }
+        const { error } = await _db.from('rnp_articles').update({ is_active: on }).eq('cabinet_id', cab0);
+        // Откат только если кабинет не сменили за время запроса, иначе вернули бы чужой список
+        if (error) { console.warn('[RNP] setAllActive:', error.message); if (_cab === cab0 && _articles !== prev) _articles = prev; return false; }
         return true;
     }
 
@@ -2017,15 +2026,20 @@ const RNP = (() => {
         // запроса — отсюда ощущение «лагает»). Запись в базу идёт следом, в фоне; если она не
         // прошла — тихо откатываем локальное состояние и сообщаем через возвращаемое значение,
         // не ломая остальных вызывающих (контракт «никогда не бросает» не меняем).
+        const cab0 = _cab, list0 = _articles;
         const idx = _articles.findIndex(a => a.nm_id == nmId);
         const prev = idx >= 0 ? { ..._articles[idx] } : null;
         if (idx >= 0) _articles[idx] = { ..._articles[idx], ...updates };
         try {
-            const { error } = await _db.from('rnp_articles').update(updates).eq('cabinet_id', _cab).eq('nm_id', nmId);
+            const { error } = await _db.from('rnp_articles').update(updates).eq('cabinet_id', cab0).eq('nm_id', nmId);
             if (error) throw error;
             return true;
         } catch (e) {
-            if (idx >= 0 && prev) _articles[idx] = prev;
+            // Откат по артикулу, а не по номеру в массиве: список мог обновиться или смениться кабинет
+            if (prev && _cab === cab0) {
+                const j = _articles === list0 ? idx : _articles.findIndex(a => a.nm_id == nmId);
+                if (j >= 0 && _articles[j] && _articles[j].nm_id == nmId) _articles[j] = prev;
+            }
             console.warn('[RNP] updateArticle:', e && e.message);
             return false;
         }
@@ -2906,13 +2920,18 @@ const RNP = (() => {
             if (r.updated_at) latestTs = Math.max(latestTs, new Date(r.updated_at).getTime());
         });
         const hours = latestTs ? (Date.now() - latestTs) / 3600000 : 999;
+        // Закрытый период (последний день данных давно в прошлом) не «устарел»: за прошлое WB уже ничего не меняет,
+        // раньше при просмотре прошлого месяца у всех артикулов горела красная точка «Обновить».
+        const lastDay = dates[dates.length - 1], limit = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+        if (lastDay < limit) return hasOrders ? { level: 'green', label: 'Период закрыт' } : { level: 'yellow', label: 'Нет заказов за период' };
         if (hours > 48 || !hasOrders) return { level: 'red', label: 'Обновить' };
         if (hours > 24 || !hasAds || !hasFunnel) return { level: 'yellow', label: 'Частично' };
         return { level: 'green', label: 'Актуально' };
     }
 
     function _syncDot(level) {
-        return `<span class="rnp-sync-dot rnp-sync-${level}" title="${level}"></span>`;
+        const t = { red: 'Данные устарели, нажмите «Обновить»', yellow: 'Данные загружены частично', green: 'Данные актуальны' }[level] || '';
+        return `<span class="rnp-sync-dot rnp-sync-${level}" title="${t}"></span>`;
     }
 
     function _buildAlerts(art, stockBySize, kpi) {

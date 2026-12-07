@@ -4247,3 +4247,29 @@ html body .rp-gt .rp-ph { box-shadow: 4px 4px 0 -1px var(--mono-4, #d0d0d0), 0 0
 html body .rp-sub { grid-column: 1 / -1; display: flex; gap: 8px 6px; flex-wrap: wrap; padding: 14px 8px 4px; margin-top: 4px; border: 1px dashed var(--border, rgba(0,0,0,.25)); border-radius: 16px; }
 html body .rp-sub .rp-it { flex: none; width: 64px; }
 html body .rp-sub .rp-it .rp-ph { height: 84px; }
+
+/* Аудит 7 декабря 2026 (владелец: «найди баги и 10 кривых моментов в мобильной РНП и по сайту»).
+   Атрибут hidden должен скрывать всегда: у кнопок с классом он перебивался и оставался пустой «таблеткой» (А/Б → «Удалённые»). */
+html body [hidden] { display: none !important; }
+/* Фото, которое не загрузилось, не показывает значок «сломанной картинки» (nr-ui.js ставит класс) */
+html body img.nr-img-bad { opacity: 0; }
+@media (max-width: 768px) {
+  /* РНП: строка «Общий РНП · Сводка…» налезала на подписи; текст слева и обрезается многоточием */
+  html body .rnp-meta-row .rnp-meta-cell { text-align: left; padding: 0 8px; max-width: 0; }
+  html body .rnp-meta-row .rnp-meta-status { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+  /* РНП: «ИТОГ за период» обрезалось у края */
+  html body .rnp-byart-total-th small { white-space: nowrap; font-size: 8px; letter-spacing: 0; }
+  html body .rnp-byart th.rnp-byart-total-th { padding-left: 2px; padding-right: 2px; }
+  /* Нажимаемые строки и значки не меньше 36px по высоте (палец, а не курсор) */
+  html body [onclick*="RNP.toggleSection"], html body .rnp-section-hdr { min-height: 36px; }
+  html body [onclick*="RNP.ghOpen"], html body .rnp-gh-sec { min-height: 36px; display: flex; align-items: center; }
+  html body #tab-analytics [onclick*="RNP.pick("] { min-height: 40px; display: flex; align-items: center; }
+  html body [onclick^="openABDeleted"], html body #ab-deleted-link { min-height: 36px; padding-top: 8px; padding-bottom: 8px; }
+  html body #tab-ab-testing .btn-outline, html body #tab-ab-testing [onclick*="setABMarketplace"], html body #tab-ab-testing [data-mp] { min-height: 34px; }
+  html body [onclick*="RNP.toggleSplit"] { min-height: 32px; min-width: 40px; }
+  html body [onclick*="RNP.pick('general')"] { min-height: 36px; padding-left: 10px; padding-right: 10px; }
+  /* Фильтр статусов кампаний прокручивается: справа лёгкое затухание, чтобы было видно, что есть ещё */
+  html body #adv-pulse .adp2-flt { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 28px; }
+}
+@media (max-width: 768px) { html body tr.rnp-section-hdr > td, html body tr.rnp-section-hdr > th { height: 36px; } }
+@media (max-width: 768px) { html body .rnp-byart-total-th small { display: none; } }
