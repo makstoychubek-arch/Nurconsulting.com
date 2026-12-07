@@ -6405,6 +6405,22 @@ const RNP = (() => {
 
         // Планы, заказы и остатки — независимые запросы; раньше шли по очереди
         // и на большом кабинете не укладывались в таймаут.
+        // «Как фото»: прошлые заказы и остатки из памяти устройства рисуем сразу, свежие подставятся следом.
+        const _coreKey = 'nr_rnp_core_v1_' + _cab + '_' + _mp() + '_' + dateFrom + '_' + dateTo;
+        const _applyCore = (dRows, stk) => {
+            const st = _rnpMetricSettings();
+            st.periodDays = cal.days?.length || cal.months?.[0]?.dates?.length || st.periodDays;
+            _metricsCache = _buildRnpMetricsFromDaily(dRows, stk, st, _articles);
+            _populateDataCacheFromDaily(dRows, nmIds, cal, st);
+            _applyStocksToCache(stk, nmIds);
+        };
+        try {
+            const c = JSON.parse(localStorage.getItem(_coreKey) || 'null');
+            if (c && Array.isArray(c.d) && c.d.length && Array.isArray(c.s) && !_isStaleLoad2(snapReq, snapCab)) {
+                _applyCore(c.d, c.s);
+                if (opts && opts.onCore) opts.onCore();
+            }
+        } catch (e) { /* битый снимок: грузим как обычно */ }
         const [, dailyRows, , stocksRaw] = await Promise.all([
             _loadPlans(dateFrom, dateTo),
             _fetchOrdersDaily(dateFrom, dateTo, snapCab, snapReq),
@@ -6422,6 +6438,12 @@ const RNP = (() => {
         _metricsCache = _buildRnpMetricsFromDaily(dailyRows, stocks, settings, _articles);
         _populateDataCacheFromDaily(dailyRows, nmIds, cal, settings);
         _applyStocksToCache(stocks, nmIds);
+        if (Array.isArray(dailyRows) && dailyRows.length) {
+            try {
+                for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k !== _coreKey && k.indexOf('nr_rnp_core_v1_') === 0) localStorage.removeItem(k); }
+                localStorage.setItem(_coreKey, JSON.stringify({ d: dailyRows, s: stocks, at: Date.now() }));
+            } catch (e) { /* места нет: без снимка */ }
+        }
         if (opts && opts.onCore) opts.onCore();
         _loadSupply().catch(e => console.warn('[RNP] supply:', e.message));
         // Итоги кабинета и шапка «Общего» пишут в свои переменные, кэш по дням не трогают —

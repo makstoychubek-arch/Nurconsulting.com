@@ -886,7 +886,7 @@
         });
         state.size = Math.max(MIN_ROWS, state.slots.length + EXTRA_ROWS);
         var arts = await state.sb.from('rnp_articles').select('nm_id, name').eq('cabinet_id', state.cab).order('name');
-        state.articles = (arts.data || []).filter(function (a) { return a.name; });
+        if (!arts.error) state.articles = (arts.data || []).filter(function (a) { return a.name; });
     }
 
     /** Показать раздел для кабинета. */
