@@ -37,7 +37,9 @@
 
     async function loadTerms() {
         var r = await state.supabase.from('ff_terms').select('id,ff_name,kind,value,daily_cap,fx_rate,storage_mode,date_from,date_to').eq('cabinet_id', state.cabinetId).order('date_from', { ascending: true }).range(0, 999);
-        state.rawTerms = r.error ? [] : (r.data || []);
+        // Ошибка запроса не должна обнулять тарифы ФФ: с пустыми тарифами суммы долга считались бы нулевыми
+        if (r.error) throw r.error;
+        state.rawTerms = r.data || [];
         // Объединённые ФФ (ff_groups) считаются под общим именем; одинаковые строки тарифов схлопываем
         state.terms = T().dedupe(state.rawTerms.map(function (t) { return Object.assign({}, t, { ff_name: cn(t.ff_name) }); }));
     }
@@ -70,18 +72,19 @@
                 f.qty += q; f.arts[id] = true;
             }
         });
+        if (state.cabinetId !== cab) return; // кабинет сменили за время загрузки: чужие остатки не подставляем
         state.rawNames = Object.keys(raw).sort();
         var arts = {};
         res[1].forEach(function (a) { arts[Number(a.nm_id)] = a; });
-        try { await loadTerms(); } catch (e) { state.terms = []; }
+        try { await loadTerms(); } catch (e) { state.terms = state.terms || []; }
         try {
             var rr = await state.supabase.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).range(0, 0);
             state.rub = rr.data && rr.data[0] ? Number(rr.data[0].rate) || 1 : 1;
-        } catch (e) { state.rub = 1; }
+        } catch (e) { state.rub = state.rub || 1; }
         try {
             var st = await state.supabase.from('ff_settings').select('rnp_show_ff').eq('cabinet_id', cab).maybeSingle();
             state.rnpShow = !!(st && st.data && st.data.rnp_show_ff === true);
-        } catch (e) { state.rnpShow = false; }
+        } catch (e) { state.rnpShow = state.rnpShow === true; }
         state.ffs = Object.keys(perFf).map(function (k) { return { name: k, qty: perFf[k].qty, arts: Object.keys(perFf[k].arts).length }; }).sort(function (a, b) { return b.qty - a.qty; });
         state.rows = Object.keys(qty).filter(function (id) { return qty[id] > 0; }).map(function (id) {
             var a = arts[id] || {}, md = a.manual_data || {};

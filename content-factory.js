@@ -1300,7 +1300,6 @@
                 platform: 'instagram',
                 status: 'review',
                 blogger_id: '',
-                publish_at: '',
                 file_url: state.carouselUrls[0],
                 post_url: '',
                 caption: (document.getElementById('cf-car-cap') || {}).value || '',
