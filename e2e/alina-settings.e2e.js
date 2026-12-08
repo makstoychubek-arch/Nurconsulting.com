@@ -24,6 +24,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
                 'wb-proxy': async () => ({}),
                 'alina-sandbox': async (b) => {
                     sbx.push(b);
+                    if (b.action === 'pulse') return { ok: true, version: '2.0', plan: { total: 10, taken: 4, ordered: 2, free: 6, freeModels: ['Айвори'] }, waiting: 0, waitlist: { size: 0 }, clients: [], feed: [], guardian: { watchdog: true, waitlist: 'dry' } };
                     if (b.action === 'texts') return { ok: true, texts: [{ id: 'closed', group: 'Начало', label: 'Места на сегодня закончились', vars: [], text: 'На сегодня места закончились 🙌 Напишите завтра — посмотрим' }, { id: 'open_product', group: 'Начало', label: 'Ответ «актуально» с названием товара', vars: ['товар'], text: 'Да, актуально 🙌 по «{товар}»\nВысылаю ТЗ:' }] };
                     if (b.action === 'reset') { sbxLead = null; return { ok: true, lead: null }; }
                     if (b.action === 'state') return { ok: true, lead: sbxLead };
@@ -41,9 +42,9 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
         await page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
         assert.ok(await page.evaluate(() => !document.querySelector('#nr-ads-tabs [data-av="alina"]') && !/Алина/.test(document.querySelector('#nr-ads-tabs').textContent)), 'отдельной вкладки «Алина» нет');
         await page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
-        await page.waitForSelector('#nr-ads-give [data-act="gear"]', { timeout: 6000 });
+        // карточку прежней таблицы (с шестерёнкой) убрали, окно настроек открываем напрямую
+        await page.evaluate(() => window.NrAlinaSettings.openWindow({ supabase: window.sb || window.supabase }));
         // шестерёнка в «Раздачах» открывает окно настроек Алины; каркас виден сразу, без ожидания базы
-        await page.click('#nr-ads-give [data-act="gear"]');
         await page.waitForSelector('.as-win .as-wrap', { timeout: 3000 });
         assert.ok(await page.evaluate(() => !document.querySelector('.as-overlay').hidden && /Настройки раздач/.test(document.querySelector('.as-win-bar').textContent)), 'окно настроек открыто');
         assert.ok(await page.evaluate(() => { const o = document.querySelector('.as-overlay'); const cs = getComputedStyle(o); return /blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || ''); }), 'фон за окном размыт');
@@ -54,7 +55,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
 
         const tab = async (g, sec) => { await page.click('.as-win .nr-gt-g[data-g="' + g + '"]'); if (sec) await page.click('.as-win .nr-gt-s[data-s="' + sec + '"]'); };
         // настройки разложены по группам: Запуск, Расписание, Ответы, Защита и проверка
-        assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.as-win .nr-gt-g')].map((b) => b.textContent)), ['Запуск', 'Расписание', 'Ответы', 'Защита и проверка'], 'четыре группы настроек');
+        assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.as-win .nr-gt-g')].map((b) => b.textContent)), ['Пульт', 'Запуск', 'Расписание', 'Ответы', 'Защита и проверка'], 'пять групп настроек');
         await tab('say', 'how');
         assert.ok(await page.evaluate(() => !!document.querySelector('.as-phone') && getComputedStyle(document.querySelector('.as-prev')).display !== 'none'), 'на вкладке «Ответы» рядом виден предпросмотр');
         await tab('launch', 'spend');
@@ -177,7 +178,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
         await env2.page.evaluate(() => showTab('advertising'));
         await env2.page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
         await env2.page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
-        await env2.page.waitForSelector('#nr-ads-give [data-act="gear"]'); await env2.page.click('#nr-ads-give [data-act="gear"]');
+        await env2.page.evaluate(() => window.NrAlinaSettings.openWindow({ supabase: window.sb || window.supabase }));
         assert.ok(await until(() => env2.page.evaluate(() => document.querySelector('input[data-k="remindMin"]') && document.querySelector('input[data-k="remindMin"]').value === '25')), 'значение из базы: напоминание 25 минут');
         assert.ok(await env2.page.evaluate(() => !document.querySelector('input[data-k="typing"]').checked), 'из базы: «печатает» выключено');
         assert.strictEqual(await env2.page.evaluate(() => document.querySelector('input[data-k="admitLimit"]').value), '50', 'из базы: лимит 50');
