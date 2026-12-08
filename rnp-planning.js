@@ -58,7 +58,7 @@
         var out = {};
         for (var off = 0; ; off += 1000) {
             var res = await st.db.from('rnp_plans').select('*').eq('cabinet_id', st.cab)
-                .gte('plan_date', from).lte('plan_date', to).range(off, off + 999);
+                .gte('plan_date', from).lte('plan_date', to).order('id').range(off, off + 999);
             if (res.error) throw res.error;
             (res.data || []).forEach(function (r) {
                 (out[r.nm_id] = out[r.nm_id] || {})[r.plan_date] = r;
