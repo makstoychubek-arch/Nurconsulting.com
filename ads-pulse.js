@@ -397,8 +397,9 @@
         return '<span class="adm-ty" data-tip="' + esc(tip) + '"><b>' + up + '</b><span>' + sb[0].map(admIco).join('') + '</span></span>';
     }
     function admBidText(key, camp) {
-        var e = mainEntry(key, camp);
-        return e && e.kop ? fmtInt(kopToSom(e.kop)) : '—';
+        var e = mainEntry(key, camp), i = S.info[key];
+        if (e && e.kop) return fmtInt(kopToSom(e.kop));
+        return i && i.loaded ? '—' : '<span class="adm-bl">000</span>';
     }
     function admRowHtml(cab, camp, skel) {
         var key = keyOf(cab, camp), kind = payKind(camp), live = camp.live, c = camp;

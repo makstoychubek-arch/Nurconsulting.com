@@ -111,7 +111,7 @@
             if (r && r.enabled) {
                 var dry = isDry(r), nk = (r.keep_phrases || []).length;
                 // Ручная кампания со списком: «исключаем всё, чего нет в списке»; «Полки» без списка: исключаем все ключи
-                var label = (nk ? 'Исключаем неразрешённые ключи · разрешено ' + nk : 'Полки · чистка каждые ' + r.interval_min + ' мин') + (dry ? ' · пробный' : '');
+                var label = (nk ? 'Разрешено ' + nk + ' ключей' : 'Полки · ' + r.interval_min + ' мин') + (dry ? ' · пробный' : '');
                 html = '<button type="button" class="shv-pill' + (r.last_status === 'error' ? ' err' : '') + '" data-shv-open="1"><i></i>' + label + '</button>' +
                     '<span class="shv-sub">' + (dry ? 'Пробный режим, WB не трогаем' : 'Исключено ' + (r.excluded_total || 0) + ' фраз') + ' · ' + (r.last_run_at ? 'проверка ' + ago(r.last_run_at) : 'ещё не проверяли') + '</span>';
             }

@@ -4358,3 +4358,7 @@ html body #adv-pulse .adm-na { margin: 0 !important; }
   html body #adv-pulse .adm-fc, html body #adv-pulse .adm-ar { display: none; }
   html body #adv-pulse .adm-det { grid-template-columns: 1fr; padding: 14px; }
 }
+
+html body #adv-pulse .adm-fc .shv-pill { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; padding: 5px 11px; }
+html body #adv-pulse .adm-fc .shv-slot { display: flex; justify-content: flex-end; min-width: 0; max-width: 100%; }
+html body #adv-pulse .adm-det .adp2-trash { display: none; }
