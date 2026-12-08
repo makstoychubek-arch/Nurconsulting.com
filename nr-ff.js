@@ -407,7 +407,7 @@
     async function fbsStocks(db, cab) {
         var out = [];
         for (var from = 0; ; from += 1000) {
-            var r = await db.from('wb_stocks').select('nm_id,quantity,warehouse_name').eq('cabinet_id', cab).eq('stock_scheme', 'fbs').range(from, from + 999);
+            var r = await db.from('wb_stocks').select('nm_id,quantity,warehouse_name').eq('cabinet_id', cab).eq('stock_scheme', 'fbs').order('nm_id').order('warehouse_name').order('tech_size').range(from, from + 999);
             if (r.error) throw r.error;
             out = out.concat((r.data || []).map(function (x) { return Object.assign({}, x, { warehouse_name: cn(x.warehouse_name) }); }));
             if (!r.data || r.data.length < 1000) break;

@@ -838,6 +838,7 @@ const RNP = (() => {
     // Таблицы, которые в последний раз загрузились не до конца (страница не прошла даже со второй попытки)
     const _partialFetch = new Set();
     let _noSnap = false; // свежая выгрузка в обход кэша устройства (после правки себестоимости в «Товарах»)
+    const _PAGE_ORDER = { rnp_daily_data: ['id'], advertising_daily_stats: ['id'], goods_daily_stocks: ['id'], rnp_articles: ['id'], rnp_plans: ['id'], fbs_orders: ['order_id'], wb_stocks: ['nm_id', 'warehouse_name', 'tech_size', 'stock_scheme'] };
     async function _fetchAllRowsWb(table, filters, columns = '*') {
         // Сначала упакованная выгрузка с кэшем устройства (nr-snap.js): одна компактная загрузка вместо десятков страниц.
         // null = не получилось / не подходит, идём прежним постраничным путём.
@@ -851,7 +852,10 @@ const RNP = (() => {
         const MAX_PAGES = 40;
         const BATCH = 6; // страницы после первой тянем пачками параллельно, а не по одной
         const pageQuery = (from) => {
-            let query = _db.from(table).select(columns).range(from, from + PAGE - 1);
+            // Без сортировки страницы по 1000 строк могут пересекаться и терять строки: порядок по ключу стабилен
+            let query = _db.from(table).select(columns);
+            for (const oc of (_PAGE_ORDER[table] || [])) query = query.order(oc, { ascending: true });
+            query = query.range(from, from + PAGE - 1);
             for (const f of (filters || [])) {
                 if (f.op === 'eq') query = query.eq(f.column, f.value);
                 else if (f.op === 'gte') query = query.gte(f.column, f.value);

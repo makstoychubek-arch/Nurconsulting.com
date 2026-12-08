@@ -479,7 +479,8 @@
     async function fetchAll(build) {
         const out = [];
         for (let from = 0; from < 20000; from += 1000) {
-            const { data, error } = await build().range(from, from + 999);
+            // без сортировки страницы по 1000 строк могут пересекаться или терять строки: порядок по id стабилен
+            const { data, error } = await build().order('id', { ascending: true }).range(from, from + 999);
             if (error) throw error;
             out.push(...(data || []));
             if (!data || data.length < 1000) break;

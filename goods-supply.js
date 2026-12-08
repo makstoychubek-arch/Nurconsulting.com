@@ -45,6 +45,7 @@
         st.cab = cab;
         if (!cab || !sb()) return;
         var a = await sb().from('rnp_articles').select('nm_id,name,manual_data,is_active,photo_url').eq('cabinet_id', cab).order('nm_id').range(0, 1999);
+        if (a.error) throw a.error;
         st.arts = (a.data || []).filter(function (x) { return x.is_active !== false; });
         // ФФ кабинета (склады продавца FBS) — для выбора «кто отправлял» в поставке
         try {
@@ -60,6 +61,8 @@
         } catch (e) { st.ffs = []; }
         var s = await sb().from('goods_shipments').select('*').eq('cabinet_id', cab).order('sort_idx', { ascending: true }).order('created_at', { ascending: true }).range(0, 1999);
         var p = await sb().from('production_orders').select('*').eq('cabinet_id', cab).order('created_at', { ascending: false }).range(0, 1999);
+        if (s.error) throw s.error; if (p.error) throw p.error;
+        if (cab !== cabId()) return;
         st.rows.ship = s.data || [];
         st.canClusters = st.rows.ship.length ? ('clusters' in st.rows.ship[0]) : false;
         st.rows.prod = p.data || [];
