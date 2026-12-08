@@ -631,10 +631,18 @@
         return '<div class="rp-tabs" role="tablist">' + t.map(function (x) { return '<button type="button" role="tab" class="' + (M.tab === x[0] ? 'on' : '') + '" data-mt="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
     }
     // Выбор цветов: по умолчанию вся группа, нажали на фото и правится только он (или несколько отмеченных)
+    // Цена под фото: пока ничего не введено, текущая; введено, у выбранных сразу видно новую (и была зачёркнуто)
+    function pkPrice(M, nm, on) {
+        var cur = S.prices[nm] || 0;
+        if (!cur) return '<i>—</i>';
+        if (M.val === '' || !on) return '<i' + (M.val !== '' ? ' class="off"' : '') + '>' + fmt(cur) + '</i>';
+        var t = nextPrice(cur, M.mode, M.val), wrong = t < 100 || t > 1000000;
+        return '<i class="new' + (wrong ? ' bad' : t < cur ? ' dn' : t > cur ? ' up' : '') + '"><s>' + fmt(cur) + '</s>' + fmt(t) + '</i>';
+    }
     function pickHtml(M) {
         var n = Object.keys(M.pick).filter(function (k) { return M.pick[k]; }).length, all = n === M.all.length;
         return '<div class="rp-pickh"><div class="rp-seg"><button type="button" class="rp-sg' + (all ? ' on' : '') + '" data-pk="all">Вся группа · ' + M.all.length + '</button><button type="button" class="rp-sg' + (all ? '' : ' on') + '" data-pk="sel">Выбранные · ' + (all ? 0 : n) + '</button></div></div>' +
-            '<div class="rp-pick">' + M.all.map(function (nm) { var a = artOf(nm) || {}, on = M.pick[nm]; return '<button type="button" class="rp-pk' + (on ? ' on' : '') + '" data-pn="' + nm + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(a.name || nm) + '"><span class="rp-ph">' + (pic(a) ? '<img src="' + esc(pic(a)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span><i>' + (S.prices[nm] ? fmt(S.prices[nm]) : '—') + '</i></button>'; }).join('') + '</div>';
+            '<div class="rp-pick">' + M.all.map(function (nm) { var a = artOf(nm) || {}, on = M.pick[nm]; return '<button type="button" class="rp-pk' + (on ? ' on' : '') + '" data-pn="' + nm + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(a.name || nm) + '"><span class="rp-ph">' + (pic(a) ? '<img src="' + esc(pic(a)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>' + pkPrice(M, nm, on) + '</button>'; }).join('') + '</div>';
     }
     function histHtml(M) {
         var h = M.hist; if (!h || !h.length) return '';

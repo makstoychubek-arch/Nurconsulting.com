@@ -43,6 +43,15 @@ const tables = {
         assert.ok(await page.evaluate(() => document.querySelectorAll('.rp-sub .rp-it.sel').length === 3), 'кружок склейки выбирает все три');
         await page.click('.rp-gt');
         assert.strictEqual(await page.evaluate(() => document.querySelectorAll('.rp-sub').length), 0, 'повторное нажатие закрывает ряд');
+        // Окно «Цена»: ввели 1 в «−%», под фото сразу видна новая цена
+        await page.evaluate(() => document.querySelector('[data-act="price"][data-g]:not([data-g="sel"])').click());
+        await page.waitForSelector('#rp-modal .rp-pk');
+        await page.evaluate(() => document.querySelector('#rp-modal [data-mt="p"]').click());
+        await page.evaluate(() => document.querySelector('#rp-modal [data-pm="down"]').click());
+        await page.fill('#rp-val', '1');
+        const pv = await page.evaluate(() => [...document.querySelectorAll('#rp-modal .rp-pk i.new')].map((i) => ({ was: i.querySelector('s').textContent.replace(/\s/g, ''), now: i.textContent.replace(i.querySelector('s').textContent, '').replace(/\s/g, '') })));
+        assert.ok(pv.length >= 1, 'под фото показана новая цена: ' + JSON.stringify(pv));
+        pv.forEach((x) => assert.strictEqual(Number(x.now), Math.round(Number(x.was) * 0.99), 'цена −1%: ' + JSON.stringify(x)));
         assert.strictEqual(errs.length, 0, 'ошибки: ' + errs.join('; '));
         console.log('e2e склейки плиток по цене: все проверки прошли');
     } finally { await browser.close(); srv.close(); }
