@@ -25,6 +25,9 @@ async function open(browser, base) {
     env.t0 = Date.now();
     await env.page.evaluate(() => showTab('advertising'));
     await env.page.waitForFunction(() => window.AdsHQ && window.AdsHQ.getModelReady && window.AdsHQ.getModelReady(), null, { timeout: 15000 });
+    // список «как в макете»: управление кампанией (режим, баланс) раскрывается по нажатию на строку
+    await env.page.waitForFunction(() => document.querySelector('.adm-row:not(.skel) .adm-r'), null, { timeout: 15000 });
+    await env.page.evaluate(() => document.querySelectorAll('.adm-row:not(.skel):not(.open) .adm-r').forEach((r) => r.click()));
     await env.page.locator('.ads-sl').first().waitFor({ state: 'attached' });
     return env;
 }
@@ -50,6 +53,9 @@ test('«Полки»: в «Пульте» у кампании метка с чи
 });
 
 test('«Пауза» по кампании: статус на экране меняется сразу, WB догоняет в фоне', async ({ page, calls }) => {
+    // в режиме «Только активные» поставленная на паузу строка уходит из списка; проверяем статус в полном списке
+    await page.evaluate(() => document.querySelector('.adm-sw.on')?.click());
+    await page.waitForTimeout(200);
     const sel = '.ads-sl:not(.p0) .ads-sl-b[data-pos="0"]';
     const wb = await page.locator(sel).first().evaluate((el) => el.closest('.ads-sl').dataset.wb);
     const t0 = Date.now();
@@ -75,10 +81,10 @@ test('ползунок 0 / 1 / A: «A» помечает кампанию авт
 test('Пульт: обновление и фоновая подгрузка ставок не пересоздают строки (без «трясёт»)', async ({ page }) => {
     // Раньше render() целиком стирал #adv-pulse через innerHTML при каждой перерисовке AdsHQ,
     // а patchRow() подменял строку через replaceWith — ползунки теряли фокус и мигали на каждое обновление.
-    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adp2-row').length >= 4, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adm-row:not(.skel)').length >= 3, null, { timeout: 5000 });
     await page.evaluate(() => {
         window.__tagged = [];
-        document.querySelectorAll('#adv-pulse .adp2-row, #adv-pulse .adp2-sl button').forEach((el, i) => {
+        document.querySelectorAll('#adv-pulse .adm-row, #adv-pulse .adp2-sl button').forEach((el, i) => {
             el.__identityTag = 'keep-' + i;
             window.__tagged.push(el);
         });
@@ -91,9 +97,9 @@ test('Пульт: обновление и фоновая подгрузка ст
 });
 
 test('Окно кампании: открывается сразу, есть блоки макета, ESC закрывает, страница не уезжает вбок', async ({ page }) => {
-    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adp2-head').length >= 4, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adm-r').length >= 3, null, { timeout: 5000 });
     const t0 = Date.now();
-    await page.locator('#adv-pulse .adp2-head .adp2-nm').first().click();
+    await page.locator('#adv-pulse .adm-det [data-pact="open"]').first().click();
     await page.waitForSelector('.adp2-body.cw .cw-hd', { timeout: 300 });
     assert.ok(Date.now() - t0 < 300, 'окно открылось за ' + (Date.now() - t0) + ' мс');
     const has = await page.evaluate(() => ['.cw-grid2', '.cw-zones', '.cw-prod', '.cw-x'].every((s) => document.querySelector('.adp2-body.cw ' + s)));
@@ -119,7 +125,7 @@ test('Дашборд на телефоне: новый компактный ви
 });
 
 test('Пульт: у каждой РК виден баланс, по нажатию открывается пополнение и сумма уходит в WB', async ({ page, calls }) => {
-    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adp2-bal').length >= 4, null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adp2-bal').length >= 3, null, { timeout: 5000 });
     const bals = await page.evaluate(() => [...document.querySelectorAll('#adv-pulse .adp2-bal b')].map((b) => b.textContent.trim()));
     assert.ok(bals.every((t) => /сом|—/.test(t)), 'в каждой строке есть баланс в сомах: ' + bals.join(', '));
     assert.ok(await page.locator('#adv-pulse .adp2-bal b.bad').count() >= 1, 'маленький баланс (меньше 300 ₽) подсвечен');
@@ -178,8 +184,8 @@ test('после жёсткого обновления РК сразу пока�
 
 test('Окна из окна кампании открываются поверх него: выбор товара и уведомление', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adp2-head').length >= 4, null, { timeout: 5000 });
-    await page.locator('#adv-pulse .adp2-head .adp2-nm').first().click();
+    await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adm-r').length >= 3, null, { timeout: 5000 });
+    await page.locator('#adv-pulse .adm-det [data-pact="open"]').first().click();
     // на телефоне блок товаров свёрнут: раскрываем нажатием на строку «Товары»
     await page.waitForSelector('.adp2-body.cw .cw-prod .cw-ch', { timeout: 2000 });
     await page.click('.adp2-body.cw .cw-prod .cw-ch');

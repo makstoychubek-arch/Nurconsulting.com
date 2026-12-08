@@ -372,6 +372,88 @@
         if (!t || (nmCount || 0) < 2) return '';
         return '<small class="adp2-main">главный: ' + esc(t) + '</small>';
     }
+
+    /* ───────── Список кампаний «как в макете» (от владельца, 8 декабря 2026) ───────── */
+    var ADM_IC = {
+        search: '<path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5"/>',
+        shelf: '<path d="M4 3v18M20 3v18M4 9h16M4 15h16M8 9V6M12 9V5M8 15v-3M13 15v-4"/>',
+        tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+        uni: '<path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/>'
+    };
+    function admIco(k) { return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ADM_IC[k] + '</svg>'; }
+    /* подтип кампании: [иконки, название подтипа, описание] */
+    function admSub(camp, kind) {
+        var bt = String(camp.bidType || '').toLowerCase(), pl = camp.placements || {};
+        if (kind === 'cpm') return bt === 'unified' ? [['uni'], 'единая', 'Рекомендации, поиск и полки по одной ставке'] : [['tool'], 'ручная', 'Поиск, ставка на релевантных ключах'];
+        var se = !!pl.search, re = !!(pl.recommendations || pl.carousel || pl.shelf);
+        if (se && re) return [['shelf', 'search'], 'полка + поиск', 'Полки и поиск вместе'];
+        if (re) return [['shelf'], 'полка', 'Только полки'];
+        if (se) return [['search'], 'поиск', 'Только поиск'];
+        return [['tool'], 'ручная', 'Ставка вручную'];
+    }
+    function admTypeHtml(camp, kind) {
+        var sb = admSub(camp, kind), up = kind === 'cpc' ? 'CPC' : 'CPM';
+        var tip = up + ' · ' + sb[1] + '|' + (kind === 'cpc' ? 'Оплата за клик' : 'Оплата за показы') + '. ' + sb[2];
+        return '<span class="adm-ty" data-tip="' + esc(tip) + '"><b>' + up + '</b><span>' + sb[0].map(admIco).join('') + '</span></span>';
+    }
+    function admBidText(key, camp) {
+        var e = mainEntry(key, camp);
+        return e && e.kop ? fmtInt(kopToSom(e.kop)) : '—';
+    }
+    function admRowHtml(cab, camp, skel) {
+        var key = keyOf(cab, camp), kind = payKind(camp), live = camp.live, c = camp;
+        var ov = S.ov[key]; if (ov && ov.paused != null) live = !ov.paused;
+        var A = root.AdsHQ, m = function (k) { return A && A.formatMetric ? A.formatMetric(c, k) : '—'; };
+        var f = (A && A.COL_PRESETS) ? '' : '';
+        var open = !!(S.exp && S.exp[key]);
+        var cp = '<span class="adm-cp" data-cp="' + esc(camp.wbId) + '" title="Копировать номер">' + esc(camp.wbId) + '</span>';
+        return '<article class="adp2-row adm-row' + (open ? ' exp' : '') + (S.open[key] ? ' open' : '') + (live ? '' : ' off') + '" data-key="' + esc(key) + '">' +
+            '<div class="adm-r" data-pact="exp" data-key="' + esc(key) + '">' +
+            '<div class="adm-ph">' + mainPhotoHtml(cab, camp, kind) + '</div>' +
+            '<div class="adm-nm"><b>' + esc(camp.name) + '</b><small><span class="adm-dot' + (live ? '' : ' off') + '"></span>' + cp + (live ? '' : ' · пауза') + '</small></div>' +
+            admTypeHtml(camp, kind) +
+            '<span class="adm-mm"><span class="adm-n adm-bid" data-l="Ставка">' + admBidText(key, camp) + '</span>' +
+            '<span class="adm-n" data-l="Клики">' + esc(m('clicks')) + '</span><span class="adm-n adm-x" data-l="CTR">' + esc(m('ctr')) + '</span><span class="adm-n" data-l="Заказы">' + esc(m('orders')) + '</span></span>' +
+            '<span class="adm-fc">' + (root.AdvShelves ? root.AdvShelves.slotHtml(cab.id, camp.wbId) : '') + '</span><span class="adm-ar">›</span>' +
+            '</div>' + (open ? admDetHtml(key, cab, camp, kind, live) : '') + (S.open[key] ? bodyHtml(key, cab, camp, kind, live) : '') + '</article>';
+    }
+    function admDetHtml(key, cab, camp, kind, live) {
+        var A = root.AdsHQ, m = function (k) { return A && A.formatMetric ? A.formatMetric(camp, k) : '—'; };
+        var info = S.info[key], nms = info && info.loaded ? effectiveNms(info.nms, S.ov[key]) : (camp.nmId ? [camp.nmId] : []);
+        var b = balOf(key, camp);
+        var kv = [['Показы', m('views')], ['Расход', m('spend')], ['Доля', m('drr')]].map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '<div><small>Баланс</small>' + balHtml(key, camp) + '</div>';
+        var arts = nms.slice(0, 12).map(function (n) { return '<span class="adm-cp adm-art" data-cp="' + n + '" title="Копировать артикул">' + n + '</span>'; }).join('') || '<span class="adp2-mut">артикулы подгружаются…</span>';
+        var sb = admSub(camp, kind), keyFn = '';
+        var bidFn = '<div class="adm-fn"><div class="adm-fh"><b>Ставка</b><span class="adp2-pos">' + switchHtml(key, camp, live) + abToggleHtml(key, camp, kind) + '</span></div>' +
+            '<p>0 выключена, 1 включена, A автопилот сам ведёт ставку по ДРР.</p></div>';
+        if (kind === 'cpm') {
+            var AS = root.AdvShelves, on = AS && AS.has(cab.id, camp.wbId), uni = sb[1] === 'единая';
+            keyFn = '<div class="adm-fn"><div class="adm-fh"><b>Ключи</b>' +
+                (on ? '<span class="adm-fs"><span class="shv-slot" data-shv-cab="' + esc(cab.id) + '" data-shv-adv="' + esc(camp.wbId) + '"></span></span>' :
+                    '<button type="button" class="adm-go" data-pact="admkeys" data-key="' + esc(key) + '">' + (uni ? 'Включить «Полки»' : 'Разрешённые ключи') + '</button>') + '</div>' +
+                '<p>' + (uni ? '«Полки»: сайт сам исключает все ключи, показы идут только в рекомендациях и на полках. Проверка каждые 5–10 минут, 24/7.' : '«Разрешённые ключи»: платим только за релевантные, остальные исключаются сами.') + '</p></div>';
+        } else keyFn = '<div class="adm-fn"><p class="adm-na">CPC: ключами управлять нельзя, доступны ставка, пауза и бюджет.</p></div>';
+        return '<div class="adm-det"><div class="adm-g"><div class="adm-cap">Показатели</div><div class="adm-kv">' + kv + '</div>' +
+            '<div class="adm-cap" style="margin-top:14px">Артикулы</div><div class="adm-arts">' + arts + '</div>' +
+            '<div class="adm-bar"><button type="button" class="adm-btn" data-pact="toggle" data-key="' + esc(key) + '">' + (live ? 'Пауза' : 'Запустить') + '</button>' +
+            '<button type="button" class="adm-btn" data-pact="open" data-key="' + esc(key) + '">Открыть кампанию</button></div></div>' +
+            '<div class="adm-g"><div class="adm-cap">Функции кампании</div>' + bidFn + keyFn + '</div></div>';
+    }
+    function admHeadHtml() {
+        return '<div class="adm-hd" data-key="hd" aria-hidden="true"><span></span><span>Кампания</span><span class="c">Тип</span><span class="r">Ставка</span><span class="r">Клики</span><span class="r adm-x">CTR</span><span class="r">Заказы</span><span class="r">Функции</span><span></span></div>';
+    }
+    function admSwHtml() {
+        var on = admActiveOnly();
+        return '<div class="adm-sbar" data-key="flt"><button type="button" class="adm-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-pact="admact"><i></i>Только активные</button></div>';
+    }
+    function admActiveOnly() { try { return localStorage.getItem('nr_adl_active') !== '0'; } catch (_) { return true; } }
+    /* Каркас готов сразу: те же строки, цифры размыты, пока идут данные */
+    function admSkelRow(i) {
+        var b = function (t) { return '<span class="adm-n adm-bl">' + t + '</span>'; };
+        return '<article class="adp2-row adm-row skel" data-key="skel:' + i + '" aria-hidden="true"><div class="adm-r"><div class="adm-ph"><span class="adp2-ph"><i class="adp2-mph"></i></span></div>' +
+            '<div class="adm-nm"><b class="adm-bl">Название кампании</b><small class="adm-bl">00000000</small></div><span class="adm-ty"><b class="adm-bl">CPM</b></span>' +
+            '<span class="adm-mm">' + b('000') + b('000') + '<span class="adm-n adm-x adm-bl">0,0%</span>' + b('00') + '</span>' + '<span class="adm-fc"></span><span class="adm-ar"></span></div></article>';
+    }
     /* ───────── Автобиддер: отдельный ползунок в строке (только CPM) и окно первого включения ───────── */
     function abOn(key, camp) {
         if (S.ab && S.ab[key] != null) return !!S.ab[key];
@@ -653,6 +735,7 @@
         });
     }
     function mountSlots() {
+        if (root.AdvShelves && root.AdvShelves.paintSlots) { try { root.AdvShelves.paintSlots(); } catch (e) { /* метка не критична */ } }
         var host = $('adv-pulse'); if (!host || !root.AdvStats || typeof root.AdvStats.mount !== 'function') return;
         S.mounted = S.mounted || new WeakSet();
         Array.prototype.forEach.call(host.querySelectorAll('.adp2-row.open .adp2-slot'), function (el) {
@@ -794,14 +877,19 @@
     function render() {
         var host = $('adv-pulse'); if (!host || S.view !== 'pulse') return;
         S.rows = (root.AdsHQ && root.AdsHQ.getVisibleRows) ? applyHeldOrder(root.AdsHQ.getVisibleRows()) : [];
+        // первый вход: фильтр «Только активные» по сохранённому выбору (по умолчанию включён)
+        if (!S.admF && root.AdsHQ && root.AdsHQ.setCampFilter && root.AdsHQ.getModelReady && root.AdsHQ.getModelReady()) {
+            S.admF = 1; var want = admActiveOnly() ? 'active' : 'all';
+            if (root.AdsHQ.getCampFilter() !== want) { root.AdsHQ.setCampFilter(want); return; }
+        }
         var total = 0, html = '';
         S.rows.forEach(function (cab) {
             if (S.rows.length > 1 && cab.campaigns.length) html += '<h3 class="adp2-cab" data-key="cab:' + esc(cab.id) + '"><b>' + esc(cab.name) + '</b><span>' + cab.campaigns.length + ' ' + campWord(cab.campaigns.length) +'</span></h3>';
-            cab.campaigns.forEach(function (camp) { total++; html += rowHtml(cab, camp); });
+            cab.campaigns.forEach(function (camp) { total++; html += admRowHtml(cab, camp); });
         });
-        if (!root.AdsHQ || !root.AdsHQ.getModelReady || !root.AdsHQ.getModelReady()) html = [0, 1, 2, 3].map(skelRowHtml).join('');
+        if (!root.AdsHQ || !root.AdsHQ.getModelReady || !root.AdsHQ.getModelReady()) html = [0, 1, 2, 3, 4, 5].map(admSkelRow).join('');
         else if (!total && !S.virtual.length) html = '<div class="adp2-empty" data-key="empty">Кампаний по выбранному фильтру нет. Нажмите «Новая РК», чтобы создать.</div>';
-        var full = fltHtml() + headerHtml() + virtualHtml() + html;
+        var full = admSwHtml() + admHeadHtml() + virtualHtml() + html;
         // Полная перерисовка списка на каждое обновление данных роняла фокус и сбрасывала ползунки
         // («трясло» при любом обновлении) — теперь патчим по data-key, как в ads-command-center.js.
         var fresh = null;
@@ -821,7 +909,7 @@
         if (!f || !el) return;
         var focused = doc.activeElement && el.contains(doc.activeElement) ? doc.activeElement : null;
         if (focused && (focused.classList.contains('adp2-num') || focused.classList.contains('adp2-rg'))) { refreshBid(key); var cb = el.querySelector('[data-chipbox]'); if (cb) cb.innerHTML = chipHtml(key); return; }
-        var tmp = doc.createElement('div'); tmp.innerHTML = rowHtml(f.cab, f.camp);
+        var tmp = doc.createElement('div'); tmp.innerHTML = admRowHtml(f.cab, f.camp);
         freezeSlots(el, tmp);
         // Закрытие окна: морфинг не удаляет блок с полями ввода, поэтому убираем окно сами
         var oldBody = el.querySelector(':scope > .adp2-body');
@@ -1249,12 +1337,24 @@
 
     /* ───────── события ───────── */
     function onClick(e) {
+        var cpEl = e.target.closest && e.target.closest('.adm-cp');
+        if (cpEl) {
+            e.stopPropagation(); var v = String(cpEl.dataset.cp || '');
+            try { Promise.resolve(root.navigator.clipboard.writeText(v)).catch(function () {}); } catch (er) { /* без буфера */ }
+            toast('Скопировано ' + esc(v)); return;
+        }
         // клик по затемнению вокруг окна кампании закрывает его
         if (e.target.classList && e.target.classList.contains('adp2-row') && e.target.classList.contains('open')) { var ck = e.target.dataset.key; S.open[ck] = false; patchRow(ck); return; }
         var t = e.target.closest('[data-pact]');
         closeMenus(t && t.closest('.cw-dots'));
         if (!t) return;
         var key = t.dataset.key, act = t.dataset.pact;
+        if (act === 'exp') {
+            if (e.target.closest('.adm-cp')) return;
+            S.exp = S.exp || {}; S.exp[key] = !S.exp[key];
+            if (S.exp[key]) { var fe = findCamp(key); if (fe) artsOf(fe.cab.id).then(function () { patchRow(key); }); ensureInfo(key); }
+            patchRow(key); return;
+        }
         if (act === 'open') {
             if (e.target.closest('.adp2-bw') && !e.target.closest('.adp2-range,.adp2-load')) return;
             var wasOpen = !!S.open[key];
@@ -1274,6 +1374,8 @@
         else if (act === 'abt') abToggle(key);
         else if (act === 'prodtgl') { if (e.target.closest('.cw-tools')) return; S.pc = S.pc || {}; S.pc[key] = !S.pc[key]; patchRow(key); }
         else if (act === 'colmode') { try { localStorage.setItem('nr_adp2_cols', colMode() === 'all' ? 'main' : 'all'); } catch (_) {} render(); }
+        else if (act === 'admact') { var on2 = !admActiveOnly(); try { localStorage.setItem('nr_adl_active', on2 ? '1' : '0'); } catch (_) {} if (root.AdsHQ && root.AdsHQ.setCampFilter) root.AdsHQ.setCampFilter(on2 ? 'active' : 'all'); render(); }
+        else if (act === 'admkeys') { var fk = findCamp(key); if (fk && root.AdvShelves) { var uni2 = String(fk.camp.bidType || '').toLowerCase() === 'unified'; if (uni2 && root.AdvShelves.enable) root.AdvShelves.enable(fk.cab.id, fk.camp.wbId).then(function () { patchRow(key); }); else root.AdvShelves.openAllowed(fk.cab.id, fk.camp.wbId); } }
         else if (act === 'flt') { if (root.AdsHQ && root.AdsHQ.setCampFilter) { root.AdsHQ.setCampFilter(t.dataset.f); render(); } }
         else if (act === 'allowed') { var fa = findCamp(key); if (fa && root.AdvShelves && root.AdvShelves.openAllowed) root.AdvShelves.openAllowed(fa.cab.id, fa.camp.wbId); }
         else if (act === 'toggle') { holdOrder(); togglePause(key); }
@@ -1419,6 +1521,18 @@
         doc.addEventListener('advctl:change', function (e) { var k = e && e.detail && e.detail.key; if (k && S.open[k]) patchRow(k); });
         host.addEventListener('click', onClick); host.addEventListener('input', onInput); host.addEventListener('change', onChange); host.addEventListener('keydown', onKey);
         mountSwitch();
+        /* подсказка по типу кампании: появляется сразу */
+        var tipEl = doc.createElement('div'); tipEl.id = 'adm-tip'; doc.body.appendChild(tipEl);
+        host.addEventListener('mouseover', function (e) {
+            var t = e.target.closest && e.target.closest('.adm-ty');
+            if (!t) { tipEl.className = ''; return; }
+            var p = String(t.dataset.tip || '').split('|');
+            tipEl.innerHTML = '<b>' + esc(p[0]) + '</b><span>' + esc(p[1] || '') + '</span>';
+            var r = t.getBoundingClientRect(); tipEl.className = 'on';
+            tipEl.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tipEl.offsetWidth / 2, root.innerWidth - tipEl.offsetWidth - 8)) + 'px';
+            tipEl.style.top = (r.bottom + 8) + 'px';
+        });
+        host.addEventListener('mouseleave', function () { tipEl.className = ''; });
         if (root.AdsHQ && root.AdsHQ.onRendered) root.AdsHQ.onRendered(function () { if (S.view === 'pulse') render(); });
         setView(S.view);
     }
