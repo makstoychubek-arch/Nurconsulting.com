@@ -37,16 +37,21 @@ async function openApp(browser, base, opts = {}) {
     const userId = opts.userId || USER_ID;
     const email = opts.email || 'qa@example.test';
     const ctx = await browser.newContext(opts.phone
-        ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' }
-        : { viewport: { width: 1400, height: 900 } });
+        ? { timezoneId: 'Asia/Bishkek', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' }
+        : { timezoneId: 'Asia/Bishkek', viewport: { width: 1400, height: 900 } });
     const now = Math.floor(Date.now() / 1000);
     const user = { id: userId, aud: 'authenticated', role: 'authenticated', email, app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
     const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const jwt = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: userId, role: 'authenticated', exp: now + 3600, aud: 'authenticated' }) + '.sig';
     const session = { access_token: jwt, refresh_token: 'rt', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, user };
-    await ctx.addInitScript(([k, v]) => {
-        try { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('nr_welcome_v1', '1'); } catch (e) {}
-    }, ['sb-fiukyfyhotctvfdidktx-auth-token', session]);
+    // Период вкладок по умолчанию «с 1-го числа месяца»: в начале месяца это 1–7 дней, и проверки с данными за 12–14 дней
+    // зависели от даты запуска. Фиксируем «30 дней назад по конец месяца», чтобы результат не зависел от числа месяца.
+    const dIso = (n) => new Date(Date.now() + 6 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
+    const monthEnd = (() => { const d = new Date(Date.now() + 6 * 3600e3); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); })();
+    const rangeMap = {}; ['rnp', 'rnp-planning', 'planning', 'logistics', 'control', 'summary'].forEach((t) => { rangeMap[t] = { from: dIso(29), to: monthEnd }; });
+    await ctx.addInitScript(([k, v, rk, rv]) => {
+        try { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('nr_welcome_v1', '1'); if (!localStorage.getItem(rk)) localStorage.setItem(rk, JSON.stringify(rv)); } catch (e) {}
+    }, ['sb-fiukyfyhotctvfdidktx-auth-token', session, 'nr_date_range_by_tab_v1', rangeMap]);
 
     const tables = opts.tables || {};
     const rpcs = Object.assign({ is_staff: true, has_paid_access: true, is_super_admin: false }, opts.rpcs || {});
