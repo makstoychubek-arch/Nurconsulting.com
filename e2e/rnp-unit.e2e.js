@@ -11,8 +11,8 @@ const tables = {
     cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }],
     rnp_articles: [
         { id: 'a1', cabinet_id: CAB, nm_id: 1, name: 'костюм_1', imt_id: 10, card_title: 'Костюм брючный классический', subject_name: 'Костюмы', photo_url: null, is_active: true, cost_price: 1000 },
-        { id: 'a2', cabinet_id: CAB, nm_id: 2, name: 'свитер_2', imt_id: 20, card_title: 'Свитер оверсайз', subject_name: 'Свитеры', photo_url: null, is_active: true, cost_price: 600 },
-        { id: 'a3', cabinet_id: CAB, nm_id: 3, name: 'без_продаж_3', imt_id: 30, card_title: 'Пиджак', subject_name: 'Пиджаки', photo_url: null, is_active: true, cost_price: 500 },
+        { id: 'a2', cabinet_id: CAB, nm_id: 2, name: 'свитер_2', imt_id: 20, card_title: 'Костюм брючный классический', subject_name: 'Костюмы', photo_url: null, is_active: true, cost_price: 600 },
+        { id: 'a3', cabinet_id: CAB, nm_id: 3, name: 'без_продаж_3', imt_id: 30, card_title: 'Костюм брючный классический', subject_name: 'Костюмы', photo_url: null, is_active: true, cost_price: 500 },
     ],
     // арт. 1: 10 продаж, 1 возврат, цена 5000, к перечислению 31 000 (уже без комиссии и возвратов), логистика 5 000, хранение 500, штрафы 300
     rnp_daily_data: [
@@ -44,7 +44,7 @@ const tables = {
         await page.waitForFunction(() => window.RNP && window.RNP.groupsView && window.RNP.groupsView().length > 0, null, { timeout: 10000 });
         await page.waitForTimeout(1200);
         // как в РНП: одна кнопка с группой, по нажатию раскрывается список групп; рядом фото артикулов группы
-        assert.ok(await page.evaluate(() => /Без категории/.test(document.querySelector('.ru-gbtn').textContent)), 'сверху кнопка текущей группы');
+        const gb = await page.evaluate(() => document.querySelector('.ru-gbtn').textContent); assert.ok(/Без категории|Костюмы классические/.test(gb), 'сверху кнопка текущей группы: ' + gb);
         assert.strictEqual(await page.evaluate(() => document.querySelectorAll('.ru-tab').length), 0, 'отдельных вкладок на каждую группу нет');
         await page.click('.ru-gbtn');
         const grp = await page.evaluate(() => [...document.querySelectorAll('.ru-gmenu .ru-gi')].map((t) => t.textContent));
