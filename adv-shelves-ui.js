@@ -57,6 +57,11 @@
             toast('error', 'Не сохранилось', 'Повторите. ' + ((e && e.message) || ''));
         });
     }
+    /* Включить «Полки» на кампании одним нажатием: без вопросов, проверка каждые 5 минут, сразу по-настоящему */
+    function enable(cab, adv) {
+        remember(cab, adv, 'shelves');
+        return save(cab, adv, { enabled: true, interval_min: 5, dry_run_until: null }).then(function () { toast('success', 'Полки включены', 'Чистка каждые 5 мин'); });
+    }
     function setEnabled(cab, adv, on) { if (rows[key(cab, adv)]) return save(cab, adv, { enabled: !!on }); return Promise.resolve(); }
 
     // ===== Вопрос при включении «A» =====
@@ -327,5 +332,5 @@
         });
     }
     function keepCount(cab, adv) { var r = rows[key(cab, adv)]; return r && r.keep_phrases ? r.keep_phrases.length : 0; }
-    root.AdvShelves = { openAllowed: openAllowed, keepCount: keepCount, has: has, needsAsk: needsAsk, ask: ask, slotHtml: slotHtml, setEnabled: setEnabled, load: load, paintSlots: paintSlots, isShelvesName: isShelvesName };
+    root.AdvShelves = { enable: enable, openAllowed: openAllowed, keepCount: keepCount, has: has, needsAsk: needsAsk, ask: ask, slotHtml: slotHtml, setEnabled: setEnabled, load: load, paintSlots: paintSlots, isShelvesName: isShelvesName };
 })(typeof window !== 'undefined' ? window : globalThis);
