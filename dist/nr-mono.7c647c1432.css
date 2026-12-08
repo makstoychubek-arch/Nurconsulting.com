@@ -4285,3 +4285,11 @@ html[data-theme] body #tab-settings .nrs-cab i.nrs-no { color: var(--red, #c42b2
 }
 html body .ps-table th:not([class*="ps-gh"]), html body .ps-pk th, html body .ps-ptab th { color: var(--text-secondary); }
 html body .ps-wtab .ps-totrow .ps-t0 { background: #c42b2b; }
+
+/* Окно «Цена»: под фото сразу видна новая цена (было зачёркнуто) */
+html body .rp-pk i.off { opacity: .45; }
+html body .rp-pk i.new { line-height: 1.15; }
+html body .rp-pk i.new s { display: block; font-size: 10px; font-weight: 600; opacity: .55; }
+html body .rp-pk i.new.dn { color: var(--red, #c42b1c); }
+html body .rp-pk i.new.up { color: var(--green, #16803c); }
+html body .rp-pk i.new.bad { color: var(--red, #c42b1c); text-decoration: underline wavy; }
