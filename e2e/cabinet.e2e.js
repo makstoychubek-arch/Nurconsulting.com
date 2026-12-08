@@ -44,7 +44,7 @@ function fixtures() {
     const daily = [];
     ARTS.forEach((a, i) => {
         for (let d = 0; d < DAYS; d++) {
-            daily.push({ cabinet_id: CAB, nm_id: a.nm, date: day(d), orders_count: ORDERS_PER_DAY[i], orders_sum: ORDERS_PER_DAY[i] * 5000, sales_count: 6 + i, sales_sum: (6 + i) * 5000, ad_spend: 500, impressions: 1000, clicks: 50 });
+            daily.push({ cabinet_id: CAB, nm_id: a.nm, date: day(d + 1), orders_count: ORDERS_PER_DAY[i], orders_sum: ORDERS_PER_DAY[i] * 5000, sales_count: 6 + i, sales_sum: (6 + i) * 5000, ad_spend: 500, impressions: 1000, clicks: 50 });
         }
     });
     return {
@@ -56,15 +56,18 @@ function fixtures() {
 }
 
 async function newCabinetPage(browser, base) {
-    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const ctx = await browser.newContext({ timezoneId: 'Asia/Bishkek', viewport: { width: 1400, height: 900 } });
     const now = Math.floor(Date.now() / 1000);
     const user = { id: USER_ID, aud: 'authenticated', role: 'authenticated', email: 'qa@example.test', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
     const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const jwt = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: USER_ID, role: 'authenticated', exp: now + 3600, aud: 'authenticated' }) + '.sig';
     const session = { access_token: jwt, refresh_token: 'rt', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, user };
-    await ctx.addInitScript(([k, v]) => {
-        try { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('nr_welcome_v1', '1'); } catch (e) {}
-    }, ['sb-fiukyfyhotctvfdidktx-auth-token', session]);
+    // период РНП по умолчанию «с 1-го числа» зависит от даты запуска: фиксируем 30 дней назад по конец месяца
+    const dIso = (n) => new Date(Date.now() + 6 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
+    const bd = new Date(Date.now() + 6 * 3600e3), monthEnd = new Date(Date.UTC(bd.getUTCFullYear(), bd.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+    await ctx.addInitScript(([k, v, rk, rv]) => {
+        try { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('nr_welcome_v1', '1'); if (!localStorage.getItem(rk)) localStorage.setItem(rk, JSON.stringify(rv)); } catch (e) {}
+    }, ['sb-fiukyfyhotctvfdidktx-auth-token', session, 'nr_date_range_by_tab_v1', { rnp: { from: dIso(29), to: monthEnd } }]);
 
     const tables = fixtures();
     const rpcs = { is_staff: true, has_paid_access: true, is_super_admin: false };
@@ -91,10 +94,15 @@ async function newCabinetPage(browser, base) {
     page.on('pageerror', (e) => errors.push(String(e.message || e)));
     await page.goto(base + '/space');
     await page.waitForFunction(() => typeof showTab === 'function');
-    await page.evaluate(() => showTab('rnp'));
+    // приложение само открывает «свою» вкладку при старте и может перебить showTab: повторяем, пока РНП не станет видимой
+    for (let k = 0; k < 6; k++) {
+        await page.evaluate(() => showTab('rnp'));
+        const shown = await page.waitForFunction(() => getComputedStyle(document.getElementById('tab-rnp')).display !== 'none', null, { timeout: 2500 }).then(() => true, () => false);
+        if (shown) break;
+    }
     await page.locator('.rnp-cat-name', { hasText: 'Укороченные' }).first().waitFor({ state: 'visible' });
     // карточки сводки теперь в Аналитике → «Сводка РНП»; данные те же, берём их тем же построителем
-    await page.waitForFunction(() => { const d = document.createElement('div'); RNP.renderSummary(d); return /заказы\s+\d+/.test(d.querySelector('.rnp-gh-sub')?.textContent || ''); });
+    await page.waitForFunction(() => { const d = document.createElement('div'); RNP.renderSummary(d); return /заказы\s+[1-9]\d*/.test(d.querySelector('.rnp-gh-sub')?.textContent || ''); });
     return { ctx, page, errors };
 }
 
@@ -124,7 +132,7 @@ test('«Σ Общее» у группы: заказы только по её а�
     await page.waitForFunction(() => /Укороченные/.test(document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.querySelector('.rnp-cat-name')?.textContent || ''));
     assert.strictEqual(await activeGroupCount(page), '2');
     assert.strictEqual(await page.locator('#tab-rnp .rnp-gh-card').count(), 0, 'карточек сводки на странице РНП больше нет: они в Аналитике → «Сводка РНП»');
-    assert.ok(await page.locator('#tab-rnp .rnp-gh-photos').count() >= 1, 'лента фото артикулов в РНП осталась');
+    assert.ok(await page.locator('#tab-rnp .rnp-gs, #tab-rnp .rnp-gh-photos').count() >= 1, 'полоса артикулов группы в РНП на месте');
     const todayOrders = await page.evaluate(() => {
         const row = [...document.querySelectorAll('tr')].find((r) => /ЗАКАЗЫ/.test(r.textContent));
         const cells = row ? [...row.querySelectorAll('td:not(.rnp-cell-period)')].map((t) => t.textContent.trim()) : [];
@@ -160,17 +168,15 @@ test('один клик по группе сворачивает/развора�
     const group = page.locator('.rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: 'Укороченные' }) });
     const header = group.locator('.rnp-cat-header');
     const wasCollapsed = await group.evaluate((el) => el.classList.contains('collapsed'));
-    const t0 = Date.now();
-    await header.click();
-    await page.waitForFunction(
-        (was) => {
-            const g = [...document.querySelectorAll('.rnp-cat-group')].find((el) => el.querySelector('.rnp-cat-name')?.textContent.trim() === 'Укороченные');
-            return g && g.classList.contains('collapsed') !== was;
-        },
-        wasCollapsed,
-        { timeout: 500 }
-    );
-    assert.ok(Date.now() - t0 < 500, 'группа переключилась за ' + (Date.now() - t0) + ' мс после одного клика');
+    // время считаем внутри страницы (от нажатия до смены класса): ожидание кнопки в Playwright сюда не входит
+    const ms = await group.evaluate((el) => new Promise((resolve) => {
+        const was = el.classList.contains('collapsed'), t = performance.now();
+        const obs = new MutationObserver(() => { if (el.classList.contains('collapsed') !== was) { obs.disconnect(); resolve(performance.now() - t); } });
+        obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+        el.querySelector('.rnp-cat-header').click();
+        setTimeout(() => { obs.disconnect(); resolve(9999); }, 1500);
+    }));
+    assert.ok(ms < 300, 'группа переключилась за ' + Math.round(ms) + ' мс после одного клика');
     const nowCollapsed = await group.evaluate((el) => el.classList.contains('collapsed'));
     assert.notStrictEqual(nowCollapsed, wasCollapsed, 'состояние группы изменилось ровно на один клик');
 });
@@ -302,7 +308,7 @@ test('вкладка артикула и «Заметки по дням» отв
             console.log('ok   ' + t.name);
         } catch (e) {
             failed++;
-            console.log('FAIL ' + t.name + '\n     ' + String(e.message || e).split('\n')[0]);
+            console.log('FAIL ' + t.name + '\n     ' + String(e.message || e).split('\n').slice(0, 5).join(' | '));
         }
         if (env) await env.ctx.close();
     }
