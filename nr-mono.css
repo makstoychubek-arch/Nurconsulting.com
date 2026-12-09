@@ -4385,3 +4385,6 @@ html:not([data-staff]) body #nr-ads-tabs { display: none !important; }
   html body #tab-dashboard #pnl-mini { grid-auto-rows: 131px; }
   html body #tab-dashboard #pnl-mini > .pnl-mini { height: 131px; min-height: 0; overflow: hidden; }
 }
+
+/* ПК: плашка периода в «Заказы и выкупы» держит ширину, пока приходит подпись дат */
+@media (min-width: 769px) { html body .nrob-chip { min-width: 200px; } }
