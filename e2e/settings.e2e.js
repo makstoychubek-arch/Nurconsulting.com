@@ -218,22 +218,22 @@ test('Настройки: сверху нет пустого блока, «Та�
     assert.deepStrictEqual(viaMenu, ['tab-settings'], 'showTab(tariffs) открывает настройки');
 });
 
-test('настройки по группам: Аккаунт, Подключения, Оплата; разделы выбранной группы под ними, выбор запоминается', async ({ page }) => {
+test('настройки по группам: Аккаунт, Подключения, Оплата, Вид сайта; разделы выбранной группы под ними, выбор запоминается', async ({ page }) => {
     await page.evaluate(() => { showTab('settings'); showSettingsSection('profile'); });
     await page.waitForSelector('#settings-groups .nr-gt-g', { timeout: 5000 });
     const groups = () => page.evaluate(() => [...document.querySelectorAll('#settings-groups .nr-gt-g')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')));
     const tabs = () => page.evaluate(() => [...document.querySelectorAll('.settings-section-tab')].filter((t) => t.offsetParent !== null).map((t) => t.textContent.trim()));
-    assert.deepStrictEqual(await groups(), ['Аккаунт*', 'Подключения', 'Оплата'], 'три группы, выбрана «Аккаунт»');
+    assert.deepStrictEqual(await groups(), ['Аккаунт*', 'Подключения', 'Оплата', 'Вид сайта'], 'три группы, выбрана «Аккаунт»: ' + JSON.stringify(await groups()));
     assert.deepStrictEqual(await tabs(), ['Профиль', 'Безопасность', 'Сессии'], 'в «Аккаунте» профиль, безопасность и (админу) сессии');
     await page.click('#settings-groups [data-sg="conn"]');
-    assert.deepStrictEqual(await groups(), ['Аккаунт', 'Подключения*', 'Оплата']);
+    assert.deepStrictEqual(await groups(), ['Аккаунт', 'Подключения*', 'Оплата', 'Вид сайта']);
     assert.deepStrictEqual(await tabs(), ['Интеграции', 'API Wildberries', 'Боты и ключи'], 'в «Подключениях» интеграции, API и (админу) боты и ключи');
     assert.ok(await page.evaluate(() => !document.getElementById('settings-integrations').classList.contains('hidden')), 'открылся первый раздел группы');
     await page.click('#settings-groups [data-sg="pay"]');
     assert.deepStrictEqual(await tabs(), [], 'в «Оплате» один раздел, вторая ступень скрыта');
     assert.ok(await page.evaluate(() => !document.getElementById('settings-tariffs').classList.contains('hidden')), 'тарифы показаны');
     await page.evaluate(() => showSettingsSection('api'));
-    assert.deepStrictEqual(await groups(), ['Аккаунт', 'Подключения*', 'Оплата'], 'переход в раздел из любого места переключает и группу');
+    assert.deepStrictEqual(await groups(), ['Аккаунт', 'Подключения*', 'Оплата', 'Вид сайта'], 'переход в раздел из любого места переключает и группу');
 });
 
 (async () => {
@@ -249,7 +249,7 @@ test('настройки по группам: Аккаунт, Подключен
             console.log('ok   ' + t.name);
         } catch (e) {
             failed++;
-            console.log('FAIL ' + t.name + '\n     ' + String(e.message || e).split('\n')[0]);
+            console.log('FAIL ' + t.name + '\n     ' + String(e.message || e).split('\n').slice(0, 4).join(' '));
         }
         if (env) await env.ctx.close();
     }

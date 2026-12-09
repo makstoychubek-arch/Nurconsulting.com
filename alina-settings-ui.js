@@ -250,7 +250,7 @@
             '<div class="ap-m ap-ink"><i>План на сегодня</i><b>' + (pl ? pl.taken + ' / ' + tot : '—') + '</b><u><s style="width:' + pct + '%"></s></u></div>' +
             '<div class="ap-m"><i>Заказали</i><b>' + (pl ? ord : '—') + '</b></div>' +
             '<div class="ap-m"><i>Ждут ответа</i><b class="' + (d.waiting ? 'ap-bad' : '') + '">' + d.waiting + '</b><span>дольше 4 минут</span></div>' +
-            '<div class="ap-m"><i>Свободных мест</i><b>' + (pl ? pl.free : '—') + '</b><span>лист ожидания ' + d.waitlist.size + '</span></div></div>';
+            '<div class="ap-m"><i>Свободных мест</i><b>' + (pl ? pl.free : '—') + '</b><span>лист ожидания ' + ((d.waitlist && d.waitlist.size) || 0) + '</span></div></div>';
         h += '<h4 class="as-grp-h">Клиенты</h4><div class="ap-scroll"><table class="ap-t"><tr><th>Клиент</th><th>Модель</th><th>Шаг</th><th>Тишина</th></tr>' +
             d.clients.map(function (c) { return '<tr' + (c.waitMin >= 4 ? ' class="ap-hot"' : '') + '><td>@' + esc(c.username) + '</td><td>' + esc(c.model) + '</td><td><span class="ap-pill">' + esc(c.step) + '</span></td><td>' + (c.waitMin ? agoMin(c.waitMin) : '') + '</td></tr>'; }).join('') +
             '</table></div>';

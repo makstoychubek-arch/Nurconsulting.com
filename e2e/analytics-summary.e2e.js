@@ -24,8 +24,8 @@ const tables = {
         await page.setViewportSize({ width: 1500, height: 860 });
         await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); showTab('rnp'); });
         await page.waitForSelector('#tab-rnp .rnp-sheet-table', { timeout: 20000 }); await page.waitForTimeout(1200);
-        await run('на странице РНП карточек сводки нет, лента фото и таблица на месте', async () => {
-            const r = await page.evaluate(() => ({ cards: document.querySelectorAll('#tab-rnp .rnp-gh-card, #tab-rnp .rnp-gh-hero').length, photos: !!document.querySelector('#tab-rnp .rnp-gh-photos'), table: !!document.querySelector('#tab-rnp .rnp-sheet-table') }));
+        await run('на странице РНП карточек сводки нет, полоса артикулов группы и таблица на месте', async () => {
+            const r = await page.evaluate(() => ({ cards: document.querySelectorAll('#tab-rnp .rnp-gh-card, #tab-rnp .rnp-gh-hero').length, photos: !!document.querySelector('#tab-rnp .rnp-gs, #tab-rnp .rnp-gh-photos'), table: !!document.querySelector('#tab-rnp .rnp-sheet-table') }));
             assert.deepStrictEqual(r, { cards: 0, photos: true, table: true });
         });
         await page.evaluate(() => NrNav.go('analytics', 'rnp'));

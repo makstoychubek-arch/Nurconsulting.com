@@ -361,7 +361,9 @@
         Promise.resolve().then(call).then(softRefresh).catch((e) => {
             patchRow(uid, prev);
             if (extra && extra.revert) extra.revert();
-            toast('error', 'Не получилось', (e && e.message) || 'Сервер не принял действие, вернул как было.');
+            // техническую причину («500», «timeout») не показываем: говорим коротко и предлагаем повторить
+            try { console.warn('[admin] действие не прошло:', e && e.message); } catch (_) {}
+            toast('error', 'Не получилось', 'Вернули как было, попробуйте ещё раз.');
         });
     }
 

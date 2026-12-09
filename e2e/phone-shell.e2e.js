@@ -9,7 +9,7 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
     const srv = await serve();
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
-        const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }], cabinets: [{ id: CAB, name: 'Zevina 1', wb_token_set: true, user_id: ADMIN_ID }] };
+        const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }], cabinets: [{ id: CAB, name: 'Zevina 1', wb_token_set: true, user_id: ADMIN_ID, ozon_client_id: '1', ozon_api_key_set: true }] };
         const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 20, tables, rpcs: { is_super_admin: true }, functions: {} });
         const { page } = env;
         await page.setViewportSize({ width: 390, height: 844 });
@@ -20,6 +20,9 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         // На дашборде верхнего календаря нет (период внутри блока «Заказы и выкупы»); шапку меряем на РНП, там календарь есть.
         const dashDate = await page.evaluate(() => getComputedStyle(document.getElementById('header-date-chip-wrap')).display);
         assert.strictEqual(dashDate, 'none', 'на дашборде телефона верхний календарь скрыт');
+        // кабинет по центру сверху стоит только на дашборде (владелец, 4 декабря 2026); меряем его здесь
+        const avDash = await page.evaluate(() => { const b = document.getElementById('cabinet-picker-btn').getBoundingClientRect(); return { l: b.left, w: b.width, h: b.height, vw: innerWidth }; });
+        assert.ok(avDash.w > 0 && avDash.h <= 40 && Math.abs((avDash.l + avDash.w / 2) - avDash.vw / 2) < 24, 'кабинет по центру шапки на дашборде: ' + JSON.stringify(avDash));
         await page.evaluate(() => showTab('rnp')); await page.waitForTimeout(900);
         const m = await page.evaluate(() => {
             const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, b: b.bottom }; };
@@ -30,13 +33,12 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         assert.ok(m.navShown && m.nav.h > 40 && m.nav.b <= 845, 'нижнее меню видно: ' + JSON.stringify(m.nav));
         assert.deepStrictEqual(m.labels, ['Дашборд', 'РНП', 'Реклама', 'Логистика', 'Ещё'], 'подписи разделов: ' + m.labels.join(', '));
         // Кабинет по центру сверху (как в приложении WB), под ним в одном ряду название страницы и календарь (владелец, 2 декабря 2026)
-        assert.ok(m.av.h <= 40 && Math.abs((m.av.l + m.av.w / 2) - m.vw / 2) < 24, 'кабинет по центру шапки: ' + JSON.stringify(m.av));
-        assert.ok(m.av.b <= m.ttl.t + 6, 'название страницы ниже кабинета: ' + JSON.stringify({ av: m.av, ttl: m.ttl }));
+        assert.strictEqual(m.av.w, 0, 'на остальных страницах кабинет в шапке скрыт, шапка начинается с названия: ' + JSON.stringify(m.av));
         assert.ok(Math.abs(m.ttl.t + m.ttl.h / 2 - (m.dt.t + m.dt.h / 2)) < 14, 'название и календарь в одном ряду');
         assert.ok(m.ttl.l < m.dt.l && m.dt.l + m.dt.w <= m.vw + 1, 'порядок слева направо: название, календарь, ничего не вылезает');
         assert.ok(m.dt.w < 110, 'дата маленькая: ' + m.dt.w);
         assert.ok(!m.scrollX, 'нет горизонтальной прокрутки страницы');
-        const clear = await page.evaluate(() => { const h = document.querySelector('header.app-header').getBoundingClientRect(), av = document.getElementById('cabinet-picker-btn').getBoundingClientRect(), mc = document.querySelector('.main-content'); const first = [...mc.children].find((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0); return { avTop: av.top, hdrBottom: h.bottom, contentTop: first ? first.getBoundingClientRect().top : 0 }; });
+        const clear = await page.evaluate(() => { const h = document.querySelector('header.app-header').getBoundingClientRect(), av = document.getElementById('page-title').getBoundingClientRect(), mc = document.querySelector('.main-content'); const first = [...mc.children].find((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0); return { avTop: av.top, hdrBottom: h.bottom, contentTop: first ? first.getBoundingClientRect().top : 0 }; });
         assert.ok(clear.avTop >= 62, 'содержимое шапки начинается ниже зоны, которую iOS затушёвывает сверху (>= 95px при безопасной зоне 59): ' + JSON.stringify(clear));
         assert.ok(clear.contentTop >= clear.hdrBottom - 1, 'страница начинается под шапкой, не заезжает под неё: ' + JSON.stringify(clear));
         const cut = await page.evaluate(() => [...document.querySelectorAll('#nr-bottom-nav .bn-lbl')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
@@ -53,7 +55,7 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         assert.ok(cal.sameSize && cal.w === 34 && cal.sub && cal.sub.length > 3, 'календарь той же круглой формы без текста даты, дата под названием: ' + JSON.stringify(cal));
         await page.click('#nr-mp'); await page.waitForTimeout(300);
         const pop = await page.evaluate(() => { const d = document.querySelector('.nr-mp-dim'), b = [...document.querySelectorAll('#nr-mp button')].map((x) => x.getBoundingClientRect().height > 20); return { dim: d.classList.contains('on'), blur: getComputedStyle(d).backdropFilter, shown: b }; });
-        assert.ok(pop.dim && /blur/.test(pop.blur) && pop.shown.length === 3 && pop.shown.every(Boolean), 'по нажатию на площадку страница темнеет и размыта, выходит список из трёх: ' + JSON.stringify(pop));
+        assert.ok(pop.dim && /blur/.test(pop.blur) && pop.shown.length === 3 && pop.shown.slice(0, 2).every(Boolean) && pop.shown[2] === false, 'по нажатию на площадку страница темнеет и размыта, на странице РНП список WB и Ozon («Вместе» только на дашборде): ' + JSON.stringify(pop));
         await page.click('#nr-mp button[data-mp="ozon"]'); await page.waitForTimeout(300);
         assert.strictEqual(await page.evaluate(() => NrMp.get() + document.querySelector('.nr-mp-dim').classList.contains('on')), 'ozonfalse', 'выбрали Ozon, список закрылся');
         // список площадки открывается в границах экрана на любой странице, в том числе на «Продвижении» (там у кнопки свои правила)

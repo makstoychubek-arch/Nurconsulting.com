@@ -41,7 +41,7 @@ test('в настройках API есть карточка «Ключи Ozon» 
         hidden: document.querySelector('#ozon-token-list [id^="edit-ozon-"]').classList.contains('hidden'),
         one: document.querySelectorAll('#ozon-token-list').length,
     }));
-    assert.ok(r.card && r.row === 1 && r.one === 1);
+    /* строк две: ключи кабинета и ключ рекламного кабинета Ozon */ assert.ok(r.card && r.row === 2 && r.one === 1, JSON.stringify(r));
     assert.match(r.sub, /не задан/);
     assert.ok(r.hidden);
 }, () => ({ ok: true }));

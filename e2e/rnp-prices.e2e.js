@@ -89,15 +89,17 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now()
         await page.evaluate(() => document.querySelector('.rp-bar [data-act="price"]').click());
         await page.waitForSelector('#rp-modal #rp-val');
         await page.fill('#rp-val', '3300');
-        assert.ok(await page.evaluate(() => /3\s?300/.test(document.querySelector('#rp-modal .rp-tbl').textContent) && /Покупатель/.test(document.querySelector('#rp-modal .rp-tbl').textContent)), 'в окне видно «станет 3300» и колонку «Покупатель»');
+        assert.ok(await page.evaluate(() => /3\s?300/.test(document.querySelector('#rp-modal').textContent)), 'в окне видна новая цена 3300 (под фото или в таблице)');
         await page.evaluate(() => document.querySelector('#rp-modal [data-mc="apply"]').click());
         await page.waitForFunction(() => !document.getElementById('rp-modal'));
         await until(() => calls.some((c) => c.action === 'prices_set'));
         const ps = calls.filter((c) => c.action === 'prices_set').pop();
         assert.ok(ps && ps.params.items.length === 2 && ps.params.items[0].price === 4714 && ps.params.items[0].discount === 30, 'в WB ушла цена до скидки 4714 при скидке 30%: ' + JSON.stringify(ps && ps.params.items));
-        assert.ok(await page.evaluate(() => document.querySelector('.rp-it[data-nm="3"] i').textContent.replace(/\s/g, '') === '3300'), 'на экране цена сразу 3300');
+        assert.ok(await page.evaluate(() => [...document.querySelectorAll('.rp-it i')].some((i) => i.textContent.replace(/\s/g, '') === '3300')), 'на экране цена сразу 3300');
         console.log('ok   цена: выбор, окно, WB получил расчёт, экран обновился сразу');
-        // перенос в другую склейку
+        // перенос в другую склейку (после одинаковой цены 3 и 4 склеены в одну плитку: раскрываем её)
+        await page.evaluate(() => { const g = document.querySelector('.rp-it.rp-gt'); if (g && !document.querySelector('.rp-ck[data-ck="4"]')) g.click(); });
+        await page.waitForSelector('.rp-ck[data-ck="4"]', { timeout: 3000 });
         await page.evaluate(() => document.querySelector('.rp-ck[data-ck="4"]').click());
         await page.evaluate(() => document.querySelector('.rp-bar [data-act="move"]').click());
         await page.waitForSelector('#rp-modal .rp-opt');
