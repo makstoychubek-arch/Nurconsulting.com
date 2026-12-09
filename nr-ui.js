@@ -353,9 +353,9 @@
         var first = d.getElementById('settings-tab-btn-profile'), row = first && first.parentNode; if (!row) return;
         var visible = function (id) { var t = d.getElementById('settings-tab-btn-' + id); return !!t && !t.classList.contains('hidden-tab'); };
         var bar = d.getElementById('settings-groups');
-        if (!bar) {
-            bar = d.createElement('div'); bar.id = 'settings-groups'; bar.className = 'nr-gt-groups nr-gt-site'; bar.setAttribute('role', 'tablist');
-            row.parentNode.insertBefore(bar, row);
+        if (!bar || !bar.__nrBound) {
+            if (!bar) { bar = d.createElement('div'); bar.id = 'settings-groups'; bar.className = 'nr-gt-groups nr-gt-site'; bar.setAttribute('role', 'tablist'); row.parentNode.insertBefore(bar, row); }
+            bar.__nrBound = 1;
             bar.addEventListener('click', function (e) {
                 var b = e.target.closest && e.target.closest('button[data-sg]'); if (!b) return;
                 var g = G.filter(function (x) { return x.id === b.getAttribute('data-sg'); })[0], sec = g && g.secs.filter(visible)[0];
