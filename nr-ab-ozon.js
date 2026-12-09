@@ -32,7 +32,8 @@
     }
     function mount() {
         var bar0 = $('ab-mp'); var tb = doc.querySelector('#tab-ab-testing .ab-toolbar');
-        if (!tb || bar0) { paintSwitch(); return; }
+        if (!tb) return;
+        if (bar0) { if (!bar0.__nrBound) { bar0.__nrBound = 1; bar0.addEventListener('click', function (e) { var b = e.target.closest('button[data-mp]'); if (b) setMode(b.getAttribute('data-mp')); }); } paintSwitch(); return; }
         var bar = doc.createElement('div'); bar.id = 'ab-mp'; bar.className = 'nr-mp ab-mp'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Площадка');
         bar.innerHTML = ['wb', 'ozon'].map(function (m) { return '<button type="button" data-mp="' + m + '" title="' + (m === 'wb' ? 'WB' : 'Ozon') + '" aria-label="' + (m === 'wb' ? 'WB' : 'Ozon') + '">' + LOGO[m] + '</button>'; }).join('');
         bar.addEventListener('click', function (e) { var b = e.target.closest('button[data-mp]'); if (b) setMode(b.getAttribute('data-mp')); });
