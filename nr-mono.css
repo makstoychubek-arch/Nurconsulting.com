@@ -225,7 +225,7 @@ html body header.glass #header-date-chip-wrap { margin-left: auto; }
 /* Переключатель площадок (WB/Ozon) всегда у правого края, а не прыгает слева направо, когда плашка периода появляется позже */
 @media (min-width: 769px) {
 html body header.glass .nr-mp { margin-left: auto; }
-html body header.glass #header-date-chip-wrap:not(.hidden) + .nr-mp, html:is([data-nr-early="advertising"], [data-nr-early="rnp"]) body header.glass #header-date-chip-wrap + .nr-mp { margin-left: 0; }
+html body header.glass #header-date-chip-wrap:not(.hidden) + .nr-mp { margin-left: 0; }
 }
 html body header.glass .app-header-main > div:first-child { flex: 1; min-width: 0; }
 .nr-notify--rail { position: relative; display: inline-flex; }
