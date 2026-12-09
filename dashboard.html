@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="ab1830b481">
+    <meta name="nr-build" content="e0fbf4d9ea">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6078,7 +6078,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                 if (__nrLive[__nrTab] && __nrTab !== 'dashboard' && __nrTab !== 'settings') {
                     __nrCss += '.rail-btn[data-tab="' + __nrTab + '"]{background:var(--sel) !important}';
                 }
-                if (__nrPane === 'advertising') {
+                if (__nrPane === 'advertising' || __nrPane === 'rnp' || __nrPane === 'rnp-planfact') {
                     // Как у готовой страницы: плашка периода занимает место сразу, кнопки «назад» нет.
                     __nrCss += 'html[data-nr-early] #header-date-chip-wrap{display:flex !important;visibility:hidden}';
                     __nrCss += 'html[data-nr-early] #header-back-btn{display:none !important}';
@@ -6110,7 +6110,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.e91901e665.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.df58160909.css">
-<link rel="stylesheet" href="/dist/nr-mono.35d50db0c8.css">
+<link rel="stylesheet" href="/dist/nr-mono.878f93fdae.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6785,10 +6785,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     <div class="ads-hq-filters">
                         <button type="button" class="ads-hq-chip" data-camp-filter="active">Активные</button>
                         <button type="button" class="ads-hq-chip on" data-camp-filter="all">Все</button>
+                        <div id="adp2-switch" class="adp2-switch"><button type="button" class="adp2-newbtn" data-pact="new" id="adp2-new">＋ Новая РК</button><button type="button" class="adp2-tab on" data-list-view="campaigns">Кампании</button><button type="button" class="adp2-tab" data-list-view="products">Товары</button></div>
                     </div>
-                    <div class="rnp-tool-icons ads-hq-tools" id="ads-hq-tools">
-                        <div id="adx-pills" class="adx-pills"><button type="button" id="adx-pill-ap" class="rnp-tool-icon adx-ico" title="Автопилот"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><i></i></button><button type="button" id="adx-pill-bid" class="rnp-tool-icon adx-ico" title="Автобиддер: ставка сама держит позицию"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg></button></div>
-                        <div class="ads-hq-search-wrap" id="ads-hq-search-wrap">
+                    <div class="ads-hq-search-wrap adp2-inline" id="ads-hq-search-wrap">
                             <button type="button" class="rnp-settings-gear ads-hq-search-btn" id="ads-hq-search-btn" title="Поиск" aria-label="Поиск">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="11" cy="11" r="7"></circle>
@@ -6796,7 +6795,10 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                                 </svg>
                             </button>
                             <input type="search" id="ads-hq-search" class="ui-input ads-hq-search" placeholder="ID или название кампании" autocomplete="off">
-                        </div>
+                        </div><button type="button" id="adp2-gear" class="adp2-gear" aria-label="Настройки списка" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+                    <div class="rnp-tool-icons ads-hq-tools" id="ads-hq-tools">
+                        <div id="adx-pills" class="adx-pills"><button type="button" id="adx-pill-ap" class="rnp-tool-icon adx-ico" title="Автопилот"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg><i></i></button><button type="button" id="adx-pill-bid" class="rnp-tool-icon adx-ico" title="Автобиддер: ставка сама держит позицию"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg></button></div>
+                        
                         <div class="ads-hq-when-pop" id="ads-hq-when-pop">
                             <button type="button" class="rnp-tool-icon" id="ads-hq-when-btn" title="На время" aria-label="На время">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -8208,7 +8210,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/wb-formulas.67b6ad4046.min.js"></script>
 <script src="/dist/evidence-report.040b9b65db.min.js"></script>
 <script src="/dist/adv-shelves-ui.4d55b56766.min.js"></script><script src="/dist/ads-command-center.532745b61c.min.js"></script>
-<script src="/dist/ads-pulse.a1126fba61.min.js"></script>
+<script src="/dist/ads-pulse.9175980264.min.js"></script>
 <script src="/dist/adv-controls.c6f92b0845.min.js"></script>
 <script src="/dist/adv-stats.a93bba8b35.min.js"></script>
 <script src="/dist/goods-catalog.29a1ffcc16.min.js"></script>
@@ -8247,7 +8249,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
 <script src="/dist/nr-ab-ozon.a97631450d.min.js"></script>
 <script src="/dist/nr-ads-ozon.6c9d8f3cd2.min.js"></script>
-<script src="/dist/nr-nav.6e00b13677.min.js"></script>
+<script src="/dist/nr-nav.c872af3a81.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
 <script src="/dist/nr-dash-blocks.ebe2edb1b6.min.js"></script><script src="/dist/nr-ob.b388f6b3e4.min.js"></script><script src="/dist/nr-fin.da548afd87.min.js"></script><script src="/dist/nr-fin-pc.0f47ff345a.min.js"></script><script src="/dist/nr-phone-pages.095257ce9d.min.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>

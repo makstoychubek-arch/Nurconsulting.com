@@ -1462,12 +1462,16 @@
         if (S.view === 'pulse') render();
     }
     function mountSwitch() {
-        if ($('adp2-switch')) return;
+        var sw = $('adp2-switch'); if (sw && sw.getAttribute('data-bound')) return;
         var bar = doc.querySelector('#adv-view-ads .ads-hq-filters'); if (!bar) return;
-        var sw = doc.createElement('div'); sw.id = 'adp2-switch'; sw.className = 'adp2-switch';
-        sw.innerHTML = '<button type="button" class="adp2-newbtn" data-pact="new" id="adp2-new">＋ Новая РК</button>' +
-            '<button type="button" class="adp2-tab on" data-list-view="campaigns">Кампании</button><button type="button" class="adp2-tab" data-list-view="products">Товары</button>';
-        bar.appendChild(sw);
+        /* Панель уже стоит в разметке (видна с первого кадра), скрипт только подключает кнопки */
+        if (!sw) {
+            sw = doc.createElement('div'); sw.id = 'adp2-switch'; sw.className = 'adp2-switch';
+            sw.innerHTML = '<button type="button" class="adp2-newbtn" data-pact="new" id="adp2-new">＋ Новая РК</button>' +
+                '<button type="button" class="adp2-tab on" data-list-view="campaigns">Кампании</button><button type="button" class="adp2-tab" data-list-view="products">Товары</button>';
+            bar.appendChild(sw);
+        }
+        sw.setAttribute('data-bound', '1');
         sw.addEventListener('click', function (e) {
             var b = e.target.closest('[data-pulse-view]'); if (b) { setView(b.dataset.pulseView); return; }
             var t = e.target.closest('.adp2-tab'); if (t) { sw.querySelectorAll('.adp2-tab').forEach(function (x) { x.classList.toggle('on', x === t); }); return; }
@@ -1480,11 +1484,13 @@
     /* Шестерёнка: значки списка (автопилот, поиск, обновить, колонки) выпадают списком, страница затемняется как при выборе даты и кабинета. */
     function mountGear() {
         var bulk = doc.querySelector('#adv-view-ads .ads-hq-bulk'), tools = $('ads-hq-tools'), view = $('adv-view-ads');
-        if (!bulk || !tools || !view || $('adp2-gear')) return;
-        var g = doc.createElement('button'); g.type = 'button'; g.id = 'adp2-gear'; g.className = 'adp2-gear';
+        var g = $('adp2-gear');
+        if (!bulk || !tools || !view || (g && g.getAttribute('data-bound'))) return;
+        if (!g) { g = doc.createElement('button'); g.type = 'button'; g.id = 'adp2-gear'; g.className = 'adp2-gear';
         g.setAttribute('aria-label', 'Настройки списка'); g.setAttribute('aria-expanded', 'false');
         g.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-        bulk.insertBefore(g, tools);
+        bulk.insertBefore(g, tools); }
+        g.setAttribute('data-bound', '1');
         // Подписи пунктов выпадающего списка берём из title значков и держим в актуальном виде
         function label(b) {
             var l = b.querySelector('.adp2-lbl'); if (!l) { l = doc.createElement('span'); l.className = 'adp2-lbl'; b.appendChild(l); }
