@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="e0fbf4d9ea">
+    <meta name="nr-build" content="53085558d8">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6044,6 +6044,11 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             var __nrPane = !__nrTab ? null : (__nrLive[__nrTab] ? __nrTab : 'beta-stub');
             // Флаги раздела на <html> с первого кадра (их же потом ведёт nr-nav.js), чтобы поля страницы не прыгали при загрузке
             document.documentElement.id = 'nr-root';
+            // Телефон: высота шапки этой страницы с прошлого раза (её пишет nr-dash-blocks.js): отступ содержимого сразу верный, без сдвига при появлении цепочки «Раздел ›»
+            try {
+                var __nrHm = JSON.parse(localStorage.getItem('nr_hdr_h') || '{}'), __nrHv = __nrHm[__nrPane || 'dashboard'];
+                if (__nrHv > 0 && window.innerWidth <= 768) document.documentElement.style.setProperty('--nr-hdr-h', __nrHv + 'px');
+            } catch (e) { /* без памяти */ }
             if (!__nrPane || __nrPane === 'dashboard') document.documentElement.classList.add('nr-f-dash');
             else if (__nrPane === 'advertising') document.documentElement.classList.add('nr-f-adv');
             // Цепочка «Раздел › Подраздел» над заголовком: место под неё держим с первого кадра, иначе заголовок и страница прыгают вниз при загрузке
@@ -6779,6 +6784,19 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         </div>
 
         <div id="tab-advertising" class="tab-content space-y-5">
+            <div id="adv-view-ozon" class="aoz"></div>
+            <script>
+                /* Блок «Реклама Ozon» стоит на месте с первого кадра: прошлый вид и высота берутся из памяти устройства (nr-ads-ozon.js их пишет) */
+                (function () {
+                    try {
+                        var m = localStorage.getItem('nr_mp') || 'all'; if (m !== 'wb' && m !== 'ozon' && m !== 'all') m = 'all';
+                        var last = localStorage.getItem('nr_adoz_last'); if (!last || m === 'wb') return;
+                        var el = document.getElementById('adv-view-ozon'); el.innerHTML = last; el.__html = last;
+                        var px = Number(localStorage.getItem('nr_adoz_h')); if (px > 0) el.style.minHeight = px + 'px';
+                        document.documentElement.setAttribute('data-mp', m);
+                    } catch (e) {}
+                })();
+            </script>
             <div id="ad-autopilot-card" style="display:none"></div>
             <div id="adv-view-ads" class="space-y-5">
                 <div class="ads-hq-bulk">
@@ -6857,9 +6875,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     <div class="overflow-x-auto ads-hq-table-wrap" id="ads-hq-camps-wrap">
                         <table class="data-table ads-hq-table">
                             <thead id="ads-hq-thead"><tr><th class="ads-hq-pin ads-hq-pin-tg">Режим</th><th class="ads-hq-pin ads-hq-pin-camp">Кампания</th><th class="ads-hq-pin ads-hq-pin-type">Тип</th><th class="ads-hq-metric">Баланс</th><th class="ads-hq-metric">Затраты</th><th class="ads-hq-metric">Показы</th><th class="ads-hq-metric">CTR</th><th class="ads-hq-metric">Заказы</th><th class="ads-hq-metric">Доля затрат</th><th class="ads-hq-metric">Позиция в поиске</th><th class="ads-hq-metric">Клики</th><th class="ads-hq-metric">Добавления в корзину</th><th class="ads-hq-metric">Сумма заказов</th><th class="ads-hq-metric">CPC</th><th class="ads-hq-metric">CPO</th><th class="ads-hq-metric">CR</th><th class="ads-hq-metric">CPM</th><th class="ads-hq-metric">ROAS</th></tr></thead>
-                            <tbody id="ads-hq-tbody">
-                                <tr class="ads-hq-skel"><td colspan="18"><div class="nr-skel-line"></div><div class="nr-skel-line"></div><div class="nr-skel-line"></div></td></tr>
-                            </tbody>
+                            <tbody id="ads-hq-tbody"></tbody>
                         </table>
                     </div>
                     <div class="overflow-x-auto ads-hq-table-wrap hidden" id="ads-hq-products-wrap">
@@ -8248,10 +8264,10 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/rnp-prices.596741140c.min.js"></script>
 <script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
 <script src="/dist/nr-ab-ozon.a97631450d.min.js"></script>
-<script src="/dist/nr-ads-ozon.6c9d8f3cd2.min.js"></script>
+<script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
 <script src="/dist/nr-nav.c872af3a81.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
-<script src="/dist/nr-dash-blocks.ebe2edb1b6.min.js"></script><script src="/dist/nr-ob.b388f6b3e4.min.js"></script><script src="/dist/nr-fin.da548afd87.min.js"></script><script src="/dist/nr-fin-pc.0f47ff345a.min.js"></script><script src="/dist/nr-phone-pages.095257ce9d.min.js"></script>
+<script src="/dist/nr-dash-blocks.ce2af7fa6f.min.js"></script><script src="/dist/nr-ob.b388f6b3e4.min.js"></script><script src="/dist/nr-fin.da548afd87.min.js"></script><script src="/dist/nr-fin-pc.0f47ff345a.min.js"></script><script src="/dist/nr-phone-pages.095257ce9d.min.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>

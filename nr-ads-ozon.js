@@ -70,6 +70,15 @@
         var el = host(); if (!el) return;
         var r = range(), out = html(agg(rows), { range: dd(r[0]) + ' – ' + dd(r[1]), when: when || '' });
         if (el.__html !== out) { el.innerHTML = out; el.__html = out; }
+        // Готовый вид блока помним на устройстве: при обновлении страницы он стоит на месте с первого кадра (см. скрипт под #adv-view-ozon в dashboard.html)
+        try {
+            var av = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : null;
+            if (av && av.ozon && mp() !== 'wb') {
+                localStorage.setItem('nr_adoz_last', out);
+                var raf = root.requestAnimationFrame || root.setTimeout;
+                raf(function () { var h = el.offsetHeight; if (h > 0) { try { localStorage.setItem('nr_adoz_h', String(h)); } catch (e) { /* ок */ } } el.style.minHeight = ''; });
+            } else if (av && !av.ozon) { localStorage.removeItem('nr_adoz_last'); el.style.minHeight = ''; }
+        } catch (e) { /* без памяти */ }
     }
     function active() { var t = doc.getElementById('tab-advertising'); return !!t && t.classList.contains('active') && mp() !== 'wb'; }
     async function refresh() {
