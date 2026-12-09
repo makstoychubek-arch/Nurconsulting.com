@@ -2941,7 +2941,7 @@ html body .rnp-workspace > #rnp-action-bar-wrap { min-height: 32px; box-sizing: 
 html body #rnp-sheet-tabs { min-height: 54px; box-sizing: border-box; }
 /* Дашборд: полоса «Баланс» занимает своё место с первого кадра (скрытая карточка «Динамика заказов» не растягивает ряд до 140px, потом схлопываясь) */
 html body #tab-dashboard .pnl-grid.ff-row > #ff-chart { display: none !important; }
-html body #tab-dashboard .pnl-grid.ff-row { min-height: 60px; }
+html body #tab-dashboard .pnl-grid.ff-row { min-height: 84px; }
 /* Шапка закреплена: содержимое при прокрутке уходит под неё и не просвечивает сквозь название и кнопки.
    Верхняя полоса высотой с отступ страницы (62px, с цепочкой 82px) закрыта маской, шапка остаётся на своём месте поверх. */
 @media (min-width: 769px) {
@@ -4379,3 +4379,9 @@ html body #tab-advertising.space-y-5 > #adv-view-ozon { margin-top: 0 !important
 /* Пустое число метрики занимает строку готового числа: карточка не растёт, когда приходят цифры */
 html body #adv-view-ads .ads-hq-kpi-value > span:not(.ads-hq-kpi-d):empty::before { content: '\200b'; }
 html:not([data-staff]) body #nr-ads-tabs { display: none !important; }
+
+/* Дашборд ПК: ряд малых карточек (Логистика/Реклама) всегда 131px, ничего не растёт при приходе данных */
+@media (min-width: 769px) {
+  html body #tab-dashboard #pnl-mini { grid-auto-rows: 131px; }
+  html body #tab-dashboard #pnl-mini > .pnl-mini { height: 131px; min-height: 0; overflow: hidden; }
+}
