@@ -6024,7 +6024,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             }
             if (!__nrTab) __nrTab = localStorage.getItem('nr_active_tab');
             if (__nrTab) __nrTab = __nrAliases[__nrTab] || __nrTab;
-            if (__nrTab === 'rnp-settings' || __nrTab === 'rnp-planfact' || __nrTab === 'rnp-planning') __nrTab = 'rnp';
+            if (__nrTab === 'rnp-settings') __nrTab = 'rnp';
             if (__nrTab === 'cost') __nrTab = 'goods-groups';
             /* Внутренние вкладки открываем сразу только сотруднику команды —
                флаг из прошлой сессии. Клиента на /agents не пускаем ни на кадр,
@@ -6084,7 +6084,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                     __nrCss += '.rail-btn[data-tab="' + __nrTab + '"]{background:var(--sel) !important}';
                 }
                 // Плашка периода (с прошлым текстом из памяти) видна с первого кадра там, где она есть у готовой страницы
-                var __nrDateTab = __nrPane === 'advertising' || __nrPane === 'rnp';
+                var __nrDateTab = __nrPane === 'advertising' || __nrPane === 'rnp' || __nrPane === 'rnp-planfact';
                 if (__nrPane === 'advertising') {
                     __nrCss += 'html[data-nr-early] #header-back-btn{display:none !important}';
                 } else {
