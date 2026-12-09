@@ -4392,3 +4392,6 @@ html:not([data-staff]) body #nr-ads-tabs { display: none !important; }
 /* А/Б: переключатель WB/Ozon с текстовыми логотипами, не сжимать в квадрат 22px */
 html body #tab-ab-testing .ab-mp button svg[viewBox="0 0 42 14"] { width: 34px !important; height: 12px !important; }
 html body #tab-ab-testing .ab-mp button svg[viewBox="0 0 30 14"] { width: 26px !important; height: 12px !important; }
+
+/* Телефон: шапка не ниже запомненной высоты (--nr-hdr-h), её содержимое не двигается, когда подгружается заголовок */
+@media (max-width: 768px) { html body:not(#nr-x) header.glass.app-header, html.nr-f-dash body:not(#nr-x) header.glass.app-header { min-height: var(--nr-hdr-h, 0px); box-sizing: border-box; } }

@@ -506,8 +506,14 @@
                 m[k] = h.offsetHeight; localStorage.setItem('nr_hdr_h', JSON.stringify(m));
             } catch (e) { /* без памяти */ }
         }
-        function set() { document.documentElement.style.setProperty('--nr-hdr-h', h.offsetHeight + 'px'); clearTimeout(saveT); saveT = setTimeout(save, 1200); }
-        set();
+        var born = Date.now();
+        function set() {
+            var v = h.offsetHeight;
+            // первые секунды не опускаем отступ ниже запомненного: шапка ещё без заголовка и ниже, чем будет
+            if (Date.now() - born < 2500 && root.innerWidth <= 768) v = Math.max(v, parseInt(document.documentElement.style.getPropertyValue('--nr-hdr-h'), 10) || 0);
+            document.documentElement.style.setProperty('--nr-hdr-h', v + 'px'); clearTimeout(saveT); saveT = setTimeout(save, 1200);
+        }
+        set(); setTimeout(set, 2600);
         if (root.ResizeObserver) new root.ResizeObserver(set).observe(h, { box: 'border-box' });
         root.addEventListener('resize', set);
     }
