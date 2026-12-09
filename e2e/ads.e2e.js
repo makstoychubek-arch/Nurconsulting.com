@@ -53,6 +53,15 @@ test('жёсткое обновление: с первого кадра карк
     assert.ok(bar.nw && bar.tabs === 2 && bar.gear && bar.search, 'панель «Новая РК / Кампании / Товары / поиск / шестерёнка» стоит в разметке с первого кадра: ' + JSON.stringify(bar));
 });
 
+test('блок «Реклама Ozon» и шапка телефона берут прошлый вид из памяти с первого кадра', async ({ page }) => {
+    await page.evaluate(() => { localStorage.setItem('nr_mp', 'all'); localStorage.setItem('nr_adoz_last', '<div class="aoz-h"><b>РЕКЛАМА OZON</b></div><div class="aoz-card aoz-empty">проверка</div>'); localStorage.setItem('nr_adoz_h', '129'); });
+    await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const el = document.getElementById('adv-view-ozon'); window.__oz0 = el ? { txt: /проверка/.test(el.textContent), mh: el.style.minHeight, mp: document.documentElement.getAttribute('data-mp') } : null; }); });
+    await page.goto(new URL('/space', page.url()).href, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__oz0 !== undefined, null, { timeout: 5000 });
+    const st = await page.evaluate(() => window.__oz0);
+    assert.ok(st && st.txt && st.mh === '129px' && st.mp === 'all', 'блок Ozon стоит в первом кадре из памяти: ' + JSON.stringify(st));
+});
+
 test('«Полки»: в «Пульте» у кампании метка с чисткой и ползунок на «A», вопрос не повторяется', async ({ page }) => {
     const wb = String(CAMPS[0][0]);
     await page.waitForFunction((w) => { const e = document.querySelector('.shv-slot[data-shv-adv="' + w + '"]'); return e && /Полки/.test(e.innerText); }, wb, { timeout: 4000 });

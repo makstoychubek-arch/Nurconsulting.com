@@ -495,7 +495,18 @@
         if (typeof document === 'undefined') return;
         var h = document.querySelector('header.app-header');
         if (!h) return;
-        function set() { document.documentElement.style.setProperty('--nr-hdr-h', h.offsetHeight + 'px'); }
+        var saveT = 0;
+        function save() {
+            // Высоту шапки страницы помним на устройстве: при обновлении отступ содержимого сразу верный (ранний скрипт в dashboard.html)
+            try {
+                var de = document.documentElement, t = document.querySelector('.tab-content.active');
+                var k = de.getAttribute('data-nr-early') ? '' : (t ? t.id.replace(/^tab-/, '') : '');
+                if (!k || !h.offsetHeight || root.innerWidth > 768) return;
+                var m = JSON.parse(localStorage.getItem('nr_hdr_h') || '{}'); if (m[k] === h.offsetHeight) return;
+                m[k] = h.offsetHeight; localStorage.setItem('nr_hdr_h', JSON.stringify(m));
+            } catch (e) { /* без памяти */ }
+        }
+        function set() { document.documentElement.style.setProperty('--nr-hdr-h', h.offsetHeight + 'px'); clearTimeout(saveT); saveT = setTimeout(save, 1200); }
         set();
         if (root.ResizeObserver) new root.ResizeObserver(set).observe(h, { box: 'border-box' });
         root.addEventListener('resize', set);
