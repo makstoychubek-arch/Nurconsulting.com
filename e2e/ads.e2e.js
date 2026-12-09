@@ -44,6 +44,13 @@ test('РК открывается одной волной запросов, а �
     assert.ok(spread < 120, 'таблицы РК запрошены с разницей ' + spread + ' мс (раньше около 330)');
 });
 
+test('жёсткое обновление: с первого кадра каркас нового списка, старой таблицы нет', async ({ page }) => {
+    await page.goto(new URL('/space', page.url()).href, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#adv-pulse', { state: 'attached', timeout: 5000 });
+    const st = await page.evaluate(() => { const p = document.getElementById('adv-pulse'), w = document.getElementById('ads-hq-camps-wrap'); return { pulse: !!p && p.querySelectorAll('.adm-row').length, hd: !!(p && p.querySelector('.adm-hd')), sw: !!(p && p.querySelector('.adm-sw')), old: w ? getComputedStyle(w).display : 'none' }; });
+    assert.ok(st.pulse >= 6 && st.hd && st.sw, 'каркас нового списка в разметке: ' + JSON.stringify(st));
+    assert.strictEqual(st.old, 'none', 'старая таблица кампаний скрыта с первого кадра');
+});
+
 test('«Полки»: в «Пульте» у кампании метка с чисткой и ползунок на «A», вопрос не повторяется', async ({ page }) => {
     const wb = String(CAMPS[0][0]);
     await page.waitForFunction((w) => { const e = document.querySelector('.shv-slot[data-shv-adv="' + w + '"]'); return e && /Полки/.test(e.innerText); }, wb, { timeout: 4000 });
