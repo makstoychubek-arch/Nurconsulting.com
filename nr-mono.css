@@ -805,7 +805,9 @@ html body #adv-view-ads .ads-hq-kpi { background: transparent; border: 0; border
 html body #adv-view-ads .ads-hq-kpi-label { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 html body #adv-view-ads .ads-hq-kpi-d { margin-left: 6px; font-size: 10px; font-weight: 700; color: var(--red); }
 html body #adv-view-ads .ads-hq-kpi-d.up { color: var(--green); }
-html body #adv-view-ads .ads-hq-kpi-d:empty { display: none; }
+/* пустая таблетка динамики занимает место готовой (скрыта), чтобы карточка не росла, когда придут проценты */
+html body #adv-view-ads .ads-hq-kpi-d:empty { visibility: hidden; }
+html body #adv-view-ads .ads-hq-kpi-d:empty::before { content: '\200b'; }
 
 
 html body .dashboard-app-shell > .main-rail, html body .main-rail > .main-content { min-width: 0; max-width: 100%; }
@@ -843,7 +845,9 @@ html body #adv-view-ads .ads-hq-kpi-label { margin: 0; font-size: 10px; font-wei
 html body #adv-view-ads .ads-hq-kpi-value { font-size: 15px !important; font-weight: 800; font-variant-numeric: tabular-nums; }
 html body #adv-view-ads .ads-hq-kpi-d { margin-left: 6px; font-size: 10px; font-weight: 700; color: var(--red); }
 html body #adv-view-ads .ads-hq-kpi-d.up { color: var(--green); }
-html body #adv-view-ads .ads-hq-kpi-d:empty { display: none; }
+/* пустая таблетка динамики занимает место готовой (скрыта), чтобы карточка не росла, когда придут проценты */
+html body #adv-view-ads .ads-hq-kpi-d:empty { visibility: hidden; }
+html body #adv-view-ads .ads-hq-kpi-d:empty::before { content: '\200b'; }
 
 /* панель кнопок: + Новая РК, Кампании, Товары, поиск, шестерёнка */
 html body #adv-view-ads .ads-hq-filters [data-camp-filter] { display: none; }
@@ -4368,8 +4372,10 @@ html body #adv-pulse .adm-na { margin: 0 !important; }
 html body #adv-pulse .adm-fc .shv-pill { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; padding: 5px 11px; }
 html body #adv-pulse .adm-fc .shv-slot { display: flex; justify-content: flex-end; min-width: 0; max-width: 100%; }
 html body #adv-pulse .adm-det .adp2-trash { display: none; }
-
-/* Полоса метрик рекламы держит высоту готовой с первого кадра (цифры с динамикой +8px не сдвигают список) */
-@media (min-width: 769px) { html body #ads-hq-kpis.ads-hq-kpi-bar { min-height: 69px; box-sizing: border-box; } }
 /* Отступы рекламы одни и те же с первого кадра, а не 20px до загрузки и 10px после (раньше список подпрыгивал вверх) */
 html body #tab-advertising.space-y-5 > * + * { margin-top: 10px; }
+/* Блок «Реклама Ozon» всегда без верхнего отступа (раньше он появлялся, когда скрипт добавлял вкладки выше, и съезжал на 10px) */
+html body #tab-advertising.space-y-5 > #adv-view-ozon { margin-top: 0 !important; }
+/* Пустое число метрики занимает строку готового числа: карточка не растёт, когда приходят цифры */
+html body #adv-view-ads .ads-hq-kpi-value > span:not(.ads-hq-kpi-d):empty::before { content: '\200b'; }
+html:not([data-staff]) body #nr-ads-tabs { display: none !important; }

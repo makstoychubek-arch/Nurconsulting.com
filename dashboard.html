@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="9e9f5219b1">
+    <meta name="nr-build" content="8448b2b70d">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6083,12 +6083,12 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                 if (__nrLive[__nrTab] && __nrTab !== 'dashboard' && __nrTab !== 'settings') {
                     __nrCss += '.rail-btn[data-tab="' + __nrTab + '"]{background:var(--sel) !important}';
                 }
+                // Плашка периода (с прошлым текстом из памяти) видна с первого кадра там, где она есть у готовой страницы
+                var __nrDateTab = __nrPane === 'advertising' || __nrPane === 'rnp';
                 if (__nrPane === 'advertising') {
-                    // Плашка периода позже встаёт слева от переключателя площадок (он прижат вправо и не двигается), кнопки «назад» нет.
-                    __nrCss += 'html[data-nr-early] #header-date-chip-wrap{display:none !important}';
                     __nrCss += 'html[data-nr-early] #header-back-btn{display:none !important}';
                 } else {
-                    __nrCss += 'html[data-nr-early] #header-date-chip-wrap{display:none !important}';
+                    if (!__nrDateTab) __nrCss += 'html[data-nr-early] #header-date-chip-wrap{display:none !important}';
                     __nrCss += 'html[data-nr-early] #header-back-btn.hidden{display:inline-flex !important}';
                 }
                 // Настройки: в первом кадре сразу нужный раздел (Интеграции и др.), без мигания «Профиля»
@@ -6115,7 +6115,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.e91901e665.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.df58160909.css">
-<link rel="stylesheet" href="/dist/nr-mono.bd8a06a95c.css">
+<link rel="stylesheet" href="/dist/nr-mono.96b1b531f7.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6784,6 +6784,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         </div>
 
         <div id="tab-advertising" class="tab-content space-y-5">
+            <div id="nr-ads-tabs"><button type="button" class="gg-view-btn is-on" data-av="ads">Реклама</button><button type="button" class="gg-view-btn" data-av="give">Раздачи</button><button type="button" class="gg-view-btn" data-av="content">Контент</button></div>
             <div id="adv-view-ozon" class="aoz"></div>
             <script>
                 /* Блок «Реклама Ozon» стоит на месте с первого кадра: прошлый вид и высота берутся из памяти устройства (nr-ads-ozon.js их пишет) */
@@ -7955,6 +7956,13 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                         (function () {
                             var tab = window.__nrEarlyTab;
                             if (!tab || tab === 'dashboard') return;
+                            // Плашка периода с прошлым текстом стоит с первого кадра (текст пишет updateDateRangeLabel в nr_date_lbl_v1)
+                            try {
+                                if (tab === 'advertising' || tab === 'rnp') {
+                                    var __c = document.getElementById('header-date-chip-wrap'), __l = JSON.parse(localStorage.getItem('nr_date_lbl_v1') || '{}')[tab];
+                                    if (__c) { __c.classList.remove('hidden'); __c.style.display = 'flex'; if (__l) { var __d = document.getElementById('date-range'); if (__d) __d.textContent = __l; } }
+                                }
+                            } catch (e) { /* без памяти */ }
                             var titles = {
                                 rnp: 'Модуль РНП',
                                 'rnp-settings': 'Настройки РНП', 'rnp-planfact': 'План/факт', 'rnp-planning': 'Планирование',
@@ -7970,6 +7978,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                             if (t && tab === 'rnp' && __rv0) t.textContent = __rv0 === 'unit' ? 'Юнит-экономика' : 'Товары';
                             var main = document.querySelector('.main-content');
                             if (main && (tab === 'rnp' || tab === 'rnp-settings' || tab === 'rnp-planfact' || tab === 'rnp-planning')) main.classList.add('rnp-compact');
+                            if (main && (tab === 'advertising' || tab === 'goods-groups' || tab === 'ab-testing')) main.classList.add('goods-compact');
                         })();
                     </script>
                 </div>
@@ -8005,10 +8014,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                         </select>
                     </div>
                     <span id="cabinet-name-header" class="hidden" aria-hidden="true"></span>
-                </div>
-            </div>
-        </header>
-        <script>
+                    <script>
             /* Имя пользователя и кабинет берутся из прошлого входа, пока не пришёл ответ сервера: без этого в шапке и на панели
                на секунду стояли заглушки («Кабинет», «NR Space») и потом менялись на настоящие. */
             (function () {
@@ -8021,7 +8027,10 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     set('user-initial', o.initial);
                 } catch (e) {}
             })();
-        </script>
+                    </script>
+                </div>
+            </div>
+        </header>
 
     <nav class="bottom-nav" id="nr-bottom-nav" aria-label="Нижняя навигация">
         <i class="bn-sel" aria-hidden="true"></i>
@@ -8258,7 +8267,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
 <script src="/dist/nr-motion.798a81905a.min.js"></script>
 <script src="/dist/nr-ui.734be7e554.min.js"></script>
-<script src="/dist/nr-goods-ui.ce2d57bd34.min.js"></script>
+<script src="/dist/nr-goods-ui.c88fc8358d.min.js"></script>
 <script src="/dist/nr-analytics.8a80deacf0.min.js"></script>
 <script src="/dist/nr-compare.818d837050.min.js"></script>
 <script src="/dist/rnp-prices.596741140c.min.js"></script>
@@ -12946,6 +12955,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         const text = fmtCompactRange(fromD, toD);
         const main = document.getElementById('date-range');
         if (main) main.textContent = text;
+        try { const at = document.querySelector('.tab-content.active'), k = at && at.id.replace(/^tab-/, ''); if (k) { const m = JSON.parse(localStorage.getItem('nr_date_lbl_v1') || '{}'); if (m[k] !== text) { m[k] = text; localStorage.setItem('nr_date_lbl_v1', JSON.stringify(m)); } } } catch (e) { /* без памяти */ }
         document.querySelectorAll('.module-date-label').forEach(el => { el.textContent = text; });
     }
 

@@ -268,14 +268,20 @@
         }
     }
     function adsTabs() {
-        if (!staff() || doc.getElementById('nr-ads-tabs')) return;
+        var bar = doc.getElementById('nr-ads-tabs');
+        if (!staff() || (bar && bar.getAttribute('data-bound'))) return;
         var tab = doc.getElementById('tab-advertising'), view = doc.getElementById('adv-view-ads');
         if (!tab || !view) return;
-        var bar = doc.createElement('div'); bar.id = 'nr-ads-tabs';
-        bar.innerHTML = '<button type="button" class="gg-view-btn is-on" data-av="ads">Реклама</button><button type="button" class="gg-view-btn" data-av="give">Раздачи</button><button type="button" class="gg-view-btn" data-av="content">Контент</button>';
+        // Панель вкладок стоит в разметке dashboard.html (порядок блоков не меняется с первого кадра), скрипт только подключает её
+        if (!bar) {
+            bar = doc.createElement('div'); bar.id = 'nr-ads-tabs';
+            bar.innerHTML = '<button type="button" class="gg-view-btn is-on" data-av="ads">Реклама</button><button type="button" class="gg-view-btn" data-av="give">Раздачи</button><button type="button" class="gg-view-btn" data-av="content">Контент</button>';
+            tab.insertBefore(bar, tab.firstChild);
+        }
+        bar.setAttribute('data-bound', '1');
         var host = doc.createElement('div'); host.id = 'nr-ads-give'; host.className = 'gg-give'; host.hidden = true;
         var cont = doc.createElement('div'); cont.id = 'nr-ads-content'; cont.hidden = true;
-        tab.insertBefore(bar, tab.firstChild); tab.appendChild(host); tab.appendChild(cont);
+        tab.appendChild(host); tab.appendChild(cont);
         bar.addEventListener('click', function (e) {
             var b = e.target.closest('[data-av]'); if (b) setAdsView(b.getAttribute('data-av'));
         });

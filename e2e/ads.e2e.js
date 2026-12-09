@@ -49,6 +49,8 @@ test('жёсткое обновление: с первого кадра карк
     const st = await page.evaluate(() => { const p = document.getElementById('adv-pulse'), w = document.getElementById('ads-hq-camps-wrap'); return { pulse: !!p && p.querySelectorAll('.adm-row').length, hd: !!(p && p.querySelector('.adm-hd')), sw: !!(p && p.querySelector('.adm-sw')), old: w ? getComputedStyle(w).display : 'none' }; });
     assert.ok(st.pulse >= 6 && st.hd && st.sw, 'каркас нового списка в разметке: ' + JSON.stringify(st));
     assert.strictEqual(st.old, 'none', 'старая таблица кампаний скрыта с первого кадра');
+    const kp = await page.evaluate(() => { const k = document.querySelector('#ads-hq-kpis .ads-hq-kpi'); const d = k.querySelector('.ads-hq-kpi-d'), v = k.querySelector('.ads-hq-kpi-value > span:not(.ads-hq-kpi-d)'); return { card: Math.round(k.getBoundingClientRect().height), pill: Math.round(d.getBoundingClientRect().height), num: Math.round(v.getBoundingClientRect().height) }; });
+    assert.ok(kp.pill >= 10 && kp.num >= 12, 'пустые число и таблетка динамики держат место готовых: ' + JSON.stringify(kp));
     const bar = await page.evaluate(() => ({ nw: !!document.querySelector('#adv-view-ads .ads-hq-filters #adp2-new'), tabs: document.querySelectorAll('#adv-view-ads .adp2-tab').length, gear: !!document.querySelector('#adv-view-ads .ads-hq-bulk > #adp2-gear'), search: !!document.querySelector('#adv-view-ads .ads-hq-bulk > #ads-hq-search-wrap') }));
     assert.ok(bar.nw && bar.tabs === 2 && bar.gear && bar.search, 'панель «Новая РК / Кампании / Товары / поиск / шестерёнка» стоит в разметке с первого кадра: ' + JSON.stringify(bar));
 });
