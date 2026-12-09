@@ -3767,7 +3767,7 @@ html body .nrob.nrob-loading .nrob-sk, html body .nrob.nrob-loading .nrob-sumhos
 html body .nrob.nrob-loading .nrob-chart { background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 9px, transparent 9px 16px); -webkit-mask: linear-gradient(0deg, #000 0 55%, transparent 55%); mask: linear-gradient(0deg, #000 0 55%, transparent 55%); border-radius: 6px; }
 @media (min-width: 769px) {
   html body .nrob .nrob-chart { aspect-ratio: 900 / 230; }
-  html body:has(#tab-dashboard.active) #header-date-chip-wrap { display: none !important; }
+  html:not([data-nr-early]) body:has(#tab-dashboard.active) #header-date-chip-wrap { display: none !important; }
 }
 @media (max-width: 768px) {
   html body .nrob { padding: 14px 14px 12px; border-radius: 26px; }
@@ -4395,3 +4395,6 @@ html body #tab-ab-testing .ab-mp button svg[viewBox="0 0 30 14"] { width: 26px !
 
 /* Телефон: шапка не ниже запомненной высоты (--nr-hdr-h), её содержимое не двигается, когда подгружается заголовок */
 @media (max-width: 768px) { html body:not(#nr-x) header.glass.app-header, html.nr-f-dash body:not(#nr-x) header.glass.app-header { min-height: var(--nr-hdr-h, 0px); box-sizing: border-box; } }
+
+/* ПК, РНП: место под переключатель площадки держим с первого кадра, дата не прыгает влево, когда он появляется */
+@media (min-width: 769px) { html[data-nr-early="rnp"] #header-date-chip-wrap:not(:has(+ .nr-mp)) { margin-right: 137px; } }
