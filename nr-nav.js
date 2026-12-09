@@ -343,10 +343,12 @@
             var dp = doc.getElementById('date-picker'), pu = doc.getElementById('adv-pulse');
             put('nr-f-dp', !!dp && !dp.classList.contains('hidden'));
             put('nr-f-cab', anyCab());
-            put('nr-f-adv', has('tab-advertising', 'active'));
+            // Пока страница открыта «из памяти» (data-nr-early), флаги раздела ведёт ранний скрипт: иначе при обновлении они мигали (раздел → дашборд → раздел) и содержимое прыгало
+            var early = doc.documentElement.getAttribute('data-nr-early');
+            put('nr-f-adv', early ? early === 'advertising' : has('tab-advertising', 'active'));
             put('nr-f-gear', has('adv-view-ads', 'ads-gear-open'));
             put('nr-f-row', rowOpen.length > 0);
-            put('nr-f-dash', has('tab-dashboard', 'active'));
+            put('nr-f-dash', early ? early === 'dashboard' : has('tab-dashboard', 'active'));
             put('nr-f-pulse', !!pu && pu.childElementCount > 0);
             put('nr-f-drawer', has('sidebar-app', 'mobile-open'));
             put('nr-f-ov', anyOverlay());
@@ -356,6 +358,7 @@
         sync();
         if (!root.MutationObserver) return;
         new MutationObserver(later).observe(doc.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        new MutationObserver(later).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-nr-early'] });
         function watchPulse() { var pu = doc.getElementById('adv-pulse'); if (pu) { new MutationObserver(later).observe(pu, { childList: true }); return true; } return false; }
         if (!watchPulse()) setTimeout(watchPulse, 1500);
         root.NrFlags = { sync: sync };

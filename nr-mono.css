@@ -222,6 +222,11 @@ html body #tab-dashboard #pnl-chart-card { border: 1px solid var(--text-primary)
 
 /* Дата справа в строке с названием, колокольчик внизу меню рядом с настройками */
 html body header.glass #header-date-chip-wrap { margin-left: auto; }
+/* Переключатель площадок (WB/Ozon) всегда у правого края, а не прыгает слева направо, когда плашка периода появляется позже */
+@media (min-width: 769px) {
+html body header.glass .nr-mp { margin-left: auto; }
+html body header.glass #header-date-chip-wrap:not(.hidden) + .nr-mp, html:is([data-nr-early="advertising"], [data-nr-early="rnp"]) body header.glass #header-date-chip-wrap + .nr-mp { margin-left: 0; }
+}
 html body header.glass .app-header-main > div:first-child { flex: 1; min-width: 0; }
 .nr-notify--rail { position: relative; display: inline-flex; }
 .nr-notify--rail .nr-notify-btn { width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--text-primary); display: grid; place-items: center; cursor: pointer; position: relative; padding: 0; }
@@ -849,6 +854,7 @@ html body #adv-view-ads .adp2-tab { padding: 6px 12px; border-radius: 999px; bor
 html body #adv-view-ads .adp2-tab.on { border-color: var(--accent); color: var(--text-primary); }
 html body #adv-view-ads .adp2-gear { margin-left: auto; width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; position: relative; }
 html body #adv-view-ads .adp2-gear svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { html body #adv-view-ads > .ads-hq-bulk > #ads-hq-search-wrap { display: none; } }
 html body #adv-view-ads .ads-hq-search-wrap.adp2-inline { flex: 1; min-width: 120px; width: auto; max-width: none; margin: 0 6px; }
 html body #adv-view-ads .ads-hq-search-wrap.adp2-inline .ads-hq-search-btn, html body #adv-view-ads .ads-hq-search-wrap.adp2-inline .adp2-lbl { display: none; }
 html body #adv-view-ads .ads-hq-search-wrap.adp2-inline .ads-hq-search { position: static !important; transform: none !important; display: block !important; width: 100% !important; height: 30px !important; opacity: 1 !important; pointer-events: auto !important; padding: 0 14px !important; font-size: 12px; border: 1px solid var(--border) !important; border-radius: 999px !important; background: transparent; color: var(--text-primary); }
@@ -4362,3 +4368,8 @@ html body #adv-pulse .adm-na { margin: 0 !important; }
 html body #adv-pulse .adm-fc .shv-pill { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; padding: 5px 11px; }
 html body #adv-pulse .adm-fc .shv-slot { display: flex; justify-content: flex-end; min-width: 0; max-width: 100%; }
 html body #adv-pulse .adm-det .adp2-trash { display: none; }
+
+/* Полоса метрик рекламы держит высоту готовой с первого кадра (цифры с динамикой +8px не сдвигают список) */
+@media (min-width: 769px) { html body #ads-hq-kpis.ads-hq-kpi-bar { min-height: 69px; box-sizing: border-box; } }
+/* Отступы рекламы одни и те же с первого кадра, а не 20px до загрузки и 10px после (раньше список подпрыгивал вверх) */
+html body #tab-advertising.space-y-5 > * + * { margin-top: 10px; }
