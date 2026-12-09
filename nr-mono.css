@@ -4388,3 +4388,7 @@ html:not([data-staff]) body #nr-ads-tabs { display: none !important; }
 
 /* ПК: плашка периода в «Заказы и выкупы» держит ширину, пока приходит подпись дат */
 @media (min-width: 769px) { html body .nrob-chip { min-width: 200px; } }
+
+/* А/Б: переключатель WB/Ozon с текстовыми логотипами, не сжимать в квадрат 22px */
+html body #tab-ab-testing .ab-mp button svg[viewBox="0 0 42 14"] { width: 34px !important; height: 12px !important; }
+html body #tab-ab-testing .ab-mp button svg[viewBox="0 0 30 14"] { width: 26px !important; height: 12px !important; }
