@@ -1260,7 +1260,7 @@ assert.ok(html.includes('function saveOzonForCabinet') && html.includes('ozon_cl
     assert.equal((html.match(/id="ozon-token-list"/g) || []).length, 1, 'only one Ozon key list exists (input ids must stay unique)');
     assert.ok(/section === 'api'\) \{ loadCabinetsAPIList\(\); if \(typeof loadOzonTokenPage/.test(html), 'opening the API tab loads the Ozon key list');
 }
-assert.ok(/class="settings-section-tab" id="settings-tab-btn-api"[^>]*>API Wildberries</.test(html),
+assert.ok(/class="settings-section-tab(?: nr-gt-off)?" id="settings-tab-btn-api"[^>]*>API Wildberries</.test(html),
     'settings shows the API Wildberries tab to regular users, not only Super Admin');
 assert.ok(!html.includes('id="settings-about"') && !html.includes('id="settings-features"') && html.includes('id="agents-page-cabs"'),
     'NR Space section is gone and agent functions per cabinet live on the Agents page');
