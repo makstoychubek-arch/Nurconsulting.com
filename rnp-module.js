@@ -8673,7 +8673,7 @@ const RNP = (() => {
             cols.push({ a, cat, cell: rows ? L.calc(r || {}, lit) : null });
         }); });
         // Первая колонка: общее по всем (или по выбранной группе), литраж средний.
-        cols.unshift({ sigma: true, a: { nm_id: 0 }, cat: 'Σ', title: _logiGroup ? 'Общее по группе' : 'Общее', cell: rows ? L.calc(sum, litN ? litSum / litN : null) : null });
+        if (!_logiGroup) cols.unshift({ sigma: true, a: { nm_id: 0 }, cat: 'Σ', title: _logiGroup ? 'Общее по группе' : 'Общее', cell: rows ? L.calc(sum, litN ? litSum / litN : null) : null });
         const inner = `<div class="rnp-table-scroll rnp-lg-wrap" id="rnp-table-wrap">${L.tableHTML({ cols, skel: !rows, imgHtml: a => _imgHtml(a, 'lg-img', 'c246x328'), label: a => _sellerArticle(a) })}</div>`;
         const painted = _paintSheetBody(body, inner, cal);
         _markPaintedCab(body);
@@ -10648,6 +10648,17 @@ const RNP = (() => {
         return _pickInner(nmId, group);
     }
     async function _pickInner(nmId, group) {
+        // В «Логистике» нажатие на артикул не уводит в РНП: таблица прокручивается к его колонке и подсвечивает её.
+        if (_activeNm === LOGI_TAB && nmId !== LOGI_TAB && nmId !== 'logi' && nmId !== GENERAL_TAB && nmId !== 'general' && nmId !== BYART_TAB && nmId !== SUMMARY_TAB && nmId !== 'summary' && Number(nmId) > 0) {
+            const th = document.querySelector('.rnp-lg th[data-nm="' + Number(nmId) + '"]');
+            if (th) {
+                try { th.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) { th.scrollIntoView(); }
+                document.querySelectorAll('.rnp-lg th.lg-flash').forEach(x => x.classList.remove('lg-flash'));
+                th.classList.add('lg-flash');
+                setTimeout(() => th.classList.remove('lg-flash'), 1600);
+            }
+            return;
+        }
         _activeGroup = (nmId === GENERAL_TAB || nmId === 'general') && group ? String(group) : null;
         if (nmId === BYART_TAB) _activeNm = BYART_TAB;
         else if (nmId === LOGI_TAB) _activeNm = LOGI_TAB;

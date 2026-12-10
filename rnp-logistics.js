@@ -76,7 +76,7 @@
         const SIG = '<span class="lg-ph lg-sig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></span>';
         const ph = cols.map((c, i) => c.sigma
             ? `<th class="lg-pt lg-sigma${gstart(i)}">${SIG}<div class="lg-nm">${esc(c.title || 'Общее')}</div></th>`
-            : `<th class="lg-pt${gstart(i)}" onclick="RNP.pick(${Number(c.a.nm_id)})" title="${esc(label(c.a))}">${imgHtml(c.a)}<div class="lg-nm">${esc(label(c.a))}</div></th>`).join('');
+            : `<th class="lg-pt${gstart(i)}" data-nm="${Number(c.a.nm_id)}" onclick="RNP.pick(${Number(c.a.nm_id)})" title="${esc(label(c.a))}">${imgHtml(c.a)}<div class="lg-nm">${esc(label(c.a))}</div></th>`).join('');
         const pick = (fn) => cols.map((c) => (c.cell ? fn(c.cell) : null));
         const bw = (vals) => bestWorst(vals);
         const row = (key, name, vals, f, o) => {
