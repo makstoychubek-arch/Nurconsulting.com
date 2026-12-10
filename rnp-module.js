@@ -10652,7 +10652,8 @@ const RNP = (() => {
         if (_activeNm === LOGI_TAB && nmId !== LOGI_TAB && nmId !== 'logi' && nmId !== GENERAL_TAB && nmId !== 'general' && nmId !== BYART_TAB && nmId !== SUMMARY_TAB && nmId !== 'summary' && Number(nmId) > 0) {
             const th = document.querySelector('.rnp-lg th[data-nm="' + Number(nmId) + '"]');
             if (th) {
-                try { th.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) { th.scrollIntoView(); }
+                const wrap = th.closest('.rnp-lg-wrap');
+                if (wrap) { const r = th.getBoundingClientRect(), w = wrap.getBoundingClientRect(); try { wrap.scrollTo({ left: wrap.scrollLeft + (r.left - w.left) - (w.width - r.width) / 2, behavior: 'smooth' }); } catch (e) { /* без плавности */ } }
                 document.querySelectorAll('.rnp-lg th.lg-flash').forEach(x => x.classList.remove('lg-flash'));
                 th.classList.add('lg-flash');
                 setTimeout(() => th.classList.remove('lg-flash'), 1600);
