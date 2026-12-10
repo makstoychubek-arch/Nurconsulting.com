@@ -4492,3 +4492,6 @@ html body .rnp-cat-sigma svg { width: 14px; height: 14px; fill: none; stroke: cu
 html body .rnp-all-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--text-primary, #0b0b0b); background: transparent; color: var(--text-primary, #0b0b0b); font: 800 12px/1 inherit; cursor: pointer; margin-right: 8px; flex: none; }
 html body .rnp-all-btn.active { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
 html body .rnp-all-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* РНП: при смене периода колонки с датами видны сразу, цифры под ними размыты, пока идёт загрузка (владелец, 10 декабря 2026) */
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { filter: blur(5px); opacity: .7; transition: filter .15s; }

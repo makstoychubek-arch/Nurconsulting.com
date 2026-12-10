@@ -2186,25 +2186,29 @@ const RNP = (() => {
             try { localStorage.setItem('rnp_compare_month', ''); } catch (e) {}
         }
         const seq = ++_rangeSeq;
-        // Таблица за новый период появляется, как только пришли заказы, планы и остатки (или снимок с устройства);
-        // финансы, реклама и итоги подставляются следом. Возвращаем управление сразу после первой отрисовки,
-        // чтобы экран не висел размытым, пока идёт вся загрузка (владелец, 10 декабря 2026).
-        let early; const earlyP = new Promise((res) => { early = res; });
+        // Новый период виден сразу: колонки с датами рисуем в тот же миг, цифры под ними размыты, пока идёт загрузка.
+        // Заказы, планы и остатки (или снимок с устройства) подставляются, как только пришли; финансы и реклама следом.
+        // Возвращаем управление сразу после первой отрисовки, экран не висит размытым (владелец, 10 декабря 2026).
+        _setRangeWait(true);
+        try { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; await _renderActiveTable(); } catch (e) { /* догрузка перерисует */ }
         const fullP = (async () => {
             const ok = await _loadRnpData({ onCore: () => {
-                if (seq !== _rangeSeq) { early(); return; }
+                if (seq !== _rangeSeq) return;
                 _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
-                Promise.resolve(_renderActiveTable()).catch(() => {}).then(early);
+                Promise.resolve(_renderActiveTable()).catch(() => {}).then(() => { if (seq === _rangeSeq) _setRangeWait(false); });
             } });
-            early();
             if (seq !== _rangeSeq) return; // за это время период сменили ещё раз: рисует последняя загрузка
+            _setRangeWait(false);
             if (ok === false) return;
             await _renderActiveTable();
             // Страница План/факт открыта: период в шапке один на РНП и План/факт, перерисовываем и её.
             if (document.getElementById('tab-rnp-planfact')?.classList.contains('active')) await _refreshPlanFactPage();
         })();
-        fullP.catch((e) => console.warn('[RNP] период:', e && e.message || e));
-        await earlyP;
+        fullP.catch((e) => { _setRangeWait(false); console.warn('[RNP] период:', e && e.message || e); });
+    }
+    function _setRangeWait(on) {
+        const b = document.getElementById('rnp-sheet-body');
+        if (b) { if (on) b.setAttribute('data-rnp-wait', '1'); else b.removeAttribute('data-rnp-wait'); }
     }
 
     async function setRefMonth(val) {
