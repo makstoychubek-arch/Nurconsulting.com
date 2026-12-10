@@ -1527,7 +1527,7 @@ html body .rnp-stock-donut-leg.is-fbs .rnp-stock-donut-leg-name, html body .rnp-
 html body .rnp-stock-scheme-cap.is-fbo, html body .rnp-stock-scheme-cap.is-fbs { color: var(--text-primary) !important; }
 
 /* ===== Правило сайта: у КАЖДОЙ модалки размывается и затемняется фон (владелец, 13 ноября 2026) ===== */
-html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, [data-nr-blur]) {
+html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, .nrlg-ov, [data-nr-blur]) {
   background: rgba(10, 10, 12, .28) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
 }
 /* Размывают фон только настоящие модальные окна. Тосты (.nru-wrap) и подсказки тоже popover, но фон не закрывают: на них размытия нет */
@@ -4401,3 +4401,87 @@ html body #tab-ab-testing .ab-mp button svg[viewBox="0 0 30 14"] { width: 26px !
 
 /* Настройки: полоса групп стоит в разметке с первого кадра, страница не съезжает на 44px при её появлении */
 html body #settings-groups { min-height: 36px; }
+
+
+/* ─── РНП → Логистика (владелец, 10 декабря 2026): таблетка из иконок вместо «Общий / Общее по артикулам» и страница «Логистика» ─── */
+html body .rnp-vpill { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1.5px solid var(--text-primary, #0b0b0b); border-radius: 999px; background: transparent; margin-right: 8px; flex: none; }
+html body .rnp-vpill .rnp-sheet-tab { width: 42px; height: 28px; padding: 0; border: 0 !important; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: transparent !important; color: var(--text-muted, #8a8a8a); box-shadow: none; }
+html body .rnp-vpill .rnp-sheet-tab svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+html body .rnp-vpill .rnp-sheet-tab:hover { color: var(--text-primary, #0b0b0b); }
+html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b0b0b) !important; color: var(--bg, #fff) !important; }
+.rnp-vt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.rnp-lg-wrap { padding: 8px 12px 18px; overflow-x: auto; }
+.rnp-lg { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px; color: var(--text-primary, #0b0b0b); }
+.rnp-lg th, .rnp-lg td { padding: 0 10px; height: 24px; border-bottom: 1px solid var(--border, #e3e3e3); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rnp-lg .lg-lab { text-align: left; position: sticky; left: 0; z-index: 2; background: var(--bg, #fff); min-width: 150px; font-weight: 800; }
+.rnp-lg .lg-hl { border-bottom: 1px dotted currentColor; cursor: help; }
+.rnp-lg .lg-gs { border-left: 1px solid var(--text-primary, #0b0b0b); }
+.rnp-lg .lg-gh { text-align: left; border-bottom: 0; height: 28px; }
+.rnp-lg .lg-gn { display: inline-block; border-left: 3px solid var(--text-primary, #0b0b0b); padding-left: 8px; font-weight: 800; }
+.rnp-lg .lg-gn small { color: var(--text-muted, #8a8a8a); font-weight: 700; margin-left: 4px; }
+.rnp-lg .lg-pt { height: auto; padding: 6px 10px 4px; cursor: pointer; vertical-align: bottom; }
+.rnp-lg .lg-nm { font-size: 10px; font-weight: 700; color: var(--text-muted, #8a8a8a); max-width: 90px; overflow: hidden; text-overflow: ellipsis; margin: 3px auto 0; }
+.rnp-lg .lg-img, .rnp-lg .lg-pt img { width: 44px; height: 58px; object-fit: cover; border-radius: 10px; display: block; margin: 0 auto; background: var(--sel, #ececec); }
+.rnp-lg .lg-ph { display: block; width: 44px; height: 58px; border-radius: 10px; background: var(--sel, #ececec); margin: 0 auto; }
+.rnp-lg .lg-dim { color: var(--text-muted, #8a8a8a); font-weight: 700; vertical-align: bottom; }
+.rnp-lg .lg-sec .lg-lab { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; background: var(--sel, #f1f1f1); }
+.rnp-lg .lg-sec td { background: var(--sel, #f1f1f1); }
+.rnp-lg .lg-big span { font-size: 15px; font-weight: 900; }
+.rnp-lg .lg-best span { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); border-radius: 999px; padding: 1px 9px; }
+.rnp-lg .lg-worst span { background: var(--neg, #d64545); color: #fff; border-radius: 999px; padding: 1px 9px; }
+.rnp-lg.lg-skel td span { filter: blur(5px); opacity: .6; }
+.rnp-lg [data-t] { position: relative; }
+.rnp-lg [data-t]:hover::after { content: attr(data-t); position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; max-width: 280px; width: max-content; white-space: normal; text-align: left; padding: 6px 10px; border: 1px solid var(--text-primary, #0b0b0b); border-radius: 12px; background: var(--bg, #fff); color: var(--text-primary, #0b0b0b); font: 600 11px/1.35 inherit; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.rnp-lg td[data-t]:hover::after { left: 50%; transform: translateX(-50%); }
+.rnp-lg .lg-q { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; border: 1.2px solid currentColor; font: 800 9px/1 inherit; margin: -4px 0 -4px 6px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.rnp-lg .lg-q:hover { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
+.lg-note { padding: 10px 4px 0; color: var(--text-muted, #8a8a8a); font-size: 11px; }
+
+/* гайд «За что WB берёт деньги за логистику» */
+.nrlg-ov { position: fixed; inset: 0; z-index: 10100; display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px; background: rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.nrlg-dlg { --fg: #0b0b0b; position: relative; width: min(600px, 100%); max-height: 100%; overflow: auto; background: #fff; color: #0b0b0b; border: 1px solid #0b0b0b; border-radius: 26px; padding: 22px 22px 18px; }
+.nrlg-dlg h3 { margin: 0 0 2px; font-size: 20px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
+.nrlg-sub { color: #6b6b6b; font-size: 12px; margin-bottom: 14px; }
+.nrlg-x { all: unset; cursor: pointer; position: absolute; top: 14px; right: 16px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; color: #0b0b0b; }
+.nrlg-car { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -4px; }
+.nrlg-car::-webkit-scrollbar { display: none; }
+.nrlg-sl { flex: 0 0 100%; scroll-snap-align: start; padding: 0 4px; min-width: 0; }
+.nrlg-st { display: flex; flex-direction: column; margin-bottom: 6px; }
+.nrlg-st b { font-size: 18px; font-weight: 900; letter-spacing: -.02em; }
+.nrlg-st small { color: #6b6b6b; font-size: 12px; }
+.nrlg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nrlg-two img { width: 100%; height: auto; display: block; border-radius: 18px; background: #fff; }
+.nrlg-say { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.nrlg-gl { width: 120px; height: auto; flex: none; border-radius: 16px; }
+.nrlg-bub { flex: 1; min-width: 0; }
+.nrlg-bub p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
+.nrlg-cst { display: inline-block; font-size: 12px; font-weight: 800; border: 1.5px solid #0b0b0b; border-radius: 999px; padding: 4px 12px; }
+.nrlg-tp { position: relative; cursor: help; border-bottom: 1px dashed #0b0b0b; outline: 0; }
+.nrlg-bub .nrlg-tp { display: inline-block; margin: 8px 0 0 8px; font-size: 12px; font-weight: 600; }
+.nrlg-tp::after { content: attr(data-t); position: absolute; left: 0; bottom: calc(100% + 8px); white-space: nowrap; background: #fff; border: 1px solid #0b0b0b; border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #0b0b0b; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 5; }
+.nrlg-tp:hover::after, .nrlg-tp:focus::after { opacity: 1; }
+.nrlg-cr .nrlg-tp::after { left: auto; right: 0; }
+.nrlg-calc { border: 1px solid #0b0b0b; border-radius: 18px; padding: 6px 14px; }
+.nrlg-cr { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #e3e3e3; font-size: 13px; }
+.nrlg-cr b { font-size: 14px; font-weight: 900; }
+.nrlg-cr.tot { border: 0; }
+.nrlg-cr.tot b { font-size: 16px; }
+.nrlg-ch { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6b6b6b; padding: 8px 0 2px; }
+.nrlg-nv { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0 2px; }
+.nrlg-ar { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #0b0b0b; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; color: #0b0b0b; }
+.nrlg-ar:hover { background: #0b0b0b; color: #fff; }
+.nrlg-dots { display: flex; gap: 8px; }
+.nrlg-dots i { width: 8px; height: 8px; border-radius: 50%; background: #e3e3e3; }
+.nrlg-dots i.on { background: #0b0b0b; }
+@media (max-width: 520px) {
+  .nrlg-ov { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+  .nrlg-dlg { max-width: 360px; max-height: 600px; padding: 18px 16px 14px; }
+  .nrlg-two { grid-template-columns: 1fr; }
+  .nrlg-gl { width: 84px; }
+}
+
+/* РНП → Логистика: колонка «Общее» (итог по всем или по выбранной группе) */
+.rnp-lg .lg-sig { display: flex; align-items: center; justify-content: center; background: var(--text-primary, #0b0b0b); }
+.rnp-lg .lg-sig svg { width: 22px; height: 22px; fill: none; stroke: var(--bg, #fff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rnp-lg .lg-sigma { cursor: default; }

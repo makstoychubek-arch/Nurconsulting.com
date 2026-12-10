@@ -1,0 +1,11 @@
+const assert = require('assert');
+const L = require('./rnp-logistics.js');
+const row = { sold: 1277, cancels: 2070, returns: 102, d_sale: 218533.54, d_cancel: 352529.59, d_back: 113856.21 };
+const c = L.calc(row, 1.5);
+assert.ok(c, 'calc');
+const s = JSON.stringify(c);
+assert.ok(/3347/.test(s) && /171/.test(s) && /276/.test(s) && /89/.test(s) && /536/.test(s), s);
+const html = L.tableHTML({ cols: [], skel: true, imgHtml: () => '', label: 'x' });
+assert.ok(/rnp-lg/.test(html));
+assert.ok(typeof L.guideHTML === 'function');
+console.log('rnp-logistics_test ok');

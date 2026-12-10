@@ -77,6 +77,7 @@ const RNP = (() => {
     const SUMMARY_TAB = 'summary';
     const GENERAL_TAB = 'general';
     const BYART_TAB = 'byart';
+    const LOGI_TAB = 'logi'; // «Логистика»: логистика по артикулам (rnp-logistics.js)
     const UNCATEGORIZED = 'Без категории';
     const CABINET_ART = { nm_id: -1, name: 'Общий', manual_data: {}, cost_price: 0, logistics_unit: 0, other_costs_unit: 0 };
     const VIEW_PRESETS = {
@@ -1416,7 +1417,7 @@ const RNP = (() => {
     }
 
     function _ensureActiveVisible() {
-        if (_activeNm === SUMMARY_TAB || _activeNm === GENERAL_TAB || _activeNm === BYART_TAB || _activeNm == null) return;
+        if (_activeNm === SUMMARY_TAB || _activeNm === GENERAL_TAB || _activeNm === BYART_TAB || _activeNm === LOGI_TAB || _activeNm == null) return;
         const art = _cabArticles().find(a => a.nm_id == _activeNm);
         if (!art || !art.is_active || art.manual_data?.rnp_hidden || _isGroupHidden(_articleCategory(art))) {
             _activeNm = GENERAL_TAB;
@@ -4760,11 +4761,12 @@ const RNP = (() => {
             const onclick = tab.getAttribute('onclick') || '';
             const isSummary = onclick.includes("'summary'") || onclick.includes('"summary"');
             const isGeneral = onclick.includes("'general'") || onclick.includes('"general"');
-            const nm = onclick.match(/pick\((\d+|'summary'|"summary"|'general'|"general"|'byart')\)/)?.[1]?.replace(/['"]/g, '');
+            const nm = onclick.match(/pick\((\d+|'summary'|"summary"|'general'|"general"|'byart'|'logi')\)/)?.[1]?.replace(/['"]/g, '');
             const active = nm === String(_activeNm)
                 || (nm === 'summary' && _activeNm === SUMMARY_TAB)
                 || (nm === 'general' && _activeNm === GENERAL_TAB)
-                || (nm === 'byart' && _activeNm === BYART_TAB);
+                || (nm === 'byart' && _activeNm === BYART_TAB)
+                || (nm === 'logi' && _activeNm === LOGI_TAB);
             tab.classList.toggle('active', active);
         });
     }
@@ -4799,18 +4801,20 @@ const RNP = (() => {
                 <span class="rnp-cat-arrow">${collapsed ? '▸' : '▾'}</span>
                 <span class="rnp-cat-name">${cat.replace(/</g, '&lt;')}</span>
                 <span class="rnp-cat-count">${list.length}</span>
-                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${_activeNm === GENERAL_TAB && _activeGroup === cat ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе: все артикулы за день одной цифрой">${_isPhone() ? 'Σ' : 'Σ Общее'}</button>` : ''}
+                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${(_activeNm === GENERAL_TAB && _activeGroup === cat) || (_activeNm === LOGI_TAB && _logiGroup === cat) ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе: все артикулы за день одной цифрой">${_isPhone() ? 'Σ' : 'Σ Общее'}</button>` : ''}
               </div>
               <div class="rnp-cat-tabs">${tabsHtml}</div>
             </div>`;
         }).join('');
-        if (_isPhone()) return `<div class="rnp-sheet-tab rnp-tab-general${genActive ? ' active' : ''}" onclick="RNP.pick('general')"><span>Общий</span></div>` + groupsHtml;
-        return `<div class="rnp-sheet-tab rnp-tab-general${genActive ? ' active' : ''}" onclick="RNP.pick('general')">
-            <span>Общий</span>
-          </div>
-          <div class="rnp-sheet-tab rnp-tab-byart${_activeNm === BYART_TAB ? ' active' : ''}" onclick="RNP.pick('byart')">
-            <span>Общее по артикулам</span>
-          </div>
+        // Вместо текстовых «Общий» и «Общее по артикулам» одна таблетка из иконок + «Логистика» (владелец, 10 декабря 2026).
+        const ICO = {
+            general: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+            byart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+            logi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+        };
+        const vt = (key, cls, on, title) => `<div class="rnp-sheet-tab ${cls}${on ? ' active' : ''}" role="button" tabindex="0" onclick="RNP.pick('${key}')" title="${title}" aria-label="${title}">${ICO[key]}<span class="rnp-vt-sr">${title}</span></div>`;
+        if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + groupsHtml;
+        return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>
           ${groupsHtml}`;
     }
 
@@ -8121,7 +8125,7 @@ const RNP = (() => {
         const domCab = _rnpDomCab();
         // Вкладки «Общий» и «Общее по артикулам» есть всегда, поэтому наличие вкладок артикулов/групп проверяем отдельно:
         // иначе после смены кабинета панель оставалась без групп.
-        const tabsFilled = !!(tabs && tabs.querySelector('.rnp-sheet-tab') && (!active.length || tabs.querySelector('.rnp-cat-group, .rnp-sheet-tab:not(.rnp-tab-general):not(.rnp-tab-byart)')));
+        const tabsFilled = !!(tabs && tabs.querySelector('.rnp-sheet-tab') && (!active.length || tabs.querySelector('.rnp-cat-group, .rnp-sheet-tab:not(.rnp-tab-general):not(.rnp-tab-byart):not(.rnp-tab-logi)')));
         const chromeReady = !!(bar && bar.querySelector('[data-bar-v="5"]') && tabsFilled);
         if (chromeReady && !force && (!domCab || !_cab || domCab === _cab)) {
             // Панель вкладок могла прийти из сохранённого снимка: названия групп и список артикулов в нём бывают старыми
@@ -8497,17 +8501,18 @@ const RNP = (() => {
             return;
         }
 
-        if (!_activeNm || (_activeNm !== SUMMARY_TAB && _activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && !active.find(a => a.nm_id == _activeNm))) {
+        if (!_activeNm || (_activeNm !== SUMMARY_TAB && _activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && _activeNm !== LOGI_TAB && !active.find(a => a.nm_id == _activeNm))) {
             try {
                 const lastTab = sessionStorage.getItem('rnp_active_nm');
                 // «Общее по артикулам» остаётся при обновлении страницы и смене кабинета.
-                const saved = lastTab === BYART_TAB ? lastTab : (_readSavedActiveNm(wantCab) || lastTab);
+                const saved = (lastTab === BYART_TAB || lastTab === LOGI_TAB) ? lastTab : (_readSavedActiveNm(wantCab) || lastTab);
                 if (saved === BYART_TAB) _activeNm = BYART_TAB;
+                else if (saved === LOGI_TAB) _activeNm = LOGI_TAB;
                 else if (saved === GENERAL_TAB || saved === 'general') _activeNm = GENERAL_TAB;
                 else if (active.find(a => a.nm_id == saved)) _activeNm = Number(saved);
                 // По умолчанию всегда «Общий» (раньше большие кабинеты открывались на первом артикуле).
                 else _activeNm = GENERAL_TAB;
-                if (_activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB) _activeNm = Number(_activeNm);
+                if (_activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && _activeNm !== LOGI_TAB) _activeNm = Number(_activeNm);
             } catch (e) { _activeNm = GENERAL_TAB; }
         }
 
@@ -8623,6 +8628,74 @@ const RNP = (() => {
         document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'rnp-sheet-body') mark(); }, { passive: true, capture: true });
         document.addEventListener('touchmove', (e) => { if (e.target && e.target.closest && e.target.closest('#rnp-sheet-body')) mark(); }, { passive: true, capture: true });
     }
+    // ─── «Логистика»: таблица по артикулам из финотчёта WB (rnp-logistics.js). Каркас стоит сразу, цифры из памяти устройства, свежие подставляются. ───
+    const _logiMem = {};
+    let _logiGroup = null; // «Общее по группе»: показываем одну группу и её итог
+    const _logiBusy = {};
+    function _logiKey(per, ids) { return [_cab, _mp(), per.from, per.to, ids.length].join('|'); }
+    function _logiPaint(body, active, cal, rows) {
+        const L = window.NrRnpLogi, M = window.NrRnpMetrics;
+        if (!L) return;
+        _tariffInit();
+        const byNm = {};
+        (rows || []).forEach(r => { byNm[Number(r.nm_id)] = r; });
+        const cols = [];
+        const gAll = _groupByCategory(active);
+        if (_logiGroup && !gAll.some(([c]) => c === _logiGroup)) _logiGroup = null;
+        const sum = { sold: 0, cancels: 0, returns: 0, d_sale: 0, d_cancel: 0, d_back: 0 };
+        let litSum = 0, litN = 0;
+        gAll.forEach(([cat, list]) => { if (_logiGroup && cat !== _logiGroup) return; list.forEach(a => {
+            let lit = null;
+            try { lit = M ? M.forArticle(a, _stockTotals(_stockCache[a.nm_id] || {}).wh, _tariff).litres : null; } catch (e) { lit = null; }
+            const r = byNm[Number(a.nm_id)];
+            if (r) Object.keys(sum).forEach(k => { sum[k] += Number(r[k]) || 0; });
+            if (lit != null && isFinite(lit)) { litSum += Number(lit); litN++; }
+            cols.push({ a, cat, cell: rows ? L.calc(r || {}, lit) : null });
+        }); });
+        // Первая колонка: общее по всем (или по выбранной группе), литраж средний.
+        cols.unshift({ sigma: true, a: { nm_id: 0 }, cat: 'Σ', title: _logiGroup ? 'Общее по группе' : 'Общее', cell: rows ? L.calc(sum, litN ? litSum / litN : null) : null });
+        const inner = `<div class="rnp-table-scroll rnp-lg-wrap" id="rnp-table-wrap">${L.tableHTML({ cols, skel: !rows, imgHtml: a => _imgHtml(a, 'lg-img', 'c246x328'), label: a => _sellerArticle(a) })}</div>`;
+        const painted = _paintSheetBody(body, inner, cal);
+        _markPaintedCab(body);
+        _applyResolvedPhotos(body);
+        _updateTabHighlight();
+        return painted;
+    }
+    async function _renderLogi(body, active, cal) {
+        _hydratePhotoCacheFromStorage();
+        _hydratePhotoCacheFromArticles();
+        const per = _ghPeriod(cal);
+        const ids = active.map(a => Number(a.nm_id));
+        const mp = _mp();
+        const keyOf = () => _logiKey(_ghPeriod(_buildCalendar()), _rnpVisibleArticles().map(a => Number(a.nm_id))) + '|' + _mp();
+        const key = _logiKey(per, ids) + '|' + mp;
+        let rows = _logiMem[key] || null;
+        if (!rows) { try { rows = JSON.parse(localStorage.getItem('nr_rnp_logi_v2_' + key) || 'null'); if (rows) _logiMem[key] = rows; } catch (e) { rows = null; } }
+        const painted = _logiPaint(body, active, cal, rows);
+        if (painted === 'replace') await _yieldMain();
+        if (!per.from || !_db || _logiBusy[key]) return;
+        _logiBusy[key] = true;
+        try {
+            const jobs = [];
+            // WB: отчёт реализации; Ozon: начисления по отправлениям (обе функции отдают одни и те же поля).
+            if (mp !== 'ozon') jobs.push(_db.rpc('rnp_logistics_by_art', { p_cabinet: _cab, p_from: per.from, p_to: per.to, p_nm_ids: ids }));
+            if (mp !== 'wb') jobs.push(_db.rpc('ozon_logistics_by_art', { p_cabinet: _cab, p_from: per.from, p_to: per.to }));
+            const res = await Promise.all(jobs);
+            let fresh = [];
+            for (const r of res) {
+                if (r && r.error) { console.warn('[RNP] логистика:', r.error.message || r.error); return; }
+                fresh = fresh.concat((r && r.data) || []);
+            }
+            _logiMem[key] = fresh;
+            try { localStorage.setItem('nr_rnp_logi_v2_' + key, JSON.stringify(fresh)); } catch (e) { /* нет места: без кэша */ }
+            const nowBody = document.getElementById('rnp-sheet-body');
+            if (_activeNm === LOGI_TAB && nowBody && key === keyOf()) {
+                _logiPaint(nowBody, _rnpVisibleArticles(), _buildCalendar(), fresh);
+            }
+        } catch (e) { console.warn('[RNP] логистика:', e); }
+        finally { _logiBusy[key] = false; }
+    }
+
     async function _renderActiveTable() {
         const body = document.getElementById('rnp-sheet-body');
         if (!body) return;
@@ -8691,6 +8764,8 @@ const RNP = (() => {
             _saveRnpShell();
             return;
         }
+
+        if (_activeNm === LOGI_TAB) { await _renderLogi(body, active, cal); return; }
 
         if (_activeNm === BYART_TAB) {
             _hydratePhotoCacheFromStorage();
@@ -10555,10 +10630,11 @@ const RNP = (() => {
     async function _pickInner(nmId, group) {
         _activeGroup = (nmId === GENERAL_TAB || nmId === 'general') && group ? String(group) : null;
         if (nmId === BYART_TAB) _activeNm = BYART_TAB;
+        else if (nmId === LOGI_TAB) _activeNm = LOGI_TAB;
         else if (nmId === GENERAL_TAB || nmId === 'general') _activeNm = GENERAL_TAB;
         else if (nmId === SUMMARY_TAB || nmId === 'summary') _activeNm = GENERAL_TAB;
         else _activeNm = Number(nmId);
-        if (_activeNm !== SUMMARY_TAB && _activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && _activeNm === _compareNm) _compareNm = null;
+        if (_activeNm !== SUMMARY_TAB && _activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && _activeNm !== LOGI_TAB && _activeNm === _compareNm) _compareNm = null;
         _writeSavedActiveNm();
         _updateTabHighlight(); // вкладка подсвечивается сразу, до перерисовки таблицы
         await _afterPaint();
@@ -10617,6 +10693,12 @@ const RNP = (() => {
 
     async function pickGroup(cat) {
         const name = String(cat || '').trim();
+        if (_activeNm === LOGI_TAB) {
+            _logiGroup = _logiGroup === name ? null : name;
+            _refreshTabsBar();
+            _renderActiveTable();
+            return;
+        }
         await pick('general', name || undefined);
         _refreshTabsBar();
     }
