@@ -4546,3 +4546,6 @@ html body .rnp-first-skel.rnp-boot span { font: 700 13px/1 inherit; color: var(-
   .rnp-lg .lg-lab { width: 84px; min-width: 84px; max-width: 84px; }
   .rnp-lg td, .rnp-lg th.lg-pt { min-width: 64px; }
 }
+/* РНП → Общий: блок со списком артикулов, литражом и остатком группы сверху убран (владелец, 10 декабря 2026).
+   Сам узел остаётся в разметке (из него берутся артикулы для цены группы ▲▼), просто не занимает места. */
+html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !important; }
