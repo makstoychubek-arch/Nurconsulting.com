@@ -4493,5 +4493,8 @@ html body .rnp-all-btn { display: inline-flex; align-items: center; gap: 6px; he
 html body .rnp-all-btn.active { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
 html body .rnp-all-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Гайд «Логистика»: окно белое в любой теме, заголовок и текст всегда чёрные (в тёмной теме h3 брал светлый цвет) */
+html body .nrlg-dlg h3, html body .nrlg-dlg .nrlg-st b, html body .nrlg-dlg .nrlg-bub p, html body .nrlg-dlg .nrlg-cst, html body .nrlg-dlg .nrlg-cr { color: #0b0b0b; }
+html body .nrlg-dlg .nrlg-sub, html body .nrlg-dlg .nrlg-st small, html body .nrlg-dlg .nrlg-ch { color: #6b6b6b; }
 /* РНП: при смене периода колонки с датами видны сразу, цифры под ними размыты, пока идёт загрузка (владелец, 10 декабря 2026) */
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { filter: blur(5px); opacity: .7; transition: filter .15s; }
