@@ -5,7 +5,7 @@
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
-const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
+const day = (n) => new Date(Date.now() + 3 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
 const tables = {
     ff_settings: [{ cabinet_id: CAB, rnp_show_ff: true }],
     ff_ledger: [{ cabinet_id: CAB, kind: 'service', title: 'Упаковка', amount: 500, entry_date: day(1), ff_name: 'ФФ' }, { cabinet_id: CAB, kind: 'payment', title: 'Оплата', amount: 9999, entry_date: day(1), ff_name: 'ФФ' }],
