@@ -8430,7 +8430,8 @@ const RNP = (() => {
         const el = body || tab;
         if (body ? body.children.length : tab.querySelector('.rnp-workspace')) return;
         const row = (w) => `<div class="rnp-fs-row"><i class="rnp-fs-l"></i>${'<i class="rnp-fs-c"></i>'.repeat(w)}</div>`;
-        el.insertAdjacentHTML('afterbegin', `<div class="rnp-first-skel" aria-busy="true" aria-label="Загружаем РНП">${'<div class="rnp-fs-pills"><i></i><i></i><i></i><i></i></div>'}${row(12).repeat(9)}</div>`);
+        // Пока РНП грузится, в центре логотип и «Загрузка…» (владелец, 10 декабря 2026), а не пустой экран.
+        el.insertAdjacentHTML('afterbegin', '<div class="rnp-first-skel rnp-boot" aria-busy="true" aria-label="Загружаем РНП"><img src="/icons/logo-nr.svg" alt="" width="64" height="64"><span>Загрузка…</span></div>');
     }
     async function _renderMain() {
         const L = window.NrLoader, silent = _rnpMainRendered();
