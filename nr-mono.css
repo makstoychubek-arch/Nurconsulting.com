@@ -4485,3 +4485,10 @@ html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b
 .rnp-lg .lg-sig { display: flex; align-items: center; justify-content: center; background: var(--text-primary, #0b0b0b); }
 .rnp-lg .lg-sig svg { width: 22px; height: 22px; fill: none; stroke: var(--bg, #fff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .rnp-lg .lg-sigma { cursor: default; }
+
+/* РНП: кнопки «Общее» без слов, только значок слоёв (владелец, 10 декабря 2026) */
+html body .rnp-cat-sigma { width: 26px; height: 26px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
+html body .rnp-cat-sigma svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html body .rnp-all-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--text-primary, #0b0b0b); background: transparent; color: var(--text-primary, #0b0b0b); font: 800 12px/1 inherit; cursor: pointer; margin-right: 8px; flex: none; }
+html body .rnp-all-btn.active { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
+html body .rnp-all-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

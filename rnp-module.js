@@ -4801,7 +4801,7 @@ const RNP = (() => {
                 <span class="rnp-cat-arrow">${collapsed ? '▸' : '▾'}</span>
                 <span class="rnp-cat-name">${cat.replace(/</g, '&lt;')}</span>
                 <span class="rnp-cat-count">${list.length}</span>
-                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${(_activeNm === GENERAL_TAB && _activeGroup === cat) || (_activeNm === LOGI_TAB && _logiGroup === cat) ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе: все артикулы за день одной цифрой">${_isPhone() ? 'Σ' : 'Σ Общее'}</button>` : ''}
+                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${(_activeNm === GENERAL_TAB && _activeGroup === cat) || (_activeNm === LOGI_TAB && _logiGroup === cat) ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе" aria-label="Общее по группе"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button>` : ''}
               </div>
               <div class="rnp-cat-tabs">${tabsHtml}</div>
             </div>`;
@@ -4813,9 +4813,10 @@ const RNP = (() => {
             logi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
         };
         const vt = (key, cls, on, title) => `<div class="rnp-sheet-tab ${cls}${on ? ' active' : ''}" role="button" tabindex="0" onclick="RNP.pick('${key}')" title="${title}" aria-label="${title}">${ICO[key]}<span class="rnp-vt-sr">${title}</span></div>`;
-        if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + groupsHtml;
+        const allBtn = _activeNm === LOGI_TAB ? `<button type="button" class="rnp-all-btn${_logiGroup ? '' : ' active'}" onclick="RNP.logiAll()" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>${active.length}</span></button>` : '';
+        if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + allBtn + groupsHtml;
         return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>
-          ${groupsHtml}`;
+          ${allBtn}${groupsHtml}`;
     }
 
     function _isCabinetView() {
@@ -10637,6 +10638,7 @@ const RNP = (() => {
         if (_activeNm !== SUMMARY_TAB && _activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && _activeNm !== LOGI_TAB && _activeNm === _compareNm) _compareNm = null;
         _writeSavedActiveNm();
         _updateTabHighlight(); // вкладка подсвечивается сразу, до перерисовки таблицы
+        if (!!document.querySelector('.rnp-all-btn') !== (_activeNm === LOGI_TAB)) _refreshTabsBar(); // чёрная кнопка «Общее» только в «Логистике»
         await _afterPaint();
         if (_isPhone()) _phoneKpiOpen = false;
         const body = document.getElementById('rnp-sheet-body');
@@ -10691,6 +10693,7 @@ const RNP = (() => {
         return pick(a.nm_id);
     }
 
+    function logiAll() { _logiGroup = null; _refreshTabsBar(); _renderActiveTable(); }
     async function pickGroup(cat) {
         const name = String(cat || '').trim();
         if (_activeNm === LOGI_TAB) {
@@ -11474,7 +11477,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, logiAll, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder };
 })();
