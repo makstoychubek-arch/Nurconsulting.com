@@ -4493,6 +4493,29 @@ html body .rnp-all-btn { display: inline-flex; align-items: center; gap: 6px; he
 html body .rnp-all-btn.active { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
 html body .rnp-all-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
+/* РНП → Логистика: плотнее, как лист РНП, и без щели слева от закреплённой колонки (владелец, 10 декабря 2026) */
+.rnp-lg-wrap { padding: 4px 0 12px; }
+.rnp-lg { font-size: 12px; }
+.rnp-lg th, .rnp-lg td { height: 21px; padding: 0 8px; }
+.rnp-lg .lg-lab { min-width: 128px; padding-left: 12px; font-size: 12px; box-shadow: 8px 0 8px -8px rgba(0, 0, 0, .25); }
+.rnp-lg .lg-gh { height: 24px; }
+.rnp-lg .lg-pt { padding: 4px 8px 2px; }
+.rnp-lg .lg-img, .rnp-lg .lg-pt img, .rnp-lg .lg-ph { width: 38px; height: 50px; border-radius: 8px; }
+.rnp-lg .lg-sig svg { width: 18px; height: 18px; }
+.rnp-lg .lg-big span { font-size: 13px; }
+.rnp-lg .lg-nm { max-width: 76px; }
+.rnp-lg .lg-sec th, .rnp-lg .lg-sec td { height: 20px; }
+@media (max-width: 700px) {
+  .rnp-lg { font-size: 11px; }
+  .rnp-lg th, .rnp-lg td { height: 19px; padding: 0 5px; }
+  .rnp-lg .lg-lab { min-width: 0; width: 84px; max-width: 84px; padding-left: 8px; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+  .rnp-lg .lg-sec .lg-lab { font-size: 8.5px; letter-spacing: .03em; white-space: nowrap; overflow: visible; background: transparent; box-shadow: none; }
+  .rnp-lg .lg-img, .rnp-lg .lg-pt img, .rnp-lg .lg-ph { width: 32px; height: 42px; }
+  .rnp-lg .lg-nm { max-width: 56px; font-size: 9px; }
+  .rnp-lg .lg-q { margin-left: 3px; }
+  .rnp-lg .lg-big span { font-size: 12px; }
+  .lg-note { display: none; }
+}
 /* Гайд «Логистика»: окно белое в любой теме, заголовок и текст всегда чёрные (в тёмной теме h3 брал светлый цвет) */
 html body .nrlg-dlg h3, html body .nrlg-dlg .nrlg-st b, html body .nrlg-dlg .nrlg-bub p, html body .nrlg-dlg .nrlg-cst, html body .nrlg-dlg .nrlg-cr { color: #0b0b0b; }
 html body .nrlg-dlg .nrlg-sub, html body .nrlg-dlg .nrlg-st small, html body .nrlg-dlg .nrlg-ch { color: #6b6b6b; }
