@@ -4536,3 +4536,13 @@ html body .rnp-first-skel.rnp-boot span { font: 700 13px/1 inherit; color: var(-
 /* РНП → Логистика: колонка артикула коротко подсвечивается, когда на него нажали в полосе фото */
 .rnp-lg th.lg-pt.lg-flash { animation: lg-flash 1.6s ease-out; }
 @keyframes lg-flash { 0%, 60% { background: var(--sel, rgba(128, 128, 128, .28)); } 100% { background: transparent; } }
+
+/* РНП → Логистика: левый блок короче (владелец, 10 декабря 2026, макет «узкий левый блок») */
+.rnp-lg { min-width: 0; width: max-content; }
+.rnp-lg .lg-lab { width: 140px; min-width: 140px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.rnp-lg .lg-sec .lg-lab { overflow: visible; white-space: nowrap; }
+.rnp-lg td, .rnp-lg th.lg-pt { min-width: 92px; }
+@media (max-width: 700px) {
+  .rnp-lg .lg-lab { width: 84px; min-width: 84px; max-width: 84px; }
+  .rnp-lg td, .rnp-lg th.lg-pt { min-width: 64px; }
+}
