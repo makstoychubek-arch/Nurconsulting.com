@@ -4532,3 +4532,7 @@ html body .rnp-first-skel.rnp-boot img { animation: rnp-boot-pulse 1.4s ease-in-
 html body .rnp-first-skel.rnp-boot span { font: 700 13px/1 inherit; color: var(--text-muted, #8a8a8a); letter-spacing: .04em; }
 @keyframes rnp-boot-pulse { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { html body #tab-rnp #rnp-sheet-body:empty::before, html body .rnp-first-skel.rnp-boot img { animation: none; } }
+
+/* РНП → Общий: блок со списком артикулов, литражом и остатком группы сверху убран (владелец, 10 декабря 2026).
+   Сам узел остаётся в разметке (из него берутся артикулы для цены группы ▲▼), просто не занимает места. */
+html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !important; }
