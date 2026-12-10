@@ -4533,6 +4533,19 @@ html body .rnp-first-skel.rnp-boot span { font: 700 13px/1 inherit; color: var(-
 @keyframes rnp-boot-pulse { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { html body #tab-rnp #rnp-sheet-body:empty::before, html body .rnp-first-skel.rnp-boot img { animation: none; } }
 
+/* РНП → Логистика: колонка артикула коротко подсвечивается, когда на него нажали в полосе фото */
+.rnp-lg th.lg-pt.lg-flash { animation: lg-flash 1.6s ease-out; }
+@keyframes lg-flash { 0%, 60% { background: var(--sel, rgba(128, 128, 128, .28)); } 100% { background: transparent; } }
+
+/* РНП → Логистика: левый блок короче (владелец, 10 декабря 2026, макет «узкий левый блок») */
+.rnp-lg { min-width: 0; width: max-content; }
+.rnp-lg .lg-lab { width: 140px; min-width: 140px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.rnp-lg .lg-sec .lg-lab { overflow: visible; white-space: nowrap; }
+.rnp-lg td, .rnp-lg th.lg-pt { min-width: 92px; }
+@media (max-width: 700px) {
+  .rnp-lg .lg-lab { width: 84px; min-width: 84px; max-width: 84px; }
+  .rnp-lg td, .rnp-lg th.lg-pt { min-width: 64px; }
+}
 /* РНП → Общий: блок со списком артикулов, литражом и остатком группы сверху убран (владелец, 10 декабря 2026).
    Сам узел остаётся в разметке (из него берутся артикулы для цены группы ▲▼), просто не занимает места. */
 html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !important; }
