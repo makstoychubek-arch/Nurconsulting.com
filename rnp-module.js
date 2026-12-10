@@ -4801,7 +4801,7 @@ const RNP = (() => {
                 <span class="rnp-cat-arrow">${collapsed ? '▸' : '▾'}</span>
                 <span class="rnp-cat-name">${cat.replace(/</g, '&lt;')}</span>
                 <span class="rnp-cat-count">${list.length}</span>
-                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${_activeNm === GENERAL_TAB && _activeGroup === cat ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе: все артикулы за день одной цифрой">${_isPhone() ? 'Σ' : 'Σ Общее'}</button>` : ''}
+                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${(_activeNm === GENERAL_TAB && _activeGroup === cat) || (_activeNm === LOGI_TAB && _logiGroup === cat) ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе: все артикулы за день одной цифрой">${_isPhone() ? 'Σ' : 'Σ Общее'}</button>` : ''}
               </div>
               <div class="rnp-cat-tabs">${tabsHtml}</div>
             </div>`;
@@ -8630,6 +8630,7 @@ const RNP = (() => {
     }
     // ─── «Логистика»: таблица по артикулам из финотчёта WB (rnp-logistics.js). Каркас стоит сразу, цифры из памяти устройства, свежие подставляются. ───
     const _logiMem = {};
+    let _logiGroup = null; // «Общее по группе»: показываем одну группу и её итог
     const _logiBusy = {};
     function _logiKey(per, ids) { return [_cab, _mp(), per.from, per.to, ids.length].join('|'); }
     function _logiPaint(body, active, cal, rows) {
@@ -8639,11 +8640,20 @@ const RNP = (() => {
         const byNm = {};
         (rows || []).forEach(r => { byNm[Number(r.nm_id)] = r; });
         const cols = [];
-        _groupByCategory(active).forEach(([cat, list]) => list.forEach(a => {
+        const gAll = _groupByCategory(active);
+        if (_logiGroup && !gAll.some(([c]) => c === _logiGroup)) _logiGroup = null;
+        const sum = { sold: 0, cancels: 0, returns: 0, d_sale: 0, d_cancel: 0, d_back: 0 };
+        let litSum = 0, litN = 0;
+        gAll.forEach(([cat, list]) => { if (_logiGroup && cat !== _logiGroup) return; list.forEach(a => {
             let lit = null;
             try { lit = M ? M.forArticle(a, _stockTotals(_stockCache[a.nm_id] || {}).wh, _tariff).litres : null; } catch (e) { lit = null; }
-            cols.push({ a, cat, cell: rows ? L.calc(byNm[Number(a.nm_id)] || {}, lit) : null });
-        }));
+            const r = byNm[Number(a.nm_id)];
+            if (r) Object.keys(sum).forEach(k => { sum[k] += Number(r[k]) || 0; });
+            if (lit != null && isFinite(lit)) { litSum += Number(lit); litN++; }
+            cols.push({ a, cat, cell: rows ? L.calc(r || {}, lit) : null });
+        }); });
+        // Первая колонка: общее по всем (или по выбранной группе), литраж средний.
+        cols.unshift({ sigma: true, a: { nm_id: 0 }, cat: 'Σ', title: _logiGroup ? 'Общее по группе' : 'Общее', cell: rows ? L.calc(sum, litN ? litSum / litN : null) : null });
         const inner = `<div class="rnp-table-scroll rnp-lg-wrap" id="rnp-table-wrap">${L.tableHTML({ cols, skel: !rows, imgHtml: a => _imgHtml(a, 'lg-img', 'c246x328'), label: a => _sellerArticle(a) })}</div>`;
         const painted = _paintSheetBody(body, inner, cal);
         _markPaintedCab(body);
@@ -8656,23 +8666,30 @@ const RNP = (() => {
         _hydratePhotoCacheFromArticles();
         const per = _ghPeriod(cal);
         const ids = active.map(a => Number(a.nm_id));
-        const key = _logiKey(per, ids);
+        const mp = _mp();
+        const keyOf = () => _logiKey(_ghPeriod(_buildCalendar()), _rnpVisibleArticles().map(a => Number(a.nm_id))) + '|' + _mp();
+        const key = _logiKey(per, ids) + '|' + mp;
         let rows = _logiMem[key] || null;
-        if (!rows) { try { rows = JSON.parse(localStorage.getItem('nr_rnp_logi_v1_' + key) || 'null'); if (rows) _logiMem[key] = rows; } catch (e) { rows = null; } }
-        // Ozon: отчёта WB нет, показываем пустой каркас без цифр, пока для Ozon не будет расчёта.
-        if (_mp() === 'ozon') rows = [];
+        if (!rows) { try { rows = JSON.parse(localStorage.getItem('nr_rnp_logi_v2_' + key) || 'null'); if (rows) _logiMem[key] = rows; } catch (e) { rows = null; } }
         const painted = _logiPaint(body, active, cal, rows);
         if (painted === 'replace') await _yieldMain();
-        if (_mp() === 'ozon' || !per.from || !_db || _logiBusy[key]) return;
+        if (!per.from || !_db || _logiBusy[key]) return;
         _logiBusy[key] = true;
         try {
-            const r = await _db.rpc('rnp_logistics_by_art', { p_cabinet: _cab, p_from: per.from, p_to: per.to, p_nm_ids: ids });
-            if (r && r.error) { console.warn('[RNP] логистика:', r.error.message || r.error); return; }
-            const fresh = (r && r.data) || [];
+            const jobs = [];
+            // WB: отчёт реализации; Ozon: начисления по отправлениям (обе функции отдают одни и те же поля).
+            if (mp !== 'ozon') jobs.push(_db.rpc('rnp_logistics_by_art', { p_cabinet: _cab, p_from: per.from, p_to: per.to, p_nm_ids: ids }));
+            if (mp !== 'wb') jobs.push(_db.rpc('ozon_logistics_by_art', { p_cabinet: _cab, p_from: per.from, p_to: per.to }));
+            const res = await Promise.all(jobs);
+            let fresh = [];
+            for (const r of res) {
+                if (r && r.error) { console.warn('[RNP] логистика:', r.error.message || r.error); return; }
+                fresh = fresh.concat((r && r.data) || []);
+            }
             _logiMem[key] = fresh;
-            try { localStorage.setItem('nr_rnp_logi_v1_' + key, JSON.stringify(fresh)); } catch (e) { /* нет места: без кэша */ }
+            try { localStorage.setItem('nr_rnp_logi_v2_' + key, JSON.stringify(fresh)); } catch (e) { /* нет места: без кэша */ }
             const nowBody = document.getElementById('rnp-sheet-body');
-            if (_activeNm === LOGI_TAB && nowBody && key === _logiKey(_ghPeriod(_buildCalendar()), _rnpVisibleArticles().map(a => Number(a.nm_id)))) {
+            if (_activeNm === LOGI_TAB && nowBody && key === keyOf()) {
                 _logiPaint(nowBody, _rnpVisibleArticles(), _buildCalendar(), fresh);
             }
         } catch (e) { console.warn('[RNP] логистика:', e); }
@@ -10676,6 +10693,12 @@ const RNP = (() => {
 
     async function pickGroup(cat) {
         const name = String(cat || '').trim();
+        if (_activeNm === LOGI_TAB) {
+            _logiGroup = _logiGroup === name ? null : name;
+            _refreshTabsBar();
+            _renderActiveTable();
+            return;
+        }
         await pick('general', name || undefined);
         _refreshTabsBar();
     }

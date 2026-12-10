@@ -4480,3 +4480,8 @@ html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b
   .nrlg-two { grid-template-columns: 1fr; }
   .nrlg-gl { width: 84px; }
 }
+
+/* РНП → Логистика: колонка «Общее» (итог по всем или по выбранной группе) */
+.rnp-lg .lg-sig { display: flex; align-items: center; justify-content: center; background: var(--text-primary, #0b0b0b); }
+.rnp-lg .lg-sig svg { width: 22px; height: 22px; fill: none; stroke: var(--bg, #fff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rnp-lg .lg-sigma { cursor: default; }
