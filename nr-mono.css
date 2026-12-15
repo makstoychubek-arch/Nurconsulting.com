@@ -1530,7 +1530,7 @@ html body .rnp-stock-scheme-cap.is-fbo, html body .rnp-stock-scheme-cap.is-fbs {
    Фон за окном только слегка притемнён, без размытия. Само окно (первый вложенный блок слоя) стеклянное: полупрозрачная заливка, размытие с насыщением, световая кромка и блик.
    Степень стекла от «прозрачное» до «плотное» задаёт ползунок в Настройки → Вид сайта (`nr_glass`, 0–100, по умолчанию 55): переменные --lgm-a и --lgm-blur ставит nr-ui.js.
    Без исключений и на телефоне. Новый слой добавляем в список; запасной вариант: любой полноэкранный fixed-слой получает data-nr-blur сам. */
-html { --lgm-a: .58; --lgm-blur: 22px; --lgm-tint: 255, 255, 255; --lgm-edge: rgba(0,0,0,.12); --lgm-hi: rgba(255,255,255,.9); --lgm-lo: rgba(0,0,0,.08); --lgm-sheen: rgba(255,255,255,.55); --lgm-sh: rgba(0,0,0,.28); }
+html { --lgm-a: .68; --lgm-blur: 22px; --lgm-tint: 255, 255, 255; --lgm-edge: rgba(0,0,0,.12); --lgm-hi: rgba(255,255,255,.9); --lgm-lo: rgba(0,0,0,.08); --lgm-sheen: rgba(255,255,255,.55); --lgm-sh: rgba(0,0,0,.28); }
 html[data-theme="neon"] { --lgm-tint: 32, 32, 34; --lgm-edge: rgba(255,255,255,.16); --lgm-hi: rgba(255,255,255,.34); --lgm-lo: rgba(0,0,0,.4); --lgm-sheen: rgba(255,255,255,.12); --lgm-sh: rgba(0,0,0,.6); }
 html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, .nrlg-ov, [data-nr-blur]) {
   background: rgba(10, 10, 12, .16) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;

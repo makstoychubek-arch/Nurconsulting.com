@@ -246,7 +246,7 @@
         function get() { try { var v = parseInt(root.localStorage.getItem(K), 10); return isNaN(v) ? 55 : Math.max(0, Math.min(100, v)); } catch (e) { return 55; } }
         function apply(v) {
             var t = v / 100, st = root.document.documentElement.style;
-            st.setProperty('--lgm-a', (0.28 + 0.62 * t).toFixed(2)); st.setProperty('--lgm-blur', Math.round(14 + 16 * t) + 'px');
+            st.setProperty('--lgm-a', (0.40 + 0.52 * t).toFixed(2)); st.setProperty('--lgm-blur', Math.round(14 + 16 * t) + 'px');
         }
         function set(v) { v = Math.max(0, Math.min(100, Math.round(v))); try { root.localStorage.setItem(K, String(v)); } catch (e) { /* только на эту загрузку */ } apply(v); }
         apply(get());
