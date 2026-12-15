@@ -84,7 +84,7 @@
             const hl = o.heat ? bw(vals) : { best: -1, worst: -1 };
             const tds = cols.map((c, i) => {
                 const v = vals[i];
-                const cls = [gstart(i).trim(), i === hl.best ? 'lg-best' : '', i === hl.worst ? 'lg-worst' : '', o.big ? 'lg-big' : ''].filter(Boolean).join(' ');
+                const cls = [gstart(i).trim(), c.sigma ? 'lg-sc' : '', i === hl.best ? 'lg-best' : '', i === hl.worst ? 'lg-worst' : '', o.big ? 'lg-big' : ''].filter(Boolean).join(' ');
                 const tip = o.tip && c.cell ? o.tip(c.cell) : '';
                 return `<td${cls ? ` class="${cls}"` : ''}${tip ? ` data-t="${esc(tip)}"` : ''}><span>${c.cell ? f(v, c.cell) : '0'}</span></td>`;
             }).join('');
@@ -106,7 +106,7 @@
             row('total', 'Итого', pick((c) => c.total), (v) => fmt(v), { heat: true, big: true }),
             row('mult', '× к ПВЗ', pick((c) => c.mult), (v) => (v == null ? '—' : '×' + fmt(v, 1))),
         ].join('');
-        return `<table class="rnp-lg${skel ? ' lg-skel' : ''}"><thead><tr class="lg-gr"><th class="lg-lab"></th>${gh}</tr><tr class="lg-pr"><th class="lg-lab lg-dim">Артикул</th>${ph}</tr></thead><tbody>${rows}</tbody></table>`
+        return `<table class="rnp-lg${skel ? ' lg-skel' : ''}${cols.length && cols[0].sigma ? ' lg-hasS' : ''}"><thead><tr class="lg-gr"><th class="lg-lab"></th>${gh}</tr><tr class="lg-pr"><th class="lg-lab lg-dim">Артикул</th>${ph}</tr></thead><tbody>${rows}</tbody></table>`
             + '<div class="lg-note">Наведите на название строки: появится пояснение. Период общий с верхней кнопкой даты.</div>';
     }
 
