@@ -230,6 +230,19 @@
         return row;
     }
     function curSign(c) { c = String(c || 'KGS').toUpperCase(); return c === 'KGS' ? 'сом' : c === 'RUB' ? '₽' : c === 'KZT' ? '₸' : c === 'BYN' ? 'BYN' : c === 'UZS' ? 'сум' : ''; }
+    // Оборачиваемость: на сколько дней хватит остатка WB при темпе заказов за выбранный период (владелец, 15 декабря 2026, «остатки в днях оборота»).
+    // Темп берём из карточки «Заказы» (#m-orders-count, штуки WB за период), остаток передаёт вызывающий. Нет данных: пустая строка.
+    root.NrTurn = {
+        perDay: function () {
+            try {
+                var n = parseInt(String((doc.getElementById('m-orders-count') || {}).textContent || '').replace(/\s/g, ''), 10);
+                var d = Math.max(1, Math.round((new Date(root.activeDateTo || activeDateTo) - new Date(root.activeDateFrom || activeDateFrom)) / 864e5) + 1); // eslint-disable-line no-undef
+                return n > 0 ? n / d : 0;
+            } catch (e) { return 0; }
+        },
+        days: function (qty) { var r = this.perDay(); return r > 0 && qty > 0 ? Math.round(qty / r) : null; },
+        text: function (qty) { var d = this.days(qty); return d == null ? '—' : '≈ ' + d + ' дн'; }
+    };
     // Баланс рекламного кабинета WB в карточке баланса (владелец, 15 декабря 2026, «баланс РК WB»). Строка стоит всегда («—» пока нет цифры), высота карточки не меняется.
     var ADV = { cab: '', v: null, at: 0 };
     function advRow(oz) {
@@ -272,7 +285,7 @@
         // Те же названия и числа, что в шапке артикула РНП: «В стоке» (склады), «В пути», «Общий».
         set('stock', '<div class="l"><span>В стоке</span><em class="chip">ФБО + ФБС</em></div><div class="v">' + fmt(St.total) + ' <small>шт</small></div>' +
             '<div class="r"><span>ФБО · склад WB</span><b>' + fmt(St.fbo) + ' шт</b></div><div class="r"><span>ФБС · свой склад</span><b>' + fmt(St.fbs) + ' шт</b></div>' + (St.moved ? '<div class="r"><span>Уехало с ФБС на ФБО</span><b>−' + fmt(St.moved) + ' шт</b></div>' : '') +
-            '<div class="r"><span>В пути</span><b>' + fmt(St.transit) + ' шт</b></div><div class="r hi"><span>Общий</span><b>' + fmt(St.all) + ' шт</b></div><div class="split"><i style="width:' + fbo + '%"></i></div>');
+            '<div class="r"><span>Хватит на (WB)</span><b>' + root.NrTurn.text(St.total) + '</b></div>' + '<div class="r"><span>В пути</span><b>' + fmt(St.transit) + ' шт</b></div><div class="r hi"><span>Общий</span><b>' + fmt(St.all) + ' шт</b></div><div class="split"><i style="width:' + fbo + '%"></i></div>');
         ffExtra();
     }
     // В карточку «Фулфилмент» добавляем итог записей и кнопку окна; сам расчёт nr-ff.js не трогаем.
