@@ -30,3 +30,20 @@ console.log('rnp-logistics_test ok');
     assert.ok(h.includes('5. Замер WB') && h.includes('6. Штраф за габариты') && h.includes('7. Перезамер'));
     console.log('ok guide measure slides');
 }
+
+// Строки «Замер актив» и «Карточка»: габариты, литры, дата замера, «замера нет»
+{
+    const cell = (extra, lit) => L.calc({ sold: 10, cancels: 20, returns: 1, d_sale: 2000, d_cancel: 3000, d_back: 900 }, lit, extra);
+    const cols = [
+        { a: { nm_id: 1 }, cat: 'Костюмы', cell: cell({ dims: '45×35×4', zam: { dims: '35×4×44', litres: 6.16, date: '07.11' } }, 6.3) },
+        { a: { nm_id: 2 }, cat: 'Костюмы', cell: cell({ dims: '5×35×3', implied: 7.9 }, 0.525) },
+        { a: { nm_id: 0 }, sigma: true, cat: 'Σ', cell: cell({ na: true }, 5) },
+    ];
+    const h = L.tableHTML({ cols, label: (a) => String(a.nm_id) });
+    assert.ok(h.includes('Замер актив') && h.includes('Карточка'), 'строки есть');
+    assert.ok(h.includes('35×4×44') && h.includes('07.11'), 'замер: габариты и дата');
+    assert.ok(h.includes('45×35×4') && h.includes('5×35×3'), 'карточка: габариты');
+    assert.ok(h.includes('замера нет') && h.includes('≈ 7,9'), 'без замера: объём по тарифу');
+    assert.ok(h.includes('lg-zam') && h.includes('lg-lit'), 'классы строк');
+    console.log('ok замер актив и карточка');
+}

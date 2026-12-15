@@ -19,7 +19,7 @@
     const pct = (a, b) => (b > 0 ? fmt(a / b * 100, 1) + '%' : '—');
 
     /** Одна строка rpc → показатели колонки. litres — литраж штуки из карточки WB (или null). */
-    function calc(row, litres) {
+    function calc(row, litres, extra) {
         const sold = num(row && row.sold), canc = num(row && row.cancels), ret = num(row && row.returns);
         const dSale = num(row && row.d_sale), dCancel = num(row && row.d_cancel), dBack = num(row && row.d_back);
         const orders = sold + canc;
@@ -28,10 +28,26 @@
         const total = sold > 0 ? (dSale + dCancel + dBack) / sold : null;
         return {
             orders, sold, canc, ret, litres: litres == null ? null : Number(litres),
+            dims: (extra && extra.dims) || null, zam: (extra && extra.zam) || null, implied: (extra && extra.implied) || null, na: !!(extra && extra.na),
             pvz: delivery, delivery, refusals, back, total,
             mult: delivery > 0 && total != null ? total / delivery : null,
             buyout: orders > 0 ? sold / orders : null, refusal: orders > 0 ? canc / orders : null, retRate: sold > 0 ? ret / sold : null,
         };
+    }
+
+    const dm = (a, b, c) => [a, b, c].map((x) => fmt(x, 0)).join('×');
+    /** Ячейка «Карточка»: габариты и литры. */
+    function dimCell(c) {
+        if (c.litres == null) return '—';
+        return `<span class="lg-zm"><span class="lg-zd">${c.dims ? esc(c.dims) : ''}</span><span class="lg-zv">${fmt(c.litres, 1)}${NB}л</span></span>`;
+    }
+    /** Ячейка «Замер актив»: габариты и литры замера, под ними дата; без замера: объём, который WB берёт в тариф. */
+    function zamCell(c) {
+        if (c.na) return '—';
+        const z = c.zam;
+        if (z) return `<span class="lg-zm lg-zm-f"><span class="lg-zd">${esc(z.dims)}</span><span class="lg-zv">${fmt(z.litres, 1)}${NB}л</span><span class="lg-zt">${esc(z.date)}</span></span>`;
+        if (c.implied != null) return `<span class="lg-zm lg-zm-none"><b>замера нет</b><span class="lg-zt">по тарифу ≈ ${fmt(c.implied, 1)}${NB}л</span></span>`;
+        return '<span class="lg-zm lg-zm-none"><b>замера нет</b></span>';
     }
 
     /** Лучшее (наименьшее) и худшее (наибольшее) значение в строке; меньше трёх значений: подсветки нет. */
@@ -45,7 +61,8 @@
 
     const TIP = {
         orders: 'Заказы, которые доехали до ПВЗ: выкупленные плюс отказы',
-        lit: 'Длина × ширина × высота карточки WB, литров на штуку',
+        zam: 'Последний действующий замер склада из отчёта «Замеры склада»: по нему WB берёт тариф логистики. Под цифрами дата замера. Если замера нет, показываем объём, который WB берёт в тариф (считается из цены доставки).',
+        lit: 'Габариты и литраж, как заведены в карточке WB: длина × ширина × высота в сантиметрах и литры.',
         pvz: 'Средняя плата WB за одну доставку до пункта выдачи при выкупе, сом',
         buyout: 'Доля выкупленных от заказов',
         refusal: 'Доля отказов от заказов',
@@ -93,7 +110,8 @@
         const sec = (t, q) => `<tr class="lg-sec"><th class="lg-lab">${t}${q ? '<button type="button" class="lg-q" aria-label="Как это считается" onclick="NrRnpLogi.openGuide()">?</button>' : ''}</th><td colspan="${cols.length}"></td></tr>`;
         const rows = [
             row('orders', 'Заказы', pick((c) => c.orders), (v) => fmt(v)),
-            row('lit', 'Литраж, л', pick((c) => c.litres), (v) => (v == null ? '—' : fmt(v, 1))),
+            row('zam', 'Замер актив', pick((c) => c.zam), (v, c) => zamCell(c)),
+            row('lit', 'Карточка', pick((c) => c.litres), (v, c) => dimCell(c)),
             row('pvz', 'До ПВЗ, сом', pick((c) => c.pvz), (v) => fmt(v), { heat: true }),
             sec('Выкуп, отказ, возврат'),
             row('buyout', 'Выкуп', pick((c) => c.buyout), (v) => (v == null ? '—' : fmt(v * 100, 1) + '%'), { tip: (c) => `Выкуплено: ${fmt(c.sold)} шт` }),

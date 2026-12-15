@@ -8653,6 +8653,37 @@ const RNP = (() => {
     let _logiGroup = null; // «Общее по группе»: показываем одну группу и её итог
     const _logiBusy = {};
     function _logiKey(per, ids) { return [_cab, _mp(), per.from, per.to, ids.length].join('|'); }
+    // «Замер актив»: последний замер склада WB по артикулу (таблица wb_warehouse_measures). Показываем сразу из памяти, свежие подставляем.
+    const _measMem = {}; // cabinet_id -> { nm_id -> { dims, litres, date } }
+    const _num1 = (v) => String(Math.round(Number(v) * 10) / 10).replace('.', ',');
+    function _measRead(cab) {
+        if (_measMem[cab]) return _measMem[cab];
+        try { const m = JSON.parse(localStorage.getItem('nr_rnp_meas_v1_' + cab) || 'null'); if (m) _measMem[cab] = m; } catch (e) { /* без памяти */ }
+        return _measMem[cab] || null;
+    }
+    async function _measLoad(ids) {
+        if (!_db || !_cab || !ids.length) return null;
+        const cab = _cab;
+        const { data, error } = await _db.from('wb_warehouse_measures').select('nm_id,length_cm,width_cm,height_cm,volume_l,measured_at').eq('cabinet_id', cab).in('nm_id', ids).order('measured_at', { ascending: false }).limit(3000);
+        if (error) { console.warn('[RNP] замеры:', error.message || error); return null; }
+        const map = {};
+        (data || []).forEach((r) => {
+            const nm = Number(r.nm_id);
+            if (map[nm]) return; // первый в списке = самый свежий
+            const d = String(r.measured_at || '').slice(0, 10).split('-');
+            map[nm] = { dims: [r.length_cm, r.width_cm, r.height_cm].map(_num1).join('×'), litres: Number(r.volume_l), date: d.length === 3 ? d[2] + '.' + d[1] : '' };
+        });
+        _measMem[cab] = map;
+        try { localStorage.setItem('nr_rnp_meas_v1_' + cab, JSON.stringify(map)); } catch (e) { /* нет места: без кэша */ }
+        return map;
+    }
+    // Объём, который WB берёт в тариф, если замера нет: из цены доставки «К клиенту» (формула 46 + 14 × (л − 1), склад ×1,7, курс сома).
+    function _impliedLitres(r) {
+        const sold = Number(r && r.sold) || 0, d = Number(r && r.d_sale) || 0;
+        if (sold <= 0 || d <= 0) return null;
+        const v = 1 + (d / sold / 1.063 / 1.7 - 46) / 14;
+        return v > 1 && v < 60 ? v : null;
+    }
     function _logiPaint(body, active, cal, rows) {
         const L = window.NrRnpLogi, M = window.NrRnpMetrics;
         if (!L) return;
@@ -8664,16 +8695,20 @@ const RNP = (() => {
         if (_logiGroup && !gAll.some(([c]) => c === _logiGroup)) _logiGroup = null;
         const sum = { sold: 0, cancels: 0, returns: 0, d_sale: 0, d_cancel: 0, d_back: 0 };
         let litSum = 0, litN = 0;
+        const meas = _measRead(_cab) || {}, mpNow = _mp();
         gAll.forEach(([cat, list]) => { if (_logiGroup && cat !== _logiGroup) return; list.forEach(a => {
             let lit = null;
             try { lit = M ? M.forArticle(a, _stockTotals(_stockCache[a.nm_id] || {}).wh, _tariff).litres : null; } catch (e) { lit = null; }
             const r = byNm[Number(a.nm_id)];
             if (r) Object.keys(sum).forEach(k => { sum[k] += Number(r[k]) || 0; });
             if (lit != null && isFinite(lit)) { litSum += Number(lit); litN++; }
-            cols.push({ a, cat, cell: rows ? L.calc(r || {}, lit) : null });
+            const dimsTxt = [a.dim_l_cm, a.dim_w_cm, a.dim_h_cm].every(v => Number(v) > 0) ? [a.dim_l_cm, a.dim_w_cm, a.dim_h_cm].map(_num1).join('×') : null;
+            const z = meas[Number(a.nm_id)] || null;
+            const extra = { dims: dimsTxt, zam: z, implied: z ? null : _impliedLitres(r), na: mpNow === 'ozon' };
+            cols.push({ a, cat, cell: rows ? L.calc(r || {}, lit, extra) : null });
         }); });
         // Первая колонка: общее по всем (или по выбранной группе), литраж средний.
-        if (!_logiGroup) cols.unshift({ sigma: true, a: { nm_id: 0 }, cat: 'Σ', title: _logiGroup ? 'Общее по группе' : 'Общее', cell: rows ? L.calc(sum, litN ? litSum / litN : null) : null });
+        if (!_logiGroup) cols.unshift({ sigma: true, a: { nm_id: 0 }, cat: 'Σ', title: _logiGroup ? 'Общее по группе' : 'Общее', cell: rows ? L.calc(sum, litN ? litSum / litN : null, { na: true }) : null });
         const inner = `<div class="rnp-table-scroll rnp-lg-wrap" id="rnp-table-wrap">${L.tableHTML({ cols, skel: !rows, imgHtml: a => _imgHtml(a, 'lg-img', 'c246x328'), label: a => _sellerArticle(a) })}</div>`;
         const painted = _paintSheetBody(body, inner, cal);
         _markPaintedCab(body);
@@ -8695,6 +8730,12 @@ const RNP = (() => {
         if (painted === 'replace') await _yieldMain();
         if (!per.from || !_db || _logiBusy[key]) return;
         _logiBusy[key] = true;
+        // Замеры склада грузим параллельно с финотчётом и подставляем без перерисовки каркаса
+        const measP = mp !== 'ozon' ? _measLoad(ids).catch(() => null) : Promise.resolve(null);
+        measP.then((m) => {
+            const nb = document.getElementById('rnp-sheet-body');
+            if (m && _activeNm === LOGI_TAB && nb && key === keyOf() && _logiMem[key]) _logiPaint(nb, _rnpVisibleArticles(), _buildCalendar(), _logiMem[key]);
+        });
         try {
             const jobs = [];
             // WB: отчёт реализации; Ozon: начисления по отправлениям (обе функции отдают одни и те же поля).
