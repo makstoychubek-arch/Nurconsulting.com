@@ -21,3 +21,12 @@ console.log('rnp-logistics_test ok');
     if (/lg-hasS|lg-sc/.test(html2)) throw new Error('lg-hasS без Σ');
     console.log('ok   закрепление Σ в логистике');
 }
+
+// Гайд: слайды про замеры (5–7) и столько же точек
+{
+    const h = L.guideHTML();
+    assert.strictEqual((h.match(/class="nrlg-sl"/g) || []).length, 7);
+    assert.strictEqual((h.match(/<i class="on"><\/i>|<i><\/i>/g) || []).length, 7);
+    assert.ok(h.includes('5. Замер WB') && h.includes('6. Штраф за габариты') && h.includes('7. Перезамер'));
+    console.log('ok guide measure slides');
+}
