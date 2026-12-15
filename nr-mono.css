@@ -1526,12 +1526,26 @@ html body .rnp-stock-donut-leg.is-fbo .rnp-stock-donut-leg-name, html body .rnp-
 html body .rnp-stock-donut-leg.is-fbs .rnp-stock-donut-leg-name, html body .rnp-stock-donut-leg.is-fbs .rnp-stock-donut-leg-pct,
 html body .rnp-stock-scheme-cap.is-fbo, html body .rnp-stock-scheme-cap.is-fbs { color: var(--text-primary) !important; }
 
-/* ===== Правило сайта: у КАЖДОЙ модалки размывается и затемняется фон (владелец, 13 ноября 2026) ===== */
+/* ===== Правило сайта: у КАЖДОЙ модалки «живое стекло» как у Apple (владелец, 15 декабря 2026, вместо размытия фона) =====
+   Фон за окном только слегка притемнён, без размытия. Само окно (первый вложенный блок слоя) стеклянное: полупрозрачная заливка, размытие с насыщением, световая кромка и блик.
+   Степень стекла от «прозрачное» до «плотное» задаёт ползунок в Настройки → Вид сайта (`nr_glass`, 0–100, по умолчанию 55): переменные --lgm-a и --lgm-blur ставит nr-ui.js.
+   Без исключений и на телефоне. Новый слой добавляем в список; запасной вариант: любой полноэкранный fixed-слой получает data-nr-blur сам. */
+html { --lgm-a: .58; --lgm-blur: 22px; --lgm-tint: 255, 255, 255; --lgm-edge: rgba(0,0,0,.12); --lgm-hi: rgba(255,255,255,.9); --lgm-lo: rgba(0,0,0,.08); --lgm-sheen: rgba(255,255,255,.55); --lgm-sh: rgba(0,0,0,.28); }
+html[data-theme="neon"] { --lgm-tint: 32, 32, 34; --lgm-edge: rgba(255,255,255,.16); --lgm-hi: rgba(255,255,255,.34); --lgm-lo: rgba(0,0,0,.4); --lgm-sheen: rgba(255,255,255,.12); --lgm-sh: rgba(0,0,0,.6); }
 html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, .nrlg-ov, [data-nr-blur]) {
-  background: rgba(10, 10, 12, .28) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+  background: rgba(10, 10, 12, .16) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-/* Размывают фон только настоящие модальные окна. Тосты (.nru-wrap) и подсказки тоже popover, но фон не закрывают: на них размытия нет */
-html body :is(dialog:modal, .abw[popover], .adp2-ov[popover], .adp2-body[popover])::backdrop { background: rgba(10, 10, 12, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, .nrlg-ov, [data-nr-blur]) > :is(div, section, form, article):not(.nru-wrap):not([class*="close"]):not([class*="toast"]) {
+  background-color: rgba(var(--lgm-tint), var(--lgm-a)) !important;
+  background-image: linear-gradient(135deg, var(--lgm-sheen), rgba(255,255,255,0) 40%) !important;
+  -webkit-backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important; backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important;
+  border: 1px solid var(--lgm-edge) !important;
+  box-shadow: inset 1px 1px 1px var(--lgm-hi), inset -1px -1px 1px var(--lgm-lo), 0 24px 70px var(--lgm-sh) !important;
+}
+@media (prefers-reduced-transparency: reduce) { html { --lgm-a: .96; --lgm-blur: 0px; } }
+/* Настоящие модальные окна (dialog, popover): фон слегка притемнён, стекло у самого окна. Тосты (.nru-wrap) и подсказки фон не закрывают */
+html body :is(dialog:modal, .abw[popover], .adp2-ov[popover], .adp2-body[popover])::backdrop { background: rgba(10, 10, 12, .16); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body :is(dialog:modal, .abw[popover]) { background-color: rgba(var(--lgm-tint), var(--lgm-a)) !important; -webkit-backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important; backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important; border: 1px solid var(--lgm-edge) !important; box-shadow: inset 1px 1px 1px var(--lgm-hi), inset -1px -1px 1px var(--lgm-lo), 0 24px 70px var(--lgm-sh) !important; }
 html body :is(.nru-wrap, .nh-pop)[popover]::backdrop { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ===== Единое наведение на карточки: подъём на 1px и контур темнеет до основного цвета (у карточек с чёрным контуром остаётся чёрным), без тени (владелец, 13 ноября 2026) ===== */
@@ -4569,3 +4583,12 @@ html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !im
 .rnp-lg .lg-zt { font-size: 10px; color: var(--text-muted, #6b6b6b); }
 .rnp-lg .lg-zm-none b { font-size: 11.5px; font-weight: 700; color: var(--text-primary, #0b0b0b); }
 @media (max-width: 760px) { .rnp-lg tr.lg-zam td, .rnp-lg tr.lg-lit td { min-width: 84px; } }
+
+/* Ползунок «Степень живого стекла» в Настройки → Вид сайта (владелец, 15 декабря 2026) */
+html body .nr-dz-glass { display: grid; gap: 12px; margin-top: 14px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 18px; }
+html body .nr-dz-glass strong { font-size: 14px; font-weight: 800; }
+html body .nr-dz-glass small { display: block; margin-top: 3px; font-size: 12px; color: var(--text-muted); }
+html body .nr-dz-gl-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+html body .nr-dz-gl-row input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+html body .nr-dz-gl-prev { position: relative; height: 96px; border-radius: 16px; overflow: hidden; background: linear-gradient(120deg, #8b3dff, #005bff 55%, #1fb36b); }
+html body .nr-dz-gl-prev i { position: absolute; inset: 22px 28px; border-radius: 16px; background-color: rgba(var(--lgm-tint), var(--lgm-a)); background-image: linear-gradient(135deg, var(--lgm-sheen), rgba(255,255,255,0) 40%); -webkit-backdrop-filter: blur(var(--lgm-blur)) saturate(1.7); backdrop-filter: blur(var(--lgm-blur)) saturate(1.7); border: 1px solid var(--lgm-edge); box-shadow: inset 1px 1px 1px var(--lgm-hi), inset -1px -1px 1px var(--lgm-lo); }
