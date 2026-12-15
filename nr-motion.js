@@ -287,7 +287,7 @@
                 c = '<div class="nmd-st-bar"><i style="width:' + pw.toFixed(1) + '%;background:var(--wb,#8b3dff)"></i><i style="width:' + (d.total ? 100 - pw : 0).toFixed(1) + '%;background:var(--oz,#005bff)"></i></div><div class="nmd-st-grid nmd-st-two">' +
                     '<div><span><u style="background:var(--wb,#8b3dff)"></u>Wildberries</span><b>' + fmt(d.wb) + '</b></div><div><span><u style="background:var(--oz,#005bff)"></u>Ozon</span><b>' + fmt(d.oz) + '</b></div></div>';
             }
-            return '<div data-nmd="sheet:stock" class="nmd-card nmd-stock"><div class="nmd-lbl">Остатки' + (mode === 'all' ? ' · вместе' : mode === 'ozon' ? ' · Ozon' : ' · Wildberries') + '</div><span class="nmd-st-arrow">↗</span><div class="nmd-big">' + fmt(total) + ' <small>шт.</small></div>' + c + '</div>';
+            return '<div data-nmd="sheet:stock" class="nmd-card nmd-stock"><div class="nmd-lbl">Остатки' + (mode === 'all' ? ' · вместе' : mode === 'ozon' ? ' · Ozon' : ' · Wildberries') + '</div><span class="nmd-st-arrow">↗</span><div class="nmd-big">' + fmt(total) + ' <small>шт.</small></div>' + c + (mode === 'ozon' ? '' : '<div class="nmd-sm">Хватит на ' + (root.NrTurn ? root.NrTurn.text(d.wb) : '—') + ' (WB)</div>') + '</div>';
         }
         // ===== Баланс WB и Ozon одной карточкой и окна по нажатию (владелец, 3 декабря 2026) =====
         // Ozon «к выводу» в сомах: в кабинете Ozon за 16–30 нояб показано 971 962 с при балансе отчёта 937 393,04 ₽; формула кабинета нам не известна, пока считаем с этим коэффициентом.
