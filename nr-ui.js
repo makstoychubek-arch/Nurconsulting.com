@@ -240,6 +240,20 @@
         if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
     })();
 
+    // Степень живого стекла (владелец, 15 декабря 2026): 0 «прозрачное» … 100 «плотное», по умолчанию 55. Ставит переменные стекла модалок (nr-mono.css).
+    var NrGlassLevel = (function () {
+        var K = 'nr_glass';
+        function get() { try { var v = parseInt(root.localStorage.getItem(K), 10); return isNaN(v) ? 55 : Math.max(0, Math.min(100, v)); } catch (e) { return 55; } }
+        function apply(v) {
+            var t = v / 100, st = root.document.documentElement.style;
+            st.setProperty('--lgm-a', (0.28 + 0.62 * t).toFixed(2)); st.setProperty('--lgm-blur', Math.round(14 + 16 * t) + 'px');
+        }
+        function set(v) { v = Math.max(0, Math.min(100, Math.round(v))); try { root.localStorage.setItem(K, String(v)); } catch (e) { /* только на эту загрузку */ } apply(v); }
+        apply(get());
+        return { get: get, set: set, apply: apply };
+    })();
+    root.NrGlassLevel = NrGlassLevel;
+
     // Правило сайта: у каждой модалки размывается фон. Любой новый полноэкранный слой, добавленный в <body>, получает метку data-nr-blur (CSS в nr-mono.css).
     (function blurSafetyNet() {
         var d = root.document;
@@ -477,6 +491,15 @@
                 doc.documentElement.classList.toggle('nr-stack-off', !e.target.checked);
                 try { root.localStorage.setItem('nr_stack_off', e.target.checked ? '0' : '1'); } catch (x) { /* только на эту загрузку */ }
             });
+        }
+        // Степень живого стекла: ползунок с живым превью (владелец, 15 декабря 2026)
+        var secG = host.querySelector('.nr-dz');
+        if (secG && root.NrGlassLevel) {
+            var lv = root.NrGlassLevel.get();
+            var g = doc.createElement('div'); g.className = 'nr-dz-glass';
+            g.innerHTML = '<span><strong>Степень живого стекла</strong><small>Окна и всплывающие слои как стекло Apple. Левее прозрачнее, правее плотнее. Выбор помнится на этом устройстве.</small></span><div class="nr-dz-gl-prev"><i></i></div><div class="nr-dz-gl-row"><span>Прозрачное</span><input type="range" min="0" max="100" step="1" value="' + lv + '" aria-label="Степень живого стекла"><span>Плотное</span></div>';
+            secG.appendChild(g);
+            g.querySelector('input').addEventListener('input', function (e) { root.NrGlassLevel.set(+e.target.value); });
         }
         // Праздничное оформление: снег и шапка Санты, мини-ползунок (владелец, 1 декабря 2026)
         var sec = host.querySelector('.nr-dz');
