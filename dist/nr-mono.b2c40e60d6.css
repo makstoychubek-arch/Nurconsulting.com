@@ -4559,3 +4559,13 @@ html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !im
 .rnp-lg.lg-hasS .lg-gh:not(:nth-child(2)) .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + var(--lg-sig-w) + 10px); }
 .rnp-lg:not(.lg-hasS) .lg-gh .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + 10px); }
 .rnp-lg td.lg-sc[data-t]:not(.lg-lab) { position: sticky; }
+
+/* РНП → Логистика: строки «Замер актив» и «Карточка» (владелец, 16 декабря 2026): габариты и литры в одной ячейке, под замером дата. */
+.rnp-lg tr.lg-zam td, .rnp-lg tr.lg-lit td, .rnp-lg tr.lg-zam th, .rnp-lg tr.lg-lit th { vertical-align: middle; height: auto; padding-top: 4px; padding-bottom: 4px; min-width: 110px; }
+.rnp-lg tr.lg-zam .lg-lab, .rnp-lg tr.lg-lit .lg-lab { height: auto; }
+.rnp-lg .lg-zm { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
+.rnp-lg .lg-zd { font-size: 10.5px; color: var(--text-muted, #6b6b6b); font-weight: 600; }
+.rnp-lg .lg-zv { font-size: 12.5px; font-weight: 900; color: var(--text-primary, #0b0b0b); }
+.rnp-lg .lg-zt { font-size: 10px; color: var(--text-muted, #6b6b6b); }
+.rnp-lg .lg-zm-none b { font-size: 11.5px; font-weight: 700; color: var(--text-primary, #0b0b0b); }
+@media (max-width: 760px) { .rnp-lg tr.lg-zam td, .rnp-lg tr.lg-lit td { min-width: 84px; } }
