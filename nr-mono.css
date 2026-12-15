@@ -3991,15 +3991,6 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
   html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: none !important; }
 }
 /* ПК, дашборд, «Вместе»: финансовые карточки с итогом и строками WB и Ozon (nr-fin-pc.js, владелец, 3 декабря 2026). Родные блоки карточки скрыты, высота карточки зафиксирована скриптом. */
-html body #tab-dashboard :is(#dash-pnl > .pnl-card, #pnl-mini > .pnl-mini)[data-nrfp] > :not(.pnl-title):not(.nrfp):not(.pnl-ff-sw) { display: none !important; }
-html body #tab-dashboard .nrfp .pnl-bar { display: flex; gap: 2px; overflow: hidden; }
-html body #tab-dashboard .nrfp .pnl-bar > i { display: block; height: 100%; }
-html body #tab-dashboard .nrfp .nrfp-sk { filter: blur(6px); }
-html body #tab-dashboard #pnl-mini > .pnl-mini[data-nrfp] .nrfp .pnl-big { font-size: 22px; }
-html body #tab-dashboard #dash-pnl .pnl-card--profit .nrfp .pnl-row b { display: inline !important; opacity: 1 !important; visibility: visible !important; color: inherit !important; font-size: 13px !important; }
-html body #tab-dashboard #dash-pnl .nrfp .pnl-dot { display: inline-block !important; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; flex: none; }
-html body #tab-dashboard #pnl-mini .nrfp .pnl-bar { display: none; }
-html body #tab-dashboard #pnl-mini .nrfp .pnl-rows { margin-top: 4px; }
 
 /* Телефон, «План/факт»: дни недели в узких колонках коротко (пн, вт, …), а не «поне…», «вторн…» (4 декабря 2026) */
 @media (max-width: 768px) {
@@ -4624,3 +4615,7 @@ html body .gpl-ok { margin-top: 12px; font-size: 12px; font-weight: 700; color: 
 @media (max-width: 768px) { html body .gpl { height: 520px; border-radius: 24px; padding: 14px; } html body .gpl-big { font-size: 30px; } html body .gpl-v { font-size: clamp(15px, 5vw, 24px); } }
 @media (max-width: 768px) { html body .gpl-n { font-size: 9px; letter-spacing: .03em; overflow-wrap: normal; word-break: normal; } html body .gpl-tile { padding: 10px 9px; } }
 html body .gpl-v { white-space: nowrap; } html body .gpl-tile.sm .gpl-v { font-size: 12.5px; }
+
+/* Старые финансовые карточки ПК («Реализация», «Услуги площадок», «Налоги и затраты», «Операционная прибыль») и мини «Логистика», «Реклама» убраны:
+   их заменил блок «Куда уходит выручка» (владелец, 15 декабря 2026). Элементы остаются в разметке скрытыми: из них читает цифры телефонный дашборд. */
+html body #tab-dashboard #dash-pnl, html body #tab-dashboard #pnl-mini > .pnl-mini:nth-child(n+3) { display: none !important; }
