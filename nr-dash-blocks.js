@@ -230,6 +230,22 @@
         return row;
     }
     function curSign(c) { c = String(c || 'KGS').toUpperCase(); return c === 'KGS' ? 'сом' : c === 'RUB' ? '₽' : c === 'KZT' ? '₸' : c === 'BYN' ? 'BYN' : c === 'UZS' ? 'сум' : ''; }
+    // Баланс рекламного кабинета WB в карточке баланса (владелец, 15 декабря 2026, «баланс РК WB»). Строка стоит всегда («—» пока нет цифры), высота карточки не меняется.
+    var ADV = { cab: '', v: null, at: 0 };
+    function advRow(oz) {
+        if (oz) return '';
+        var c = cab();
+        if (ADV.cab !== c) { ADV = { cab: c, v: null, at: 0 }; }
+        if (c && Date.now() - ADV.at > 300000 && typeof root.callWbProxy === 'function') {
+            ADV.at = Date.now();
+            Promise.resolve(root.callWbProxy('advert_balance', {}, c)).then(function (r) {
+                var b = r && (r.balance != null ? r.balance : r.net);
+                if (b != null && ADV.cab === c) { ADV.v = Number(b); paint(); }
+            }).catch(function () {});
+        }
+        var low = ADV.v != null && ADV.v < 500;
+        return '<div class="r' + (low ? ' neg' : '') + '"><span>Баланс РК WB</span><b>' + (ADV.v != null ? fmt(Math.round(ADV.v)) + ' ₽' : '—') + '</b></div>';
+    }
     function paint() {
         var row = ensure(), D = S.data;
         if (!row || !D) return;
@@ -243,7 +259,7 @@
         var set = function (k, html) { var el = doc.getElementById('nrdb-' + k); if (el && el.__h !== html) { el.innerHTML = html; el.__h = html; } };
         if (all) set('bal', allBalHtml(D)); else
         set('bal', '<div class="l"><span>Баланс ' + (oz ? 'Ozon' : 'WB') + '</span>' + (bal ? '<em class="chip">' + dm(bal.date) + '</em>' : '') + '</div><div class="v">' + (bal ? fmt(bal.current) : '—') + (bal && cur ? ' <small>' + cur + '</small>' : '') + '</div>' +
-            (oz ? (bal ? '<div class="r"><span>На начало месяца</span><b>' + fmt(bal.opening) + '</b></div>' : '') : next ? '<div class="r hi"><span>К выводу ' + dm(next.date) + '</span><b>' + fmt(next.amount) + '</b></div>' : '<div class="r"><span>К выводу</span><b>—</b></div>') + ly);
+            (oz ? (bal ? '<div class="r"><span>На начало месяца</span><b>' + fmt(bal.opening) + '</b></div>' : '') : next ? '<div class="r hi"><span>К выводу ' + dm(next.date) + '</span><b>' + fmt(next.amount) + '</b></div>' : '<div class="r"><span>К выводу</span><b>—</b></div>') + ly + advRow(oz));
         var T = D.transit, W = D.wb || { total: 0, n: 0, byWh: {}, list: [] };
         var whRows = Object.keys(W.byWh).sort(function (a, b) { return W.byWh[b].qty - W.byWh[a].qty; }).slice(0, 3).map(function (k) { return '<div class="r"><span>→ ' + esc(k) + '</span><b>' + (W.byWh[k].qty ? fmt(W.byWh[k].qty) + ' шт' : W.byWh[k].n + ' пост.') + '</b></div>'; }).join('');
         var manual = ROUTES.map(function (r) { var n = T.routes[r[0]].reduce(function (a, x) { return a + x.qty; }, 0); return n ? '<div class="r"><span>' + r[1] + '</span><b>' + fmt(n) + ' шт</b></div>' : ''; }).join('');
