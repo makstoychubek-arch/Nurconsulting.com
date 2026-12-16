@@ -11,7 +11,7 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
 const SEC={rnp:[['unit','#rnp-views [data-rv="unit"].is-on'],['prices','#rnp-views [data-rv="prices"].is-on'],['rnp','#rnp-views [data-rv="rnp"].is-on']],
 advertising:[['ads','#nr-ads-tabs [data-av="ads"].is-on'],['give','#nr-ads-tabs [data-av="give"].is-on'],['content','#nr-ads-tabs [data-av="content"].is-on']],
 'goods-groups':[['now','#gg-view-now-btn.is-on'],['fbs','#gg-view-fbs-btn.is-on'],['ship','#gg-view-ship-btn.is-on']],
-analytics:[['niches','#an-tabs [data-an="niches"].on'],['content','#an-tabs [data-an="content"].on'],['card','#an-tabs [data-an="card"].on'],['reviews','#an-tabs [data-an="reviews"].on']]};
+analytics:[['returns','#an2-tabs [data-an="returns"].on'],['ads','#an2-tabs [data-an="ads"].on'],['abc','#an2-tabs [data-an="abc"].on'],['price','#an2-tabs [data-an="price"].on']]};
 const bad=[];const NAVTAB={rnp:'rnp',advertising:'advertising','goods-groups':'goods-groups',analytics:'analytics'};
 (async()=>{const srv=await serve();const br=await chromium.launch();const env=await openApp(br,'http://127.0.0.1:'+srv.address().port,{userId:ADMIN_ID,email:'makstoychubek@gmail.com',latencyMs:40,tables,rpcs:{is_super_admin:true},functions:{'wb-proxy':async()=>({})}});const {page}=env;
 await page.setViewportSize({width:1500,height:860});await page.evaluate(()=>{const s=document.getElementById('nr-splash');if(s)s.remove()});await page.waitForTimeout(2000);
