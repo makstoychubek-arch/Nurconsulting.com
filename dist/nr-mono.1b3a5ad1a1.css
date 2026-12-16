@@ -4859,3 +4859,5 @@ html body .tk-st { border: 1px solid var(--border-strong); border-radius: 999px;
 html body .tk-st[data-s="done"] { background: var(--accent); color: var(--on-accent, #fff); }
 html body .tk-late { color: #e5484d; font-weight: 800; }
 html body .fz-tb td.tk-as { text-align: left; }
+html body .wo-flag td { background: color-mix(in srgb, #e5484d 7%, transparent); }
+html body .wo-form { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; } html body .wo-form[hidden] { display: none; }
