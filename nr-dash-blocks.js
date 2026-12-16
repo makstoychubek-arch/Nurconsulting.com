@@ -148,7 +148,7 @@
     }
     function dotC(c) { return '<i style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--' + c + ',#888)"></i>'; }
     function allBalHtml(D) {
-        var A = S.ozAll && S.ozAll.cab === cab() ? S.ozAll : null, wb = D.bal, nx = D.next, sk = A ? '' : ' style="filter:blur(5px)"';
+        var A = S.ozAll && S.ozAll.cab === cab() ? S.ozAll : null, wb = D.bal, nx = D.next, sk = A ? '' : ' data-nrs="1"';
         var wbv = wb ? Number(wb.current) || 0 : 0, ozv = A && A.bal ? A.bal.current : 0, tot = wbv + (A && A.rate ? ozv * A.rate : 0);
         return '<div class="l"><span>Баланс · вместе</span>' + (wb ? '<em class="chip">' + dm(wb.date) + '</em>' : '') + '</div>' +
             '<div class="v"' + sk + '>' + (A && A.rate ? '≈ ' + fmt(tot) : fmt(wbv)) + ' <small>сом</small></div>' +

@@ -1907,7 +1907,7 @@
     }
     function tgHtml() {
         const t = state.tg;
-        if (!t.loaded) return '<div class="cf-card cf-tgc"><h3>Telegram-канал</h3><div class="cf-muted">Загрузка…</div></div>';
+        if (!t.loaded) return '<div class="cf-card cf-tgc"><h3>Telegram-канал</h3><div class="cf-muted"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><div class="nrs-tx"><i class="nrs" style="width:100%;height:12px"></i><i class="nrs" style="width:92%;height:12px"></i><i class="nrs" style="width:64%;height:12px"></i></div></div></div></div>';
         const bot = t.bot || {};
         if (!bot.configured) {
             return `<div class="cf-card cf-tgc"><h3>Telegram-канал${tip('Посты из канала клиента попадают в очередь и уходят в Instagram. Для этого нужен бот контента.')}</h3>

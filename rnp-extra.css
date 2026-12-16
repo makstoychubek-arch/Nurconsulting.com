@@ -1545,7 +1545,7 @@ body .rnp-sheet-table td.rnp-day-col, body .rnp-sheet-table td.rnp-data-col { te
 
 /* Смена периода и первая загрузка: значения и названия месяцев размываются и тускнеют, новые приходят вместе с данными (NrBusy). */
 html.nr-period-busy :is(.pnl-big, .pnl-chip, .pnl-mini-val, .kpi-hero-value, .kpi-hero-sub, .metric-card-value, .ev-kpi-v, .adv-kpi-tile-value, #date-range, .module-date-label, .rnp-sheet-table td.rnp-day-col, .rnp-sheet-table td.rnp-data-col, .rnp-sheet-table td.rnp-month-col) {
-filter: blur(3px); opacity: .5; pointer-events: none; transition: filter .2s, opacity .2s;
+filter: none !important; color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; opacity: 1 !important; pointer-events: none; transition: filter .2s, opacity .2s;
 }
 
 /* Шапка месяцев закреплена над строками: размываем только текст, а сама ячейка остаётся непрозрачной, иначе при прокрутке под ней проступают строки. */

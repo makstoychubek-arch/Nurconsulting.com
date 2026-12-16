@@ -765,7 +765,7 @@
         var host = pane(k);
         if (!host) return;
         host.hidden = false;
-        if (st.loadedCab !== cabId()) { host.innerHTML = '<div style="padding:24px;color:var(--text-secondary)">Загрузка…</div>'; try { await load(); } catch (e) { host.innerHTML = '<div style="padding:24px;color:#ef4444">Не удалось загрузить: ' + esc(e && e.message) + '</div>'; return; } }
+        if (st.loadedCab !== cabId()) { host.innerHTML = '<div style="padding:24px"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:9"></i></div></div>'; try { await load(); } catch (e) { host.innerHTML = '<div style="padding:24px;color:#ef4444">Не удалось загрузить: ' + esc(e && e.message) + '</div>'; return; } }
         render(k);
     }
 

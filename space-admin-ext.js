@@ -20,9 +20,9 @@
             get: desc.get,
             set(v) {
                 if (typeof v === 'string') {
-                    if (v.length < 420 && PH.test(v.replace(/<[^>]*>/g, '').trim())) {
+                    if ((v.length < 420 && PH.test(v.replace(/<[^>]*>/g, '').trim())) || (v.length < 6000 && /class="nrs-wrap|class="nrs-trw/.test(v) && !v.replace(/<[^>]*>/g, '').trim().replace(/^Загрузка$/, ''))) {
                         const cur = (this.textContent || '').trim();
-                        if (this.childElementCount > 0 && cur.length > 60 && !PH.test(cur) && this.dataset && this.dataset.nsCab === cab() && !this.hasAttribute('data-ns-fresh')) {
+                        if (this.childElementCount > 0 && cur.length > 60 && !PH.test(cur) && !this.querySelector(':scope > .nrs-wrap, :scope > .nrs-trw') && this.dataset && this.dataset.nsCab === cab() && !this.hasAttribute('data-ns-fresh')) {
                             this.classList.add('nr-stale');
                             clearTimeout(this.__nrStaleT); this.__nrStaleT = setTimeout(() => this.classList.remove('nr-stale'), 6000);
                             return;
@@ -390,7 +390,7 @@
     async function loadSpacesAdminFast() {
         const wrap = document.getElementById(wrapId);
         if (!wrap || typeof isSuperAdmin === 'undefined' || !isSuperAdmin) return;
-        if (!wrap.querySelector('table') && !_spacesAdminCache) wrap.innerHTML = '<div class="text-center py-10 text-sm" style="color:var(--text-muted)">Загрузка…</div>';
+        if (!wrap.querySelector('table') && !_spacesAdminCache) wrap.innerHTML = '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:4"></i></div>';
         const r = await loadAll();
         if (r.error) {
             if (!_spacesAdminCache) wrap.innerHTML = '<div class="text-center py-10 text-sm px-6" style="color:var(--red)">' + esc(r.error.message || 'Не удалось загрузить') + '</div>';
@@ -733,7 +733,7 @@
             if (!hasUserCabinets || !currentCabinetId) return;
             const tbody = document.getElementById('warehouse-sales-tbody');
             const hasRows = !!(tbody && tbody.querySelector('tr td:not([colspan])'));
-            if (tbody && !hasRows) tbody.innerHTML = '<tr><td colspan="5" class="text-center py-10" style="color:var(--text-muted)">Загружаем заказы из WB…</td></tr>';
+            if (tbody && !hasRows) tbody.innerHTML = '<tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td></tr>';
             if (hasRows) toast('info', 'Обновляем заказы', 'Таблица обновится сама.');
             try {
                 const { data: { session } } = await supabase.auth.getSession();

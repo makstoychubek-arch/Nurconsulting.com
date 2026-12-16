@@ -72,7 +72,7 @@
 .advs .t thead tr:nth-child(1) th { top: 0; text-align: left; color: var(--as-fg); font-size: 11px; font-weight: 800; }
 .advs .t tr.sum td { font-weight: 900; background: var(--as-m4); }
 .advs .t td.dim { color: var(--as-m2); }
-.advs .sk { filter: blur(5px); user-select: none; display: inline-block; }
+.advs .sk { filter: none !important; color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; opacity: 1 !important; user-select: none; display: inline-block; }
 
 /* ключи */
 .advs .kt td.k { text-align: left; font-weight: 600; min-width: 260px; }

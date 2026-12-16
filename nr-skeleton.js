@@ -3,7 +3,7 @@
 (function () {
     'use strict';
     // Стили .nr-skel лежат в dashboard.html, чтобы полоски были видны с первого кадра.
-    var SEL = '[class*="kpi-value"],[class*="tile-value"],[class*="metric-card-value"],[class*="money-val"],.pnl-big,[id^="pnl-"],[id^="m-"],[id^="sum-"],[id^="wh-"],[id^="adv-kpi-"],[id^="ads-hq-kpi-"]';
+    var SEL = '[class*="kpi-value"],[class*="tile-value"],[class*="metric-card-value"],[class*="money-val"],.pnl-big,[id^="pnl-"],[id^="m-"],[id^="sum-"],[id^="wh-"],[id^="adv-kpi-"],[id^="ads-hq-kpi-"]:not([id*="-d-"]),[id^="rv-"],[id^="gg-sum-"],[id^="ab-kpi-"],.ads-hq-kpi-value > span:first-child';
     function mark(el) {
         if (el.__nrSkel || el.children.length) return;
         var t = (el.textContent || '').trim();
@@ -18,6 +18,9 @@
     function scan() { document.querySelectorAll(SEL).forEach(mark); }
     function init() {
         scan();
+        // блоки, которые рисуются позже (вкладки, окна): тихо досматриваем новые значения-прочерки
+        var t = 0;
+        try { new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = 0; scan(); }, 120); }).observe(document.body, { childList: true, subtree: true, characterText: false }); } catch (e) { /* без наблюдателя метки ставятся при первой загрузке */ }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

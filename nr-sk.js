@@ -5,7 +5,9 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  function d() { return '--nrs-d:-' + Math.round(performance.now() % 1500) + 'ms'; }
+  var performance = root.performance || { now: function () { return 0; } };
+  var STATIC = typeof window === 'undefined';
+  function d() { if (STATIC) return ''; return '--nrs-d:-' + Math.round(performance.now() % 1500) + 'ms'; }
   function px(v) { return typeof v === 'number' ? v + 'px' : (v || '100%'); }
   /** Skeleton: одна плашка (w, h — число px или строка, r — скругление) */
   function Skeleton(w, h, r, cls) { return '<i class="nrs' + (cls ? ' ' + cls : '') + '" style="width:' + px(w) + ';height:' + px(h == null ? 14 : h) + (r != null ? ';border-radius:' + px(r) : '') + '"></i>'; }
@@ -67,6 +69,54 @@
     return wrap(o + '</div>', 'nrs-rnp-w');
   }
 
+
+  /** Готовые наборы для замены текстовых «Загрузка…» (строка без переносов и одинарных кавычек: годится для вставки в JS-шаблоны) */
+  function bar(w, h) { return '<i class="nrs" style="width:' + w + ';height:' + h + 'px"></i>'; }
+  function list(n) { return wrap('<i class="nrs nsk-lst" style="--n:' + (n || 4) + '"></i>'); }
+  function tr(cols, rows) {
+    var o = '', i, c; rows = rows || 6; cols = parseInt(cols, 10) || 4;
+    for (i = 0; i < rows; i++) { o += '<tr class="nrs-trw">'; for (c = 0; c < cols; c++) o += '<td><i class="nrs nrs-w nsk-w' + (c === 0 ? 0 : (i * 7 + c * 13) % 4 + 1) + '"></i></td>'; o += '</tr>'; }
+    return o;
+  }
+  function kpis(n) {
+    var o = '<div class="nsk-kp">'; n = n || 5;
+    for (var i = 0; i < n; i++) o += '<div class="nrs-card nrs-i" style="--i:' + i + '">' + bar('50%', 10) + bar('70%', 28) + bar('34%', 18) + '</div>';
+    return wrap(o + '</div>');
+  }
+  function cards(n, h) {
+    var o = '<div class="nrs-cg">'; n = n || 4;
+    for (var i = 0; i < n; i++) o += '<div class="nrs-card nrs-i" style="--i:' + i + ';min-height:' + (h || 120) + 'px"><div class="nrs-tx">' + bar('60%', 14) + bar('100%', 10) + bar('84%', 10) + '</div></div>';
+    return wrap(o + '</div>');
+  }
+  function form(n) {
+    var o = '<div class="nrs-fm">'; n = n || 4;
+    for (var i = 0; i < n; i++) o += '<div class="nrs-i" style="--i:' + i + '">' + bar('30%', 10) + bar('100%', 40) + '</div>';
+    return wrap(o + '</div>');
+  }
+  /** Остатки: плашка из 4 цифр + 3 группы по 7 карточек (фото, название, количество, сетка размеров) */
+  function goods() {
+    var o = '<div class="nsk-gd"><div class="nsk-gd-top">' + bar('100%', 52) + '</div>', g, i;
+    for (g = 0; g < 3; g++) {
+      o += '<div class="nrs-i" style="--i:' + g + '">' + bar('180px', 16);
+      o += '<div class="nsk-gd-row">';
+      for (i = 0; i < 7; i++) o += '<div class="nrs-card"><i class="nrs" style="width:100%;aspect-ratio:3/4;border-radius:14px"></i>' + bar('70%', 10) + bar('40%', 16) + '<div class="nsk-gd-sz">' + bar('100%', 10) + bar('100%', 10) + '</div></div>';
+      o += '</div></div>';
+    }
+    return wrap(o + '</div>');
+  }
+  /** Сводка РНП (аналитика): прибыль с линией, оценка с 5 полосками, кольца с легендой, два списка по 5 строк */
+  function summary() {
+    var i, o = '<div class="nsk-an">';
+    o += '<div class="nsk-an-r2"><div class="nrs-card">' + bar('30%', 10) + bar('46%', 34) + SkeletonChart(24, 90) + '</div><div class="nrs-card">' + bar('30%', 10) + bar('24%', 34);
+    for (i = 0; i < 5; i++) o += '<div class="nsk-bar">' + bar('36px', 10) + bar('100%', 8) + '</div>';
+    o += '</div></div><div class="nsk-an-r3">';
+    for (i = 0; i < 3; i++) o += '<div class="nrs-card nrs-i" style="--i:' + i + '">' + bar('40%', 10) + '<div class="nsk-ring"><i class="nrs" style="width:110px;height:110px;border-radius:50%"></i><div class="nrs-tx">' + bar('100%', 10) + bar('90%', 10) + bar('80%', 10) + bar('70%', 10) + '</div></div></div>';
+    o += '</div><div class="nsk-an-r2">';
+    for (i = 0; i < 2; i++) { o += '<div class="nrs-card">' + bar('40%', 12); for (var k = 0; k < 5; k++) o += '<div class="nsk-li">' + bar('28px', 28) + bar('100%', 10) + bar('60px', 10) + '</div>'; o += '</div>'; }
+    return wrap(o + '</div></div>');
+  }
+  function text(n) { return wrap('<div class="nrs-tx">' + [100, 92, 64].slice(0, n || 3).map(function (w) { return bar(w + '%', 12); }).join('') + '</div>'); }
+
   /** Плавное появление настоящих блоков: дети host по очереди, шаг 50 мс */
   function reveal(host) {
     if (!host || !host.children) return;
@@ -77,5 +127,7 @@
     });
     setTimeout(function () { Array.prototype.forEach.call(host.children, function (c) { c.classList.remove('nrs-in'); c.style.removeProperty('--i'); }); }, 300 + k * 50 + 100);
   }
-  root.NrSk = { Skeleton: Skeleton, SkeletonText: SkeletonText, SkeletonCard: SkeletonCard, SkeletonTable: SkeletonTable, SkeletonChart: SkeletonChart, wrap: wrap, rnp: rnp, reveal: reveal };
-})(window);
+  var API = { summary: summary, goods: goods, list: list, tr: tr, kpis: kpis, cards: cards, form: form, text: text, Skeleton: Skeleton, SkeletonText: SkeletonText, SkeletonCard: SkeletonCard, SkeletonTable: SkeletonTable, SkeletonChart: SkeletonChart, wrap: wrap, rnp: rnp, reveal: reveal };
+  root.NrSk = API;
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
