@@ -111,12 +111,12 @@
         analytics: {
             fly: 'fly-analytics', title: 'Аналитика', staffOnly: true,
             items: [
-                { id: 'rnp', label: 'Сводка РНП', ico: 'tbl', sel: '#an-tabs [data-an="rnp"]', on: '#an-tabs [data-an="rnp"].on', dflt: true },
-                { id: 'niches', label: 'Подбор ниш', ico: 'srch', sel: '#an-tabs [data-an="niches"]', on: '#an-tabs [data-an="niches"].on' },
-                { id: 'content', label: 'Сравнение контента', ico: 'cont', hidden: true, crumb: 'Инструменты', sel: '#an-tabs [data-an="content"]', on: '#an-tabs [data-an="content"].on' },
-                { id: 'card', label: 'Сравнение карточки', ico: 'cmp', sel: '#an-tabs [data-an="card"]', on: '#an-tabs [data-an="card"].on' },
-                { id: 'reviews', label: 'Отзывы', ico: 'rev', sel: '#an-tabs [data-an="reviews"]', on: '#an-tabs [data-an="reviews"].on' },
-                { id: 'wbvsoz', label: 'WB vs Ozon', ico: 'cmp', sel: '#an-tabs [data-an="wbvsoz"]', on: '#an-tabs [data-an="wbvsoz"].on' }
+                { id: 'stock', label: 'Запас', ico: 'box', sel: '#an2-tabs [data-an="stock"]', on: '#an2-tabs [data-an="stock"].on', dflt: true },
+                { id: 'returns', label: 'Возвраты', ico: 'ship', sel: '#an2-tabs [data-an="returns"]', on: '#an2-tabs [data-an="returns"].on' },
+                { id: 'ads', label: 'Реклама', ico: 'camp', sel: '#an2-tabs [data-an="ads"]', on: '#an2-tabs [data-an="ads"].on' },
+                { id: 'abc', label: 'ABC', ico: 'tbl', sel: '#an2-tabs [data-an="abc"]', on: '#an2-tabs [data-an="abc"].on' },
+                { id: 'season', label: 'Сезонность', ico: 'calc', sel: '#an2-tabs [data-an="season"]', on: '#an2-tabs [data-an="season"].on' },
+                { id: 'price', label: 'Цены', ico: 'price', sel: '#an2-tabs [data-an="price"]', on: '#an2-tabs [data-an="price"].on' }
             ]
         }
     };
@@ -159,13 +159,6 @@
             ag.setAttribute('onclick', "showTab('agents', this)");
             ag.innerHTML = SVG + '<circle cx="9" cy="8.5" r="3.3"/><path d="M3.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M16 5.4a3 3 0 0 1 0 6M17.5 14.6c2 .6 3.2 2.4 3.2 5.4"/></svg><span class="nav-item-label">Агенты</span>';
             tools.appendChild(ag);
-        }
-        if (tools && !tools.querySelector('[data-nr-cmp]')) {
-            var cm = doc.createElement('div');
-            cm.className = 'nav-item'; cm.setAttribute('data-nr-cmp', '1'); cm.setAttribute('data-staff-only', '1'); cm.setAttribute('role', 'button'); cm.setAttribute('tabindex', '0');
-            cm.setAttribute('onclick', "NrNav.go('analytics','content')");
-            cm.innerHTML = SVG + ICO.cont + '</svg><span class="nav-item-label">Сравнение контента</span>';
-            tools.appendChild(cm);
         }
     }
 
@@ -291,7 +284,6 @@
             });
             f.classList.toggle('nr-one', shown < 2);
         });
-        var cmpItem = doc.querySelector('[data-nr-cmp]'); if (cmpItem) cmpItem.classList.toggle('active', tab === 'analytics' && currentItem('analytics') === 'content');
         // цепочка и заголовок
         var el = ensureCrumbs(); if (!el) return;
         if (held && tab !== 'advertising') held = '';
@@ -461,7 +453,7 @@
 
     // Телефон: полоска подразделов (Аналитика, Продвижение, Товары) показывает только выбранный, остальные раскрываются по нажатию на него.
     (function () {
-        var SEL = '#an-tabs, #nr-ads-tabs, .gg-views, #rnp-views';
+        var SEL = '#nr-ads-tabs, .gg-views, #rnp-views';
         function mark() { Array.prototype.forEach.call(doc.querySelectorAll(SEL), function (b) { b.classList.add('nr-subbar'); }); }
         mark();
         doc.addEventListener('click', function (e) {
