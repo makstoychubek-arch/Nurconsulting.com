@@ -7878,6 +7878,9 @@ const RNP = (() => {
     // Настоящие цифры в таблице: заказы или продажи больше нуля в клетках фактов. Строки плана (140, 155) и «ИТОГ» не считаем:
     // раньше по ним кэш из одних плановых цифр принимался за «данные» и размытие не включалось, а экран был пустым.
     const _RNP_REAL_METRICS = { orders_count: 1, sales_count: 1, orders_sum: 1, sales_sum: 1 };
+    // Пока заказы и продажи уже пришли, а финансы, реклама и воронка ещё едут, их пустые ячейки это плашки с бликом, а не «0» и «—».
+    const _RNP_CORE_KEYS = { orders_count: 1, sales_count: 1, orders_sum: 1, sales_sum: 1, spp_pct: 1, plan_fulfillment_pct: 1, price_disc: 1 };
+    let _rnpLatePending = false;
     function _rnpHasRealData(scope) {
         const cells = scope ? scope.querySelectorAll('.rnp-sheet-table td[data-rnp-metric]') : [];
         for (let i = 0; i < cells.length && i < 4000; i++) {
@@ -8568,6 +8571,8 @@ const RNP = (() => {
         const snapRange0 = _extRange ? _extRange.from + '|' + _extRange.to : '';
         // Первый заход в кабинет: пока догружаются итоги и воронка, цифры в таблице размыты (как при смене периода), а не нули.
         const firstLoad = window._rnpLoadedForCabinet !== _cab;
+        const hadTable = !!document.querySelector('#tab-rnp .rnp-sheet-table');
+        _rnpLatePending = false;
         let lateDone = () => {};
         let loadOk = false;
         let loadErr = null;
@@ -8583,11 +8588,16 @@ const RNP = (() => {
                 loadOk = true;
                 if (firstLoad && window._rnpBusyEnd) { lateDone = _endFirstBusy; window._rnpBusyLate = true; }
                 fullSettled = fullP.then(() => {}, () => {});
+                const latePaint = !hadTable;
+                if (latePaint) _rnpLatePending = true;
+                const lateOff = () => { const was = _rnpLatePending; _rnpLatePending = false; return was; };
                 fullP.then((ok) => {
-                    if (!ok || _abandonStaleMain(renderId, snapReq, snapCab)) return;
+                    const was = lateOff();
+                    if (_abandonStaleMain(renderId, snapReq, snapCab)) return;
+                    if (!ok) { if (was) { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; _renderActiveTable(); } return; }
                     _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
                     _renderActiveTable();
-                }).catch((e) => console.warn('[RNP] догрузка итогов:', e.message || e));
+                }).catch((e) => { const was = lateOff(); console.warn('[RNP] догрузка итогов:', e.message || e); if (was) { try { _renderActiveTable(); } catch (e2) {} } });
             } else if (first.e) { throw first.e; } else { loadOk = first.v; }
             if (_abandonStaleMain(renderId, snapReq, snapCab)) return;
             if (loadOk === false) {
@@ -10086,10 +10096,11 @@ const RNP = (() => {
                 const dedKind = (art.nm_id === -1 && (m.key === 'deduction_sum' || m.key === 'penalty_sum') && Number(val) > 0 && !isFuture)
                     ? (m.key === 'penalty_sum' ? 'penalty' : 'deduction') : '';
                 const dedDates = dedKind ? (col.dates && col.dates.length ? col.dates : [col.colKey]) : [];
-                const cellHtml = dedKind
+                const lateSk = _rnpLatePending && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && !(Number(val) > 0);
+                const cellHtml = lateSk ? '<i class="nrs rnp-lsk" aria-hidden="true"></i>' : dedKind
                     ? `<span class="rnp-ded-link" title="Показать причину" onclick="RNP.openDeductions('${dedDates[0]}','${dedDates[dedDates.length - 1]}','${dedKind}')">${_fitNum(str ?? '')}</span>`
                     : _fitNum(str ?? '');
-                return `<td class="${cls}${liveCls}${hitCls} ${colWCls}${sticky.cls}"${style ? ` style="${style}"` : ''}${liveTitle}${dataAttr}${heatAttrs}>${heatAttrs ? `<span class="rnp-hvs">${cellHtml}</span>` : cellHtml}</td>`;
+                return `<td class="${cls}${liveCls}${hitCls} ${colWCls}${sticky.cls}"${style ? ` style="${style}"` : ''}${liveTitle}${dataAttr}${heatAttrs}>${heatAttrs && !lateSk ? `<span class="rnp-hvs">${cellHtml}</span>` : cellHtml}</td>`;
             }).join('');
             const rowCls = [
                 m.isPlan ? 'rnp-row-plan' : '',

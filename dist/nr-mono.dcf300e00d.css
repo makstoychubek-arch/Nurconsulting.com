@@ -4870,3 +4870,12 @@ html body .nrob .nrob-pre button[data-mo] { font-size: 12px; padding: 9px 2px; w
 /* Панель вкладок РНП: переключатель видов и кнопка «Общее» закреплены слева, при прокрутке ряда не уходят (владелец, 16 декабря 2026) */
 html body .rnp-sheet-tabs > .rnp-pin { position: sticky; left: 0; z-index: 6; display: inline-flex; align-items: center; flex: none; gap: 0; padding: 4px 8px 4px 0; margin-left: -10px; padding-left: 10px; background: var(--bg, #fff); }
 html body .rnp-sheet-tabs > .rnp-pin .rnp-vpill { margin-right: 8px; }
+
+/* РНП: пока финансы, реклама и воронка догружаются, в пустых ячейках плашка с бликом, а не «0» и «—» (владелец, 16 декабря 2026) */
+html body .rnp-sheet-table td > i.rnp-lsk { display: inline-block; width: 64%; min-width: 28px; max-width: 72px; height: 11px; border-radius: 6px; vertical-align: middle; }
+
+/* Статичный каркас РНП (scripts/inject-rnp-frame.js): ячейки одной полосой, плашки нарезает маска: 15 дней и итог */
+html body .nrs-rnp-row.rs { grid-template-columns: 150px minmax(0, 1fr); }
+html body .nrs-rnp-row.rs > .rs-bar { height: 12px; border-radius: 0; -webkit-mask: linear-gradient(90deg, #000 76%, transparent 0) 0 0 / calc(100% / 16) 100%; mask: linear-gradient(90deg, #000 76%, transparent 0) 0 0 / calc(100% / 16) 100%; }
+html body .nrs-rnp-hd.rs > .rs-bar { height: 10px; }
+@media (max-width: 768px) { html body .nrs-rnp-row.rs { grid-template-columns: 110px minmax(0, 1fr); } }
