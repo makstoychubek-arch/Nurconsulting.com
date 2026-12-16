@@ -4866,3 +4866,7 @@ html body .wo-form { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wr
 html body :is(#nr-ob, .nrob, .gpl-tile, #adv-view-ads .ads-hq-kpi, .ps-block, .pp-card, #tab-settings .nrs-card, #tab-settings #nr-acc-card.widget-card, #tab-settings #nr-mcp-card.widget-card, .rnp-gh-hero, #evidence-report-root.widget-card) { border-radius: 26px !important; }
 html body #adv-pulse .adm-sw { min-height: 28px; }
 html body .nrob .nrob-pre button[data-mo] { font-size: 12px; padding: 9px 2px; white-space: nowrap; }
+
+/* Панель вкладок РНП: переключатель видов и кнопка «Общее» закреплены слева, при прокрутке ряда не уходят (владелец, 16 декабря 2026) */
+html body .rnp-sheet-tabs > .rnp-pin { position: sticky; left: 0; z-index: 6; display: inline-flex; align-items: center; flex: none; gap: 0; padding: 4px 8px 4px 0; margin-left: -10px; padding-left: 10px; background: var(--bg, #fff); }
+html body .rnp-sheet-tabs > .rnp-pin .rnp-vpill { margin-right: 8px; }

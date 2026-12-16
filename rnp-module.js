@@ -4830,8 +4830,8 @@ const RNP = (() => {
         const vt = (key, cls, on, title) => `<div class="rnp-sheet-tab ${cls}${on ? ' active' : ''}" role="button" tabindex="0" onclick="RNP.pick('${key}')" title="${title}" aria-label="${title}">${ICO[key]}<span class="rnp-vt-sr">${title}</span></div>`;
         const allBtn = !_editMode ? `<button type="button" class="rnp-all-btn${(_activeNm === LOGI_TAB ? !_logiGroup : (_activeNm === GENERAL_TAB && !_activeGroup)) ? ' active' : ''}" onclick="RNP.allBtn()" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>${active.length}</span></button>` : '';
         if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + allBtn + groupsHtml;
-        return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>
-          ${allBtn}${groupsHtml}`;
+        return `<div class="rnp-pin"><div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>
+          ${allBtn}</div>${groupsHtml}`;
     }
 
     function _isCabinetView() {
