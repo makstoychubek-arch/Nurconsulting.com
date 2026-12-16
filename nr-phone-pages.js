@@ -150,8 +150,9 @@
     function dots() {
         var nf = S.badgeFines || 0, nr = S.badgeRev || 0;
         var a = doc.querySelector('#nr-tiles [data-nmd="go:phone-fines"]'), b = doc.querySelector('#nr-tiles [data-nmd="go:phone-reviews"]');
+        var qa = doc.querySelector('#nr-qb [data-go="phone-fines"]'), qb = doc.querySelector('#nr-qb [data-go="phone-reviews"]');
         function set(tile, n) { if (!tile) return; var e = tile.querySelector('em.pp-badge'); if (!n) { if (e) e.remove(); return; } if (!e) { e = doc.createElement('em'); e.className = 'pp-badge'; tile.appendChild(e); } e.textContent = n > 9 ? '9+' : String(n); }
-        set(a, nf); set(b, nr);
+        set(a, nf); set(b, nr); set(qa, nf); set(qb, nr);
     }
 
     // ===== Данные =====
