@@ -37,7 +37,7 @@
     <link rel="preload" href="fonts/gf/Inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="stylesheet" href="/css/nr-vibe.css">
-    <link rel="preconnect" href="https://auth.nurcon.kg" crossorigin>
+    <link rel="preconnect" href="https://fiukyfyhotctvfdidktx.supabase.co" crossorigin>
     <script src="/nr-auth.js"></script>
 
     <style>
@@ -136,8 +136,9 @@
                 </div>
             </div>
 
-            <button onclick="signInWithGoogle()"
-                class="w-full flex items-center justify-center space-x-3 py-3 font-medium rounded-xl transition mb-5"
+            <div id="g-wrap" class="relative mb-5" style="position:relative">
+            <button onclick="signInWithGoogle()" id="g-btn"
+                class="w-full flex items-center justify-center space-x-3 py-3 font-medium rounded-xl transition"
                 style="background:var(--card);color:var(--ink);border:1px solid var(--line)">
                 <svg class="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -147,6 +148,10 @@
                 </svg>
                 <span>Войти через Google</span>
             </button>
+            <!-- Кнопка Google (GIS) поверх нашей, почти прозрачная: окно входа показывает «Nurcon.kg», а не адрес supabase.co.
+                 Если скрипт Google не загрузился, нажатие идёт в нашу кнопку (прежний вход через редирект). -->
+            <div id="g-gis" aria-hidden="false" style="position:absolute;inset:0;overflow:hidden;opacity:0.01;display:none"></div>
+            </div>
 
             <button type="button" onclick="startTelegramLogin()" id="tg-btn"
                 class="w-full flex items-center justify-center space-x-3 py-3 font-medium rounded-xl transition mb-3"
@@ -374,8 +379,9 @@
         })();
     </script>
     <script src="/vendor/supabase-js-2.117.3.umd.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer onload="window.__gisLoaded=true;if(window.initGoogleButton)initGoogleButton()"></script>
     <script>
-        SUPABASE_URL = 'https://auth.nurcon.kg';
+        SUPABASE_URL = 'https://fiukyfyhotctvfdidktx.supabase.co';
         SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpdWt5Znlob3RjdHZmZGlka3R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMDE5NzcsImV4cCI6MjA5Nzg3Nzk3N30.vX31uMBCEj-wjjR6qmFkwWammg70Av2h6I4YUnewL9Q';
         supabase = window.NrAuth.createClient(window.supabase, SUPABASE_URL, SUPABASE_KEY);
 
@@ -399,6 +405,67 @@
                 showError('login-error', error.message);
             }
         }
+
+        // Вход через Google Identity Services: в окне Google название приложения «Nurcon.kg», без адреса supabase.co.
+        const GOOGLE_CLIENT_ID = '688776230690-7ddte638rf75psplep546mulr1qphpm4.apps.googleusercontent.com';
+        let _gisNonce = '';
+
+        async function sha256Hex(text) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function onGoogleCredential(resp) {
+            if (!resp || !resp.credential) return;
+            try { sessionStorage.removeItem('nr_logged_out'); } catch (_) {}
+            showOAuthLoading(OAUTH_LOADING_TEXT);
+            const { error } = await supabase.auth.signInWithIdToken({
+                provider: 'google',
+                token: resp.credential,
+                nonce: _gisNonce,
+            });
+            if (error) {
+                hideOAuthLoading();
+                showAuthScreen();
+                showError('login-error', 'Не получилось войти через Google. Нажмите «Войти» ещё раз.');
+                try { console.warn('[NR] google id_token', error.message); } catch (_) {}
+            }
+            // дальше onAuthStateChange(SIGNED_IN) проверит доступ и откроет /space
+        }
+
+        async function initGoogleButton() {
+            try {
+                if (!window.crypto || !crypto.subtle) return;
+                // Google разрешает кнопку только на основном адресе (источник в настройках клиента); на других хостах остаётся прежний вход.
+                if (location.hostname !== 'nurcon.kg') return;
+                const wrap = document.getElementById('g-wrap');
+                const box = document.getElementById('g-gis');
+                if (!wrap || !box || !(window.google && google.accounts && google.accounts.id)) return;
+                const raw = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, '0')).join('');
+                _gisNonce = raw;
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: onGoogleCredential,
+                    nonce: await sha256Hex(raw),
+                    auto_select: false,
+                    cancel_on_tap_outside: true,
+                    ux_mode: 'popup',
+                    use_fedcm_for_button: true,
+                });
+                box.style.display = 'block';
+                const w = Math.min(400, Math.max(200, Math.round(wrap.getBoundingClientRect().width)));
+                google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', width: w, locale: 'ru' });
+                // растянуть кнопку Google на всю нашу кнопку по высоте
+                const f = box.firstElementChild;
+                if (f) { f.style.width = '100%'; f.style.height = '100%'; }
+            } catch (e) {
+                try { console.warn('[NR] gis init', e && e.message); } catch (_) {}
+                const box = document.getElementById('g-gis');
+                if (box) box.style.display = 'none';
+            }
+        }
+
+        if (window.__gisLoaded) initGoogleButton();
 
         const SUPER_ADMIN_EMAIL = 'global.pro.1004@gmail.com';
         const SUPER_ADMIN_ID = '2f7d8960-0df4-4a17-be70-f2cb2ac0032e';
