@@ -4879,3 +4879,6 @@ html body .nrs-rnp-row.rs { grid-template-columns: 150px minmax(0, 1fr); }
 html body .nrs-rnp-row.rs > .rs-bar { height: 12px; border-radius: 0; -webkit-mask: linear-gradient(90deg, #000 76%, transparent 0) 0 0 / calc(100% / 16) 100%; mask: linear-gradient(90deg, #000 76%, transparent 0) 0 0 / calc(100% / 16) 100%; }
 html body .nrs-rnp-hd.rs > .rs-bar { height: 10px; }
 @media (max-width: 768px) { html body .nrs-rnp-row.rs { grid-template-columns: 110px minmax(0, 1fr); } }
+
+/* РНП: сотни плашек в таблице не анимируем (на Mac в Chrome это перерисовка тысячи слоёв каждый кадр); блик остаётся на каркасе и на плашках до таблицы */
+html body .rnp-sheet-table td > i.rnp-lsk { animation: none; background: var(--nrs-b); opacity: .75; }
