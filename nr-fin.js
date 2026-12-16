@@ -196,12 +196,20 @@
         if (fr.length) { hasOz = true; o = calcOz(fr, calcCost(raw.ozsales || [], raw.ozarts || []), tp); }
         return { wb: w, oz: o, hasOz: hasOz, label: dm(from) + ' – ' + dm(to), at: Date.now() };
     }
+    // 28 дней (раз в 10 минут) и три месяца: текущий, прошлый, позапрошлый (раз в час, «fin_m0..2»)
+    var FIN_KINDS = ['fin', 'fin_m0', 'fin_m1', 'fin_m2'], warmedFin = {};
+    /** Прогрев: готовые финансы всех снимков кладём в память устройства под ключ периода, чтобы переключение на месяц открывалось сразу. */
+    function warmRows(c, rows) {
+        if (warmedFin[c]) return; warmedFin[c] = 1;
+        rows.forEach(function (x) { try { var k = cacheKey(c, String(x.d_from), String(x.d_to)); if (x.payload && !readCache(k)) writeCache(k, fromRaw(x.payload, String(x.d_from), String(x.d_to))); } catch (e) { /* без прогрева */ } });
+    }
     async function snapFin(c, from, to) {
         try {
             var sb = db(); if (!sb) return null;
-            var r = await sb.from('dash_snapshots').select('payload,d_from,d_to').eq('cabinet_id', c).eq('kind', 'fin').maybeSingle();
-            var row = r && !r.error ? r.data : null;
-            if (!row || !row.payload || String(row.d_from) !== from || String(row.d_to) !== to) return null;
+            var r = await sb.from('dash_snapshots').select('kind,payload,d_from,d_to').eq('cabinet_id', c).in('kind', FIN_KINDS);
+            var rows = r && !r.error && r.data ? r.data : [], row = rows.filter(function (x) { return x.payload && String(x.d_from) === from && String(x.d_to) === to; })[0];
+            if (!row) return null;
+            warmRows(c, rows);
             return fromRaw(row.payload, from, to);
         } catch (e) { return null; }
     }

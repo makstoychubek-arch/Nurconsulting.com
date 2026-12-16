@@ -74,14 +74,34 @@
         try {
             var sb = db(); if (!sb) return null;
             var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
-            var r = await sb.from('dash_snapshots').select('payload,d_from,d_to').eq('cabinet_id', c).eq('kind', 'ob').maybeSingle();
-            var row = r && !r.error ? r.data : null;
-            if (!row || !row.payload || String(row.d_from) > from || String(row.d_to) < to) return null;
+            var r = await sb.from('dash_snapshots').select('kind,payload,d_from,d_to').eq('cabinet_id', c).in('kind', ['ob', 'ob3']);
+            var rows = r && !r.error && r.data ? r.data : [];
+            // свежий 28-дневный снимок (раз в 10 минут) предпочтительнее, а период шире 28 дней берём из снимка на три месяца (раз в час)
+            var row = rows.filter(function (x) { return x.payload && String(x.d_from) <= from && String(x.d_to) >= to; }).sort(function (x, y) { return x.kind === 'ob' ? -1 : y.kind === 'ob' ? 1 : 0; })[0];
+            if (!row) return null;
             var map = {}; listDays(from, to).forEach(function (d) { map[d] = [0, 0, 0, 0]; });
             if (avail.wb !== false) addRpc(map, row.payload.wb, 0, 2);
             if (avail.ozon !== false) addRpc(map, row.payload.oz, 1, 3);
             return map;
         } catch (e) { return null; }
+    }
+    /** Прогрев: дни текущего и двух прошлых месяцев из серверного снимка кладём в память устройства (только недостающие), чтобы любой период внутри открывался сразу. */
+    var warmed = {};
+    async function warm(c) {
+        if (!c || warmed[c]) return; warmed[c] = 1;
+        try {
+            var sb = db(); if (!sb) return;
+            var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
+            var r = await sb.from('dash_snapshots').select('payload,d_from,d_to').eq('cabinet_id', c).eq('kind', 'ob3').maybeSingle();
+            var row = r && !r.error ? r.data : null; if (!row || !row.payload) return;
+            var map = {}; listDays(String(row.d_from), String(row.d_to)).forEach(function (d) { map[d] = [0, 0, 0, 0]; });
+            addRpc(map, row.payload.wb, 0, 2); addRpc(map, row.payload.oz, 1, 3);
+            var st = readCache(dayKey(c)) || {}, add = 0;
+            Object.keys(map).forEach(function (d) { if (!st[d]) { st[d] = map[d]; add++; } });
+            if (!add) return;
+            writeCache(dayKey(c), st);
+            if (cab() === c) { var rr = range(), fm = rowsFromMap(st, rr[0], rr[1]); if (fm.have > 0 && (!S.rows || S.stale)) { S.rows = fm.rows; S.stale = fm.have < fm.total; paint(); } }
+        } catch (e) { /* без прогрева */ }
     }
     async function load(c, from, to) {
         var sb = db(); if (!sb) throw new Error('нет базы');
@@ -131,9 +151,19 @@
         var sub = m === 'all' ? '<div class="nrob-sub">' + P.slice().reverse().map(function (f) { return '<span>' + dot(names[f][1]) + names[f][0] + ' <b>' + nf(sumBy(rows, f)) + '</b></span>'; }).join('') + '</div>' : '';
         return '<div class="nrob-sum"><div class="nrob-t">' + lbl + '</div><div class="nrob-v">' + nf(total) + ' <small>шт</small></div>' + sub + '</div>';
     }
+    /** Календарный месяц: k = 0 текущий (1-е число по вчера), 1 прошлый, 2 позапрошлый (весь месяц). */
+    function monthRange(k) {
+        var y = yesterdayIso(), d = new Date(y.slice(0, 7) + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - k);
+        var f = isoOf(d), last = isoOf(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)));
+        return [f, k === 0 ? y : last];
+    }
     function menuHtml(from, to) {
         var n = daysBetween(from, to), done = to === yesterdayIso();
         var pre = [[7, 'Неделя'], [14, '14 дней'], [28, '28 дней']].map(function (p) { return '<button type="button" data-n="' + p[0] + '" aria-selected="' + (done && n === p[0]) + '">' + p[1] + '</button>'; }).join('');
+        var yi = yesterdayIso(), mp = [[0, 'Этот месяц'], [1, 'Прошлый'], [2, 'Позапрошлый']].map(function (p) {
+            var r = monthRange(p[0]); return '<button type="button" data-mo="' + p[0] + '" aria-selected="' + (from === r[0] && to === r[1]) + '">' + p[1] + '</button>';
+        }).join('');
+        pre += mp;
         var y = S.calY, mo = S.calM, first = new Date(Date.UTC(y, mo, 1)), off = (first.getUTCDay() + 6) % 7, dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), yd = yesterdayIso();
         var cal = '<div class="nrob-calh"><button type="button" data-nav="-1" aria-label="Назад">‹</button><span>' + MONTHS_N[mo] + ' ' + y + '</span><button type="button" data-nav="1" aria-label="Вперёд">›</button></div><div class="nrob-cal">' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(function (x) { return '<div class="nrob-h">' + x + '</div>'; }).join('');
         for (var i = 0; i < off; i++) cal += '<span></span>';
@@ -181,7 +211,8 @@
         if (!S.rows) snapMap(c, r[0], r[1]).then(function (sm) {
             if (!sm || seq !== S.seq || S.rows) return;
             var f2 = rowsFromMap(sm, r[0], r[1]); if (f2.have > 0) { S.rows = f2.rows; S.stale = false; paint(); }
-        });
+        }).then(function () { warm(c); }, function () { warm(c); });
+        else warm(c);
         try {
             var map = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
@@ -207,6 +238,7 @@
         if (b.hasAttribute('data-k')) { S.k = b.getAttribute('data-k'); paint(); return; }
         if (b.id === 'nrob-chip') { var r = range(); var d = new Date(r[1] + 'T00:00:00Z'); S.calY = d.getUTCFullYear(); S.calM = d.getUTCMonth(); S.menu = !S.menu; S.pend = null; paint(); return; }
         if (b.hasAttribute('data-clr')) { S.sel = -1; paint(); return; }
+        if (b.hasAttribute('data-mo')) { var mr = monthRange(Number(b.getAttribute('data-mo'))); setPeriod(mr[0], mr[1]); return; }
         if (b.hasAttribute('data-n')) { var n = Number(b.getAttribute('data-n')), y = yesterdayIso(); setPeriod(addDays(y, 1 - n), y); return; }
         if (b.hasAttribute('data-nav')) { var mo = S.calM + Number(b.getAttribute('data-nav')), yy = S.calY; if (mo < 0) { mo = 11; yy--; } if (mo > 11) { mo = 0; yy++; } S.calY = yy; S.calM = mo; paint(); return; }
         if (b.hasAttribute('data-d') && !b.disabled) {
