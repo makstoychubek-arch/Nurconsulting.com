@@ -4850,3 +4850,12 @@ html body .pm-note { margin-top: 10px; font-size: 12px; font-weight: 600; color:
 html body .pm-tb tr.bad td { background: color-mix(in srgb, #e5484d 8%, transparent); } html body .pm-tb td small { display: block; color: var(--text-muted); font-weight: 600; } html body .pm-m b { color: var(--text-primary); } html body .pm-tb tr.bad .pm-m b { color: #e5484d; }
 html body .pm-out { font-weight: 800; color: #e5484d; text-decoration: none; white-space: nowrap; } html body .pm-auto { text-decoration: none; } html body .pm-retry { margin-left: 8px; }
 html body #tab-advertising.nr-av-promo #adv-view-ozon, html body #tab-advertising.nr-av-promo #adv-view-wb { display: none !important; }
+
+html body .fz-hd .tk-act { display: flex; gap: 8px; align-items: center; }
+html body .tk-scan { border: 1px solid var(--border-strong); background: transparent; color: inherit; border-radius: 999px; padding: 5px 14px; font-weight: 800; font-size: 12px; cursor: pointer; }
+html body .tk-sum { cursor: default; }
+html body .tk-in { width: 110px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: inherit; padding: 4px 8px; font: inherit; font-size: 12px; }
+html body .tk-st { border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: inherit; padding: 3px 12px; font-weight: 800; font-size: 11.5px; cursor: pointer; }
+html body .tk-st[data-s="done"] { background: var(--accent); color: var(--on-accent, #fff); }
+html body .tk-late { color: #e5484d; font-weight: 800; }
+html body .fz-tb td.tk-as { text-align: left; }
