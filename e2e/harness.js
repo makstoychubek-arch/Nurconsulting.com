@@ -57,7 +57,7 @@ async function openApp(browser, base, opts = {}) {
     const rpcs = Object.assign({ is_staff: true, has_paid_access: true, is_super_admin: false }, opts.rpcs || {});
     const calls = [];
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    await ctx.route(/supabase\.co/, async (r) => {
+    await ctx.route(/supabase\.co|auth\.nurcon\.kg/, async (r) => {
         const req = r.request();
         const u = new URL(req.url());
         if (opts.latencyMs) await sleep(opts.latencyMs);
@@ -87,7 +87,7 @@ async function openApp(browser, base, opts = {}) {
         return r.fulfill({ json: {} });
     });
     // Всё остальное снаружи (шрифты, WB) в песочнице недоступно, режем сразу.
-    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => (/supabase\.co/.test(r.request().url()) ? r.fallback() : r.abort()));
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => (/supabase\.co|auth\.nurcon\.kg/.test(r.request().url()) ? r.fallback() : r.abort()));
 
     const page = await ctx.newPage();
     page.setDefaultTimeout(10000);
