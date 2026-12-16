@@ -4661,3 +4661,28 @@ html body .gpl-tile:is(.gpl-logi, .gpl-comm, .gpl-ad, .gpl-g) :is(.gpl-n, .gpl-p
   html body .gpl-tot { grid-area: o; margin: 0; flex-direction: row; align-items: baseline; gap: 8px; } html body .gpl-kp { grid-area: k; align-self: end; }
   html body .gpl-kp span { font-size: 9.5px; padding: 3px 7px; }
 }
+
+/* ===== Быстрые разделы справа от графика заказов (владелец, 16 декабря 2026, макет «Дашборд: полный макет», «делай») ===== */
+html body .nr-obrow { display: contents; }
+html body #nr-qb { display: none; }
+@media (min-width: 769px) {
+  html body #tab-dashboard .nr-obrow { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  html body #tab-dashboard .nr-obrow > #nr-ob { margin: 0; min-width: 0; }
+  html body #nr-qb { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px 22px; border-radius: 26px; border: 1px solid var(--lgm-edge, rgba(0,0,0,.12)); background: var(--lgm-tint, rgba(255,255,255,.62)); backdrop-filter: blur(var(--lgm-blur, 22px)) saturate(1.6); -webkit-backdrop-filter: blur(var(--lgm-blur, 22px)) saturate(1.6); box-shadow: inset 1px 1px 1px var(--lgm-hi, rgba(255,255,255,.7)), inset -1px -1px 1px var(--lgm-lo, rgba(0,0,0,.05)); }
+  html body #nr-qb .qb-t { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted, #6e6e73); }
+  html body #nr-qb .qb-g { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); gap: 10px 8px; }
+  html body #nr-qb a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; cursor: pointer; text-align: center; color: var(--text-muted, #6e6e73); font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; outline: 0; }
+  html body #nr-qb a[hidden] { display: none; }
+  html body #nr-qb .qb-ic { display: flex; align-items: center; justify-content: center; width: 100%; flex: 1; min-height: 50px; max-height: 64px; border-radius: 18px; border: 1px solid var(--lgm-edge, rgba(0,0,0,.12)); background: rgba(128,128,128,.10); color: var(--text-main, #111); transition: transform .12s ease, background .12s ease; }
+  html body #nr-qb a:hover .qb-ic { background: var(--text-main, #111); color: var(--bg-main, #fff); }
+  html body #nr-qb a:active .qb-ic { transform: scale(.94); }
+  html body #nr-qb a:focus-visible .qb-ic { box-shadow: 0 0 0 2px var(--text-main, #111); }
+  html body #nr-qb .qb-ic svg { width: 22px; height: 22px; }
+  html body #nr-qb .pp-badge { position: absolute; top: -4px; right: 8%; font-style: normal; background: #e5322d; color: #fff; border-radius: 99px; font-size: 10px; line-height: 1; padding: 3px 6px; letter-spacing: 0; }
+}
+@media (min-width: 769px) {
+  html[data-theme="neon"] body #nr-qb .qb-ic { color: #f5f5f7; background: rgba(255,255,255,.07); }
+  html[data-theme="neon"] body #nr-qb a:hover .qb-ic { background: #f5f5f7; color: #111; }
+  html:not([data-theme="neon"]) body #nr-qb .qb-ic { color: #111; }
+  html:not([data-theme="neon"]) body #nr-qb a:hover .qb-ic { background: #111; color: #fff; }
+}
