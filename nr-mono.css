@@ -4791,3 +4791,23 @@ html body .nrf .nrf-skb { width: 100%; height: 10px; border-radius: 99px; }
   html body:not(#nr-x):not(#nr-y) .nrob .nrob-pre button[aria-selected="true"], html body:not(#nr-x):not(#nr-y) .nrob .nrob-cal button:is(.a, .b) { background: var(--accent); color: var(--on-accent, #fff); }
   html:not([data-theme="neon"]) body .nrob { --wb: #8b3dff; --oz: #005bff; --nrs-bg-d: linear-gradient(90deg, rgba(0,0,0,.06) 0, rgba(0,0,0,.06) 38%, rgba(0,0,0,.14) 50%, rgba(0,0,0,.06) 62%, rgba(0,0,0,.06) 100%); }
 }
+
+/* «Где теряешь деньги» (ПК, функция 1): карточка в контуре, 5 строк фиксированной высоты, красная строка = доля выросла сверх порога */
+html body .nlk { border: 1px solid var(--border-strong); border-radius: 26px; padding: 18px 20px; height: 300px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-card, #fff); overflow: hidden; }
+html body .nlk-hd { display: flex; justify-content: space-between; align-items: center; }
+html body .nlk-t { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+html body .nlk-q { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); background: transparent; color: inherit; font-weight: 800; font-size: 13px; cursor: pointer; }
+html body .nlk-sub { font-size: 12px; font-weight: 600; color: var(--text-muted); min-height: 16px; }
+html body .nlk-list { display: flex; flex-direction: column; flex: 1; }
+html body .nlk-r { display: grid; grid-template-columns: minmax(150px, 1.3fr) 1.6fr 100px 64px 92px; align-items: center; gap: 12px; flex: 1; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; font-size: 14px; }
+html body .nlk-r.go { cursor: pointer; } html body .nlk-r.go:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+html body .nlk-n { font-weight: 800; font-size: 13px; }
+html body .nlk-bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 8%, transparent); overflow: hidden; } html body .nlk-bar i { display: block; height: 100%; background: var(--mono-2, #666); border-radius: 4px; }
+html body .nlk-v { text-align: right; font-weight: 900; } html body .nlk-p { text-align: right; color: var(--text-muted); font-weight: 700; } html body .nlk-d { text-align: right; font-weight: 800; }
+html body .nlk-r.r .nlk-d, html body .nlk-r.r .nlk-bar i { color: #e5484d; background-color: #e5484d; } html body .nlk-r.r .nlk-d { background: none; }
+html body .nlk-r.g .nlk-d { color: #1a9d55; }
+html body .nlk-sk { grid-column: 2 / -1; height: 14px; border-radius: 7px; }
+html body .nlk-how { font-size: 14px; line-height: 1.5; } html body .nlk-how p { margin: 0 0 10px; }
+html body .nlk-th { display: flex; gap: 10px; align-items: center; font-weight: 700; } html body .nlk-th input { width: 80px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 6px 8px; background: transparent; color: inherit; }
+html body .nlk-wait { display: grid; gap: 10px; } html body .nlk-wait i { height: 36px; border-radius: 10px; }
+@media (max-width: 768px) { html body .nlk { display: none; } }
