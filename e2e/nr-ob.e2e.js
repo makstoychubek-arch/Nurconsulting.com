@@ -35,12 +35,14 @@ const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR
         let page = env.page; const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1400, height: 900 });
         await page.evaluate(() => { document.getElementById('nr-splash')?.remove(); document.getElementById('nr-snow')?.remove(); try { NrMp.set('all'); } catch (_) {} });
+        if (process.env.THEME) await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), process.env.THEME);
         const geo = () => page.evaluate(() => { const r = (s) => { const e = document.querySelector(s); const b = e && e.getBoundingClientRect(); return b ? [Math.round(b.top), Math.round(b.height)] : null; }; return { ob: r('#nr-ob'), sum: r('#nrob-sum'), ch: r('#nrob-chart'), pnl: r('#dash-pnl') }; });
         const rg = await page.evaluate(() => [activeDateFrom, activeDateTo]); calc(rg[0], rg[1]);
         const g0 = await geo();
         assert.ok(g0.ob && g0.ob[1] > 300, 'каркас блока виден сразу: ' + JSON.stringify(g0));
         await page.waitForFunction(() => /\d/.test(document.getElementById('nrob-sum').textContent) && !document.getElementById('nr-ob').classList.contains('nrob-loading'), null, { timeout: 8000 });
         const g1 = await geo();
+        if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: process.env.SHOTS + '/ob-pc-' + (process.env.THEME || 'ios') + '.png' }); }
         assert.deepStrictEqual(g1.ob, g0.ob, 'блок не меняет положение и высоту после загрузки данных: ' + JSON.stringify([g0, g1]));
         assert.deepStrictEqual(g1.pnl, g0.pnl, 'карточки под блоком не сдвинулись');
         const txt = await page.evaluate(() => document.getElementById('nrob-sum').textContent.replace(/\s+/g, ' '));
