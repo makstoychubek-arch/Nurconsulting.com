@@ -2115,7 +2115,7 @@ html body .ps-mid { display: grid; grid-template-columns: minmax(250px, 330px) m
 html body .ps-ptab { width: 100%; }
 html body .ps-ptab th { text-align: left; padding: 3px 8px; font-weight: 800; font-size: 11.5px; background: color-mix(in srgb, var(--text-primary) 9%, var(--bg, #fff)); width: 58%; }
 html body .ps-ptab td { padding: 0; height: 28px; text-align: center; font-weight: 700; }
-html body .ps-ptab tr.ps-pk th { background: color-mix(in srgb, var(--green) 78%, #000); color: #fff; }
+html body .ps-ptab tr.ps-pk th { background: color-mix(in srgb, var(--green) 62%, #000); color: #fff; }
 html body .ps-ptab tr.ps-pc th { background: color-mix(in srgb, var(--text-primary) 14%, var(--bg, #fff)); }
 html body .ps-ptab .ps-pin { width: 100%; height: 28px; border: 0 !important; border-radius: 0 !important; background: transparent !important; text-align: center; padding: 0 6px; box-shadow: none !important; }
 html body .ps-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -4861,3 +4861,7 @@ html body .tk-late { color: #e5484d; font-weight: 800; }
 html body .fz-tb td.tk-as { text-align: left; }
 html body .wo-flag td { background: color-mix(in srgb, #e5484d 7%, transparent); }
 html body .wo-form { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; } html body .wo-form[hidden] { display: none; }
+
+/* Один радиус карточек 26px (от владельца, 16 декабря 2026, «сглади углы»): раньше были 18, 20, 22, 24 и 28. Внутренние плашки и графики не трогаем. */
+html body :is(#nr-ob, .nrob, .gpl-tile, #adv-view-ads .ads-hq-kpi, .ps-block, .pp-card, #tab-settings .nrs-card, #tab-settings #nr-acc-card.widget-card, #tab-settings #nr-mcp-card.widget-card, .rnp-gh-hero, #evidence-report-root.widget-card) { border-radius: 26px !important; }
+html body #adv-pulse .adm-sw { min-height: 28px; }
