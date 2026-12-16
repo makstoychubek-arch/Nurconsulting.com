@@ -83,6 +83,7 @@
             fly: 'fly-promo', title: 'Продвижение', staffOnly: false,
             items: [
                 { id: 'ads', label: 'Кампании', ico: 'camp', sel: '#nr-ads-tabs [data-av="ads"]', on: '#nr-ads-tabs [data-av="ads"].is-on', dflt: true },
+                { id: 'promo', label: 'Акции', ico: 'price', sel: '#nr-ads-tabs [data-av="promo"]', on: '#nr-ads-tabs [data-av="promo"].is-on', staff: true },
                 { id: 'give', label: 'Раздачи', ico: 'give', sel: '#nr-ads-tabs [data-av="give"]', on: '#nr-ads-tabs [data-av="give"].is-on', staff: true },
                 { id: 'content', label: 'Контент', ico: 'cont', badge: 'BETA', sel: '#nr-ads-tabs [data-av="content"]', on: '#nr-ads-tabs [data-av="content"].is-on', staff: true }
             ]
