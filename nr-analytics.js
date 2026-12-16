@@ -10,7 +10,8 @@
         { id: 'niches', title: 'Подбор ниш' },
         { id: 'content', title: 'Сравнение контента' },
         { id: 'card', title: 'Сравнение карточки' },
-        { id: 'reviews', title: 'Отзывы' }
+        { id: 'reviews', title: 'Отзывы' },
+        { id: 'wbvsoz', title: 'WB vs Ozon' }
     ];
 
     function tile(label, value, dark) { return '<div class="an-tile' + (dark ? ' an-dark' : '') + '"><div class="an-cap">' + label + '</div><b>' + value + '</b></div>'; }
@@ -32,7 +33,8 @@
         card: tools(['Ваш артикул WB', 'Артикул конкурента'], []) +
             '<div class="an-tiles">' + tile('Главное отличие', '—', true) + tile('Цена', '—') + tile('Описание', '—') + tile('Характеристики', '—') + '</div>' +
             '<div class="an-two">' + col('Ключевые слова конкурента, которых нет у вас', [['—', '']]) + col('Что поправить в первую очередь', [['1.', '—'], ['2.', '—'], ['3.', '—']]) + '</div>' + NOTE,
-        reviews: '<div id="rv-root" class="rv-root"></div>'
+        reviews: '<div id="rv-root" class="rv-root"></div>',
+        wbvsoz: '<div id="wo-root" class="fz"></div>'
     };
 
     function mount() {
@@ -51,6 +53,7 @@
             if (b.getAttribute('data-an') === 'rnp') openSummary();
             if (b.getAttribute('data-an') === 'reviews' && root.NrReviews) root.NrReviews.open();
             if (b.getAttribute('data-an') === 'content' && root.NrCompare) root.NrCompare.open();
+            if (b.getAttribute('data-an') === 'wbvsoz' && root.NrWbVsOz && root.supabase) { var wc = root.currentCabinetId || (function () { try { return localStorage.getItem('selected_cabinet_id'); } catch (_) { return ''; } })(); if (wc) root.NrWbVsOz.show({ host: doc.getElementById('wo-root'), supabase: root.supabase, cabinetId: wc }); }
         });
     }
 

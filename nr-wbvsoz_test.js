@@ -1,0 +1,16 @@
+const assert = require('assert');
+const W = require('./nr-wbvsoz.js');
+const base = { nm_id: 1, name: 'костюм', wb_orders: 100, wb_sum: 468400, wb_ad: 3000, wb_comm: 20, wb_log: 600, cost: 1000, oz_offers: 3, oz_orders: 50, oz_sum: 270000, oz_comm: 21, oz_deliv: 26, oz_list: 5500, oz_ad_total: 120000, rate: 1.05 };
+const c = W.calc(base, 5);
+assert.strictEqual(Math.round(c.wbP), 4684); assert.strictEqual(Math.round(c.ozP), 5670);
+assert.ok(c.diff < -20 && c.diff > -22, 'на Ozon дороже на ~21%: ' + c.diff); assert.strictEqual(c.side, 'oz'); assert.strictEqual(c.flag, true, 'реклама Ozon идёт');
+assert.strictEqual(W.calc(Object.assign({}, base, { oz_ad_total: 0 }), 5).flag, false, 'без рекламы на Ozon флага нет');
+assert.strictEqual(W.calc(Object.assign({}, base, { oz_sum: 235000 }), 10).side, '', 'Ozon 4700×1.05=4935 против 4684: в пределах порога 10%');
+assert.strictEqual(W.calc(base, 30).side, '', 'порог 30%: флага нет');
+const w = W.calc(Object.assign({}, base, { wb_sum: 600000, wb_ad: 5000 }), 5);
+assert.strictEqual(w.side, 'wb'); assert.strictEqual(w.flag, true);
+assert.strictEqual(W.calc(Object.assign({}, base, { oz_orders: 0, oz_sum: 0 }), 5).ozP, 5500 * 1.05, 'нет заказов: список цен Ozon');
+const b = W.build([base, Object.assign({}, base, { nm_id: 2, wb_sum: 600000 })], 5);
+assert.strictEqual(b.flagged.length, 2); assert.strictEqual(b.flaggedAd, 3000, 'реклама WB считается только на WB-флагах (вторая строка)');
+assert.strictEqual(W.sorted(b.list, 'diff')[0].nm_id, 1);
+console.log('nr-wbvsoz: все проверки прошли');
