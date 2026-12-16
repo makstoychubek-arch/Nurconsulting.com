@@ -3990,7 +3990,6 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
   html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn { pointer-events: none; cursor: default; }
   html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: none !important; }
 }
-/* ПК, дашборд, «Вместе»: финансовые карточки с итогом и строками WB и Ozon (nr-fin-pc.js, владелец, 3 декабря 2026). Родные блоки карточки скрыты, высота карточки зафиксирована скриптом. */
 
 /* Телефон, «План/факт»: дни недели в узких колонках коротко (пн, вт, …), а не «поне…», «вторн…» (4 декабря 2026) */
 @media (max-width: 768px) {
@@ -4619,3 +4618,8 @@ html body .gpl-v { white-space: nowrap; } html body .gpl-tile.sm .gpl-v { font-s
 /* Старые финансовые карточки ПК («Реализация», «Услуги площадок», «Налоги и затраты», «Операционная прибыль») и мини «Логистика», «Реклама» убраны:
    их заменил блок «Куда уходит выручка» (владелец, 15 декабря 2026). Элементы остаются в разметке скрытыми: из них читает цифры телефонный дашборд. */
 html body #tab-dashboard #dash-pnl, html body #tab-dashboard #pnl-mini > .pnl-mini:nth-child(n+3) { display: none !important; }
+html body .gpl-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+html body .gpl-kp { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+html body .gpl-kp span { font-size: 11px; font-weight: 700; color: var(--text-muted); border: 1px solid var(--lgm-edge); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+html body .gpl-kp b { color: var(--text-primary); font-weight: 800; }
+html body .gpl-tile.xs { padding: 8px 6px; } html body .gpl-tile.xs .gpl-v { font-size: 10.5px; } html body .gpl-tile.xs .gpl-n { font-size: 7.5px; letter-spacing: 0; }
