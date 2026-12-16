@@ -4634,3 +4634,30 @@ html body .gpl-tile.xs { padding: 8px 6px; } html body .gpl-tile.xs .gpl-v { fon
     border-color: var(--lgm-edge) !important; box-shadow: inset 1px 1px 1px var(--lgm-hi), inset -1px -1px 1px var(--lgm-lo) !important;
   }
 }
+
+/* «Куда уходит выручка» по макету dash-glass: цветные стеклянные плитки, доли WB и Ozon в каждой, итог справа в шапке */
+html body .gpl-tot { display: flex; align-items: baseline; gap: 10px; margin-left: auto; margin-right: 14px; }
+html body .gpl-tot .gpl-big { margin: 0; font-size: 34px; }
+html body .gpl-hd { align-items: center; }
+html body .gpl-tile { border-radius: 24px; padding: 14px 16px; justify-content: space-between; }
+html body .gpl-bt { display: flex; flex-direction: column; gap: 4px; }
+html body .gpl-v { font-size: clamp(18px, 3vw, 44px); font-weight: 900; letter-spacing: -.02em; }
+html body .gpl-p { font-weight: 800; }
+html body .gpl-sp { display: flex; height: 5px; border-radius: 5px; overflow: hidden; gap: 2px; margin-top: 6px; }
+html body .gpl-sp i { display: block; height: 100%; } html body .gpl-sp i:first-child { background: var(--wb, #8b3dff); } html body .gpl-sp i:last-child { background: var(--oz, #005bff); }
+html body .gpl-tile.sm .gpl-sp, html body .gpl-tile.xs .gpl-sp { display: none !important; }
+html body .gpl-tile.gpl-cost { background-color: rgba(190, 150, 255, .16) !important; }
+html body .gpl-tile.gpl-logi { background-color: rgba(70, 50, 110, .62) !important; color: #fff; }
+html body .gpl-tile.gpl-comm { background-color: rgba(18, 22, 48, .72) !important; color: #fff; }
+html body .gpl-tile.gpl-ad { background-color: rgba(110, 110, 124, .5) !important; color: #fff; }
+html body .gpl-tile.gpl-sb { background-color: rgba(70, 130, 255, .30) !important; }
+html body .gpl-tile.gpl-g { background-color: rgba(30, 170, 100, .78) !important; color: #fff; }
+html body .gpl-tile:is(.gpl-logi, .gpl-comm, .gpl-ad, .gpl-g) :is(.gpl-n, .gpl-p) { color: rgba(255,255,255,.75); }
+@media (max-width: 768px) { html body .gpl-tot { flex-direction: column; align-items: flex-end; gap: 0; margin-right: 8px; } html body .gpl-tot .gpl-big { font-size: 26px; } html body .gpl-v { font-size: clamp(15px, 4.6vw, 22px); } }
+@media (max-width: 768px) { html body .gpl-t { white-space: nowrap; font-size: 9.5px; letter-spacing: .06em; } html body .gpl-tot .gpl-big { white-space: nowrap; font-size: 22px; } html body .gpl-tot { margin-right: 6px; } html body .gpl-hd { flex-wrap: nowrap; gap: 6px; } html body .gpl-btn { padding: 7px 12px; } }
+@media (max-width: 768px) {
+  html body .gpl-hd { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t b" "o k"; align-items: center; gap: 4px 8px; }
+  html body .gpl-hd > div:first-child { grid-area: t; } html body .gpl-side { display: contents; } html body .gpl-btn { grid-area: b; justify-self: end; }
+  html body .gpl-tot { grid-area: o; margin: 0; flex-direction: row; align-items: baseline; gap: 8px; } html body .gpl-kp { grid-area: k; align-self: end; }
+  html body .gpl-kp span { font-size: 9.5px; padding: 3px 7px; }
+}

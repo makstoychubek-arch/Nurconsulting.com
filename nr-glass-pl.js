@@ -40,7 +40,7 @@
         }
         return out;
     }
-    var TONE = { profit: 'g', cost: 'n', tax: 'n' };
+    var TONE = { profit: 'g', cost: 'cost', logi: 'logi', comm: 'comm', ad: 'ad', other: 'sb', tax: 'sb', pen: 'sb' };
     function host() { return $('#nr-gpl'); }
     function skel() { return '<div class="gpl-hd"><div><div class="gpl-t">Куда уходит выручка</div><div class="gpl-big nr-skel">0 000 000</div></div></div><div class="gpl-stage"></div>'; }
     function paint() {
@@ -50,13 +50,13 @@
         var m = mode(); if (m === 'all' && !bothOn()) m = 'wb';
         var x = pick(S.data, m, r[1]);
         if (!h.__tiles) {
-            h.innerHTML = '<div class="gpl-hd"><div><div class="gpl-t" id="gpl-t"></div><div class="gpl-big" id="gpl-big"></div><div class="gpl-sub" id="gpl-sub"></div></div><div class="gpl-side"><button type="button" class="gpl-btn" id="gpl-det">Детализация</button><div class="gpl-kp" id="gpl-kp"></div></div></div><div class="gpl-stage" id="gpl-stage"></div>';
+            h.innerHTML = '<div class="gpl-hd"><div><div class="gpl-t" id="gpl-t"></div></div><div class="gpl-tot"><span class="gpl-big" id="gpl-big"></span><span class="gpl-sub" id="gpl-sub"></span></div><div class="gpl-side"><button type="button" class="gpl-btn" id="gpl-det">Детализация</button><div class="gpl-kp" id="gpl-kp"></div></div></div><div class="gpl-stage" id="gpl-stage"></div>';
             h.__tiles = {}; h.__sk = 0;
             $('#gpl-det').addEventListener('click', openDetail);
         }
         $('#gpl-t').textContent = 'Реализация' + (m === 'all' ? ' · вместе' : m === 'ozon' ? ' · Ozon' : ' · Wildberries');
         $('#gpl-big').textContent = nf(x.real);
-        $('#gpl-sub').textContent = x.real ? 'Маржа ' + (x.profit / x.real * 100).toFixed(1).replace('.', ',') + '%' : '';
+        $('#gpl-sub').textContent = x.real ? 'маржа ' + (x.profit / x.real * 100).toFixed(1).replace('.', ',') + '%' : '';
         var kp = [], ob = root.NrOb && root.NrOb.totals ? root.NrOb.totals() : null;
         if (ob && ob.o > 0) kp.push('Выкуп <b>' + (ob.b / ob.o * 100).toFixed(1).replace('.', ',') + '%</b>');
         var wk = S.week && S.week.m === m ? S.week.v : null;
@@ -64,14 +64,17 @@
         $('#gpl-kp').innerHTML = kp.map(function (x) { return '<span>' + x + '</span>'; }).join('');
         var st = $('#gpl-stage'), W = st.clientWidth, H = st.clientHeight; if (!W || !H) return;
         var items = DEF.map(function (d) { return { k: d[0], n: d[1], v: Math.max(Math.abs(x[d[0]]), x.real * 0.07) || 1, val: x[d[0]] }; }).sort(function (a, b) { return b.v - a.v; });
-        var lay = squarify(items, W, H), gap = 3;
+        var lay = squarify(items, W, H), gap = 6, xw = m === 'all' ? pick(S.data, 'wb', r[1]) : {}, xo = m === 'all' ? pick(S.data, 'ozon', r[1]) : {};
         lay.forEach(function (c) {
             var el = h.__tiles[c.it.k];
-            if (!el) { el = doc.createElement('div'); el.className = 'gpl-tile gpl-' + (TONE[c.it.k] || 'r'); el.innerHTML = '<span class="gpl-n"></span><b class="gpl-v"></b><em class="gpl-p"></em>'; st.appendChild(el); h.__tiles[c.it.k] = el; }
-            var sm = c.w < 110 || c.h < 90;
+            if (!el) { el = doc.createElement('div'); el.className = 'gpl-tile gpl-' + (TONE[c.it.k] || 'r'); el.innerHTML = '<span class="gpl-n"></span><div class="gpl-bt"><b class="gpl-v"></b><em class="gpl-p"></em><div class="gpl-sp"><i></i><i></i></div></div>'; st.appendChild(el); h.__tiles[c.it.k] = el; }
+            var sm = c.w < 110 || c.h < 105;
             el.style.cssText = 'left:' + (c.x + gap / 2) + 'px;top:' + (c.y + gap / 2) + 'px;width:' + Math.max(0, c.w - gap) + 'px;height:' + Math.max(0, c.h - gap) + 'px';
             el.classList.toggle('sm', sm); el.classList.toggle('xs', c.w < 84);
-            el.querySelector('.gpl-n').textContent = c.it.n; el.querySelector('.gpl-v').textContent = nf(c.it.val);
+            var neg = c.it.k !== 'profit' && c.it.val > 0;
+            el.querySelector('.gpl-n').textContent = c.it.n; var vt = (neg ? '\u2212' : '') + nf(c.it.val), ve = el.querySelector('.gpl-v'); ve.textContent = vt; ve.style.fontSize = Math.max(11, Math.min(root.matchMedia && root.matchMedia('(max-width: 768px)').matches ? 24 : 46, Math.floor((c.w - 34) / (vt.length * 0.6)))) + 'px';
+            var a = Math.abs(xw[c.it.k] || 0), b = Math.abs(xo[c.it.k] || 0), sp = el.querySelector('.gpl-sp'), pw = a + b > 0 ? a / (a + b) * 100 : 50;
+            sp.style.display = m === 'all' ? '' : 'none'; sp.children[0].style.width = pw.toFixed(1) + '%'; sp.children[1].style.width = (100 - pw).toFixed(1) + '%';
             el.querySelector('.gpl-p').textContent = x.real ? (c.it.val / x.real * 100).toFixed(1).replace('.', ',') + '%' : '';
         });
         h.__x = x;
