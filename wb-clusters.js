@@ -100,7 +100,7 @@
             renderCampaignList();
             return;
         }
-        listEl.innerHTML = emptyMsg('Загрузка кампаний…', true);
+        listEl.innerHTML = '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:5"></i></div>';
         state.expandedId = null;
 
         const res = await wbClusterApi.call('campaigns', {});
@@ -201,7 +201,7 @@
         const panel = document.getElementById('wbc-panel-' + campaignId);
         if (!panel) return;
         panel.style.display = '';
-        panel.innerHTML = emptyMsg('Загрузка кластеров…', true);
+        panel.innerHTML = '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:5"></i></div>';
 
         let data = state.clustersByCampaign[campaignId];
         if (!data) {

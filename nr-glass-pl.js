@@ -42,7 +42,7 @@
     }
     var TONE = { profit: 'g', cost: 'cost', logi: 'logi', comm: 'comm', ad: 'ad', other: 'sb', tax: 'sb', pen: 'sb' };
     function host() { return $('#nr-gpl'); }
-    function skel() { return '<div class="gpl-hd"><div><div class="gpl-t">Куда уходит выручка</div><div class="gpl-big nr-skel">0 000 000</div></div></div><div class="gpl-stage"></div>'; }
+    function skel() { return '<div class="gpl-hd"><div><div class="gpl-t">Куда уходит выручка</div><div class="gpl-big nr-skel">0 000 000</div></div></div><div class="gpl-stage"><div class="gpl-skm" aria-hidden="true"><i class="nrs" style="grid-area:t1"></i><i class="nrs" style="grid-area:t2"></i><i class="nrs" style="grid-area:t3"></i><i class="nrs" style="grid-area:t4"></i><i class="nrs" style="grid-area:t5"></i><i class="nrs" style="grid-area:t6"></i><i class="nrs" style="grid-area:t7"></i><i class="nrs" style="grid-area:t8"></i></div></div>'; }
     function paint() {
         var h = host(); if (!h) return;
         var r = range();
@@ -64,6 +64,7 @@
         $('#gpl-kp').innerHTML = kp.map(function (x) { return '<span>' + x + '</span>'; }).join('');
         var st = $('#gpl-stage'), W = st.clientWidth, H = st.clientHeight; if (!W || !H) return;
         var items = DEF.map(function (d) { return { k: d[0], n: d[1], v: Math.max(Math.abs(x[d[0]]), x.real * 0.07) || 1, val: x[d[0]] }; }).sort(function (a, b) { return b.v - a.v; });
+        var skm = st.querySelector('.gpl-skm'); if (skm) skm.remove();
         var lay = squarify(items, W, H), gap = 6, xw = m === 'all' ? pick(S.data, 'wb', r[1]) : {}, xo = m === 'all' ? pick(S.data, 'ozon', r[1]) : {};
         lay.forEach(function (c) {
             var el = h.__tiles[c.it.k];

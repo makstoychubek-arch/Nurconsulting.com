@@ -927,10 +927,7 @@ const RNP = (() => {
     function _clearRnpMainUI() {
         const el = document.getElementById('tab-rnp');
         if (!el) return;
-        el.innerHTML = `<div class="glass rounded-2xl p-14 text-center" style="color:var(--text-muted)">
-          <div style="width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px"></div>
-          Загрузка кабинета…
-        </div>`;
+        el.innerHTML = '<div class="rnp-first-skel" aria-busy="true">' + (window.NrSk ? window.NrSk.rnp() : '') + '</div>';
     }
 
     function _hydratePhotoCacheFromArticles() {
@@ -8431,7 +8428,7 @@ const RNP = (() => {
         if (body ? body.children.length : tab.querySelector('.rnp-workspace')) return;
         const row = (w) => `<div class="rnp-fs-row"><i class="rnp-fs-l"></i>${'<i class="rnp-fs-c"></i>'.repeat(w)}</div>`;
         // Пока РНП грузится, в центре логотип и «Загрузка…» (владелец, 10 декабря 2026), а не пустой экран.
-        el.insertAdjacentHTML('afterbegin', '<div class="rnp-first-skel rnp-boot" aria-busy="true" aria-label="Загружаем РНП"><img src="/icons/logo-nr.svg" alt="" width="64" height="64"><span>Загрузка…</span></div>');
+        el.insertAdjacentHTML('afterbegin', '<div class="rnp-first-skel" aria-busy="true" aria-label="Загружаем РНП">' + (window.NrSk ? window.NrSk.rnp() : '') + '</div>');
     }
     async function _renderMain() {
         const L = window.NrLoader, silent = _rnpMainRendered();
@@ -8449,7 +8446,9 @@ const RNP = (() => {
         try { return await _renderMainImpl(); } finally {
             finished = true; clearTimeout(loaderTimer);
             if (L && loaderOn) L.end('rnp');
+            const hadSkel = document.querySelector('#tab-rnp .rnp-first-skel');
             document.querySelectorAll('#tab-rnp .rnp-first-skel').forEach((n) => n.remove());
+            if (hadSkel && window.NrSk) { const ws = document.querySelector('#tab-rnp .rnp-workspace'); if (ws) window.NrSk.reveal(ws); }
             // если дозагрузка воронки взяла снятие размытия на себя, оно снимется там; иначе снимаем сейчас
             if (busyEnd && !window._rnpBusyLate) _endFirstBusy();
         }

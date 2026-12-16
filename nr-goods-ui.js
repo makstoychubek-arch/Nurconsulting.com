@@ -135,11 +135,11 @@
             var ph = root.RNP && root.RNP.wbPhotoUrl, groups = [], msg = null;
             if (m !== 'ozon') {
                 var d = readWb();
-                if (d.msg) msg = d.msg; else d.groups.forEach(function (g) { groups.push({ name: g.name, items: g.items, oz: 0 }); });
+                if (d.msg) msg = d.msg; else if (d.loading) msg = { t: '' }; else d.groups.forEach(function (g) { groups.push({ name: g.name, items: g.items, oz: 0 }); });
             }
             if (m !== 'wb' && S.oz) S.oz.forEach(function (g) { groups.push(g); });
-            if (msg && m === 'wb') {
-                box.innerHTML = msg.err ? '<div class="ggx-msg err">' + esc(msg.t) + '</div>' : '<div class="nrs-sk"></div><div class="nrs-sk"></div>';
+            if (msg && (m === 'wb' || (m === 'all' && !groups.length))) {
+                if (msg.err || !box.querySelector('.nsk-gd')) box.innerHTML = msg.err ? '<div class="ggx-msg err">' + esc(msg.t) + '</div>' : (root.NrSk ? root.NrSk.goods() : '<div class="nrs-sk"></div><div class="nrs-sk"></div>');
                 doc.body.classList.add('ggx-on'); S.busy = false; return;
             }
             var all = 0, n = 0, way = 0, plan = 0, fbo = 0, fbs = 0, zr = 0;

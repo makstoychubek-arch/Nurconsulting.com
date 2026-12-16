@@ -694,7 +694,7 @@
             '<button type="button" class="cw-btn" data-pact="addp" data-key="' + esc(key) + '">＋ Добавить товары</button>' +
             '<button type="button" class="cw-btn" disabled title="Пока недоступно">Загрузить ⌄</button></div></div>' +
             '<div class="cw-note">' + ico(IC.tag) + 'Умный алгоритм помогает платить меньше с аукционом второй цены</div>';
-        if (!info || !info.loaded) return '<section class="cw-card cw-prod' + (collapsed ? ' cw-pc' : '') + '">' + head + '<div class="adp2-load-line">Загружаем товары кампании…</div></section>';
+        if (!info || !info.loaded) return '<section class="cw-card cw-prod' + (collapsed ? ' cw-pc' : '') + '">' + head + '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:3"></i></div></section>';
         var th = '<div class="cw-th"><span>Фото</span><span>Бренд · Артикул · Название</span><span>Остатки ' + qHtml('Сколько штук товара лежит на складах WB') + '</span><span>Поиск ' + qHtml('Ставка в поисковой выдаче') + '</span><span>Рекомендации ' + qHtml('Ставка в блоках рекомендаций') + '</span><span></span></div>';
         var rows = nms.map(function (nm) {
             var es = list.filter(function (x) { return x.nm === nm; });
@@ -961,7 +961,7 @@
         var rec = S.arts[cabId], list = rec ? rec.list : [];
         q = String(q || '').trim().toLowerCase();
         var items = list.filter(function (a) { return exclude.indexOf(a.nm_id) < 0 && (!q || String(a.name || '').toLowerCase().indexOf(q) >= 0 || String(a.nm_id).indexOf(q) >= 0); }).slice(0, 80);
-        if (!items.length) return '<div class="adp2-mut" style="padding:14px">' + (rec && rec.loaded ? 'Нет подходящих товаров' : 'Загружаем товары…') + '</div>';
+        if (!items.length) return '<div class="adp2-mut" style="padding:14px">' + (rec && rec.loaded ? 'Нет подходящих товаров' : '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:3"></i></div>') + '</div>';
         return items.map(function (a) {
             return '<label class="adp2-pk"><input type="checkbox" value="' + a.nm_id + '"' + (picked[a.nm_id] ? ' checked' : '') + '>' + thumb(cabId, a.nm_id) + '<span><b>' + esc(a.name || ('Артикул ' + a.nm_id)) + '</b><small>' + a.nm_id + '</small></span></label>';
         }).join('');
@@ -1146,7 +1146,7 @@
         if (!st.loaded) {
             if (st.error) return '<div class="adp2-load-line">' + esc(st.error) + ' <button type="button" class="adp2-load" data-pact="kload" data-key="' + esc(key) + '">Повторить</button></div>';
             if (!st.loading) setTimeout(function () { loadKw(key); }, 0);
-            return '<div class="adp2-load-line">Загружаем ключи кампании…</div><span class="adp2-skel big"></span><span class="adp2-skel big"></span>';
+            return '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:4"></i></div>';
         }
         var waste = kwWaste(st), list = kwVisible(st), shown = list.slice(0, st.limit);
         var multi = false, seen = {}; st.rows.forEach(function (r) { seen[r.nmId] = 1; }); multi = Object.keys(seen).length > 1;

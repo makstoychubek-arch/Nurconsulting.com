@@ -310,7 +310,7 @@
         state.supabase = opts.supabase;
         state.cabinetId = opts.cabinetId;
         state.host = opts.host;
-        if (state.host) state.host.innerHTML = '<div style="padding:24px;color:var(--text-secondary)">Загрузка…</div>';
+        if (state.host) state.host.innerHTML = '<div style="padding:24px"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:9"></i></div></div>';
         try { await load(); render(); }
         catch (e) { if (state.host) state.host.innerHTML = '<div style="padding:24px;color:#ef4444">Не удалось загрузить: ' + esc(e && e.message) + '</div>'; }
     }

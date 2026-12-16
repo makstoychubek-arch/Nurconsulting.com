@@ -957,7 +957,7 @@
         evHost.addEventListener('paste', onCellPaste);
         document.addEventListener('keydown', onKey, true);
         if (ph) { render(); pullSheet().then(loadFacts).catch(function () { /* останется память браузера */ }); loadFacts(); loadPlans().then(function () { if (st && st.view === 'rnp') render(); }).catch(function () { /* планы РНП подгрузятся при открытии вкладки */ }); return; }
-        st.host.innerHTML = '<div class="rnp-plan-loading">Загрузка…</div>';
+        st.host.innerHTML = '<div class="rnp-plan-loading"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:8"></i></div></div>';
         try { await loadPlans(); } catch (e) { st.host.innerHTML = '<div class="rnp-plan-loading">Не удалось загрузить планы: ' + esc(e && e.message) + '</div>'; return; }
         render();
     }
