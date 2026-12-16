@@ -4,7 +4,7 @@
  */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
-const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: [{ id: 'a1', cabinet_id: CAB, nm_id: 101, seller_article: 'костюм_беж', cost_price: 1 }, { id: 'a2', cabinet_id: CAB, nm_id: 102, seller_article: 'свитер', cost_price: 1 }] };
+const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: [{ id: 'a1', cabinet_id: CAB, nm_id: 101, name: 'костюм_беж', cost_price: 1 }, { id: 'a2', cabinet_id: CAB, nm_id: 102, name: 'свитер', cost_price: 1 }] };
 const mk = (real, comm, logi, pen, other, ad) => ({ real, comm, logi, pen, other, ad, tax: 0, net: 1, cost: 1, profit: 0 });
 const CUR = { wb: mk(1000000, 250000, 120000, 20000, 30000, 50000), oz: mk(0, 0, 0, 0, 0, 0), hasOz: false };
 const PRV = { wb: mk(1000000, 250000, 80000, 50000, 30000, 50000), oz: mk(0, 0, 0, 0, 0, 0), hasOz: false };
