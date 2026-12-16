@@ -167,6 +167,9 @@
         prepareAuthStorage();
         return supabaseLib.createClient(url, key, {
             auth: {
+                // Ключ сессии зафиксирован, чтобы смена адреса Supabase (auth.nurcon.kg)
+                // не разлогинила людей: раньше он выводился из хоста.
+                storageKey: 'sb-fiukyfyhotctvfdidktx-auth-token',
                 persistSession: true,
                 autoRefreshToken: true,
                 detectSessionInUrl: true
