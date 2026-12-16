@@ -14,6 +14,8 @@
  * Запускается через `npm run build` (см. package.json), на Vercel — как
  * buildCommand (см. vercel.json).
  */
+// Статичный каркас РНП в dashboard.html обновляем до переписывания ссылок
+require('./inject-rnp-frame.js');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
