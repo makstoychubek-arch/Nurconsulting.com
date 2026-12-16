@@ -109,9 +109,9 @@
         try {
             if (!sb) throw new Error('нет базы');
             var res = await Promise.all([sums(sb, c, r[0], r[1], k), sums(sb, c, pr[0], pr[1], k),
-                Promise.resolve(sb.from('rnp_articles').select('nm_id,seller_article,name').eq('cabinet_id', c)).then(function (x) { return x.data || []; }).catch(function () { return []; })]);
+                Promise.resolve(sb.from('rnp_articles').select('nm_id,name').eq('cabinet_id', c)).then(function (x) { return x.data || []; }).catch(function () { return []; })]);
             var top = topGrowth(res[0], res[1], 10), nm = {};
-            res[2].forEach(function (a) { nm[String(a.nm_id)] = a.seller_article || a.name || ''; });
+            res[2].forEach(function (a) { nm[String(a.nm_id)] = a.name || ''; });
             box.innerHTML = !top.length ? '<div class="nlk-how">Рост по артикулам не найден: ни у одного артикула сумма не выросла к прошлому периоду. Данные по артикулам только Wildberries.</div>' :
                 '<div class="gpl-tw"><table class="gpl-tb"><tr><th>Артикул</th><th>Было</th><th>Стало</th><th>Рост</th></tr>' + top.map(function (t) {
                     return '<tr><td>' + esc(nm[t.nm] || t.nm) + '<br><small style="font-weight:600;opacity:.6">' + esc(t.nm) + '</small></td><td>' + nf(t.prev) + '</td><td>' + nf(t.cur) + '</td><td style="color:#e5484d"><b>+' + nf(t.grow) + '</b></td></tr>';
