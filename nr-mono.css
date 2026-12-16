@@ -565,7 +565,7 @@ html body .rnp-fs-row { display: grid; grid-template-columns: 180px repeat(12, m
 html body .rnp-fs-l { height: 14px; border-radius: 999px; width: 70%; }
 html body .rnp-fs-c { height: 22px; border-radius: 8px; }
 html body .rnp-first-skel i { display: block; background: var(--border); opacity: .7; }
-html body .rnp-first-skel { animation: rnp-fs-pulse 1.4s ease-in-out infinite; will-change: opacity; }
+html body .rnp-first-skel { animation: none; }
 @keyframes rnp-fs-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { html body .rnp-first-skel i { animation: none; } }
 @media (max-width: 768px) { html body .rnp-fs-row { grid-template-columns: 90px repeat(5, minmax(0, 1fr)); } html body .rnp-fs-c:nth-child(n+7) { display: none; } }
@@ -4686,3 +4686,37 @@ html body #nr-qb { display: none; }
   html:not([data-theme="neon"]) body #nr-qb .qb-ic { color: #111; }
   html:not([data-theme="neon"]) body #nr-qb a:hover .qb-ic { background: #111; color: #fff; }
 }
+
+/* ===== Общие скелетоны (ТЗ владельца, 16 декабря 2026): плашки с бликом слева направо, 1,5 с, общая фаза ===== */
+:root { --nrs-b: rgba(0, 0, 0, .06); --nrs-h: rgba(0, 0, 0, .13); }
+html[data-theme="neon"] { --nrs-b: rgba(255, 255, 255, .07); --nrs-h: rgba(255, 255, 255, .16); }
+html body .nrs { display: block; flex: none; border-radius: 8px; background: linear-gradient(90deg, var(--nrs-b) 0, var(--nrs-b) 38%, var(--nrs-h) 50%, var(--nrs-b) 62%, var(--nrs-b) 100%) 100% 0 / 300% 100%; animation: nrs-sh 1.5s linear infinite; animation-delay: var(--nrs-d, 0ms); }
+@keyframes nrs-sh { from { background-position: 100% 0; } to { background-position: 0 0; } }
+html body .nrs-wrap { opacity: 0; animation: nrs-show 0s linear 200ms forwards; }
+@keyframes nrs-show { to { opacity: 1; } }
+html body .nrs-ch { display: flex; align-items: flex-end; gap: 4px; }
+html body .nrs-ch .nrs { flex: 1; transform-origin: bottom; animation: nrs-sh 1.5s linear infinite, nrs-grow .7s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes nrs-grow { from { transform: scaleY(.15); } to { transform: scaleY(1); } }
+html body .nrs-tx { display: grid; gap: 8px; }
+html body .nrs-card { border: 1px solid var(--border); border-radius: 26px; padding: 18px 20px; }
+html body .nrs-tb { display: grid; gap: 10px; }
+html body .nrs-tr { display: grid; grid-template-columns: 160px repeat(var(--nrs-cols), minmax(0, 1fr)); gap: 12px; align-items: center; }
+html body .nrs-lb { font-size: 11px; font-weight: 700; color: var(--text-muted, #8a8a8a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .nrs-in { animation: nrs-in .3s ease-out both; animation-delay: calc(var(--i, 0) * 50ms); }
+@keyframes nrs-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* РНП */
+html body .nrs-rnp { display: grid; gap: 6px; padding: 8px 4px; }
+html body .nrs-rnp-strip { display: flex; gap: 14px; padding: 4px 0 12px; overflow: hidden; }
+html body .nrs-rnp-it { display: grid; gap: 6px; justify-items: center; }
+html body .nrs-rnp-row { display: grid; grid-template-columns: 150px 30px repeat(15, minmax(0, 1fr)) 80px; gap: 12px; align-items: center; min-height: 17px; }
+html body .nrs-rnp-hd { min-height: 34px; }
+html body .nrs-rnp-sec { margin: 10px 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted, #8a8a8a); }
+html body .nrs-sp { display: flex; align-items: center; }
+@media (max-width: 768px) { html body .nrs-rnp-row { grid-template-columns: 110px 0 repeat(6, minmax(0, 1fr)) 56px; } html body .nrs-rnp-row > :nth-child(n+9):not(:last-child) { display: none; } html body .nrs-rnp-strip { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { html body .nrs, html body .nrs-ch .nrs { animation: none; } html body .nrs-in { animation: none; } html body .nrs-wrap { animation: none; opacity: 1; } }
+html body .nrs-rnp-pills { display: flex; gap: 10px; align-items: center; padding: 2px 0 8px; }
+/* РНП: при смене периода и первой догрузке в ячейках не размытые цифры, а плашки с бликом (ТЗ про скелетоны, 16 декабря 2026) */
+html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col) { filter: none !important; opacity: 1 !important; position: relative; }
+html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col), html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col) * { color: transparent !important; text-shadow: none !important; }
+html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 70%; max-width: 44px; height: 11px; margin: -5px 0 0 -22px; border-radius: 6px; pointer-events: none; background: linear-gradient(90deg, var(--nrs-b) 0, var(--nrs-b) 38%, var(--nrs-h) 50%, var(--nrs-b) 62%, var(--nrs-b) 100%) 100% 0 / 300% 100%; animation: nrs-sh 1.5s linear infinite; animation-delay: var(--nrs-d, 0ms); }
+@media (prefers-reduced-motion: reduce) { html.nr-period-busy body .rnp-sheet-table td::after { animation: none; } }
