@@ -17,10 +17,10 @@ begin
            where i->>'offer_id' = any(m.offers) group by m.nm_id),
     op as (select m.nm_id, avg(pr.price::numeric) lst, avg(pr.commission_fbo_pct::numeric) cm, avg(pr.deliv_to_customer::numeric) dv
            from m join ozon_products pr on pr.cabinet_id = p_cabinet and pr.offer_id = any(m.offers) group by m.nm_id)
-    select m.nm_id, coalesce(a.name, m.nm_id::text), coalesce(w.o, 0), coalesce(w.s, 0), coalesce(w.ad, 0), w.cm, w.lg, nullif(a.cost_price::numeric, 0),
-           cardinality(m.offers), coalesce(oz.q, 0), coalesce(oz.s, 0), op.cm, op.dv, op.lst,
-           (select coalesce(sum(spend), 0) from ozon_ads_daily d where d.cabinet_id = p_cabinet and d.d > (select t.d from t) - 7),
-           (select e.rate from exchange_rates e where e.pair = 'RUB_KGS' order by e.date desc limit 1)
+    select m.nm_id, coalesce(a.name, m.nm_id::text), coalesce(w.o, 0)::numeric, coalesce(w.s, 0)::numeric, coalesce(w.ad, 0)::numeric, w.cm::numeric, w.lg::numeric, nullif(a.cost_price::numeric, 0),
+           cardinality(m.offers), coalesce(oz.q, 0)::numeric, coalesce(oz.s, 0)::numeric, op.cm::numeric, op.dv::numeric, op.lst::numeric,
+           (select coalesce(sum(spend), 0)::numeric from ozon_ads_daily d where d.cabinet_id = p_cabinet and d.d > (select t.d from t) - 7),
+           (select e.rate::numeric from exchange_rates e where e.pair = 'RUB_KGS' order by e.date desc limit 1)
     from m left join w on w.nm_id = m.nm_id left join oz on oz.nm_id = m.nm_id left join op on op.nm_id = m.nm_id
     left join rnp_articles a on a.cabinet_id = p_cabinet::text and a.nm_id = m.nm_id;
 end $$;
