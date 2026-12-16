@@ -252,10 +252,12 @@
     // «Раздачи» и «Контент» живут в «Продвижении» (только команда): полоска «Реклама | Раздачи | Контент» над списком кампаний.
     function setAdsView(which) {
         var bar = doc.getElementById('nr-ads-tabs'), view = doc.getElementById('adv-view-ads');
-        var give = doc.getElementById('nr-ads-give'), content = doc.getElementById('nr-ads-content');
+        var give = doc.getElementById('nr-ads-give'), content = doc.getElementById('nr-ads-content'), promo = doc.getElementById('nr-ads-promo');
         if (!bar || !view || !give || !content) return;
         Array.prototype.forEach.call(bar.children, function (x) { x.classList.toggle('is-on', x.getAttribute('data-av') === which); });
-        give.hidden = which !== 'give'; content.hidden = which !== 'content';
+        give.hidden = which !== 'give'; content.hidden = which !== 'content'; if (promo) promo.hidden = which !== 'promo';
+        var advTab = doc.getElementById('tab-advertising'); if (advTab) advTab.classList.toggle('nr-av-promo', which === 'promo');
+        if (which === 'promo' && promo && cab() && root.NrPromo) root.NrPromo.show({ host: promo, supabase: db(), cabinetId: cab() });
         view.style.display = which === 'ads' ? '' : 'none';
         // Раздачи карточками (30 ноября 2026); если модуль не загрузился, прежняя таблица
         if (which === 'give' && cab() && (root.NrGiveawaySets || root.NrGiveaways)) (root.NrGiveawaySets || root.NrGiveaways).show({ host: give, supabase: db(), cabinetId: cab() });
@@ -281,7 +283,8 @@
         bar.setAttribute('data-bound', '1');
         var host = doc.createElement('div'); host.id = 'nr-ads-give'; host.className = 'gg-give'; host.hidden = true;
         var cont = doc.createElement('div'); cont.id = 'nr-ads-content'; cont.hidden = true;
-        tab.appendChild(host); tab.appendChild(cont);
+        var pm = doc.createElement('div'); pm.id = 'nr-ads-promo'; pm.className = 'pm'; pm.hidden = true;
+        tab.appendChild(host); tab.appendChild(cont); tab.appendChild(pm);
         bar.addEventListener('click', function (e) {
             var b = e.target.closest('[data-av]'); if (b) setAdsView(b.getAttribute('data-av'));
         });
