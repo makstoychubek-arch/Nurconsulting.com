@@ -157,6 +157,7 @@
         var sk = $('nrob-sum'), ch = $('nrob-chart');
         if (!rows) { host.classList.add('nrob-loading'); return; }
         host.classList.remove('nrob-loading');
+        try { doc.dispatchEvent(new Event('nr-ob-paint')); } catch (e) { /* без события */ }
         host.classList.toggle('nrob-stale', !!S.stale);
         if (S.sel >= rows.length) S.sel = -1;
         var h1 = summaryHtml(rows, m, orders); if (sk && sk.__h !== h1) { sk.innerHTML = h1; sk.__h = h1; }
@@ -220,6 +221,12 @@
         if (!g) return; var i = Number(g.getAttribute('data-i')); S.sel = S.sel === i ? -1 : i; paint();
     }
 
+    /** Итоги заказов и выкупов за период по выбранной площадке (для процента выкупа в блоке «Куда уходит выручка»). */
+    function totals() {
+        var m = mode(), t = { o: 0, b: 0 };
+        (S.rows || []).forEach(function (x) { if (m !== 'ozon') { t.o += x.wb; t.b += x.bw; } if (m !== 'wb') { t.o += x.oz; t.b += x.bo; } });
+        return t;
+    }
     function init() {
         var host = $('nr-ob'); if (!host || host.__init) return; host.__init = true;
         doc.addEventListener('click', onClick);
@@ -229,5 +236,5 @@
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
-    root.NrOb = { init: init, refresh: refresh, paint: paint, _t: { rowsFromMap: rowsFromMap, addRpc: addRpc, listDays: listDays, parts: parts, chipLabel: chipLabel, bishkekDay: bishkekDay, daysBetween: daysBetween } };
+    root.NrOb = { totals: totals, init: init, refresh: refresh, paint: paint, _t: { rowsFromMap: rowsFromMap, addRpc: addRpc, listDays: listDays, parts: parts, chipLabel: chipLabel, bishkekDay: bishkekDay, daysBetween: daysBetween } };
 })(window);
