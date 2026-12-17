@@ -4702,3 +4702,23 @@ html body .an2-t.an2-tr .an2-r > span { font-size: 11px; }
 html body .an2, html body .an2-pane, html body .an2-sheet { min-width: 0; max-width: 100%; }
 html body .an2-sheet .an2-scroll { max-width: 100%; overflow-x: auto; }
 html body .an2-t.an2-tr .an2-r > span:first-child.an2-lb, html body .an2-t.an2-tr .an2-h > span:first-child { align-self: stretch; }
+
+/* Стандарт вкладок (владелец, 17 декабря 2026, «как в РНП: без больших значений, прокрутка внутри, все вкладки такими будут»):
+   вместо больших карточек тонкая полоса мелких показателей, таблица занимает всю высоту под ней и прокручивается внутри
+   (шапка и первая колонка закреплены). Аналитика (.an2-*) и Акции (.pm-*). */
+html body .an2-kpis, html body .pm-cards { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 10px; }
+html body .an2-k, html body .pm-c { border: 1px solid var(--border, #e6e6e6); border-radius: 999px; padding: 4px 12px; min-height: 0; display: inline-flex; flex-direction: row; align-items: baseline; gap: 8px; background: transparent; color: inherit; width: auto; }
+html body .an2-k-dark { background: transparent; color: inherit; }
+html body .an2-kl, html body .pm-c span { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted, #8a8a8a); opacity: 1; }
+html body .an2-kv, html body .pm-c b { font-size: 13px; font-weight: 800; height: auto; line-height: 1.3; font-variant-numeric: tabular-nums; }
+html body .an2-kv .nrs { width: 36px !important; height: 12px !important; display: inline-block; vertical-align: middle; }
+html body .pm-c em { display: none; }
+html body .pm-c.on { background: var(--accent, #0b0b0b); color: var(--on-accent, #fff); border-color: var(--accent, #0b0b0b); }
+html body .pm-c.on span { color: inherit; opacity: .7; }
+html body .an2 { gap: 8px; }
+html body .an2-hint { font-size: 12px; max-width: none; }
+html body .an2-sheet[data-live] .an2-scroll, html body .an2-sheet .an2-scroll { max-height: calc(100vh - 250px); min-height: 280px; overflow: auto; }
+html body .an2-r > span:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg, #fff); }
+html body .pm-tw { max-height: calc(100vh - 250px); min-height: 280px; overflow: auto; border-radius: 12px; }
+html body .pm-tb thead th { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); }
+@media (max-width: 768px) { html body .an2-sheet .an2-scroll, html body .pm-tw { max-height: calc(100vh - 230px); } }
