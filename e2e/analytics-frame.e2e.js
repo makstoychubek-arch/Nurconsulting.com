@@ -24,15 +24,15 @@ const tables = {
         await page.setViewportSize({ width: 1500, height: 900 });
         await page.evaluate(() => { try { localStorage.setItem('nr_sub_analytics', 'content'); } catch (e) {} showTab('analytics'); });
         await page.waitForSelector('#an2-tabs .an2-b', { state: 'attached', timeout: 15000 });
-        await page.evaluate(() => NrNav.go('analytics', 'ads'));
+        await page.evaluate(() => NrNav.go('analytics', 'abc'));
         await page.waitForTimeout(800); if (process.env.DBG) console.log(await page.evaluate(() => { const t = document.getElementById('tab-analytics'); const b = document.querySelector('#an2-tabs .an2-b'); const cs = getComputedStyle(t); return JSON.stringify({ cls: t.className, disp: cs.display, vis: cs.visibility, op: cs.opacity, bw: b.getBoundingClientRect().width, bh: b.getBoundingClientRect().height, cur: typeof getCurrentActiveTab === 'function' ? getCurrentActiveTab() : '' }); }));
         await page.waitForSelector('#an2-tabs .an2-b', { state: 'visible', timeout: 5000 });
         const n = await page.evaluate(() => document.querySelectorAll('#an2-tabs .an2-b').length);
-        assert.strictEqual(n, 4, 'в переключателе ' + n + ' разделов вместо 4');
+        assert.strictEqual(n, 3, 'в переключателе ' + n + ' разделов вместо 3');
         const first = await page.evaluate(() => ({ on: document.querySelector('#an2-tabs .an2-b.on').dataset.an, vis: [...document.querySelectorAll('.an2-pane')].filter((p) => !p.hidden).length, kpi: document.querySelectorAll('.an2-pane:not([hidden]) .an2-k').length, hasOld: !!document.querySelector('.an-tab, #cc-root, #wo-root, #rv-root, #an-rnp-root') }));
-        assert.deepStrictEqual(first, { on: 'ads', vis: 1, kpi: 4, hasOld: false }, 'первый экран: ' + JSON.stringify(first));
-        console.log('ok   четыре раздела, по умолчанию «Реклама», старых вкладок нет, прежний подраздел «content» не ломает');
-        for (const id of ['abc', 'season', 'price']) {
+        assert.deepStrictEqual(first, { on: 'abc', vis: 1, kpi: 4, hasOld: false }, 'первый экран: ' + JSON.stringify(first));
+        console.log('ok   три раздела, по умолчанию «ABC», старых вкладок нет, прежний подраздел «content» не ломает');
+        for (const id of ['season', 'price']) {
             await page.click('#an2-tabs [data-an="' + id + '"]');
             const r = await page.evaluate((id) => ({ on: document.querySelector('#an2-tabs .an2-b.on').dataset.an, vis: [...document.querySelectorAll('.an2-pane')].filter((p) => !p.hidden).map((p) => p.id), rows: document.querySelectorAll('#an-' + id + ' .an2-r').length, lab: document.querySelector('#an2-tabs .an2-b.on span').getBoundingClientRect().width > 0 }), id);
             assert.deepStrictEqual([r.on, r.vis.join(), r.lab], [id, 'an-' + id, true], 'раздел ' + id + ': ' + JSON.stringify(r));
@@ -43,7 +43,7 @@ const tables = {
         await page.waitForTimeout(300);
         assert.strictEqual(await page.evaluate(() => document.querySelector('#an2-tabs .an2-b.on').dataset.an), 'price', 'левое меню не переключает раздел');
         const items = await page.evaluate(() => [...document.querySelectorAll('#fly-analytics .nav-item, #fly-analytics [data-nr-it]')].length);
-        if (process.env.SHOT) { await page.setViewportSize({ width: 1500, height: 900 }); await page.evaluate(() => NrNav.go('analytics', 'ads')); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOT }); }
+        if (process.env.SHOT) { await page.setViewportSize({ width: 1500, height: 900 }); await page.evaluate(() => NrNav.go('analytics', 'abc')); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOT }); }
         console.log('ok   левое меню переключает раздел (пунктов во всплывающем меню: ' + items + ')');
         // телефонная ширина: переключатель и карточки без горизонтальной прокрутки страницы
         await page.setViewportSize({ width: 390, height: 800 });

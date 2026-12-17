@@ -4689,3 +4689,16 @@ html body .an2-h { min-height: 26px; font-size: 10px; margin-bottom: 0; backgrou
 html body .an2-h > span { justify-content: center; font-weight: 800; }
 html body .an2-h > span:first-child { justify-content: flex-start; }
 html body .an2-r:not(.an2-h):nth-child(even) > span { background: color-mix(in srgb, var(--text-primary, #000) 3%, transparent); }
+
+/* Аналитика → ABC как в РНП (владелец, 17 декабря 2026): метрики слева, артикулы колонками, сверху фото артикула. */
+html body .an2-t.an2-tr { width: max-content; min-width: 100%; }
+html body .an2-t.an2-tr .an2-r { grid-template-columns: 150px repeat(calc(var(--an-cols) - 1), 112px); }
+html body .an2-t.an2-tr .an2-r > span:first-child { position: sticky; left: 0; z-index: 2; background: var(--bg, #fff); }
+html body .an2-t.an2-tr .an2-ph { min-height: 96px; }
+html body .an2-t.an2-tr .an2-ph > span:not(:first-child) { flex-direction: column; gap: 4px; padding: 6px 4px; text-transform: none; letter-spacing: 0; }
+html body .an2-t.an2-tr .an2-ph img, html body .an2-noph { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; background: var(--sel, rgba(0,0,0,.06)); }
+html body .an2-t.an2-tr .an2-ph b { font-size: 10px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .an2-t.an2-tr .an2-r > span { font-size: 11px; }
+html body .an2, html body .an2-pane, html body .an2-sheet { min-width: 0; max-width: 100%; }
+html body .an2-sheet .an2-scroll { max-width: 100%; overflow-x: auto; }
+html body .an2-t.an2-tr .an2-r > span:first-child.an2-lb, html body .an2-t.an2-tr .an2-h > span:first-child { align-self: stretch; }

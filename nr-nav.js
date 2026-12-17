@@ -107,8 +107,7 @@
         analytics: {
             fly: 'fly-analytics', title: 'Аналитика', staffOnly: true,
             items: [
-                { id: 'ads', label: 'Реклама', ico: 'camp', sel: '#an2-tabs [data-an="ads"]', on: '#an2-tabs [data-an="ads"].on', dflt: true },
-                { id: 'abc', label: 'ABC', ico: 'tbl', sel: '#an2-tabs [data-an="abc"]', on: '#an2-tabs [data-an="abc"].on' },
+                { id: 'abc', label: 'ABC', ico: 'tbl', sel: '#an2-tabs [data-an="abc"]', on: '#an2-tabs [data-an="abc"].on', dflt: true },
                 { id: 'season', label: 'Сезонность', ico: 'calc', sel: '#an2-tabs [data-an="season"]', on: '#an2-tabs [data-an="season"].on' },
                 { id: 'price', label: 'Цены', ico: 'price', sel: '#an2-tabs [data-an="price"]', on: '#an2-tabs [data-an="price"].on' }
             ]

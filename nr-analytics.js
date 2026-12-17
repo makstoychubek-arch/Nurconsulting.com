@@ -9,7 +9,6 @@
     if (!doc) return;
 
     var I = {
-        ads: '<path d="M4 10v4a1 1 0 0 0 1 1h2.5l7 4.5V5.5L7.5 10H5a1 1 0 0 0-1 0z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/>',
         abc: '<path d="M4 20h16"/><path d="M6 20v-8M11 20V6M16 20v-5"/>',
         season: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/>',
         price: '<path d="M4 12.5V5h7.5l8.5 8.5-7.5 7.5L4 12.5z"/><circle cx="8.5" cy="9" r="1.3"/>'
@@ -17,9 +16,6 @@
 
     /* kpi: подписи четырёх карточек; cols: колонки таблицы (первая шире); rows: сколько строк-заготовок; hint: что покажет раздел */
     var SECTIONS = [
-        { id: 'ads', title: 'Реклама', hint: 'Кампании WB за 14 дней: расход, заказы, выручка с рекламы, ДРР (расход / выручка с рекламы). В минус: ДРР выше 30% или расход без заказов.',
-            kpi: ['Расход', 'ДРР', 'Выручка с рекламы', 'Кампаний в минус'],
-            cols: ['Кампания', 'Расход', 'Заказы', 'Выручка', 'ДРР', 'Кликов', 'Статус'], rows: 12 },
         { id: 'abc', title: 'ABC', hint: 'Какие артикулы дают 80% выручки (A), следующие 15% (B) и остальные 5% (C) за 28 дней. Прибыль по артикулам в базе не хранится, поэтому считаем по выручке.',
             kpi: ['Класс A', 'Класс B', 'Класс C', 'Доля выручки класса A'],
             cols: ['Артикул', 'Выручка', 'Доля', 'Накоплено', 'Класс', 'Заказов', 'Что делать'], rows: 12 },
@@ -58,21 +54,9 @@
     function pct(v, d) { return v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('ru-RU') + '%'; }
     var DOW = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
-    /** Реклама: ДРР = расход / выручка с рекламы; в минус: ДРР > 30% или расход есть, а заказов нет. */
-    function adsCalc(rows) {
-        var list = (rows || []).map(function (r) {
-            var sp = Number(r.spend) || 0, rev = Number(r.revenue) || 0, o = Number(r.orders) || 0;
-            return { name: r.campaign, spend: sp, orders: o, revenue: rev, clicks: Number(r.clicks) || 0, status: r.status,
-                drr: rev > 0 ? sp / rev * 100 : null, bad: sp > 0 && (o === 0 || (rev > 0 && sp / rev > 0.3)) };
-        }).filter(function (x) { return x.spend > 0 || x.orders > 0; });
-        list.sort(function (a, b) { return (b.bad - a.bad) || (b.spend - a.spend); });
-        var sp = list.reduce(function (t, x) { return t + x.spend; }, 0), rev = list.reduce(function (t, x) { return t + x.revenue; }, 0);
-        return { list: list, spend: sp, revenue: rev, drr: rev > 0 ? sp / rev * 100 : null, bad: list.filter(function (x) { return x.bad; }).length };
-    }
-
     /** ABC по выручке: A до 80% накопленной, B до 95%, остальное C. */
     function abcCalc(rows) {
-        var list = (rows || []).map(function (r) { return { label: r.label, revenue: Number(r.revenue) || 0, orders: Number(r.orders) || 0 }; })
+        var list = (rows || []).map(function (r) { return { label: r.label, photo: r.photo_url || '', revenue: Number(r.revenue) || 0, orders: Number(r.orders) || 0 }; })
             .filter(function (x) { return x.revenue > 0; }).sort(function (a, b) { return b.revenue - a.revenue; });
         var total = list.reduce(function (t, x) { return t + x.revenue; }, 0), acc = 0, cnt = { A: 0, B: 0, C: 0 }, shareA = 0;
         list.forEach(function (x) {
@@ -102,19 +86,21 @@
     }
 
     var LIVE = {
-        ads: { rpc: 'analytics_ads', args: { p_days: 14 }, paint: function (pane, rows) {
-            var c = adsCalc(rows);
-            setKpi(pane, [fmtN(c.spend), pct(c.drr), fmtN(c.revenue), fmtN(c.bad)]);
-            setRows(pane, c.list.slice(0, 300).map(function (x) {
-                return [lb(x.name), fmtN(x.spend), fmtN(x.orders), fmtN(x.revenue), '<span class="an2-num' + (x.bad ? ' an2-bad' : '') + '">' + pct(x.drr) + '</span>', fmtN(x.clicks), x.bad ? 'В минус: пересмотреть ставку' : 'Окупается'];
-            }), 'Расхода по рекламе за 14 дней нет.');
-        } },
         abc: { rpc: 'analytics_abc', args: { p_days: 28 }, paint: function (pane, rows) {
             var c = abcCalc(rows);
             setKpi(pane, [fmtN(c.A), fmtN(c.B), fmtN(c.C), pct(c.shareA)]);
-            setRows(pane, c.list.slice(0, 300).map(function (x) {
-                return [lb(x.label), fmtN(x.revenue), pct(x.share), pct(x.acc), '<span class="an2-num">' + x.cls + '</span>', fmtN(x.orders), x.act];
-            }), 'Продаж за 28 дней нет.');
+            var t = pane.querySelector('.an2-t'); if (!t) return;
+            var L = c.list.slice(0, 40), n = L.length;
+            t.style.setProperty('--an-cols', n + 1); t.classList.add('an2-tr');
+            var o = '<div class="an2-r an2-h an2-ph"><span>Метрика</span>' + L.map(function (x) {
+                return '<span title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i class="an2-noph"></i>') + '<b>' + esc(x.label) + '</b></span>';
+            }).join('') + '</div>';
+            [['Выручка', function (x) { return fmtN(x.revenue); }], ['Доля', function (x) { return pct(x.share); }], ['Накоплено', function (x) { return pct(x.acc); }],
+             ['Класс', function (x) { return '<span class="an2-num">' + x.cls + '</span>'; }], ['Заказов', function (x) { return fmtN(x.orders); }], ['Что делать', function (x) { return x.act; }]
+            ].forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m[0] + '</span>' + L.map(function (x) { return '<span>' + m[1](x) + '</span>'; }).join('') + '</div>'; });
+            if (!n) o += '<div class="an2-empty">Продаж за 28 дней нет.</div>';
+            t.innerHTML = o;
+            var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
         } },
         season: { rpc: 'analytics_season', args: { p_days: 84 }, paint: function (pane, rows) {
             var c = seasonCalc(rows);
@@ -194,5 +180,5 @@
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
     doc.addEventListener('date-range-changed', period);
-    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, adsCalc: adsCalc, abcCalc: abcCalc, seasonCalc: seasonCalc };
+    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, seasonCalc: seasonCalc };
 })(window);
