@@ -89,11 +89,8 @@
             if (i === 0 || cols[i - 1].cat !== c.cat) groupsHead.push({ cat: c.cat, n: 0, i });
             groupsHead[groupsHead.length - 1].n++;
         });
-        const gh = groupsHead.map((g) => `<th class="lg-gh${g.i > 0 ? ' lg-gs' : ''}" colspan="${g.n}"><div class="lg-gn">${esc(g.cat)}${g.cat === 'Σ' ? '' : ` <small>${g.n}</small>`}</div></th>`).join('');
-        const SIG = '<span class="lg-ph lg-sig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></span>';
-        const ph = cols.map((c, i) => c.sigma
-            ? `<th class="lg-pt lg-sigma${gstart(i)}">${SIG}<div class="lg-nm">${esc(c.title || 'Общее')}</div></th>`
-            : `<th class="lg-pt${gstart(i)}" data-nm="${Number(c.a.nm_id)}" onclick="RNP.pick(${Number(c.a.nm_id)})" title="${esc(label(c.a))}">${imgHtml(c.a)}<div class="lg-nm">${esc(label(c.a))}</div></th>`).join('');
+        const gh = groupsHead.map((g) => `<th class="lg-gh${g.i > 0 ? ' lg-gs' : ''}" colspan="${g.n}"><div class="lg-gn">${esc(g.cat)}<small>${g.n}</small></div></th>`).join('');
+        const ph = cols.map((c, i) => `<th class="lg-pt${gstart(i)}" data-nm="${Number(c.a.nm_id)}" onclick="RNP.pick(${Number(c.a.nm_id)})" title="${esc(label(c.a))}">${imgHtml(c.a)}<div class="lg-nm">${esc(label(c.a))}</div></th>`).join('');
         const pick = (fn) => cols.map((c) => (c.cell ? fn(c.cell) : null));
         const bw = (vals) => bestWorst(vals);
         const row = (key, name, vals, f, o) => {
@@ -101,7 +98,7 @@
             const hl = o.heat ? bw(vals) : { best: -1, worst: -1 };
             const tds = cols.map((c, i) => {
                 const v = vals[i];
-                const cls = [gstart(i).trim(), c.sigma ? 'lg-sc' : '', i === hl.best ? 'lg-best' : '', i === hl.worst ? 'lg-worst' : '', o.big ? 'lg-big' : ''].filter(Boolean).join(' ');
+                const cls = [gstart(i).trim(), i === hl.best ? 'lg-best' : '', i === hl.worst ? 'lg-worst' : '', o.big ? 'lg-big' : ''].filter(Boolean).join(' ');
                 const tip = o.tip && c.cell ? o.tip(c.cell) : '';
                 return `<td${cls ? ` class="${cls}"` : ''}${tip ? ` data-t="${esc(tip)}"` : ''}><span>${c.cell ? f(v, c.cell) : '0'}</span></td>`;
             }).join('');
@@ -124,7 +121,7 @@
             row('total', 'Итого', pick((c) => c.total), (v) => fmt(v), { heat: true, big: true }),
             row('mult', '× к ПВЗ', pick((c) => c.mult), (v) => (v == null ? '—' : '×' + fmt(v, 1))),
         ].join('');
-        return `<table class="rnp-lg${skel ? ' lg-skel' : ''}${cols.length && cols[0].sigma ? ' lg-hasS' : ''}"><thead><tr class="lg-gr"><th class="lg-lab"></th>${gh}</tr><tr class="lg-pr"><th class="lg-lab lg-dim">Артикул</th>${ph}</tr></thead><tbody>${rows}</tbody></table>`
+        return `<table class="rnp-lg${skel ? ' lg-skel' : ''}"><thead><tr class="lg-gr"><th class="lg-lab"></th>${gh}</tr><tr class="lg-pr"><th class="lg-lab lg-dim">Артикул</th>${ph}</tr></thead><tbody>${rows}</tbody></table>`
             + '<div class="lg-note">Наведите на название строки: появится пояснение. Период общий с верхней кнопкой даты.</div>';
     }
 

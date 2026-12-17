@@ -4221,9 +4221,6 @@ html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b
 }
 
 /* РНП → Логистика: колонка «Общее» (итог по всем или по выбранной группе) */
-.rnp-lg .lg-sig { display: flex; align-items: center; justify-content: center; background: var(--text-primary, #0b0b0b); }
-.rnp-lg .lg-sig svg { width: 22px; height: 22px; fill: none; stroke: var(--bg, #fff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.rnp-lg .lg-sigma { cursor: default; }
 
 /* РНП: кнопки «Общее» без слов, только значок слоёв (владелец, 10 декабря 2026) */
 html body .rnp-cat-sigma { width: 26px; height: 26px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
@@ -4240,7 +4237,6 @@ html body .rnp-all-btn svg { width: 16px; height: 16px; fill: none; stroke: curr
 .rnp-lg .lg-gh { height: 24px; }
 .rnp-lg .lg-pt { padding: 4px 8px 2px; }
 .rnp-lg .lg-img, .rnp-lg .lg-pt img, .rnp-lg .lg-ph { width: 38px; height: 50px; border-radius: 8px; }
-.rnp-lg .lg-sig svg { width: 18px; height: 18px; }
 .rnp-lg .lg-big span { font-size: 13px; }
 .rnp-lg .lg-nm { max-width: 76px; }
 .rnp-lg .lg-sec th, .rnp-lg .lg-sec td { height: 20px; }
@@ -4290,14 +4286,9 @@ html body .rnp-first-skel.rnp-boot span { font: 700 13px/1 inherit; color: var(-
 html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !important; }
 
 /* РНП → Логистика: при прокрутке вбок стоят на месте три блока слева: названия строк, колонка «Σ Общее» и название группы (владелец, 15 декабря 2026). */
-.rnp-lg { --lg-lab-w: 140px; --lg-sig-w: 92px; }
 .rnp-lg .lg-lab { width: var(--lg-lab-w); min-width: var(--lg-lab-w); max-width: var(--lg-lab-w); box-sizing: border-box; }
-.rnp-lg .lg-sc, .rnp-lg th.lg-sigma, .rnp-lg th.lg-gh:nth-child(2) { position: sticky; left: var(--lg-lab-w); z-index: 1; background: var(--bg, #fff); width: var(--lg-sig-w); min-width: var(--lg-sig-w); box-sizing: border-box; box-shadow: 8px 0 8px -8px rgba(0, 0, 0, .25); }
 .rnp-lg th.lg-gh:nth-child(2) { z-index: 1; }
 .rnp-lg .lg-sec td { background: var(--sel, #f1f1f1); }
-.rnp-lg.lg-hasS .lg-gh:not(:nth-child(2)) .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + var(--lg-sig-w) + 10px); }
-.rnp-lg:not(.lg-hasS) .lg-gh .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + 10px); }
-.rnp-lg td.lg-sc[data-t]:not(.lg-lab) { position: sticky; }
 
 /* РНП → Логистика: строки «Замер актив» и «Карточка» (владелец, 16 декабря 2026): габариты и литры в одной ячейке, под замером дата. */
 .rnp-lg tr.lg-zam td, .rnp-lg tr.lg-lit td, .rnp-lg tr.lg-zam th, .rnp-lg tr.lg-lit th { vertical-align: middle; height: auto; padding-top: 4px; padding-bottom: 4px; min-width: 110px; }
@@ -4785,3 +4776,5 @@ html body .rnp-lg tbody tr:not(.lg-sec):nth-child(even) td { background: color-m
 html body .rnp-lg thead th { position: sticky; top: 0; z-index: 3; background: var(--bg, #fff); }
 html body .rnp-lg thead .lg-lab { z-index: 4; }
 html body .rnp-lg-wrap { max-height: calc(100vh - 190px); overflow: auto; }
+.rnp-lg { --lg-lab-w: 140px; }
+.rnp-lg .lg-gh .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + 10px); }
