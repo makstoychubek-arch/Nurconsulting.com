@@ -30,10 +30,10 @@ const tables = {
             const r = await page.evaluate(() => ({ first: document.querySelector('#an-abc .an2-r:not(.an2-h) .an2-lb').textContent, photos: document.querySelectorAll('#an-abc .an2-ph img').length, cols: document.querySelectorAll('#an-abc .an2-ph > span').length }));
             assert.deepStrictEqual(r, { first: 'Выручка', photos: 1, cols: 3 }, 'метрики слева, фото сверху: ' + JSON.stringify(r));
         });
-        await t('сезонность: две строки по семи дням', async () => {
+        await t('сезонность: четыре строки по семи дням', async () => {
             await page.waitForSelector('#an-season .an2-sheet[data-live]', { timeout: 8000, state: 'attached' });
             const n = await page.evaluate(() => document.querySelectorAll('#an-season .an2-r:not(.an2-h)').length);
-            assert.strictEqual(n, 2);
+            assert.strictEqual(n, 4);
         });
         await t('на 390 страница не уезжает вбок', async () => {
             await page.setViewportSize({ width: 390, height: 800 });

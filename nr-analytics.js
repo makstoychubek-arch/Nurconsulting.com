@@ -21,7 +21,7 @@
             cols: ['Артикул', 'Выручка', 'Доля', 'Накоплено', 'Класс', 'Заказов', 'Что делать'], rows: 12 },
         { id: 'season', title: 'Сезонность', hint: 'В какие дни недели заказов больше, за 12 недель (среднее за день). Для рекламы и раздач.',
             kpi: ['Лучший день недели', 'Худший день недели', 'Пик месяца', 'Разброс заказов'],
-            cols: ['Показатель', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], rows: 2 },
+            cols: ['Показатель', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], rows: 4 },
         { id: 'price', title: 'Цены', hint: 'Как менялись заказы после смены цены, по каждому артикулу.',
             kpi: ['Смен цены', 'Эластичность', 'Лучшая цена', 'Заказов после смены'],
             cols: ['Артикул', 'Дата смены', 'Было', 'Стало', 'Заказов до', 'Заказов после', 'Эффект'], rows: 12 }
@@ -29,7 +29,21 @@
 
     function pill(w, h) { return '<i class="nrs" style="width:' + w + ';height:' + h + 'px;border-radius:6px"></i>'; }
 
+    var PRICE_M = ['Дата смены', 'Было', 'Стало', 'Заказов до', 'Заказов после', 'Эффект'];
+    function frameT(s) {
+        var n = 7, o = '<p class="an2-hint">' + s.hint + '</p>';
+        o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
+            return '<div class="an2-k' + (i === 0 ? ' an2-k-dark' : '') + '"><span class="an2-kl">' + k + '</span><span class="an2-kv">' + pill('64%', 26) + '</span></div>';
+        }).join('') + '</div>';
+        o += '<div class="an2-sheet"><div class="an2-scroll"><div class="an2-t an2-tr" style="--an-cols:' + n + '"><div class="an2-r an2-h an2-ph"><span>Метрика</span>';
+        for (var c = 1; c < n; c++) o += '<span><i class="an2-noph"></i>' + pill('60%', 10) + '</span>';
+        o += '</div>';
+        PRICE_M.forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m + '</span>' + [1, 2, 3, 4, 5, 6].map(function () { return '<span>' + pill('60%', 12) + '</span>'; }).join('') + '</div>'; });
+        return o + '</div></div></div>';
+    }
+
     function frame(s) {
+        if (s.id === 'price') return frameT(s);
         var n = s.cols.length;
         var o = '<p class="an2-hint">' + s.hint + '</p>';
         o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
@@ -39,7 +53,7 @@
         o += '<div class="an2-r an2-h">' + s.cols.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>';
         for (var r = 0; r < s.rows; r++) {
             o += '<div class="an2-r">' + s.cols.map(function (c, ci) {
-                if (s.id === 'season' && ci === 0) return '<span class="an2-lb">' + ['Заказов в день', 'Выручка в день'][r] + '</span>';
+                if (s.id === 'season' && ci === 0) return '<span class="an2-lb">' + ['Заказов в день', 'Выручка в день', 'Средний чек', 'Индекс заказов'][r] + '</span>';
                 return '<span>' + pill(ci === 0 ? '78%' : '70%', 12) + '</span>';
             }).join('') + '</div>';
         }
@@ -106,8 +120,11 @@
             var c = seasonCalc(rows);
             setKpi(pane, [c.best || '—', c.worst || '—', c.peak ? c.peak + '-е число' : '—', pct(c.spread)]);
             if (!c.ok) return;
+            var avg = c.orders.reduce(function (t, v) { return t + v; }, 0) / 7 || 1;
             setRows(pane, [['<span class="an2-lb">Заказов в день</span>'].concat(c.orders.map(function (v) { return (Math.round(v * 10) / 10).toLocaleString('ru-RU'); })),
-                ['<span class="an2-lb">Выручка в день</span>'].concat(c.revenue.map(fmtN))], '', true);
+                ['<span class="an2-lb">Выручка в день</span>'].concat(c.revenue.map(fmtN)),
+                ['<span class="an2-lb">Средний чек</span>'].concat(c.orders.map(function (v, i) { return v > 0 ? fmtN(c.revenue[i] / v) : '—'; })),
+                ['<span class="an2-lb">Индекс заказов</span>'].concat(c.orders.map(function (v) { var ix = v / avg * 100; return '<span class="an2-num" style="color:' + (ix >= 105 ? 'var(--green,#16a34a)' : ix <= 95 ? 'var(--red,#dc2626)' : 'inherit') + '">' + Math.round(ix) + '%</span>'; }))], '', true);
         } }
     };
     function lb(t) { return '<span class="an2-lb" title="' + esc(t) + '">' + esc(t) + '</span>'; }
