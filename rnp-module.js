@@ -8716,8 +8716,6 @@ const RNP = (() => {
             const extra = { dims: dimsTxt, zam: z, implied: z ? null : _impliedLitres(r), na: mpNow === 'ozon' };
             cols.push({ a, cat, cell: rows ? L.calc(r || {}, lit, extra) : null });
         }); });
-        // Первая колонка: общее по всем (или по выбранной группе), литраж средний.
-        if (!_logiGroup) cols.unshift({ sigma: true, a: { nm_id: 0 }, cat: 'Σ', title: _logiGroup ? 'Общее по группе' : 'Общее', cell: rows ? L.calc(sum, litN ? litSum / litN : null, { na: true }) : null });
         const inner = `<div class="rnp-table-scroll rnp-lg-wrap" id="rnp-table-wrap">${L.tableHTML({ cols, skel: !rows, imgHtml: a => _imgHtml(a, 'lg-img', 'c246x328'), label: a => _sellerArticle(a) })}</div>`;
         const painted = _paintSheetBody(body, inner, cal);
         _markPaintedCab(body);
