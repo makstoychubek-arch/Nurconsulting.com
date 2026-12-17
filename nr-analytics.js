@@ -35,7 +35,7 @@
         o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
             return '<div class="an2-k' + (i === 0 ? ' an2-k-dark' : '') + '"><span class="an2-kl">' + k + '</span><span class="an2-kv">' + pill('64%', 26) + '</span></div>';
         }).join('') + '</div>';
-        o += '<div class="an2-sheet"><div class="an2-scroll"><div class="an2-t an2-tr" style="--an-cols:' + n + '"><div class="an2-r an2-h an2-ph"><span>Метрика</span>';
+        o += '<div class="an2-sheet"><div class="an2-scroll"><div class="an2-t an2-tr" style="--an-cols:' + n + ';--an-n:' + (n - 1) + ';--an-t:0px"><div class="an2-r an2-h an2-ph"><span></span>';
         for (var c = 1; c < n; c++) o += '<span><i class="an2-noph"></i>' + pill('60%', 10) + '</span>';
         o += '</div>';
         PRICE_M.forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m + '</span>' + [1, 2, 3, 4, 5, 6].map(function () { return '<span>' + pill('60%', 12) + '</span>'; }).join('') + '</div>'; });
@@ -113,44 +113,104 @@
         return { list: list, count: list.length, elasticity: med, best: best, afterOrders: list.reduce(function (t, x) { return t + (x.after != null ? x.after * x.ad : 0); }, 0) };
     }
 
+
+    /* ===== выбор артикулов, группы, итог (как в РНП) ===== */
+    var SEL = {}, DATA = {}, ACTIVE = 'abc';
+    function grpOf(L) {
+        var cnt = {}, g = {}, order = [];
+        L.forEach(function (x) { var w = String(x.label || '').split(/\s+/)[0]; cnt[w] = (cnt[w] || 0) + 1; });
+        L.forEach(function (x, i) { var w = String(x.label || '').split(/\s+/)[0], k = cnt[w] > 1 ? w : 'Прочее'; if (!g[k]) { g[k] = []; order.push(k); } g[k].push(i); });
+        var o = order.filter(function (k) { return k !== 'Прочее'; }); if (g['Прочее']) o.push('Прочее');
+        return o.map(function (k) { return { name: k, idx: g[k] }; });
+    }
+    var LAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>';
+    function stripHtml(id) {
+        var d = DATA[id]; if (!d || !d.L.length) return '';
+        var sel = SEL[id] || {}, any = Object.keys(sel).some(function (k) { return sel[k]; });
+        var o = '<button type="button" class="an2-all' + (any ? ' off' : '') + '" data-g="all" title="Общее: все артикулы">' + LAY + '<b>' + d.L.length + '</b></button>';
+        grpOf(d.L).forEach(function (g, gi) {
+            var full = g.idx.every(function (i) { return sel[i]; });
+            o += '<div class="an2-grp"><b>' + esc(g.name) + '<i>' + g.idx.length + '</i></b><button type="button" class="an2-gb' + (full ? ' on' : '') + '" data-g="' + gi + '" title="Выбрать всю группу">' + LAY + '</button>';
+            g.idx.forEach(function (i) { var x = d.L[i]; o += '<button type="button" class="an2-sa' + (sel[i] ? ' on' : '') + '" data-i="' + i + '" title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i></i>') + '</button>'; });
+            o += '</div>';
+        });
+        return o;
+    }
+    function renderStrip() {
+        var el = doc.getElementById('an2-strip'); if (!el) return;
+        el.innerHTML = stripHtml(ACTIVE); el.style.visibility = DATA[ACTIVE] && DATA[ACTIVE].L.length ? '' : 'hidden';
+    }
+    function applySel(id) {
+        var pane = doc.getElementById('an-' + id), d = DATA[id]; if (!pane || !d) return;
+        var sel = SEL[id] || {}, any = Object.keys(sel).some(function (k) { return sel[k]; });
+        var vis = d.L.map(function (x, i) { return !any || !!sel[i]; }), nv = vis.filter(Boolean).length;
+        var t = pane.querySelector('.an2-t'); if (!t) return;
+        t.style.setProperty('--an-n', nv);
+        Array.prototype.forEach.call(t.querySelectorAll('.an2-r:not(.an2-sc)'), function (r) {
+            var cs = r.children;
+            for (var i = 0; i < d.L.length; i++) if (cs[i + 1]) cs[i + 1].style.display = vis[i] ? '' : 'none';
+            var tt = r.querySelector('.an2-tot[data-t]');
+            if (tt) {
+                var k = tt.getAttribute('data-t'), sum = 0;
+                for (var j = 0; j < d.L.length; j++) if (vis[j] && cs[j + 1] && cs[j + 1].hasAttribute('data-v')) sum += Number(cs[j + 1].getAttribute('data-v')) || 0;
+                tt.textContent = k === 'pct' ? pct(sum) : fmtN(sum);
+            }
+        });
+        renderStrip();
+    }
+    /** Таблица «артикулы в столбцах»: фото в шапке, разделы-полосы, колонка «Итог» (если есть строки с tot). */
+    function paintTable(pane, id, L, sections, empty) {
+        var t = pane.querySelector('.an2-t'); if (!t) return;
+        var n = L.length, hasTot = sections.some(function (s) { return s.rows.some(function (r) { return r.tot; }); });
+        DATA[id] = { L: L }; SEL[id] = SEL[id] || {};
+        t.style.setProperty('--an-cols', n + 1); t.style.setProperty('--an-n', n); t.style.setProperty('--an-t', hasTot ? '96px' : '0px'); t.classList.add('an2-tr');
+        var o = '<div class="an2-r an2-h an2-ph"><span></span>' + L.map(function (x) {
+            return '<span title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i class="an2-noph"></i>') + '</span>';
+        }).join('') + (hasTot ? '<span class="an2-tot">ИТОГ<small>за период</small></span>' : '') + '</div>';
+        sections.forEach(function (s, si) {
+            o += '<div class="an2-r an2-sc" data-s="' + id + si + '"><span>▾ ' + esc(s.title) + '</span></div>';
+            s.rows.forEach(function (m) {
+                o += '<div class="an2-r" data-sec="' + id + si + '"><span class="an2-lb">' + m.name + '</span>' + L.map(function (x) {
+                    var v = m.num ? m.num(x) : null;
+                    return '<span' + (v != null ? ' data-v="' + v + '"' : '') + '>' + m.f(x) + '</span>';
+                }).join('') + (hasTot ? '<span class="an2-tot"' + (m.tot ? ' data-t="' + m.tot + '"' : '') + '>' + (m.tot ? '' : '—') + '</span>' : '') + '</div>';
+            });
+        });
+        if (!n) o += '<div class="an2-empty">' + empty + '</div>';
+        t.innerHTML = o;
+        var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
+        var keep = SEL[id]; Object.keys(keep).forEach(function (k) { if (+k >= n) delete keep[k]; });
+        applySel(id);
+    }
+
     var LIVE = {
         abc: { rpc: 'analytics_abc', args: { p_days: 28 }, paint: function (pane, rows) {
             var c = abcCalc(rows);
             setKpi(pane, [fmtN(c.A), fmtN(c.B), fmtN(c.C), pct(c.shareA)]);
-            var t = pane.querySelector('.an2-t'); if (!t) return;
-            var L = c.list.slice(0, 40), n = L.length;
-            t.style.setProperty('--an-cols', n + 1); t.classList.add('an2-tr');
-            var o = '<div class="an2-r an2-h an2-ph"><span>Метрика</span>' + L.map(function (x) {
-                return '<span title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i class="an2-noph"></i>') + '<b>' + esc(x.label) + '</b></span>';
-            }).join('') + '</div>';
-            [['Выручка', function (x) { return fmtN(x.revenue); }], ['Доля', function (x) { return pct(x.share); }], ['Накоплено', function (x) { return pct(x.acc); }],
-             ['Класс', function (x) { return '<span class="an2-num">' + x.cls + '</span>'; }], ['Заказов', function (x) { return fmtN(x.orders); }], ['Что делать', function (x) { return x.act; }]
-            ].forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m[0] + '</span>' + L.map(function (x) { return '<span>' + m[1](x) + '</span>'; }).join('') + '</div>'; });
-            if (!n) o += '<div class="an2-empty">Продаж за 28 дней нет.</div>';
-            t.innerHTML = o;
-            var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
+            var short = { A: 'Беречь', B: 'Развить', C: 'Проверить' };
+            paintTable(pane, 'abc', c.list.slice(0, 40), [
+                { title: 'Выручка', rows: [{ name: 'Выручка', f: function (x) { return fmtN(x.revenue); }, num: function (x) { return x.revenue; }, tot: 'sum' },
+                    { name: 'Доля %', f: function (x) { return pct(x.share); }, num: function (x) { return x.share; }, tot: 'pct' },
+                    { name: 'Накоплено %', f: function (x) { return pct(x.acc); } }] },
+                { title: 'Класс', rows: [{ name: 'Класс', f: function (x) { return '<span class="an2-num an2-c' + x.cls + '">' + x.cls + '</span>'; } },
+                    { name: 'Что делать', f: function (x) { return '<span title="' + esc(x.act) + '">' + short[x.cls] + '</span>'; } }] },
+                { title: 'Заказы', rows: [{ name: 'Заказов', f: function (x) { return fmtN(x.orders); }, num: function (x) { return x.orders; }, tot: 'sum' }] }
+            ], 'Продаж за 28 дней нет.');
         } },
         price: { rpc: 'analytics_prices', args: { p_days: 90 }, paint: function (pane, rows) {
             var c = pricesCalc(rows);
             var sg = function (v) { return v == null ? '—' : (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('ru-RU') + '%'; };
             setKpi(pane, [fmtN(c.count), c.elasticity == null ? '—' : (Math.round(c.elasticity * 10) / 10).toLocaleString('ru-RU'), c.best ? sg(c.best.eff) : '—', fmtN(c.afterOrders)]);
-            var t = pane.querySelector('.an2-t'); if (!t) return;
-            var L = c.list.slice(0, 40), n = L.length;
-            t.style.setProperty('--an-cols', n + 1); t.classList.add('an2-tr');
             var col = function (v) { return v == null ? 'inherit' : v > 0 ? 'var(--green,#16a34a)' : v < 0 ? 'var(--red,#dc2626)' : 'inherit'; };
-            var o = '<div class="an2-r an2-h an2-ph"><span>Метрика</span>' + L.map(function (x) {
-                return '<span title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i class="an2-noph"></i>') + '<b>' + esc(x.label) + '</b></span>';
-            }).join('') + '</div>';
-            [['Дата смены', function (x) { var d = new Date(x.at); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); }],
-             ['Было', function (x) { return fmtN(x.op); }], ['Стало', function (x) { return fmtN(x.np); }],
-             ['Цена', function (x) { return '<span style="color:' + col(x.dp) + '">' + sg(x.dp) + '</span>'; }],
-             ['Заказов в день до', function (x) { return x.before == null ? '—' : (Math.round(x.before * 10) / 10).toLocaleString('ru-RU'); }],
-             ['Заказов в день после', function (x) { return x.after == null ? '—' : (Math.round(x.after * 10) / 10).toLocaleString('ru-RU') + (x.ad < 7 ? ' (' + x.ad + ' дн.)' : ''); }],
-             ['Эффект', function (x) { return '<span style="color:' + col(x.eff) + '">' + sg(x.eff) + '</span>'; }]
-            ].forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m[0] + '</span>' + L.map(function (x) { return '<span>' + m[1](x) + '</span>'; }).join('') + '</div>'; });
-            if (!n) o += '<div class="an2-empty">Смен цены через сайт за 90 дней нет.</div>';
-            t.innerHTML = o;
-            var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
+            var dn = function (v) { return v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('ru-RU'); };
+            paintTable(pane, 'price', c.list.slice(0, 40), [
+                { title: 'Смена цены', rows: [{ name: 'Дата смены', f: function (x) { var d = new Date(x.at); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); } },
+                    { name: 'Было', f: function (x) { return fmtN(x.op); } }, { name: 'Стало', f: function (x) { return fmtN(x.np); } },
+                    { name: 'Цена', f: function (x) { return '<span style="color:' + col(x.dp) + '">' + sg(x.dp) + '</span>'; } }] },
+                { title: 'Заказов в день', rows: [{ name: 'До', f: function (x) { return dn(x.before); } },
+                    { name: 'После', f: function (x) { return x.after == null ? '—' : dn(x.after) + (x.ad < 7 ? ' (' + x.ad + ' дн.)' : ''); } },
+                    { name: 'Эффект', f: function (x) { return '<span style="color:' + col(x.eff) + '">' + sg(x.eff) + '</span>'; } }] }
+            ], 'Смен цены через сайт за 90 дней нет.');
         } },
         season: { rpc: 'analytics_season', args: { p_days: 84 }, paint: function (pane, rows) {
             var c = seasonCalc(rows);
@@ -210,7 +270,7 @@
             SECTIONS.map(function (s, i) {
                 return '<button type="button" class="an2-b' + (i === 0 ? ' on' : '') + '" role="tab" aria-selected="' + (i === 0) + '" data-an="' + s.id + '" title="' + s.title + '">' +
                     '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[s.id] + '</svg><span>' + s.title + '</span></button>';
-            }).join('') + '</div><span class="an2-per" id="an2-per"></span></div>' +
+            }).join('') + '</div><div class="an2-strip" id="an2-strip"></div><span class="an2-per" id="an2-per"></span></div>' +
             SECTIONS.map(function (s, i) { return '<div class="an2-pane" id="an-' + s.id + '"' + (i ? ' hidden' : '') + '>' + frame(s) + '</div>'; }).join('') + '</div>';
         host.querySelector('#an2-tabs').addEventListener('click', function (e) {
             var b = e.target.closest('[data-an]'); if (!b) return;
@@ -218,6 +278,17 @@
                 var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false');
                 var pane = doc.getElementById('an-' + x.getAttribute('data-an')); if (pane) pane.hidden = !on;
             });
+            ACTIVE = b.getAttribute('data-an'); renderStrip();
+        });
+        host.addEventListener('click', function (e) {
+            var sc = e.target.closest('.an2-sc');
+            if (sc) { var k = sc.getAttribute('data-s'), shut = sc.classList.toggle('shut'); sc.firstChild.textContent = sc.firstChild.textContent.replace(/^[▾▸]/, shut ? '▸' : '▾'); Array.prototype.forEach.call(host.querySelectorAll('.an2-r[data-sec="' + k + '"]'), function (r) { r.hidden = shut; }); return; }
+            var st = e.target.closest('#an2-strip [data-g], #an2-strip [data-i]'); if (!st) return;
+            var id = ACTIVE, d = DATA[id]; if (!d) return; var sel = SEL[id] = SEL[id] || {};
+            if (st.hasAttribute('data-i')) { var i = st.getAttribute('data-i'); sel[i] = !sel[i]; }
+            else if (st.getAttribute('data-g') === 'all') { SEL[id] = {}; }
+            else { var g = grpOf(d.L)[+st.getAttribute('data-g')]; if (g) { var full = g.idx.every(function (j) { return sel[j]; }); g.idx.forEach(function (j) { sel[j] = !full; }); } }
+            applySel(id);
         });
         period();
     }

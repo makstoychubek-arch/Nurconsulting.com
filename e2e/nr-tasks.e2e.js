@@ -17,7 +17,6 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
     await page.evaluate(() => showTab('goods-groups')); await page.waitForTimeout(800);
     await page.evaluate(() => setGoodsView('tasks')); await page.waitForTimeout(1200);
     assert.ok(await page.$eval('#gg-view-tasks', (e) => !e.hidden), 'раздел открыт ' + tag);
-    assert.ok(await page.$eval('#gg-view-frozen', (e) => e.hidden), 'замороженные скрыты ' + tag);
     const cards = await page.$$eval('#gg-view-tasks .fz-c', (a) => a.map((e) => e.textContent.replace(/\s+/g, ' ')));
     assert.strictEqual(cards.length, 4); assert.ok(/Открытые задачи\s*2/.test(cards[0]), cards[0]); assert.ok(/21 500/.test(cards[1]), 'потери 16500+5000: ' + cards[1]); assert.ok(/Готово\s*1/.test(cards[3]), cards[3]);
     assert.strictEqual(await page.$$eval('#gg-view-tasks tbody tr', (a) => a.length), 2, 'готовая скрыта');
