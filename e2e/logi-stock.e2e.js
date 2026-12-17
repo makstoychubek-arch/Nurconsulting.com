@@ -1,5 +1,5 @@
 /**
- * Аналитика → Запас: живые строки из analytics_stock, карточки считаются, прежние строки остаются при смене площадки,
+ * Логистика → Запас: живые строки из analytics_stock, карточки считаются, прежние строки остаются при смене площадки,
  * на телефоне (390) страница не уезжает вбок.
  */
 const assert = require('assert');
@@ -26,22 +26,24 @@ const tables = {
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });
-        await page.evaluate(() => { showTab('analytics'); });
-        await page.waitForSelector('#an-stock .an2-sheet[data-live]', { timeout: 15000 });
+        await page.evaluate(() => { showTab('goods-groups'); });
+        await page.waitForTimeout(600);
+        await page.click('.nrp-b[data-nrp="goods-groups:stock"]');
+        await page.waitForSelector('#gg-view-stock .an2-sheet[data-live]', { timeout: 15000 });
         await t('строки пришли, самое срочное сверху', async () => {
-            const r = await page.evaluate(() => [...document.querySelectorAll('#an-stock .an2-r:not(.an2-h) .an2-lb')].map((x) => x.textContent));
+            const r = await page.evaluate(() => [...document.querySelectorAll('#gg-view-stock .an2-r:not(.an2-h) .an2-lb')].map((x) => x.textContent));
             assert.deepStrictEqual(r.slice(0, 2), ['Свитер-бордо', 'свитер_айвори'], JSON.stringify(r));
             assert.strictEqual(r.length, 4);
         });
         await t('карточки: в ноль, среднее, за 14 дней, заморожено', async () => {
-            const k = await page.evaluate(() => [...document.querySelectorAll('#an-stock .an2-kv')].map((x) => x.textContent.trim()));
+            const k = await page.evaluate(() => [...document.querySelectorAll('#gg-view-stock .an2-kv')].map((x) => x.textContent.trim()));
             assert.strictEqual(k[0], '1');
             assert.strictEqual(k[2], '2', 'закончится за 14 дней (костюм 5 дн. и айвори 2,5 дн.): ' + k[2]);
             assert.strictEqual(k[3], '200 000', 'заморожено 400×500: ' + k[3]);
         });
         await t('площадка Ozon оставляет одну строку без перезагрузки', async () => {
             await page.evaluate(() => NrMp.set('ozon'));
-            await page.waitForFunction(() => document.querySelectorAll('#an-stock .an2-r:not(.an2-h)').length === 1, null, { timeout: 5000 });
+            await page.waitForFunction(() => document.querySelectorAll('#gg-view-stock .an2-r:not(.an2-h)').length === 1, null, { timeout: 5000 });
         });
         await t('на 390 страница не уезжает вбок', async () => {
             await page.evaluate(() => NrMp.set('all'));

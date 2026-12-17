@@ -1,9 +1,9 @@
-// Аналитика → Запас: дни запаса, подсказки и карточки (чистая функция stockCalc).
+// Логистика → Запас: дни запаса, подсказки и карточки (чистая функция stockCalc).
 const assert = require('assert');
 const w = { document: { readyState: 'complete', getElementById: () => null, addEventListener() {} } };
 w.window = w; global.window = w;
-require('./nr-analytics.js');
-const { stockCalc } = w.NrAnalytics;
+require('./nr-stock.js');
+const { stockCalc } = w.NrStock;
 const rows = [
     { mp: 'wb', label: 'А', size: 'S', qty: 0, in_way: 5, per_day: 2, cost: 100 },      // ноль при продажах
     { mp: 'wb', label: 'Б', size: 'M', qty: 10, in_way: 0, per_day: 2, cost: 100 },     // 5 дней
@@ -28,4 +28,4 @@ assert.strictEqual(act('Г'), 'Избыток: снизить цену или р
 assert.strictEqual(act('Д'), 'Нет продаж');
 assert.strictEqual(stockCalc(rows, 'ozon').list.length, 1, 'фильтр по площадке');
 assert.strictEqual(stockCalc([], 'all').avgDays, null);
-console.log('nr-analytics_test: ok');
+console.log('nr-stock_test: ok');
