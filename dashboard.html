@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="b46ddf030f">
+    <meta name="nr-build" content="83a968df21">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6013,11 +6013,11 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
            временный style. */
         try {
             var __nrPath = location.pathname.replace(/\/$/, '') || '/space';
-            var __nrPathMap = { '/cabinets': 'cabinets-hub', '/ab-testing': 'ab-testing', '/advertising': 'advertising', '/seo': 'seo', '/marking': 'marking', '/logistics': 'logistics', '/rnp': 'rnp', '/agents': 'agents', '/telegram-bots': 'agents', '/goods': 'goods-groups', '/content': 'content-factory', '/analytics': 'analytics', '/reports': 'summary' };
+            var __nrPathMap = { '/cabinets': 'cabinets-hub', '/ab-testing': 'ab-testing', '/advertising': 'advertising', '/seo': 'seo', '/marking': 'marking', '/logistics': 'logistics', '/rnp': 'rnp', '/agents': 'agents', '/telegram-bots': 'agents', '/goods': 'goods-groups', '/content': 'content-factory', '/analytics': 'analytics', '/tasks': 'board', '/reports': 'summary' };
             var __nrAliases = { abtests: 'ab-testing', ads: 'advertising', positions: 'seo', goods: 'goods-groups' };
             // Держать в синхроне с PUBLIC_TABS ниже (проверяет public_modules_test.js).
             var __nrPublic = ['dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'tg-owner', 'akylai', 'summary', 'tariffs'];
-            var __nrLive = { 'cabinets-hub': 1, dashboard: 1, settings: 1, rnp: 1, 'rnp-settings': 1, 'rnp-planfact': 1, 'rnp-planning': 1, advertising: 1, 'ab-testing': 1, 'goods-groups': 1, 'content-factory': 1, analytics: 1, agents: 1, 'tg-owner': 1, akylai: 1, summary: 1, tariffs: 1 };
+            var __nrLive = { 'cabinets-hub': 1, dashboard: 1, settings: 1, rnp: 1, 'rnp-settings': 1, 'rnp-planfact': 1, 'rnp-planning': 1, advertising: 1, 'ab-testing': 1, 'goods-groups': 1, 'content-factory': 1, analytics: 1, board: 1, agents: 1, 'tg-owner': 1, akylai: 1, summary: 1, tariffs: 1 };
             var __nrTab = __nrPathMap[__nrPath] || null;
             if (!__nrTab) {
                 var __nrQ = new URLSearchParams(location.search).get('tab');
@@ -6116,7 +6116,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.e9e3b4bf39.css">
+<link rel="stylesheet" href="/dist/nr-mono.cf661ab5f7.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6173,6 +6173,10 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                 <button type="button" class="rail-btn" data-tab="analytics" title="Аналитика" data-staff-only="1">
                     <span class="rail-btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0 1 16.5 7.605"/></svg></span>
                     <span class="rail-btn-lbl">Аналитика</span>
+                </button>
+                <button type="button" class="rail-btn" data-tab="board" title="Задачи" data-staff-only="1">
+                    <span class="rail-btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16M15 4v16M6.5 8h0M12 8h0M17.5 8h0"/></svg></span>
+                    <span class="rail-btn-lbl">Задачи</span>
                 </button>
             </nav>
             <div class="rail-bottom">
@@ -7716,6 +7720,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         </div>
 
         <div id="tab-analytics" class="tab-content" data-staff-only="1"></div>
+        <div id="tab-board" class="tab-content" data-staff-only="1"></div>
 
         <div id="tab-content-factory" class="tab-content">
             <div id="cf-ig-bar" style="display:none;margin:0 0 12px">
@@ -8287,7 +8292,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
 <script src="/dist/nr-nav.eefee152c6.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
-<script src="/dist/nr-dash-blocks.866a3365f0.min.js"></script><script src="/dist/nr-ob.6263f6d73b.min.js"></script><script src="/dist/nr-fin.154e64c1e9.min.js"></script><script src="/dist/nr-glass-pl.6a03ff4ebf.min.js"></script><script src="/dist/nr-leaks.c11bfb9075.min.js"></script><script src="/dist/nr-frozen.4aeff0ec87.min.js"></script><script src="/dist/nr-stock.905e732f10.min.js"></script><script src="/dist/nr-returns.aef5df3487.min.js"></script><script src="/dist/nr-tasks.19e1012767.min.js"></script><script src="/dist/nr-promo.c510e97c3c.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.31c5f7c0cc.min.js"></script>
+<script src="/dist/nr-dash-blocks.866a3365f0.min.js"></script><script src="/dist/nr-ob.6263f6d73b.min.js"></script><script src="/dist/nr-fin.154e64c1e9.min.js"></script><script src="/dist/nr-glass-pl.6a03ff4ebf.min.js"></script><script src="/dist/nr-leaks.c11bfb9075.min.js"></script><script src="/dist/nr-frozen.4aeff0ec87.min.js"></script><script src="/dist/nr-stock.905e732f10.min.js"></script><script src="/dist/nr-returns.aef5df3487.min.js"></script><script src="/dist/nr-tasks.19e1012767.min.js"></script><script src="/dist/nr-board.66b3124d06.min.js"></script><script src="/dist/nr-promo.c510e97c3c.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.31c5f7c0cc.min.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -8334,7 +8339,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     const NO_CABINET_ALLOWED_TABS = new Set(['settings', 'calculator', 'tariffs', 'telegram-bots', 'ozon', 'agents', 'akylai']);
-    const STAFF_ONLY_TABS = new Set(['agents', 'telegram-bots', 'analytics']);
+    const STAFF_ONLY_TABS = new Set(['agents', 'telegram-bots', 'analytics', 'board']);
     /* Бесплатно доступны только Акылай, настройки и тарифы. Остальные открытые клиенту
        разделы (PUBLIC_TABS) видны с замком и открываются по платному тарифу.
        Решение принимает база (has_paid_access), здесь — только отображение. */
@@ -8379,7 +8384,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             if (any && !anyPublic) sec.setAttribute('data-staff-only', '1');
         });
     }
-    const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs']);
+    const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'board', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs']);
     let hasUserCabinets = false;
     // До загрузки кабинетов из БД не показываем экран «подключите кабинет» (иначе мигает у активных).
     let cabinetsLoaded = false;
@@ -9533,7 +9538,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         'cabinets-hub': '/cabinets', 'ab-testing': '/ab-testing', advertising: '/advertising', seo: '/seo',
         marking: '/marking', logistics: '/logistics', rnp: '/rnp', dashboard: '/space',
         'telegram-bots': '/telegram-bots', ozon: '/ozon', agents: '/agents',
-        'goods-groups': '/goods', 'content-factory': '/content', analytics: '/analytics', summary: '/reports',
+        'goods-groups': '/goods', 'content-factory': '/content', analytics: '/analytics', board: '/tasks', summary: '/reports',
     };
     const PATH_TO_TAB = Object.fromEntries(Object.entries(MODULE_PATHS).map(([k, v]) => [v, k]));
 
@@ -9545,7 +9550,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         'ab-testing':'А/Б Тесты', advertising:'Продвижение', seo:'SEO-Позиции', marking:'Маркировка & ШК', logistics:'Логистика & Поставки',
         settings:'Настройки', tariffs:'Тарифы', calculator:'Калькулятор юнит-экономики',
         'telegram-bots':'Телеграм боты', ozon:'Ozon токен', agents:'Агенты', akylai:'Агенты',
-        'content-factory':'Контент-завод', analytics:'Аналитика',
+        'content-factory':'Контент-завод', analytics:'Аналитика', board:'Задачи',
         'cabinets-hub':'Кабинеты',
     };
 
@@ -9559,7 +9564,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         seo:'beta', marking:'beta', logistics:'beta', calculator:'beta',
         'telegram-bots':'agents', ozon:'beta', agents:'agents',
         cost:'beta', 'goods-groups':'goods', warehouse:'beta',
-        'content-factory':'content', analytics:'content',
+        'content-factory':'content', analytics:'content', board:'content',
         dds:'beta', operations:'beta', obligations:'beta', 'finance-extra':'beta',
         tariffs:'beta',
     };
@@ -9969,6 +9974,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             if (name === 'logistics' && hasUserCabinets) initLogisticsSupplies();
             if (name === 'seo' && hasUserCabinets) loadSeoKeywords();
             if (name === 'analytics' && currentCabinetId && window.NrAnalytics) window.NrAnalytics.show({ supabase, cabinetId: currentCabinetId });
+            if (name === 'board' && window.NrBoard) window.NrBoard.show({ supabase, cabinetId: currentCabinetId });
             if (name === 'goods-groups' && hasUserCabinets) loadGoodsGroups();
             if (name === 'marking') {
                 initMarkingModule();

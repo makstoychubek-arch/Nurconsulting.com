@@ -71,7 +71,7 @@ assert.ok(/id="settings-tab-btn-tariffs"/.test(html) && !html.includes('data-fly
     'Тарифы живут в Настройках; кнопки BETA на левой панели больше нет');
 assert.ok(!html.includes('id="fly-ocr"') && !html.includes('id="fly-rnp"') && !html.includes('id="fly-tariffs"'),
     'ocr/rnp/tariffs flyouts must stay folded into BETA');
-assert.ok(html.includes("const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs'])"),
+assert.ok(html.includes("const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'board', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs'])"),
     'Кабинеты, dashboard, settings, RNP, advertising, A/B, Товары, Контент-завод, Агенты and Сводный отчёт are live tabs');
 assert.ok(html.includes('function openBetaStub') && html.includes('id="tab-beta-stub"'),
     'non-live modules must open the BETA stub instead of broken UIs');
@@ -1848,7 +1848,7 @@ assert.ok(
     'Vercel must rewrite /agents to the dashboard'
 );
 assert.ok(
-    html.includes("LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs'])") &&
+    html.includes("LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'board', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs'])") &&
     html.includes("tab-agents") &&
     html.includes('id="agents-hub-side"') &&
     html.includes('function renderAgentHub') &&
@@ -1998,7 +1998,7 @@ assert.ok(
         'the bot registry and bot tokens must not be readable by clients'
     );
     assert.ok(
-        html.includes("const STAFF_ONLY_TABS = new Set(['agents', 'telegram-bots', 'analytics'])") &&
+        html.includes("const STAFF_ONLY_TABS = new Set(['agents', 'telegram-bots', 'analytics', 'board'])") &&
         html.includes("if (STAFF_ONLY_TABS.has(name) && !isStaff)") &&
         html.includes("supabase.rpc('is_staff')") &&
         html.includes('html:not([data-staff="1"]) [data-staff-only] { display: none !important; }') &&
