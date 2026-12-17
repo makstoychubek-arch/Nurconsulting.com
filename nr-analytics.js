@@ -172,7 +172,7 @@
             s.rows.forEach(function (m) {
                 o += '<div class="an2-r" data-sec="' + id + si + '"><span class="an2-lb">' + m.name + '</span>' + L.map(function (x) {
                     var v = m.num ? m.num(x) : null;
-                    return '<span' + (v != null ? ' data-v="' + v + '"' : '') + '>' + m.f(x) + '</span>';
+                    var ft = m.f(x); return '<span' + (v != null ? ' data-v="' + v + '"' : '') + (String(ft).replace(/<[^>]*>/g, '').length >= 9 ? ' class="an2-sm"' : '') + '>' + ft + '</span>';
                 }).join('') + (hasTot ? '<span class="an2-tot"' + (m.tot ? ' data-t="' + m.tot + '"' : '') + '>' + (m.tot ? '' : '—') + '</span>' : '') + '</div>';
             });
         });
