@@ -4775,3 +4775,13 @@ html body .fz-tb td:first-child, html body .fz-tb th:first-child { position: sti
 html body .fz-tb thead th:first-child { z-index: 3; background: var(--sel, rgba(0,0,0,.05)); }
 html body .fz-tb tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary, #000) 3%, var(--bg, #fff)); }
 html body .pm-tw { border: 0; border-top: 1px solid var(--border, #e6e6e6); border-radius: 0; }
+
+/* РНП → Логистика в том же виде, что Аналитика (владелец, 17 декабря 2026, «логистику в рнп тоже»): без линий между строками,
+   без подписей под фото (название в подсказке), фото 40×56, шапка закреплена, прокрутка внутри. */
+html body .rnp-lg th, html body .rnp-lg td { border-bottom: 0; }
+html body .rnp-lg .lg-nm { display: none; }
+html body .rnp-lg .lg-img, html body .rnp-lg .lg-pt img, html body .rnp-lg .lg-ph { width: 40px; height: 56px; border-radius: 6px; }
+html body .rnp-lg tbody tr:not(.lg-sec):nth-child(even) td { background: color-mix(in srgb, var(--text-primary, #000) 3%, var(--bg, #fff)); }
+html body .rnp-lg thead th { position: sticky; top: 0; z-index: 3; background: var(--bg, #fff); }
+html body .rnp-lg thead .lg-lab { z-index: 4; }
+html body .rnp-lg-wrap { max-height: calc(100vh - 190px); overflow: auto; }
