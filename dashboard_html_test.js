@@ -81,14 +81,8 @@ assert.ok(html.includes('goods-catalog'),
     'Товары tab shows FBO/FBS/in-transit data and loads the Zevina catalog');
 assert.ok(!html.includes('gg-hero') && !html.includes('class="gg-title"') && !html.includes('id="gg-load-btn"'),
     'Товары has no duplicate heading, explanation or refresh button');
-assert.ok(html.includes('id="gg-excel-btn"') && html.includes('exportGoodsExcel') && html.includes('id="gg-settings-overlay"'),
-    'Товары has a small Excel button and RNP-style settings overlay');
-assert.ok(html.includes('id="gg-excel-btn"') && html.includes('M3 9h18M3 15h18M9 3v18M15 3v18'),
-    'Товары Excel is the same grid icon as RNP');
 assert.ok(!html.includes('.gg-toolbar.is-daily #gg-excel-btn') && !html.includes('gg-now-tools.is-off'),
     'Остатки and Остатки по дням keep the same tool icons so they do not jump');
-assert.ok(html.includes('gg-now-tools rnp-tool-icons') && /\.gg-toolbar\s*\{[^}]*width:\s*100%/.test(html),
-    'Товары toolbar spans the row so icons sit top-right like RNP');
 assert.ok(
     html.includes('#gg-now-tools.gg-now-tools') &&
     html.includes('flex: 0 0 70px') &&
@@ -123,35 +117,17 @@ assert.ok(!/adv-sync-btn[\s\S]{0,400}btn\.textContent =/.test(html),
     'Ads icon buttons keep their SVG while syncing');
 assert.ok(!html.includes('data-adv-module="cards"') && !html.includes('id="adv-view-cards"') && !html.includes('showAdvertisingCardsView'),
     'RK no longer has a Кабинеты cards tab');
-assert.ok(
-    html.includes('id="gg-search-btn"') && html.includes('function toggleGoodsSearch') && html.includes('cx="11" cy="11" r="7"'),
-    'Товары search is a loupe icon, not a wide empty field'
-);
 assert.ok(!html.includes('id="gg-table"') && !html.includes('gg-table-body') && html.includes('window.nrGoodsList'), 'старой таблицы остатков в Товарах нет: карточки берут данные из nrGoodsList');
 assert.ok(/\.gg-art\s*\{[^}]*white-space:\s*nowrap/.test(html),
     'article names stay on one line next to the numbers');
 assert.ok(html.includes('class="gg-art" title='),
     'long article names keep a hover title when the cell ellipsizes');
-assert.ok(html.includes("setGoodsView('now')\">Остатки</button>") && !html.includes("setGoodsView('now')\">Сейчас</button>"),
-    'the live stocks tab is called Остатки');
 assert.ok(
     !html.includes('id="gg-view-cost-btn"') &&
     html.includes('function renderGoodsCostTable') &&
     html.includes('cost_price') &&
     html.includes("name === 'cost'"),
     'Себестоимость живёт в строке артикула (без отдельной вкладки) и пишет rnp_articles.cost_price'
-);
-assert.ok(
-    html.includes('id="gg-view-daily"') &&
-    !html.includes('id="gg-view-daily-btn"') &&
-    html.includes('id="gg-daily-table"') &&
-    html.includes('snapshot_goods_daily_stocks') &&
-    html.includes('goods_daily_stocks') &&
-    html.includes('function renderGoodsDailyTable') &&
-    html.includes('function ensureDailyStocks') &&
-    html.includes('dailyDayKeys') &&
-    html.includes('gg-spark-wrap'),
-    'Товары daily view snapshots FBO+FBS once per day and renders a write-once month table'
 );
 assert.ok(!html.includes('Раздел готов. Напишите'),
     'daily stocks stub copy must be gone');

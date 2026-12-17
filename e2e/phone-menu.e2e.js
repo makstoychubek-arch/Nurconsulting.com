@@ -21,7 +21,7 @@ const tables = {
         await page.waitForTimeout(500);
         const m = await page.evaluate(() => { const r = document.getElementById('nr-beta-sheet').getBoundingClientRect(); return { sec: [...document.querySelectorAll('#nr-beta-sheet-body .flyout-sec')].map((e) => e.textContent.trim()), items: [...document.querySelectorAll('#nr-beta-sheet-body .nav-item')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()), top: Math.round(r.top), h: Math.round(r.height), vh: innerHeight }; });
         assert.deepStrictEqual(m.sec.slice(0, 5), ['Кабинет', 'РНП', 'Продвижение', 'Логистика', 'Аналитика'], 'разделы: ' + m.sec);
-        assert.ok(m.items.includes('Товары') && m.items.includes('Раздачи') && m.items.includes('Остатки') && m.items.includes('FBS'), 'подразделы как на ПК: ' + m.items);
+        assert.ok(m.items.includes('Товары') && m.items.includes('Раздачи') && m.items.includes('Задачи'), 'подразделы как на ПК: ' + m.items);
         assert.ok(!m.items.some((x) => /ШК|Маркировка|Сводный отчёт|Калькулятор|ДДС|Операции|Склады/.test(x)), 'лишнего нет: ' + m.items);
         assert.ok(m.h >= m.vh - 120 && m.top >= 40, 'шторка высокая и ниже строки состояния: ' + JSON.stringify({ top: m.top, h: m.h, vh: m.vh }));
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-a.png' });

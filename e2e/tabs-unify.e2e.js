@@ -18,7 +18,7 @@ const tables = {
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });
-        for (const [tab, bar, count] of [['advertising', 'advertising', 4], ['goods-groups', 'goods-groups', 7], ['rnp', 'rnp', 5]]) {
+        for (const [tab, bar, count] of [['advertising', 'advertising', 4], ['goods-groups', 'goods-groups', 1], ['rnp', 'rnp', 5]]) {
             await t('«' + tab + '»: таблетка стоит, выбранная с подписью', async () => {
                 await page.evaluate((x) => showTab(x), tab);
                 await page.waitForTimeout(700);
@@ -35,14 +35,6 @@ const tables = {
                 assert.strictEqual(r.old, 0, 'старая полоска видна');
             });
         }
-        await t('нажатие «Замороженные» открывает подраздел и подсвечивается', async () => {
-            await page.evaluate(() => showTab('goods-groups'));
-            await page.waitForTimeout(500);
-            await page.click('.nrp-bar[data-nrp-bar="goods-groups"] [data-nrp="goods-groups:frozen"]');
-            await page.waitForTimeout(500);
-            const r = await page.evaluate(() => ({ on: document.querySelector('.nrp-bar[data-nrp-bar="goods-groups"] .nrp-b.on').getAttribute('data-nrp'), frozen: !!document.querySelector('#gg-view-frozen-btn.is-on') }));
-            assert.deepStrictEqual(r, { on: 'goods-groups:frozen', frozen: true });
-        });
         await t('на 390 страница не уезжает вбок', async () => {
             await page.setViewportSize({ width: 390, height: 800 });
             for (const tab of ['advertising', 'goods-groups', 'rnp']) {

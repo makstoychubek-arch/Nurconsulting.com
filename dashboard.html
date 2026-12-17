@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="b46ddf030f">
+    <meta name="nr-build" content="c32ed1bd88">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6677,70 +6677,14 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
         <script>try{if(localStorage.getItem("nr_staff_flag")==="1")document.documentElement.classList.add("nr-staff")}catch(e){}</script>
         <div id="tab-goods-groups" class="tab-content">
-            <div class="nrp-bar" data-nrp-bar="goods-groups" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="goods-groups:now" title="Остатки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2L12 3z"/><path d="M4.3 7.4L12 11.5l7.7-4.1M12 11.5V21"/></svg><span>Остатки</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:stock" title="Запас"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 8h12M5 8l-2 5h4zM19 8l-2 5h4z"/></svg><span>Запас</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:returns" title="Возвраты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Возвраты</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:fbs" title="FBS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12" rx="2"/><path d="M8 7V5h8v2"/></svg><span>FBS</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:frozen" title="Замороженные"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/></svg><span>Замороженные</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:tasks" data-staff="1" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:ship" title="Логистика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg><span>Логистика</span></button></div></div>
+            <div class="nrp-bar" data-nrp-bar="goods-groups" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="goods-groups:tasks" data-staff="1" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button></div></div>
             <div class="gg-toolbar">
                 <div class="gg-views" role="tablist" aria-label="Разделы Товаров">
-                    <button type="button" class="gg-view-btn is-on" id="gg-view-now-btn" role="tab" aria-selected="true" onclick="setGoodsView('now')">Остатки</button>
-                    <button type="button" class="gg-view-btn" id="gg-view-fbs-btn" role="tab" aria-selected="false" onclick="setGoodsView('fbs')">FBS</button>
-                    <button type="button" class="gg-view-btn" id="gg-view-stock-btn" role="tab" aria-selected="false" onclick="setGoodsView('stock')">Запас</button>
-                    <button type="button" class="gg-view-btn" id="gg-view-returns-btn" role="tab" aria-selected="false" onclick="setGoodsView('returns')">Возвраты</button>
-                    <button type="button" class="gg-view-btn" id="gg-view-frozen-btn" role="tab" aria-selected="false" onclick="setGoodsView('frozen')">Замороженные</button>
-                    <button type="button" class="gg-view-btn" id="gg-view-tasks-btn" role="tab" aria-selected="false" onclick="setGoodsView('tasks')">Задачи</button>
+                    <button type="button" class="gg-view-btn is-on" id="gg-view-tasks-btn" role="tab" aria-selected="true" onclick="setGoodsView('tasks')">Задачи</button>
                 </div>
-                <div class="gg-now-tools rnp-tool-icons" id="gg-now-tools">
-                <div class="gg-search-wrap" id="gg-search-wrap">
-                    <button type="button" class="rnp-settings-gear gg-search-btn" id="gg-search-btn" onclick="toggleGoodsSearch()" title="Поиск" aria-label="Поиск">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7"></circle>
-                            <path d="m20 20-3.5-3.5"></path>
-                        </svg>
-                    </button>
-                    <input type="search" id="gg-search" placeholder="Поиск"
-                        oninput="onGoodsSearchInput()"
-                        onblur="onGoodsSearchBlur()"
-                        class="ui-input gg-search">
-                </div>
-                <button type="button" class="rnp-tool-icon" id="gg-excel-btn" onclick="exportGoodsExcel()" title="Скачать Excel" aria-label="Скачать Excel">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                        <path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path>
-                    </svg>
-                </button>
-                <button type="button" class="rnp-settings-gear" id="gg-settings-btn" onclick="openGoodsSettings()" title="Какие показывать" aria-label="Настройки таблицы">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                    </svg>
-                </button>
-                <span id="gg-freshness" class="gg-fresh"></span>
-                </div>
+                
             </div>
-            <div class="gg-table-scroll" id="gg-view-now"></div>
-            <div class="gg-daily" id="gg-view-daily" hidden>
-                <div class="gg-table-scroll" id="gg-daily-scroll">
-                    <table class="data-table" id="gg-daily-table">
-                        <thead id="gg-daily-head"></thead>
-                        <tbody id="gg-daily-body">
-                            <tr><td><div class="nr-skel-line"></div><div class="nr-skel-line"></div><div class="nr-skel-line"></div></td></tr>
-                        </tbody>
-                        <tfoot id="gg-daily-foot"></tfoot>
-                    </table>
-                </div>
-            </div>
-            <div class="gg-table-scroll" id="gg-view-cost" hidden>
-                <table class="data-table" id="gg-cost-table">
-                    <thead id="gg-cost-head"></thead>
-                    <tbody id="gg-cost-body">
-                        <tr><td colspan="3"><div class="nr-skel-line"></div><div class="nr-skel-line"></div><div class="nr-skel-line"></div></td></tr>
-                    </tbody>
-                    <tfoot id="gg-cost-foot"></tfoot>
-                </table>
-            </div>
-            <div id="gg-view-fbs" hidden></div>
-            <div id="gg-view-stock" class="an2" hidden></div>
-            <div id="gg-view-returns" class="an2" hidden></div>
-            <div id="gg-view-frozen" class="fz" hidden></div>
-            <div id="gg-view-tasks" class="fz" hidden></div>
+            <div id="gg-view-tasks" class="fz"></div>
             <div id="gg-view-give" class="gg-give" hidden></div>
         </div>
 
@@ -8252,7 +8196,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/adv-stats.a93bba8b35.min.js"></script>
 <script src="/dist/goods-catalog.29a1ffcc16.min.js"></script>
 <script src="/dist/giveaways.33bbe3258e.min.js"></script><script src="/dist/giveaway-sets.a541473fc7.min.js"></script>
-<script src="/dist/nr-xlsx.1c1fdb63a9.min.js"></script><script src="/dist/goods-fbs.03afda4696.min.js"></script><script src="/dist/goods-supply.86da651f1d.min.js"></script>
+<script src="/dist/nr-xlsx.1c1fdb63a9.min.js"></script><script src="/dist/goods-supply.86da651f1d.min.js"></script>
 <script src="/dist/viewer-mode.fd6925b58b.min.js"></script>
 <script src="/dist/space-admin-ext.d78a66e8f5.min.js"></script>
 <script src="/dist/rnp-planning.7e9c157022.min.js"></script>
@@ -8285,9 +8229,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
-<script src="/dist/nr-nav.eefee152c6.min.js"></script>
+<script src="/dist/nr-nav.4dadd68ecc.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
-<script src="/dist/nr-dash-blocks.866a3365f0.min.js"></script><script src="/dist/nr-ob.6263f6d73b.min.js"></script><script src="/dist/nr-fin.154e64c1e9.min.js"></script><script src="/dist/nr-glass-pl.6a03ff4ebf.min.js"></script><script src="/dist/nr-leaks.c11bfb9075.min.js"></script><script src="/dist/nr-frozen.4aeff0ec87.min.js"></script><script src="/dist/nr-stock.905e732f10.min.js"></script><script src="/dist/nr-returns.aef5df3487.min.js"></script><script src="/dist/nr-tasks.19e1012767.min.js"></script><script src="/dist/nr-promo.c510e97c3c.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.31c5f7c0cc.min.js"></script>
+<script src="/dist/nr-dash-blocks.866a3365f0.min.js"></script><script src="/dist/nr-ob.6263f6d73b.min.js"></script><script src="/dist/nr-fin.154e64c1e9.min.js"></script><script src="/dist/nr-glass-pl.6a03ff4ebf.min.js"></script><script src="/dist/nr-leaks.c11bfb9075.min.js"></script><script src="/dist/nr-tasks.19e1012767.min.js"></script><script src="/dist/nr-promo.c510e97c3c.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.31c5f7c0cc.min.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -11791,7 +11735,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         return { cabinetId: goodsGroupsCabinetId, cabinetName: goodsGroupsCabinetName };
     }
 
-    let ggView = 'now';
+    let ggView = 'tasks';
 
     let ggDaily = { snapKey: '', monthKey: '', rows: [] };
     let ggDailyInflight = null;
@@ -11810,7 +11754,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     function setGoodsView(view, opts) {
-        ggView = ['daily', 'give', 'fbs', 'frozen', 'tasks', 'stock', 'returns'].includes(view) ? view : 'now';
+        ggView = ['give', 'tasks'].includes(view) ? view : 'tasks';
         const nowEl = document.getElementById('gg-view-now');
         const dailyEl = document.getElementById('gg-view-daily');
         const costEl = document.getElementById('gg-view-cost');
@@ -11822,26 +11766,10 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         if (costEl) costEl.hidden = ggView !== 'cost';
         const giveEl = document.getElementById('gg-view-give');
         if (giveEl) giveEl.hidden = ggView !== 'give';
-        const fbsEl = document.getElementById('gg-view-fbs');
-        if (fbsEl) fbsEl.hidden = ggView !== 'fbs';
-        document.getElementById('gg-view-fbs-btn')?.classList.toggle('is-on', ggView === 'fbs');
-        const stkEl = document.getElementById('gg-view-stock');
-        if (stkEl) stkEl.hidden = ggView !== 'stock';
-        document.getElementById('gg-view-stock-btn')?.classList.toggle('is-on', ggView === 'stock');
-        if (ggView === 'stock' && stkEl && window.NrStock && goodsGroupsCabinetId) window.NrStock.show({ host: stkEl, supabase, cabinetId: goodsGroupsCabinetId });
-        const retEl = document.getElementById('gg-view-returns');
-        if (retEl) retEl.hidden = ggView !== 'returns';
-        document.getElementById('gg-view-returns-btn')?.classList.toggle('is-on', ggView === 'returns');
-        if (ggView === 'returns' && retEl && window.NrReturns && goodsGroupsCabinetId) window.NrReturns.show({ host: retEl, supabase, cabinetId: goodsGroupsCabinetId });
-        const frzEl = document.getElementById('gg-view-frozen');
-        if (frzEl) frzEl.hidden = ggView !== 'frozen';
-        document.getElementById('gg-view-frozen-btn')?.classList.toggle('is-on', ggView === 'frozen');
         const tkEl = document.getElementById('gg-view-tasks');
         if (tkEl) tkEl.hidden = ggView !== 'tasks';
         document.getElementById('gg-view-tasks-btn')?.classList.toggle('is-on', ggView === 'tasks');
         if (ggView === 'tasks' && tkEl && window.NrTasks && goodsGroupsCabinetId) window.NrTasks.show({ host: tkEl, supabase, cabinetId: goodsGroupsCabinetId });
-        if (ggView === 'frozen' && frzEl && window.NrFrozen && goodsGroupsCabinetId) window.NrFrozen.show({ host: frzEl, supabase, cabinetId: goodsGroupsCabinetId });
-        if (ggView === 'fbs' && fbsEl && window.NrGoodsFbs && goodsGroupsCabinetId) window.NrGoodsFbs.show({ host: fbsEl, supabase, cabinetId: goodsGroupsCabinetId });
         if (ggView !== 'give' && window.NrGiveaways) window.NrGiveaways.hide();
         document.getElementById('gg-view-give-btn')?.classList.toggle('is-on', ggView === 'give');
         document.getElementById('gg-view-give-btn')?.setAttribute('aria-selected', ggView === 'give' ? 'true' : 'false');
@@ -12135,7 +12063,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     function openGoodsSettings() {
-        if (ggView === 'fbs' && window.NrGoodsFbs) return NrGoodsFbs.openSettings();
         renderGoodsSettings();
         const overlay = document.getElementById('gg-settings-overlay');
         mountNrGlass(overlay);
@@ -12402,7 +12329,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             goodsGroupsCabinetName = cab.name || '';
             goodsGroupsCabinetId = cab.id || '';
             // После жёсткого обновления и смены кабинета остаёмся на своём разделе («FBS», «Раздачи»): перерисовать его уже для нужного кабинета.
-            if ((ggView === 'fbs' || ggView === 'give' || ggView === 'frozen' || ggView === 'tasks' || ggView === 'stock' || ggView === 'returns') && window._ggShownCab !== goodsGroupsCabinetId) {
+            if ((ggView === 'give' || ggView === 'tasks') && window._ggShownCab !== goodsGroupsCabinetId) {
                 window._ggShownCab = goodsGroupsCabinetId;
                 setGoodsView(ggView, { skipLoad: true });
             }

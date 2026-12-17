@@ -91,13 +91,7 @@
         'goods-groups': {
             fly: 'fly-logi', title: 'Логистика',
             items: [
-                { id: 'now', label: 'Остатки', ico: 'box', sel: '#gg-view-now-btn', on: '#gg-view-now-btn.is-on', dflt: true },
-                { id: 'fbs', label: 'FBS', ico: 'fbs', sel: '#gg-view-fbs-btn', on: '#gg-view-fbs-btn.is-on' },
-                { id: 'stock', label: 'Запас', ico: 'cmp', sel: '#gg-view-stock-btn', on: '#gg-view-stock-btn.is-on' },
-                { id: 'returns', label: 'Возвраты', ico: 'cmp', sel: '#gg-view-returns-btn', on: '#gg-view-returns-btn.is-on' },
-                { id: 'frozen', label: 'Замороженные', ico: 'frz', sel: '#gg-view-frozen-btn', on: '#gg-view-frozen-btn.is-on' },
-                { id: 'tasks', label: 'Задачи', ico: 'calc', sel: '#gg-view-tasks-btn', on: '#gg-view-tasks-btn.is-on', staff: true },
-                { id: 'ship', label: 'Логистика', ico: 'ship', sel: '#gg-view-ship-btn', on: '#gg-view-ship-btn.is-on' }
+                { id: 'tasks', label: 'Задачи', ico: 'calc', sel: '#gg-view-tasks-btn', on: '#gg-view-tasks-btn.is-on', staff: true, dflt: true },
             ]
         },
         rnp: {
