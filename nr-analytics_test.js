@@ -14,4 +14,14 @@ const se = A.seasonCalc(days);
 assert.strictEqual(se.best, 'Пт'); assert.strictEqual(se.worst, 'Пн');
 assert.strictEqual(Math.round(se.spread), 90);
 assert.strictEqual(A.seasonCalc([]).best, null);
+const pr = A.pricesCalc([
+    { label: 'А', old_price: 1000, new_price: 900, before_per_day: 10, after_per_day: 13, after_days: 7, changed_at: '2026-12-01T10:00:00Z' },
+    { label: 'Б', old_price: 1000, new_price: 1100, before_per_day: 10, after_per_day: 9, after_days: 7, changed_at: '2026-12-02T10:00:00Z' },
+    { label: 'В', old_price: 1000, new_price: 900, before_per_day: 10, after_per_day: 20, after_days: 1, changed_at: '2026-12-16T10:00:00Z' },
+]);
+assert.strictEqual(pr.count, 3);
+assert.strictEqual(Math.round(pr.list[0].eff), 30);
+assert.strictEqual(pr.list[2].eff, null, 'меньше двух дней после: эффекта нет');
+assert.strictEqual(Math.round(pr.elasticity * 10) / 10, -2, 'медиана −3 и −1 = −2');
+assert.strictEqual(pr.best.label, 'А');
 console.log('nr-analytics_test: ok');
