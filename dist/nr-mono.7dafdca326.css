@@ -4790,3 +4790,21 @@ html body .an2-t.an2-tr .an2-ph > span:not(:first-child) { padding: 4px 2px; }
 html body .an2-t.an2-tr .an2-sc { min-height: 18px; }
 html body .an2-t.an2-tr .an2-sc > span { padding: 1px 6px; font-size: 10px; line-height: 16px; }
 html body .an2-per { white-space: nowrap; font-size: 12px; flex: none; }
+
+/* Акции и Задачи: масштаб как в РНП и Аналитике (владелец, 17 декабря 2026, «сделай такое же в Акциях и Задачах»):
+   строки ~20px, шрифт 12px, шапка с серой заливкой 10px, подписи жирные, без линий, таблица сразу под полосой фильтров. */
+html body .fz-tb, html body .pm-tb { font-size: 12px; }
+html body .fz-tb th, html body .pm-tb th { font-size: 10px; padding: 3px 8px; line-height: 16px; background: var(--sel, rgba(0,0,0,.05)); }
+html body .fz-tb td, html body .pm-tb td { padding: 1px 8px; line-height: 18px; font-weight: 700; border-top: 0; }
+html body .fz-tb td small, html body .pm-tb td small { display: inline; margin-left: 6px; font-size: 10px; font-weight: 600; }
+html body .fz-tb td:first-child, html body .pm-tb td:first-child { font-weight: 800; }
+html body .fz-tb tbody tr:nth-child(even) td:first-child, html body .pm-tb tbody tr:nth-child(even) td:first-child { background: color-mix(in srgb, var(--text-primary, #000) 3%, var(--bg, #fff)); }
+html body .pm-tb td:first-child, html body .pm-tb th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg, #fff); }
+html body .pm-tb thead th:first-child { z-index: 3; background: var(--sel, rgba(0,0,0,.05)); }
+html body .pm-tb tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary, #000) 3%, var(--bg, #fff)); }
+html body .pm-tb tr.bad td { background: color-mix(in srgb, #e5484d 8%, var(--bg, #fff)); }
+html body .tk-in { font-size: 12px; padding: 0 6px; height: 20px; }
+html body .tk-st { font-size: 11px; padding: 0 10px; height: 20px; }
+html body .fz-hd, html body .pm-hd { margin-bottom: 6px; }
+html body .fz-tb .tk-in { height: 20px !important; min-height: 0 !important; line-height: 18px !important; padding: 0 6px !important; border-radius: 6px !important; box-sizing: border-box; }
+html body .fz-tb .tk-st { height: 20px; min-height: 0; line-height: 18px; }
