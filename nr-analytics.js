@@ -22,7 +22,7 @@
         { id: 'season', title: 'Сезонность', hint: 'В какие дни недели заказов больше, за 12 недель (среднее за день). Для рекламы и раздач.',
             kpi: ['Лучший день недели', 'Худший день недели', 'Пик месяца', 'Разброс заказов'],
             cols: ['Показатель', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], rows: 4 },
-        { id: 'price', title: 'Цены', hint: 'Смены цены, сделанные через сайт за 90 дней: заказы в день за 7 дней до и после. Эффект = изменение заказов, эластичность = эффект / изменение цены. Реклама и акции в эффект тоже влияют.',
+        { id: 'price', title: 'Цены', hint: 'Смены цены, сделанные через сайт за 90 дней: заказы в день за 7 дней до и после. Эффект = изменение заказов, эластичность = эффект / изменение цены. Реклама и акции в эффект тоже влияют. Смены в кабинете WB видны по ежедневному снимку цен.',
             kpi: ['Смен цены', 'Эластичность', 'Лучший эффект', 'Заказов после смены'],
             cols: ['Артикул', 'Дата смены', 'Было', 'Стало', 'Заказов до', 'Заказов после', 'Эффект'], rows: 12 }
     ];
@@ -211,8 +211,7 @@
                 return '<button type="button" class="an2-b' + (i === 0 ? ' on' : '') + '" role="tab" aria-selected="' + (i === 0) + '" data-an="' + s.id + '" title="' + s.title + '">' +
                     '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[s.id] + '</svg><span>' + s.title + '</span></button>';
             }).join('') + '</div><span class="an2-per" id="an2-per"></span></div>' +
-            SECTIONS.map(function (s, i) { return '<div class="an2-pane" id="an-' + s.id + '"' + (i ? ' hidden' : '') + '>' + frame(s) + '</div>'; }).join('') +
-            '<p class="an2-note">Цены, изменённые не через сайт (в кабинете WB), в историю пока не попадают.</p></div>';
+            SECTIONS.map(function (s, i) { return '<div class="an2-pane" id="an-' + s.id + '"' + (i ? ' hidden' : '') + '>' + frame(s) + '</div>'; }).join('') + '</div>';
         host.querySelector('#an2-tabs').addEventListener('click', function (e) {
             var b = e.target.closest('[data-an]'); if (!b) return;
             Array.prototype.forEach.call(host.querySelectorAll('.an2-b'), function (x) {
