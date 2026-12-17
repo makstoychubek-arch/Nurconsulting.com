@@ -268,9 +268,31 @@
         var el = doc.querySelector(it.sel);
         if (el && typeof el.click === 'function') el.click();
     }
+    // Единые вкладки-таблетки на страницах (разметка в dashboard.html): нажатие открывает подраздел, у выбранного подпись.
+    doc.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('.nrp-b[data-nrp]') : null; if (!b) return;
+        var p = b.getAttribute('data-nrp').split(':');
+        Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); // отклик сразу
+        go(p[0], p[1]);
+    });
+    function syncBars(tab, staff) {
+        var h = doc.documentElement;
+        h.classList.toggle('nr-staff', !!staff);
+        try { localStorage.setItem('nr_staff_flag', staff ? '1' : '0'); } catch (_) { /* без памяти */ }
+        Array.prototype.forEach.call(doc.querySelectorAll('.nrp-bar[data-nrp-bar]'), function (bar) {
+            var t = bar.getAttribute('data-nrp-bar');
+            if (tab !== t) return;
+            var cur = currentItem(t) || (SECTIONS[t].items.filter(function (x) { return x.dflt; })[0] || {}).id;
+            Array.prototype.forEach.call(bar.querySelectorAll('.nrp-b'), function (b) {
+                var on = b.getAttribute('data-nrp') === t + ':' + cur;
+                b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+        });
+    }
     function refresh() {
         var tab = curTab(), staff = isStaffUser();
         restore(tab);
+        syncBars(tab, staff);
         // подсветка пунктов в панелях и скрытие лишних
         Object.keys(SECTIONS).forEach(function (t) {
             var s = SECTIONS[t], f = doc.getElementById(s.fly); if (!f) return;
