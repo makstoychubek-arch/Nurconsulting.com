@@ -22,14 +22,14 @@
         { id: 'season', title: 'Сезонность', hint: 'В какие дни недели заказов больше, за 12 недель (среднее за день). Для рекламы и раздач.',
             kpi: ['Лучший день недели', 'Худший день недели', 'Пик месяца', 'Разброс заказов'],
             cols: ['Показатель', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], rows: 4 },
-        { id: 'price', title: 'Цены', hint: 'Как менялись заказы после смены цены, по каждому артикулу.',
-            kpi: ['Смен цены', 'Эластичность', 'Лучшая цена', 'Заказов после смены'],
+        { id: 'price', title: 'Цены', hint: 'Смены цены, сделанные через сайт за 90 дней: заказы в день за 7 дней до и после. Эффект = изменение заказов, эластичность = эффект / изменение цены. Реклама и акции в эффект тоже влияют.',
+            kpi: ['Смен цены', 'Эластичность', 'Лучший эффект', 'Заказов после смены'],
             cols: ['Артикул', 'Дата смены', 'Было', 'Стало', 'Заказов до', 'Заказов после', 'Эффект'], rows: 12 }
     ];
 
     function pill(w, h) { return '<i class="nrs" style="width:' + w + ';height:' + h + 'px;border-radius:6px"></i>'; }
 
-    var PRICE_M = ['Дата смены', 'Было', 'Стало', 'Заказов до', 'Заказов после', 'Эффект'];
+    var PRICE_M = ['Дата смены', 'Было', 'Стало', 'Цена', 'Заказов в день до', 'Заказов в день после', 'Эффект'];
     function frameT(s) {
         var n = 7, o = '<p class="an2-hint">' + s.hint + '</p>';
         o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
@@ -99,6 +99,20 @@
         return { orders: ao, revenue: ar, ok: ok, best: ok ? DOW[hi] : null, worst: ok ? DOW[lo] : null, peak: ok ? peak : null, spread: ok && mx > 0 ? (mx - mn) / mx * 100 : null };
     }
 
+
+    /** Цены: эффект смены = (заказов в день после − до) / до; эластичность = медиана эффект / изменение цены по сменам ≥1% с 2+ днями после. */
+    function pricesCalc(rows) {
+        var list = (rows || []).map(function (r) {
+            var op = Number(r.old_price) || 0, np = Number(r.new_price) || 0, b = r.before_per_day == null ? null : Number(r.before_per_day), a = r.after_per_day == null ? null : Number(r.after_per_day), ad = Number(r.after_days) || 0;
+            var dp = op > 0 ? (np - op) / op * 100 : null, ok = b != null && b > 0 && a != null && ad >= 2;
+            return { label: r.label, photo: r.photo_url || '', at: r.changed_at, op: op, np: np, dp: dp, before: b, after: a, ad: ad, eff: ok ? (a - b) / b * 100 : null };
+        });
+        var el = list.filter(function (x) { return x.eff != null && x.dp != null && Math.abs(x.dp) >= 1; }).map(function (x) { return x.eff / x.dp; }).sort(function (p, q) { return p - q; });
+        var med = el.length ? (el.length % 2 ? el[(el.length - 1) / 2] : (el[el.length / 2 - 1] + el[el.length / 2]) / 2) : null;
+        var best = null; list.forEach(function (x) { if (x.eff != null && (!best || x.eff > best.eff)) best = x; });
+        return { list: list, count: list.length, elasticity: med, best: best, afterOrders: list.reduce(function (t, x) { return t + (x.after != null ? x.after * x.ad : 0); }, 0) };
+    }
+
     var LIVE = {
         abc: { rpc: 'analytics_abc', args: { p_days: 28 }, paint: function (pane, rows) {
             var c = abcCalc(rows);
@@ -113,6 +127,28 @@
              ['Класс', function (x) { return '<span class="an2-num">' + x.cls + '</span>'; }], ['Заказов', function (x) { return fmtN(x.orders); }], ['Что делать', function (x) { return x.act; }]
             ].forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m[0] + '</span>' + L.map(function (x) { return '<span>' + m[1](x) + '</span>'; }).join('') + '</div>'; });
             if (!n) o += '<div class="an2-empty">Продаж за 28 дней нет.</div>';
+            t.innerHTML = o;
+            var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
+        } },
+        price: { rpc: 'analytics_prices', args: { p_days: 90 }, paint: function (pane, rows) {
+            var c = pricesCalc(rows);
+            var sg = function (v) { return v == null ? '—' : (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('ru-RU') + '%'; };
+            setKpi(pane, [fmtN(c.count), c.elasticity == null ? '—' : (Math.round(c.elasticity * 10) / 10).toLocaleString('ru-RU'), c.best ? sg(c.best.eff) : '—', fmtN(c.afterOrders)]);
+            var t = pane.querySelector('.an2-t'); if (!t) return;
+            var L = c.list.slice(0, 40), n = L.length;
+            t.style.setProperty('--an-cols', n + 1); t.classList.add('an2-tr');
+            var col = function (v) { return v == null ? 'inherit' : v > 0 ? 'var(--green,#16a34a)' : v < 0 ? 'var(--red,#dc2626)' : 'inherit'; };
+            var o = '<div class="an2-r an2-h an2-ph"><span>Метрика</span>' + L.map(function (x) {
+                return '<span title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i class="an2-noph"></i>') + '<b>' + esc(x.label) + '</b></span>';
+            }).join('') + '</div>';
+            [['Дата смены', function (x) { var d = new Date(x.at); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); }],
+             ['Было', function (x) { return fmtN(x.op); }], ['Стало', function (x) { return fmtN(x.np); }],
+             ['Цена', function (x) { return '<span style="color:' + col(x.dp) + '">' + sg(x.dp) + '</span>'; }],
+             ['Заказов в день до', function (x) { return x.before == null ? '—' : (Math.round(x.before * 10) / 10).toLocaleString('ru-RU'); }],
+             ['Заказов в день после', function (x) { return x.after == null ? '—' : (Math.round(x.after * 10) / 10).toLocaleString('ru-RU') + (x.ad < 7 ? ' (' + x.ad + ' дн.)' : ''); }],
+             ['Эффект', function (x) { return '<span style="color:' + col(x.eff) + '">' + sg(x.eff) + '</span>'; }]
+            ].forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m[0] + '</span>' + L.map(function (x) { return '<span>' + m[1](x) + '</span>'; }).join('') + '</div>'; });
+            if (!n) o += '<div class="an2-empty">Смен цены через сайт за 90 дней нет.</div>';
             t.innerHTML = o;
             var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
         } },
@@ -176,7 +212,7 @@
                     '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[s.id] + '</svg><span>' + s.title + '</span></button>';
             }).join('') + '</div><span class="an2-per" id="an2-per"></span></div>' +
             SECTIONS.map(function (s, i) { return '<div class="an2-pane" id="an-' + s.id + '"' + (i ? ' hidden' : '') + '>' + frame(s) + '</div>'; }).join('') +
-            '<p class="an2-note">Раздел «Цены» ждёт истории цен: в базе её пока нет.</p></div>';
+            '<p class="an2-note">Цены, изменённые не через сайт (в кабинете WB), в историю пока не попадают.</p></div>';
         host.querySelector('#an2-tabs').addEventListener('click', function (e) {
             var b = e.target.closest('[data-an]'); if (!b) return;
             Array.prototype.forEach.call(host.querySelectorAll('.an2-b'), function (x) {
@@ -197,5 +233,5 @@
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
     doc.addEventListener('date-range-changed', period);
-    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, seasonCalc: seasonCalc };
+    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, pricesCalc: pricesCalc, seasonCalc: seasonCalc };
 })(window);

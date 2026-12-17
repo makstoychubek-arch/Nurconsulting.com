@@ -6,6 +6,7 @@ const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const ABC = [{ nm_id: 1, label: 'Свитер', photo_url: 'https://x/1.jpg', revenue: 9000, orders: 30 }, { nm_id: 2, label: 'Костюм', photo_url: '', revenue: 1000, orders: 5 }];
+const PRICES = [{ nm_id: 1, label: 'Свитер', photo_url: '', changed_at: new Date(Date.now() - 20 * 864e5).toISOString(), old_price: 1000, new_price: 900, before_per_day: 10, after_per_day: 13, after_days: 7 }];
 const SEASON = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (i + 1) * 864e5); return { day: d.toISOString().slice(0, 10), orders: 10 + i, revenue: 5000 }; });
 const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }],
@@ -18,7 +19,7 @@ const tables = {
     let failed = 0;
     const t = async (name, fn) => { try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message); } };
     try {
-        const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', tables, rpcs: { is_super_admin: true, analytics_abc: ABC, analytics_season: SEASON }, functions: { 'wb-proxy': async () => ({}) } });
+        const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', tables, rpcs: { is_super_admin: true, analytics_abc: ABC, analytics_prices: PRICES, analytics_season: SEASON }, functions: { 'wb-proxy': async () => ({}) } });
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });
@@ -34,6 +35,12 @@ const tables = {
             await page.waitForSelector('#an-season .an2-sheet[data-live]', { timeout: 8000, state: 'attached' });
             const n = await page.evaluate(() => document.querySelectorAll('#an-season .an2-r:not(.an2-h)').length);
             assert.strictEqual(n, 4);
+        });
+        await t('цены: смена и эффект +30%', async () => {
+            await page.click('#an2-tabs [data-an="price"]');
+            await page.waitForSelector('#an-price .an2-sheet[data-live]', { timeout: 15000 });
+            const r = await page.evaluate(() => ({ k: [...document.querySelectorAll('#an-price .an2-kv')].map((x) => x.textContent.trim()), eff: [...document.querySelectorAll('#an-price .an2-r:not(.an2-h)')].pop().textContent }));
+            assert.strictEqual(r.k[0], '1'); assert.ok(/30/.test(r.eff), JSON.stringify(r));
         });
         await t('на 390 страница не уезжает вбок', async () => {
             await page.setViewportSize({ width: 390, height: 800 });
