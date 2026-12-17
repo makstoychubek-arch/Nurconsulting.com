@@ -58,6 +58,75 @@
         return o + '</div></div></div>';
     }
 
+
+    /* ===== Запас: живые данные (analytics_stock). Дни запаса = остаток / продаж в день за 14 дней. ===== */
+    var STOCK_DAYS = 14, stockState = { cab: '', rows: null, busy: false, at: 0 };
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function cab() { try { return (typeof currentCabinetId !== 'undefined' ? currentCabinetId : '') || root.localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
+    function mpMode() { var m = root.NrMp && root.NrMp.get ? root.NrMp.get() : 'all'; return m === 'wb' || m === 'ozon' ? m : 'all'; }
+    function sb() { try { return typeof supabase !== 'undefined' ? supabase : null; } catch (e) { return null; } }
+    function fmtN(v) { return Math.round(Number(v) || 0).toLocaleString('ru-RU').replace(/\u00a0|\u202f/g, ' '); }
+    function ddmm(days) { var d = new Date(Date.now() + Math.round(days) * 864e5); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); }
+
+    /** Строки rpc → показатели и строки таблицы (чистая функция, проверяется тестом). */
+    function stockCalc(rows, mode) {
+        var list = (rows || []).filter(function (r) { return mode === 'all' || r.mp === mode; }).map(function (r) {
+            var qty = Math.max(0, Number(r.qty) || 0), pd = Number(r.per_day) || 0;
+            var days = pd > 0 ? qty / pd : null;
+            var act = '—';
+            if (pd > 0 && qty === 0) act = 'Нет в наличии: срочно в поставку';
+            else if (days != null && days < 7) act = 'Срочно допоставить';
+            else if (days != null && days < 14) act = 'Запланировать поставку';
+            else if (days != null && days > 90) act = 'Избыток: снизить цену или рекламу';
+            else if (pd === 0 && qty > 0) act = 'Нет продаж';
+            return { mp: r.mp, label: r.label, size: r.size, qty: qty, inWay: Number(r.in_way) || 0, pd: pd, days: days, act: act, cost: r.cost == null ? null : Number(r.cost) };
+        }).filter(function (x) { return x.qty > 0 || x.pd > 0; });
+        list.sort(function (a, b) {
+            var ka = a.pd > 0 ? a.days : 1e9, kb = b.pd > 0 ? b.days : 1e9;
+            return ka - kb || b.pd - a.pd;
+        });
+        var zero = list.filter(function (x) { return x.qty === 0 && x.pd > 0; }).length;
+        var sold = list.filter(function (x) { return x.pd > 0; });
+        var sq = sold.reduce(function (t, x) { return t + x.qty; }, 0), sp = sold.reduce(function (t, x) { return t + x.pd; }, 0);
+        var soon = list.filter(function (x) { return x.days != null && x.qty > 0 && x.days <= 14; }).length;
+        var frozen = list.reduce(function (t, x) { return t + ((x.pd === 0 || (x.days != null && x.days > 90)) && x.cost ? x.qty * x.cost : 0); }, 0);
+        return { list: list, zero: zero, avgDays: sp > 0 ? sq / sp : null, soon: soon, frozen: frozen };
+    }
+
+    function stockPaint() {
+        var pane = doc.getElementById('an-stock'); if (!pane || !stockState.rows) return;
+        var c = stockCalc(stockState.rows, mpMode());
+        var kv = pane.querySelectorAll('.an2-kv');
+        var vals = [fmtN(c.zero), c.avgDays == null ? '—' : fmtN(c.avgDays), fmtN(c.soon), fmtN(c.frozen)];
+        Array.prototype.forEach.call(kv, function (el, i) { el.textContent = vals[i]; });
+        var t = pane.querySelector('.an2-t'); if (!t) return;
+        var head = t.querySelector('.an2-h'); var o = head ? head.outerHTML : '';
+        var show = c.list.slice(0, 300);
+        show.forEach(function (x) {
+            var dot = '<i class="an2-dot an2-dot-' + x.mp + '"></i>';
+            var dl = x.pd > 0 ? (x.qty === 0 ? '0' : fmtN(x.days)) : '—';
+            var end = x.pd > 0 ? (x.qty === 0 ? 'Уже нет' : (x.days <= 60 ? ddmm(x.days) : '—')) : '—';
+            var warn = x.pd > 0 && x.days < 7 ? ' an2-bad' : '';
+            o += '<div class="an2-r"><span class="an2-lb" title="' + esc(x.label) + '">' + dot + esc(x.label) + '</span><span>' + esc(x.size) + '</span><span>' + fmtN(x.qty) + '</span><span>' +
+                (x.pd > 0 ? (Math.round(x.pd * 10) / 10).toLocaleString('ru-RU') : '0') + '</span><span class="an2-num' + warn + '">' + dl + '</span><span>' + end + '</span><span class="an2-act">' + esc(x.act) + '</span></div>';
+        });
+        if (!show.length) o += '<div class="an2-empty">Остатков и продаж за ' + STOCK_DAYS + ' дней нет.</div>';
+        t.innerHTML = o;
+        var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
+    }
+
+    function stockLoad(force) {
+        var c = cab(), db = sb(); if (!c || !db) return;
+        if (stockState.cab !== c) { stockState.cab = c; stockState.rows = null; var ch = null; try { ch = JSON.parse(root.localStorage.getItem('nr_an_stock_' + c) || 'null'); } catch (e) { ch = null; } if (ch && ch.rows) { stockState.rows = ch.rows; stockPaint(); } }
+        else if (stockState.rows && !force) { stockPaint(); }
+        if (stockState.busy || (!force && stockState.rows && Date.now() - stockState.at < 60000)) return; stockState.busy = true;
+        Promise.resolve(db.rpc('analytics_stock', { p_cabinet: c, p_days: STOCK_DAYS })).then(function (r) {
+            if (stockState.cab !== c || !r || r.error || !Array.isArray(r.data)) return;
+            stockState.rows = r.data; stockState.at = Date.now(); stockPaint();
+            try { root.localStorage.setItem('nr_an_stock_' + c, JSON.stringify({ at: Date.now(), rows: r.data })); } catch (e) { /* без кэша */ }
+        }).catch(function () { /* оставляем прежнее на экране */ }).then(function () { stockState.busy = false; });
+    }
+
     function mount() {
         var host = doc.getElementById('tab-analytics');
         if (!host || host.getAttribute('data-ready')) return;
@@ -69,7 +138,7 @@
                     '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[s.id] + '</svg><span>' + s.title + '</span></button>';
             }).join('') + '</div><span class="an2-per" id="an2-per"></span></div>' +
             SECTIONS.map(function (s, i) { return '<div class="an2-pane" id="an-' + s.id + '"' + (i ? ' hidden' : '') + '>' + frame(s) + '</div>'; }).join('') +
-            '<p class="an2-note">Каркас раздела. Цифры подключаем по разделам следующими шагами.</p></div>';
+            '<p class="an2-note">Запас считается по данным WB и Ozon; остальные разделы пока каркас, цифры подключаем по очереди.</p></div>';
         host.querySelector('#an2-tabs').addEventListener('click', function (e) {
             var b = e.target.closest('[data-an]'); if (!b) return;
             Array.prototype.forEach.call(host.querySelectorAll('.an2-b'), function (x) {
@@ -78,6 +147,13 @@
             });
         });
         period();
+        var vis = function () { return !!(host.offsetParent || host.getClientRects().length); };
+        var kick = function () { if (vis()) stockLoad(false); };
+        try { new MutationObserver(kick).observe(host, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); } catch (e) { /* без наблюдателя */ }
+        if (root.NrMp && root.NrMp.onChange) root.NrMp.onChange(function () { if (vis()) stockPaint(); });
+        var cc = function () { stockState.cab = ''; kick(); };
+        doc.addEventListener('cabinet-changed', cc); root.addEventListener('nr-cabinet-changed', cc);
+        setInterval(kick, 1500);
     }
 
     function period() {
@@ -90,5 +166,5 @@
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
     doc.addEventListener('date-range-changed', period);
-    root.NrAnalytics = { sections: SECTIONS, mount: mount };
+    root.NrAnalytics = { sections: SECTIONS, mount: mount, stockCalc: stockCalc, stockLoad: stockLoad };
 })(window);
