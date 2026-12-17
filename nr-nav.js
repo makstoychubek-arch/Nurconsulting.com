@@ -93,6 +93,7 @@
             items: [
                 { id: 'now', label: 'Остатки', ico: 'box', sel: '#gg-view-now-btn', on: '#gg-view-now-btn.is-on', dflt: true },
                 { id: 'fbs', label: 'FBS', ico: 'fbs', sel: '#gg-view-fbs-btn', on: '#gg-view-fbs-btn.is-on' },
+                { id: 'stock', label: 'Запас', ico: 'cmp', sel: '#gg-view-stock-btn', on: '#gg-view-stock-btn.is-on' },
                 { id: 'frozen', label: 'Замороженные', ico: 'frz', sel: '#gg-view-frozen-btn', on: '#gg-view-frozen-btn.is-on' },
                 { id: 'tasks', label: 'Задачи', ico: 'calc', sel: '#gg-view-tasks-btn', on: '#gg-view-tasks-btn.is-on', staff: true },
                 { id: 'ship', label: 'Логистика', ico: 'ship', sel: '#gg-view-ship-btn', on: '#gg-view-ship-btn.is-on' }
@@ -111,8 +112,7 @@
         analytics: {
             fly: 'fly-analytics', title: 'Аналитика', staffOnly: true,
             items: [
-                { id: 'stock', label: 'Запас', ico: 'box', sel: '#an2-tabs [data-an="stock"]', on: '#an2-tabs [data-an="stock"].on', dflt: true },
-                { id: 'returns', label: 'Возвраты', ico: 'ship', sel: '#an2-tabs [data-an="returns"]', on: '#an2-tabs [data-an="returns"].on' },
+                { id: 'returns', label: 'Возвраты', ico: 'ship', sel: '#an2-tabs [data-an="returns"]', on: '#an2-tabs [data-an="returns"].on', dflt: true },
                 { id: 'ads', label: 'Реклама', ico: 'camp', sel: '#an2-tabs [data-an="ads"]', on: '#an2-tabs [data-an="ads"].on' },
                 { id: 'abc', label: 'ABC', ico: 'tbl', sel: '#an2-tabs [data-an="abc"]', on: '#an2-tabs [data-an="abc"].on' },
                 { id: 'season', label: 'Сезонность', ico: 'calc', sel: '#an2-tabs [data-an="season"]', on: '#an2-tabs [data-an="season"].on' },
