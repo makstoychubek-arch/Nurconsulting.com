@@ -1226,7 +1226,7 @@ html body .rv-load b, html body .rv-load .t, html body .rv-load .rv-item { filte
 /* Отзывы: вкладки аналитики */
 
 /* РНП → Цены: полки со склейками (rnp-prices.js) */
-html body #tab-rnp.rp-on > :not(#rnp-views):not(#rnp-prices-pane) { display: none !important; }
+html body #tab-rnp.rp-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-prices-pane) { display: none !important; }
 html body #rnp-prices-pane { display: none; }
 html body #tab-rnp.rp-on #rnp-prices-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
 html body #rnp-views { display: flex; gap: 6px; margin: 0 0 10px; }
@@ -1323,7 +1323,7 @@ html body .rp-it u.rp-by { display: block; text-decoration: none; font-size: 9px
 /* «Цены»: строки вне экрана не рисуем, прокрутка не лагает */
 html body .rp-row { content-visibility: auto; contain-intrinsic-size: auto 190px; }
 /* РНП → Юнит-экономика (rnp-prices.js) */
-html body #tab-rnp.ru-on > :not(#rnp-views):not(#rnp-unit-pane) { display: none !important; }
+html body #tab-rnp.ru-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-unit-pane) { display: none !important; }
 html body #rnp-unit-pane { display: none; }
 html body #tab-rnp.ru-on #rnp-unit-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
 html body .ru-kp { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 0 0 14px; }
@@ -4658,3 +4658,18 @@ html body .an2-bad { color: var(--neg, #d64545); }
 html body .an2-act { color: var(--text-secondary, #6b6b6b); font-size: 12px; }
 html body .an2-empty { padding: 28px 0; text-align: center; color: var(--text-secondary, #6b6b6b); }
 html body .an2-sheet[data-live] .an2-h { position: sticky; top: 0; background: var(--bg, #fff); z-index: 1; }
+
+/* Единые вкладки (17 декабря 2026, «как в РНП и Аналитике, каркас с первого кадра»): контурная таблетка со значками у Продвижения,
+   Логистики и РНП. Разметка стоит в dashboard.html, нажатия и подсветку ведёт nr-nav.js. Старые полоски подразделов скрыты везде. */
+html body .nrp-bar { display: flex; align-items: center; margin: 0 0 12px; min-height: 36px; }
+html body .nrp-pill { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1.5px solid var(--text-primary, #0b0b0b); border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+html body .nrp-pill::-webkit-scrollbar { display: none; }
+html body .nrp-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; min-width: 42px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted, #8a8a8a); font: 700 13px/1 inherit; cursor: pointer; flex: none; }
+html body .nrp-b svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+html body .nrp-b span { display: none; white-space: nowrap; }
+html body .nrp-b:hover { color: var(--text-primary, #0b0b0b); }
+html body .nrp-b.on { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
+html body .nrp-b.on span { display: inline; }
+html body .nrp-b[data-staff] { display: none; }
+html.nr-staff body .nrp-b[data-staff] { display: inline-flex; }
+html body #nr-ads-tabs, html body #rnp-views, html body .gg-views { display: none !important; }

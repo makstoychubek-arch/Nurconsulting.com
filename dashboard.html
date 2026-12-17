@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="d1af27eb2b">
+    <meta name="nr-build" content="6b53d03ba6">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6072,7 +6072,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                         var __nrRv = localStorage.getItem('nr_rnp_view');
                         if (__nrRv === 'prices' || __nrRv === 'unit') {
                             document.documentElement.setAttribute('data-nr-rv', __nrRv);
-                            __nrCss += '#tab-rnp>*:not(#rnp-views):not(#rnp-prices-pane):not(#rnp-unit-pane){display:none !important}';
+                            __nrCss += '#tab-rnp>*:not(.nrp-bar):not(#rnp-views):not(#rnp-prices-pane):not(#rnp-unit-pane){display:none !important}';
                         }
                     } catch (e) { /* без памяти покажем РНП */ }
                 }
@@ -6116,7 +6116,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.a536068d7d.css">
+<link rel="stylesheet" href="/dist/nr-mono.e9e3b4bf39.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6675,7 +6675,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             </div>
         </div>
 
+        <script>try{if(localStorage.getItem("nr_staff_flag")==="1")document.documentElement.classList.add("nr-staff")}catch(e){}</script>
         <div id="tab-goods-groups" class="tab-content">
+            <div class="nrp-bar" data-nrp-bar="goods-groups" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="goods-groups:now" title="Остатки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2L12 3z"/><path d="M4.3 7.4L12 11.5l7.7-4.1M12 11.5V21"/></svg><span>Остатки</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:fbs" title="FBS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12" rx="2"/><path d="M8 7V5h8v2"/></svg><span>FBS</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:frozen" title="Замороженные"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/></svg><span>Замороженные</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:tasks" data-staff="1" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:ship" title="Логистика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg><span>Логистика</span></button></div></div>
             <div class="gg-toolbar">
                 <div class="gg-views" role="tablist" aria-label="Разделы Товаров">
                     <button type="button" class="gg-view-btn is-on" id="gg-view-now-btn" role="tab" aria-selected="true" onclick="setGoodsView('now')">Остатки</button>
@@ -6788,6 +6790,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         </div>
 
         <div id="tab-advertising" class="tab-content space-y-5">
+            <div class="nrp-bar" data-nrp-bar="advertising" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="advertising:ads" title="Кампании"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l7 4.5V5.5L7.5 10H5a1 1 0 0 0-1 0z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></svg><span>Кампании</span></button><button type="button" class="nrp-b" data-nrp="advertising:promo" data-staff="1" title="Акции"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5V5h7.5l8.5 8.5-7.5 7.5L4 12.5z"/><circle cx="8.5" cy="9" r="1.3"/></svg><span>Акции</span></button><button type="button" class="nrp-b" data-nrp="advertising:give" data-staff="1" title="Раздачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M12 9v11M3.5 13h17M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0"/></svg><span>Раздачи</span></button><button type="button" class="nrp-b" data-nrp="advertising:content" data-staff="1" title="Контент"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17"/></svg><span>Контент</span></button></div></div>
             <div id="nr-ads-tabs"><button type="button" class="gg-view-btn is-on" data-av="ads">Реклама</button><button type="button" class="gg-view-btn" data-av="promo">Акции</button><button type="button" class="gg-view-btn" data-av="give">Раздачи</button><button type="button" class="gg-view-btn" data-av="content">Контент</button></div>
             <div id="adv-view-ozon" class="aoz"></div>
             <script>
@@ -7282,6 +7285,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         </div>
 
         <div id="tab-rnp" class="tab-content">
+            <div class="nrp-bar" data-nrp-bar="rnp" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="rnp:rnp" title="РНП"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M9.5 10v9.5"/></svg><span>РНП</span></button><button type="button" class="nrp-b" data-nrp="rnp:prices" title="Товары"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5V5h7.5l8.5 8.5-7.5 7.5L4 12.5z"/><circle cx="8.5" cy="9" r="1.3"/></svg><span>Товары</span></button><button type="button" class="nrp-b" data-nrp="rnp:unit" title="Юнит-экономика"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Юнит-экономика</span></button><button type="button" class="nrp-b" data-nrp="rnp:planning" title="Планирование"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Планирование</span></button><button type="button" class="nrp-b" data-nrp="rnp:planfact" title="План/факт"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M9.5 10v9.5"/></svg><span>План/факт</span></button></div></div>
             <div class="rnp-workspace">
                 <div id="rnp-action-bar-wrap"><div class="rnp-action-bar"></div></div>
 <div class="rnp-sheet-tabs" id="rnp-sheet-tabs"><div class="nrs-wrap rnp-static-tabs" aria-hidden="true" style="display:flex;align-items:center;gap:10px"><i class="nrs" style="width:112px;height:34px;border-radius:99px"></i><i class="nrs" style="width:64px;height:30px;border-radius:99px"></i><i class="nrs" style="width:130px;height:10px;border-radius:5px;margin:0 6px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i></div></div>
@@ -8277,7 +8281,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
-<script src="/dist/nr-nav.a37c37c00a.min.js"></script>
+<script src="/dist/nr-nav.a8abc13b90.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
 <script src="/dist/nr-dash-blocks.866a3365f0.min.js"></script><script src="/dist/nr-ob.6263f6d73b.min.js"></script><script src="/dist/nr-fin.154e64c1e9.min.js"></script><script src="/dist/nr-glass-pl.6a03ff4ebf.min.js"></script><script src="/dist/nr-leaks.c11bfb9075.min.js"></script><script src="/dist/nr-frozen.4aeff0ec87.min.js"></script><script src="/dist/nr-tasks.19e1012767.min.js"></script><script src="/dist/nr-promo.c510e97c3c.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.31c5f7c0cc.min.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>
