@@ -4673,3 +4673,19 @@ html body .nrp-b.on span { display: inline; }
 html body .nrp-b[data-staff] { display: none; }
 html.nr-staff body .nrp-b[data-staff] { display: inline-flex; }
 html body #nr-ads-tabs, html body #rnp-views, html body .gg-views { display: none !important; }
+
+/* Аналитика: ячейки как в РНП (владелец, 17 декабря 2026, «формат ячейки как в РНП»): плотная сетка-«клетка», тонкие линии между ячейками,
+   строки ~22px, цифры по центру и жирные, шапка с лёгкой заливкой, первая колонка слева. */
+html body .an2-sheet { border-radius: 12px; }
+html body .an2-t { padding: 0; min-width: 720px; }
+html body .an2-r { gap: 0; min-height: 22px; font-size: 12px; border-bottom: 1px solid var(--border, #e6e6e6); }
+html body .an2-r > span { padding: 3px 8px; border-right: 1px solid var(--border, #e6e6e6); text-align: center; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+html body .an2-r > span:last-child { border-right: 0; }
+html body .an2-r > span:first-child, html body .an2-r > span.an2-lb { justify-content: flex-start; text-align: left; font-weight: 800; }
+html body .an2-r > span:not(:first-child) { text-align: center; }
+html body .an2-r > span:not(:first-child) .nrs { margin: 0 auto; }
+html body .an2-r > span.an2-act { font-weight: 600; font-size: 11px; justify-content: flex-start; text-align: left; }
+html body .an2-h { min-height: 26px; font-size: 10px; margin-bottom: 0; background: var(--sel, rgba(0,0,0,.05)); border-bottom: 1px solid var(--border, #e6e6e6); }
+html body .an2-h > span { justify-content: center; font-weight: 800; }
+html body .an2-h > span:first-child { justify-content: flex-start; }
+html body .an2-r:not(.an2-h):nth-child(even) > span { background: color-mix(in srgb, var(--text-primary, #000) 3%, transparent); }
