@@ -4778,3 +4778,15 @@ html body .rnp-lg thead .lg-lab { z-index: 4; }
 html body .rnp-lg-wrap { max-height: calc(100vh - 190px); overflow: auto; }
 .rnp-lg { --lg-lab-w: 140px; }
 .rnp-lg .lg-gh .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + 10px); }
+
+/* Аналитика: масштаб как в РНП (владелец, 17 декабря 2026, «масштаб, размеры, фото, место переключения как в РНП»):
+   колонки 56px, строки ~18px, шрифт 12px (длинные числа 10px), фото 40×56, подписи строк 12px, дата справа в одну строку. */
+html body .an2-t.an2-tr .an2-r { grid-template-columns: 150px repeat(var(--an-n, 1), 56px) var(--an-t, 0px); min-height: 18px; }
+html body .an2-t.an2-tr .an2-r > span { padding: 1px 2px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+html body .an2-t.an2-tr .an2-r > span.an2-sm { font-size: 10px; }
+html body .an2-t.an2-tr .an2-r > span.an2-lb { font-size: 12px; }
+html body .an2-t.an2-tr .an2-ph { min-height: 66px; }
+html body .an2-t.an2-tr .an2-ph > span:not(:first-child) { padding: 4px 2px; }
+html body .an2-t.an2-tr .an2-sc { min-height: 18px; }
+html body .an2-t.an2-tr .an2-sc > span { padding: 1px 6px; font-size: 10px; line-height: 16px; }
+html body .an2-per { white-space: nowrap; font-size: 12px; flex: none; }
