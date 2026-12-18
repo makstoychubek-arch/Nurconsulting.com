@@ -34,8 +34,8 @@ const tables = {
         console.log('ok   три раздела, по умолчанию «ABC», старых вкладок нет, прежний подраздел «content» не ломает');
         for (const id of ['season', 'price']) {
             await page.click('#an2-tabs [data-an="' + id + '"]');
-            const r = await page.evaluate((id) => ({ on: document.querySelector('#an2-tabs .an2-b.on').dataset.an, vis: [...document.querySelectorAll('.an2-pane')].filter((p) => !p.hidden).map((p) => p.id), rows: document.querySelectorAll('#an-' + id + ' .an2-r').length }), id);
-            assert.deepStrictEqual([r.on, r.vis.join()], [id, 'an-' + id], 'раздел ' + id + ': ' + JSON.stringify(r));
+            const r = await page.evaluate((id) => ({ on: document.querySelector('#an2-tabs .an2-b.on').dataset.an, vis: [...document.querySelectorAll('.an2-pane')].filter((p) => !p.hidden).map((p) => p.id), rows: document.querySelectorAll('#an-' + id + ' .an2-r').length, lab: document.querySelector('#an2-tabs .an2-b.on span').getBoundingClientRect().width > 0 }), id);
+            assert.deepStrictEqual([r.on, r.vis.join(), r.lab], [id, 'an-' + id, true], 'раздел ' + id + ': ' + JSON.stringify(r));
             assert.ok(r.rows >= (id === 'season' || id === 'price' ? 3 : 9), 'в разделе ' + id + ' мало строк каркаса: ' + r.rows);
         }
         console.log('ok   каждый раздел открывается, у выбранного подпись, строки каркаса на месте');

@@ -4708,44 +4708,7 @@ html body .pm-tw { max-height: calc(100vh - 250px); min-height: 280px; overflow:
 html body .pm-tb thead th { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); }
 @media (max-width: 768px) { html body .an2-sheet .an2-scroll, html body .pm-tw { max-height: calc(100vh - 230px); } }
 
-/* Аналитика «как в РНП» (владелец, 17 декабря 2026, макет «Аналитика как в РНП», «делай»): значки без подписей, фото артикулов с группами и «Общее»
-   рядом с переключателем, таблица без линий, фото в шапке, серые полосы разделов, колонка «Итог» справа. Высоты верхней строки фиксированы. */
-html body .an2-hint, html body .an2-kpis { display: none; }
-html body .an2-top { flex-wrap: nowrap; height: 58px; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 2px; }
-html body .an2-top::-webkit-scrollbar { display: none; }
-html body .an2-b span, html body .an2-b.on span { display: none; }
-html body .an2-b { padding: 0 11px; }
-html body .an2-strip { flex: 1 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; overflow-x: auto; scrollbar-width: none; height: 58px; }
-html body .an2-strip::-webkit-scrollbar { display: none; }
-html body .an2-all { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 16px; font: 900 13px/1 inherit; background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); cursor: pointer; }
-html body .an2-all.off { background: transparent; color: var(--text-primary, #0b0b0b); box-shadow: inset 0 0 0 1.5px var(--text-primary, #0b0b0b); }
-html body .an2-all svg, html body .an2-gb svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-html body .an2-grp { flex: none; display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--border, #e6e6e6); }
-html body .an2-grp > b { font-size: 11px; font-weight: 800; white-space: nowrap; }
-html body .an2-grp > b i { font-style: normal; color: var(--text-muted, #8a8a8a); margin-left: 4px; font-weight: 700; }
-html body .an2-gb { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border, #e6e6e6); background: transparent; color: var(--text-primary, #0b0b0b); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
-html body .an2-gb.on { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
-html body .an2-sa { flex: none; width: 34px; height: 50px; border: 0; border-radius: 17px; padding: 0; overflow: hidden; cursor: pointer; background: var(--sel, rgba(0,0,0,.06)); opacity: .55; }
-html body .an2-sa.on { opacity: 1; box-shadow: 0 0 0 2px var(--text-primary, #0b0b0b); }
-html body .an2-sa img, html body .an2-sa i { width: 100%; height: 100%; object-fit: cover; display: block; }
-html body .an2-strip:not(:has(.an2-sa.on)) .an2-sa { opacity: 1; }
-html body .an2-r[hidden] { display: none !important; }
-html body .an2-sheet { border: 0; border-radius: 0; border-top: 1px solid var(--border, #e6e6e6); }
-html body .an2-r, html body .an2-r > span { border: 0; }
-html body .an2-r:not(.an2-h):nth-child(even) > span { background: transparent; }
-html body .an2-t.an2-tr .an2-r { grid-template-columns: 150px repeat(var(--an-n, 1), 72px) var(--an-t, 0px); }
-html body .an2-t.an2-tr .an2-ph { min-height: 72px; align-items: end; }
-html body .an2-t.an2-tr .an2-ph > span:not(:first-child) { padding: 8px 2px 6px; }
-html body .an2-t.an2-tr .an2-ph img, html body .an2-t.an2-tr .an2-noph { width: 40px; height: 56px; border-radius: 6px; }
-html body .an2-t.an2-tr .an2-r > span { font-size: 13px; }
-html body .an2-t.an2-tr .an2-r > span.an2-lb { font-size: 12px; }
-html body .an2-sc { display: block; background: var(--sel, rgba(0,0,0,.05)); cursor: pointer; min-height: 20px; }
-html body .an2-sc > span { display: block; position: sticky; left: 0; width: max-content; padding: 3px 8px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted, #8a8a8a); background: transparent !important; text-align: left !important; }
-html body .an2-tot { position: sticky; right: 0; z-index: 2; background: var(--sel, rgba(0,0,0,.05)) !important; justify-content: center; }
-html body .an2-ph .an2-tot { flex-direction: column; font-size: 12px; line-height: 1.1; color: var(--text-primary, #0b0b0b); }
-html body .an2-ph .an2-tot small { display: block; font-size: 9px; font-weight: 700; color: var(--text-muted, #8a8a8a); text-transform: none; letter-spacing: 0; }
-html body .an2-cA { color: var(--green, #16a34a); } html body .an2-cC { color: var(--red, #dc2626); }
-html body .an2-sheet .an2-scroll { max-height: calc(100vh - 180px); }
+
 
 /* Логистика → Задачи и Акции в том же виде, что Аналитика и РНП (владелец, 17 декабря 2026, «логистику тоже под такую»):
    тонкая полоса фильтров-таблеток, таблица без рамок и линий на всю высоту, шапка закреплена, прокрутка внутри. */
@@ -4773,17 +4736,7 @@ html body .rnp-lg-wrap { max-height: calc(100vh - 190px); overflow: auto; }
 .rnp-lg { --lg-lab-w: 140px; }
 .rnp-lg .lg-gh .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + 10px); }
 
-/* Аналитика: масштаб как в РНП (владелец, 17 декабря 2026, «масштаб, размеры, фото, место переключения как в РНП»):
-   колонки 56px, строки ~18px, шрифт 12px (длинные числа 10px), фото 40×56, подписи строк 12px, дата справа в одну строку. */
-html body .an2-t.an2-tr .an2-r { grid-template-columns: 150px repeat(var(--an-n, 1), 56px) var(--an-t, 0px); min-height: 18px; }
-html body .an2-t.an2-tr .an2-r > span { padding: 1px 2px; font-size: 12px; line-height: 16px; white-space: nowrap; }
-html body .an2-t.an2-tr .an2-r > span.an2-sm { font-size: 10px; }
-html body .an2-t.an2-tr .an2-r > span.an2-lb { font-size: 12px; }
-html body .an2-t.an2-tr .an2-ph { min-height: 66px; }
-html body .an2-t.an2-tr .an2-ph > span:not(:first-child) { padding: 4px 2px; }
-html body .an2-t.an2-tr .an2-sc { min-height: 18px; }
-html body .an2-t.an2-tr .an2-sc > span { padding: 1px 6px; font-size: 10px; line-height: 16px; }
-html body .an2-per { white-space: nowrap; font-size: 12px; flex: none; }
+
 
 /* Акции и Задачи: масштаб как в РНП и Аналитике (владелец, 17 декабря 2026, «сделай такое же в Акциях и Задачах»):
    строки ~20px, шрифт 12px, шапка с серой заливкой 10px, подписи жирные, без линий, таблица сразу под полосой фильтров. */
