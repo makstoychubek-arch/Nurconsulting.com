@@ -12,6 +12,8 @@ const CARDS = [
 const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], task_columns: COLS, task_cards: CARDS, task_comments: [] };
 (async () => {
   const srv = await serve(); const br = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}); const out = process.env.SHOTS || '/tmp';
+  const html = await (await fetch('http://127.0.0.1:' + srv.address().port + '/dashboard.html')).text();
+  assert.ok(/id="gg-view-tasks"[^>]*>\s*<div class="tkb"><div class="tkb-bar st">/.test(html), 'каркас в статичной разметке'); assert.strictEqual((html.match(/<section class="tkb-col"><header class="tkb-ch"><i class="nrs"/g) || []).length, 4, 'четыре колонки-каркаса');
   for (const [w, h, theme, tag] of [[1500, 900, 'ios', 'pc'], [1500, 900, 'neon', 'pc-dark'], [390, 844, 'ios', 'ph']]) {
     const env = await openApp(br, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 20, tables, rpcs: { is_super_admin: true, task_board_sync: 0, leak_scan: 0, task_members: [{ email: 'm@x.kg', name: 'Марат' }] }, functions: { 'wb-proxy': async () => ({}) } });
     const { page, calls } = env; const errs = []; page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
