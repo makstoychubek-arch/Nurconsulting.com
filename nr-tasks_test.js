@@ -1,17 +1,14 @@
 const assert = require('assert');
 const T = require('./nr-tasks.js');
-const rows = [
-  { id: 'a', kind: 'buyout', status: 'new', loss: 16500, due: '2026-12-10' },
-  { id: 'b', kind: 'drr', status: 'work', loss: 5000, due: '2026-12-30' },
-  { id: 'c', kind: 'stock', status: 'done', loss: 9000, metric: 3, metric_after: 12 },
-  { id: 'd', kind: 'penalty', status: 'new', loss: 300, due: '2026-12-20' },
-];
-const s = T.summary(rows, '2026-12-16');
-assert.strictEqual(s.open, 3); assert.strictEqual(s.loss, 21800); assert.strictEqual(s.late, 1); assert.strictEqual(s.done, 1); assert.strictEqual(s.byKind.buyout, 1);
-assert.deepStrictEqual(T.visible(rows, 'open').map((r) => r.id), ['a', 'b', 'd'], 'дорогие сверху, без готовых');
-assert.deepStrictEqual(T.visible(rows, 'done').map((r) => r.id), ['c']);
-assert.deepStrictEqual(['new', 'work', 'done'].map(T.nextStatus), ['work', 'done', 'new']);
-assert.ok(/Стало лучше: 3 → 12/.test(T.followUp(rows[2])), 'остаток вырос = лучше');
-assert.strictEqual(T.followUp(rows[0]), '');
-assert.ok(/Не изменилось/.test(T.followUp({ status: 'done', kind: 'drr', metric: 20, metric_after: 30 })), 'ДРР вырос = хуже');
-console.log('nr-tasks: все проверки прошли');
+assert.strictEqual(T.posBetween(null, null), 1024); assert.strictEqual(T.posBetween(null, 10), 10 - 1024); assert.strictEqual(T.posBetween(5, null), 5 + 1024); assert.strictEqual(T.posBetween(2, 4), 3);
+assert.ok(T.needsRenorm([{ pos: 1 }, { pos: 1 + 1e-9 }])); assert.ok(!T.needsRenorm([{ pos: 1 }, { pos: 2 }]));
+assert.strictEqual(T.dueState('2026-12-10', '2026-12-18'), 'late'); assert.strictEqual(T.dueState('2026-12-18', '2026-12-18'), 'today'); assert.strictEqual(T.dueState('2026-12-20', '2026-12-18'), 'soon'); assert.strictEqual(T.dueState(null, 'x'), '');
+const c = { title: 'Упал выкуп: кимоно', art: 'ABC', description: '', detail: '', source: 'auto', auto_type: 'buyout', platform: 'wb', member_ids: ['a@x'], label_ids: [1], due: '2026-12-20', loss_amount: 100 };
+const F = { q: '', m: '', l: '', d: '', t: '' };
+assert.ok(T.match(c, F, 'all', '2026-12-18')); assert.ok(!T.match(c, F, 'ozon', '2026-12-18'), 'WB скрыта на Ozon'); assert.ok(T.match(Object.assign({}, c, { platform: null }), F, 'ozon', 'x'), 'ручная видна');
+assert.ok(T.match(c, Object.assign({}, F, { q: 'кимоно' }), 'all', 'x')); assert.ok(!T.match(c, Object.assign({}, F, { q: 'нет' }), 'all', 'x'));
+assert.ok(!T.match(c, Object.assign({}, F, { m: 'b@x' }), 'all', 'x')); assert.ok(T.match(c, Object.assign({}, F, { l: '1' }), 'all', 'x')); assert.ok(!T.match(c, Object.assign({}, F, { t: 'manual' }), 'all', 'x')); assert.ok(T.match(c, Object.assign({}, F, { t: 'buyout' }), 'all', 'x'));
+assert.ok(T.match(c, Object.assign({}, F, { d: 'week' }), 'all', '2026-12-18')); assert.ok(!T.match(c, Object.assign({}, F, { d: 'late' }), 'all', '2026-12-18')); assert.ok(!T.match(c, Object.assign({}, F, { d: 'none' }), 'all', 'x'));
+assert.strictEqual(T.colLoss([{ column_id: 'a', source: 'auto', loss_amount: 100 }, { column_id: 'a', source: 'auto', loss_amount: 50, resolved_at: 'x' }, { column_id: 'b', source: 'auto', loss_amount: 7 }], 'a'), 100);
+assert.deepStrictEqual(T.checkCount({ checklists: [{ items: [{ d: true }, { d: false }] }, { items: [{ d: true }] }] }), [2, 3]);
+console.log('nr-tasks: ок');
