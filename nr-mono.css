@@ -4955,3 +4955,16 @@ html body .an2-t.an2-tr .an2-sc > span { padding: 1px 6px; font-size: 10px; line
 html body .an2-per { white-space: nowrap; font-size: 12px; flex: none; }
 html body .an2 { gap: 8px; padding: 0 0 16px; }
 html body .an2-top { margin: 0; }
+
+/* Аналитика: блоки по высоте как в РНП (владелец, 18 декабря 2026, «в рнп выше блоки»): переключатель отдельной строкой,
+   ниже полоса «Общее» и групп 44px с отступом 14px, шапка таблицы 90px, как в РНП (переключатель 38px, полоса 44px, шапка 90px). */
+html body .an2 { gap: 14px; }
+html body .an2-top { flex-wrap: wrap; height: auto; overflow: visible; row-gap: 14px; }
+html body .an2-top .an2-pill { flex: none; }
+html body .an2-strip { flex: 1 1 100%; order: 2; height: 44px; }
+html body .an2-per { margin-left: auto; }
+html body .an2-t.an2-tr .an2-ph { min-height: 90px; }
+html body .an2-t.an2-tr .an2-ph > span:not(:first-child) { padding: 12px 2px 8px; }
+html body .an2-t.an2-tr .an2-sc { min-height: 22px; }
+html body .an2-t.an2-tr .an2-r { min-height: 20px; }
+html body .an2-sheet .an2-scroll { max-height: calc(100vh - 220px); }
