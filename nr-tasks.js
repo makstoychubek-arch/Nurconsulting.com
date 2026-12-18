@@ -94,7 +94,8 @@
     }
     function paint(full) {
         var h = S.host; if (!h) return;
-        if (!S.host.querySelector('.tkb-bar') || full) {
+        var stBar = S.host.querySelector('.tkb-bar.st'); // каркас из разметки: пока данных нет, остаётся как есть, с данными заменяется настоящим
+        if (!S.host.querySelector('.tkb-bar') || (full && !(stBar && !S.cols)) || (stBar && S.cols)) {
             h.innerHTML = '<div class="tkb">' + barHtml() + '<div class="tkb-wrap">' + (S.cols ? '' : skel()) + '</div></div>';
         }
         var wrap = h.querySelector('.tkb-wrap'); if (!wrap) return;
