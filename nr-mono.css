@@ -4968,3 +4968,46 @@ html body .an2-t.an2-tr .an2-ph > span:not(:first-child) { padding: 12px 2px 8px
 html body .an2-t.an2-tr .an2-sc { min-height: 22px; }
 html body .an2-t.an2-tr .an2-r { min-height: 20px; }
 html body .an2-sheet .an2-scroll { max-height: calc(100vh - 220px); }
+
+/* РНП → Сезоны (19 декабря 2026, макет «Сезоны товаров», вариант А) */
+html body #tab-rnp.ss-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-seasons-pane) { display: none !important; }
+html body #rnp-seasons-pane { display: none; }
+html body #tab-rnp.ss-on #rnp-seasons-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
+html body .ss-wrap { display: grid; grid-template-columns: 1fr 168px; gap: 16px; align-items: start; }
+html body .ss-side { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; }
+html body .ss-sb { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: 13px; padding: 10px 16px; cursor: pointer; }
+html body .ss-sb b { font-variant-numeric: tabular-nums; opacity: .55; min-width: 1ch; }
+html body .ss-sb.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+html body .ss-sb.on b { opacity: .7; }
+html body .ss-note { border: 1px dashed var(--border); border-radius: 18px; padding: 12px 14px; opacity: .75; font-size: 12px; font-weight: 600; }
+html body .ss-sh { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; min-height: 20px; }
+html body .ss-sh h2 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+html body .ss-sh span { opacity: .6; font-weight: 700; font-size: 12px; }
+html body .ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; }
+html body .ss-card { position: relative; border: 1px solid var(--border); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; background: transparent; }
+html body .ss-card:hover { border-color: var(--accent); }
+html body .ss-ph { aspect-ratio: 3 / 4; background: var(--bg-secondary, rgba(128,128,128,.12)); overflow: hidden; }
+html body .ss-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html body .ss-cb { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+html body .ss-cn { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; line-height: 1.3; }
+html body .ss-st { opacity: .65; font-size: 12px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html body .ss-st b { opacity: 1; color: var(--text-primary); }
+html body .ss-cols { display: flex; flex-wrap: nowrap; overflow: hidden; height: 29px; gap: 3px; align-items: center; }
+html body .ss-cols img { width: 22px; height: 29px; flex: none; border-radius: 5px; object-fit: cover; border: 1px solid var(--border); }
+html body .ss-more { font-size: 11px; font-weight: 800; opacity: .6; padding-left: 3px; white-space: nowrap; }
+html body .ss-auto { position: absolute; top: 8px; left: 8px; background: var(--bg-primary, #fff); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+html body .ss-mv { position: absolute; top: 8px; right: 8px; border: 1px solid var(--border); background: var(--bg-primary, #fff); color: inherit; border-radius: 999px; width: 26px; height: 26px; font-size: 14px; line-height: 1; cursor: pointer; }
+html body .ss-empty { grid-column: 1 / -1; opacity: .6; font-weight: 700; padding: 24px 0; }
+html body #rnp-seasons-pane .nr-skel { color: transparent !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; }
+html body #rnp-seasons-pane .ss-ph.nr-skel { border-radius: 0; }
+html body #ss-menu { position: fixed; z-index: 10300; background: var(--bg-primary, #fff); border: 1px solid var(--border); border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 170px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+html body #ss-menu button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 13px; text-align: left; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
+html body #ss-menu button:hover { background: rgba(128,128,128,.14); }
+html body #ss-back { position: fixed; z-index: 10100; left: 50%; transform: translateX(-50%); bottom: max(18px, env(safe-area-inset-bottom)); border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); border-radius: 999px; font: inherit; font-weight: 800; font-size: 13px; padding: 10px 20px; cursor: pointer; }
+@media (max-width: 760px) {
+  html body .ss-wrap { grid-template-columns: 1fr; }
+  html body .ss-side { position: static; flex-direction: row; flex-wrap: wrap; order: -1; }
+  html body .ss-side .ss-sb { padding: 8px 12px; }
+  html body .ss-note { display: none; }
+  html body .ss-grid { grid-template-columns: repeat(2, 1fr); }
+}

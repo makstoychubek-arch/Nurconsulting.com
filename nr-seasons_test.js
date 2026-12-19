@@ -1,0 +1,15 @@
+const assert = require('assert');
+const S = require('./nr-seasons.js');
+const a = (name, t) => ({ nm_id: 1, name, card_title: t });
+assert.strictEqual(S._famOf(a('кимоно принт бежка короткий', 'Костюм кимоно оверсайз брючный летний')), 'Кимоно принт, короткое');
+assert.strictEqual(S._famOf(a('кимоно_однотон_бежка_короткий', 'x')), 'Кимоно однотон, короткое');
+assert.strictEqual(S._famOf(a('кимоно бежевый длинный', 'x')), 'Кимоно длинное');
+assert.strictEqual(S._famOf(a('бомбер бежевый', 'Бомбер куртка оверсайз шерстяной')), 'Бомбер');
+assert.strictEqual(S._famOf(a('костНОВ_жакет_бежевый', 'Костюм брючный в стиле Old Money с укороченным жакетом')), 'Костюм с жакетом');
+assert.strictEqual(S._famOf(a('костюм_оверсайз_серый', 'Костюм брючный классический оверсайз')), 'Костюм оверсайз');
+assert.strictEqual(S._famOf(a('что-то', 'Новая модель')), 'Новая модель');
+assert.strictEqual(S._seasonOfFam('Свитер'), 'Зима'); assert.strictEqual(S._seasonOfFam('Новая модель'), 'Всесезонные');
+assert.strictEqual(S._seasonOfFam('Свитер', { 'Свитер': 'Осень' }), 'Осень');
+const g = S._build([{ nm_id: 1, name: 'свитер а', card_title: 'Свитер оверсайз', photo_url: 'u1' }, { nm_id: 2, name: 'свитер б', card_title: 'Свитер оверсайз', photo_url: 'u2' }], { 1: 5, 2: 7 }, { 1: 3, 2: 4 }, {});
+assert.strictEqual(g.length, 1); assert.strictEqual(g[0].st, 12); assert.strictEqual(g[0].o, 7); assert.strictEqual(g[0].arts.length, 2); assert.strictEqual(g[0].s, 'Зима');
+console.log('nr-seasons_test: ok');
