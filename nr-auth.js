@@ -77,9 +77,28 @@
         try { return global.sessionStorage || sessionStorage; } catch (_) { return null; }
     }
 
+    /** След входа: что и когда чистило сессию (хранится в localStorage, держит последние 6 записей). Показывается в ?why= при возврате на заглушку. */
+    function trace(msg) {
+        try {
+            var st = ls(); if (!st) return;
+            var a = JSON.parse(st.getItem('nr_auth_trace') || '[]');
+            a.push(new Date().toISOString().slice(5, 16).replace('T', ' ') + ' ' + String(msg).slice(0, 40));
+            st.setItem('nr_auth_trace', JSON.stringify(a.slice(-6)));
+        } catch (_) {}
+    }
+    function lastTrace() {
+        try { var st = ls(); return st ? (JSON.parse(st.getItem('nr_auth_trace') || '[]').slice(-3).join(' ; ')) : ''; } catch (_) { return ''; }
+    }
+    function authKeyCount() {
+        var n = 0, st = ls(); if (!st) return 0;
+        try { for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && AUTH_KEY_RE.test(k)) n++; } } catch (_) {}
+        return n;
+    }
+
     function clearSupabaseAuthStorage() {
         var storage = ls();
         if (!storage) return;
+        try { trace('clear ' + String(global.location.pathname).slice(0, 12) + ' ' + (String(new Error().stack || '').split('\n')[2] || '').replace(/.*at /, '').replace(/https?:\/\/[^/]+/, '').trim().slice(0, 22)); } catch (_) {}
         try {
             var keys = [];
             for (var i = 0; i < storage.length; i++) {
@@ -122,6 +141,7 @@
     }
 
     function markAuthBroken() {
+        trace('broken ' + String(global.location.pathname).slice(0, 12));
         try { var storage = ls(); if (storage) storage.setItem('nr_auth_broken', '1'); } catch (_) {}
     }
 
@@ -191,6 +211,9 @@
         isOAuthReturn: isOAuthReturn,
         createClient: createClient,
         markAuthBroken: markAuthBroken,
+        trace: trace,
+        lastTrace: lastTrace,
+        authKeyCount: authKeyCount,
         clearAuthBroken: clearAuthBroken
     };
 
