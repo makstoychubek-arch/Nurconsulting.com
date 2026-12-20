@@ -192,9 +192,9 @@ assert.ok(
     'sidebar wordmark is Space — NR is already inside the logo mark'
 );
 assert.ok(
-    html.includes('<a href="/" class="rail-logo" id="sidebar-home-btn"') &&
+    html.includes('<a href="/space" class="rail-logo" id="sidebar-home-btn"') &&
     !html.includes("showTab('dashboard');\n            hideFlyouts(true);"),
-    'sidebar logo opens the main welcome site'
+    'sidebar logo opens the dashboard (the old landing is removed)'
 );
 assert.ok(
     html.includes('border-radius: 18px;') &&
