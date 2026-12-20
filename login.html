@@ -106,10 +106,38 @@
         }
         .login-card { width: 100%; }
         .login-title { font-weight: 900; }
+
+        /* Новый вход (владелец, 21 декабря 2026, макет «Вход в NR Space пиксели»): тёмная карточка по центру, Telegram главный, фон из пикселей */
+        #px-bg { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; z-index: 0; }
+        body { background: #06080c; }
+        .login-page { max-width: 440px; }
+        .login-card { display: flex; flex-direction: column; gap: 12px; background: rgba(24,24,26,.92) !important; border: 0 !important; border-radius: 34px !important; padding: 34px 30px 30px !important; backdrop-filter: blur(6px); color: #f4f3ef; box-shadow: none !important; --ink: #f4f3ef; --ink-dim: #a3a39d; --card: #2c2c2f; --line: #3b3b3e; --paper-2: #2c2c2f; }
+        .login-card .px-logo { display: flex; justify-content: center; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; margin-bottom: 6px; }
+        .login-card .px-logo i { width: 36px; height: 36px; border-radius: 11px; background: #f4f3ef; color: #111; display: grid; place-items: center; font-style: normal; font-size: 14px; }
+        .login-card .login-title { font-size: 34px; line-height: 1.05; letter-spacing: -.03em; text-align: left; margin: 6px 0 0 !important; color: #f4f3ef; }
+        .login-card .login-subtitle { text-align: left; margin: 0 0 6px !important; color: #f4f3ef !important; opacity: .85; font-size: 16px; }
+        .login-card > #signed-in-as { order: 0; } .login-card > #tg-btn { order: 1; } .login-card > #tg-panel { order: 2; } .login-card > .px-or { order: 3; } .login-card > .px-phone { order: 4; } .login-card > #g-wrap { order: 5; } .login-card > .px-soon { order: 6; } .login-card > p { order: 9; } .login-card > p.login-subtitle { order: 0; } .login-card > #email-auth { order: 10; }
+        #tg-btn { background: #f4f3ef !important; color: #111 !important; border: 0 !important; height: 60px; border-radius: 999px !important; font-weight: 800; margin: 0 !important; }
+        #g-btn { background: transparent !important; color: #f4f3ef !important; border: 1px solid #3b3b3e !important; height: 56px; border-radius: 999px !important; font-weight: 800; }
+        #g-wrap { margin: 0 !important; }
+        #tg-panel { margin: 0 !important; border-radius: 20px !important; }
+        #tg-panel .vibe-btn { border-radius: 999px; }
+        .px-or { display: flex; align-items: center; gap: 10px; color: #a3a39d; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; }
+        .px-or::before, .px-or::after { content: ""; flex: 1; height: 1px; background: #3b3b3e; }
+        .px-soonbadge { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: #ffd24a; color: #111; border-radius: 99px; padding: 2px 8px; }
+        .px-phone { display: flex; align-items: center; gap: 10px; border: 2px solid #3b3b3e; background: #2c2c2f; border-radius: 999px; height: 62px; padding: 0 20px 0 8px; opacity: .45; }
+        .px-phone b { display: flex; align-items: center; gap: 6px; height: 46px; border-radius: 999px; background: #38383c; padding: 0 12px 0 10px; font-size: 16px; }
+        .px-phone span { color: #7d7d80; font-size: 18px; font-weight: 600; }
+        .px-soon { display: flex; gap: 10px; }
+        .px-soon button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border-radius: 999px; border: 1px solid #3b3b3e; background: transparent; color: #f4f3ef; font: 800 15px inherit; font-family: inherit; opacity: .5; cursor: default; }
+        .login-card > p { color: #a3a39d !important; }
+        @media (max-width: 520px) { .login-card .login-title { font-size: 28px; } .login-card { padding: 28px 20px 24px !important; border-radius: 28px !important; } }
     </style>
     <script defer src="/nr-fox.js"></script>
+    <script defer src="/login-px.js"></script>
 </head>
 <body class="antialiased min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <canvas id="px-bg" aria-hidden="true"></canvas>
 
     <!-- ЭКРАН: OAuth / проверка сессии -->
     <div id="screen-oauth-loading">
@@ -123,10 +151,10 @@
 
     <!-- ЭКРАН 1: ВХОД / РЕГИСТРАЦИЯ -->
     <div id="screen-auth" class="w-full max-w-md login-page">
-        <h1 class="login-title text-2xl tracking-tight text-center mb-2">Вход в NR Space</h1>
-        <p class="login-subtitle text-sm text-center mb-6" style="color:var(--ink-dim)">Войдите, чтобы открыть аналитику вашего магазина</p>
-
         <div class="login-card glass-card p-8">
+            <div class="px-logo"><i>NR</i>NR Space</div>
+            <h1 class="login-title">Вход в NR Space</h1>
+            <p class="login-subtitle">Чтобы войти или зарегистрироваться</p>
 
             <div id="signed-in-as" class="hidden mb-5 rounded-[12px] px-4 py-3 text-sm" style="background:var(--paper-2);border:1px solid var(--line)">
                 <p>Вы уже вошли как <b id="signed-in-email"></b>.</p>
@@ -169,6 +197,9 @@
                 <button type="button" onclick="cancelTelegram()" class="w-full py-1 text-xs" style="color:var(--ink-dim)">Отмена</button>
             </div>
 
+            <div class="px-or"><span>или по номеру</span><span class="px-soonbadge">скоро</span></div>
+            <div class="px-phone" aria-disabled="true"><b>🇰🇬 +996</b><span>(000) 00 00 00</span></div>
+            <div class="px-soon" aria-disabled="true"><button type="button" tabindex="-1" disabled>Ключ</button><button type="button" tabindex="-1" disabled>QR-код</button><button type="button" tabindex="-1" disabled>Apple</button></div>
             <p class="text-[11px] text-[#6B7682] text-center leading-snug">Продолжая вход через Google или Telegram, вы принимаете <a href="/terms" target="_blank" rel="noopener" class="underline">Соглашение</a>, <a href="/privacy" target="_blank" rel="noopener" class="underline">Политику</a> и даёте <a href="/consent" target="_blank" rel="noopener" class="underline">согласие на обработку данных</a>.</p>
 
             <!-- Вход по email/паролю скрыт (оставлены Google и Telegram); убрать display:none, чтобы вернуть -->
