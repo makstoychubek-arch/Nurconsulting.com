@@ -17,10 +17,10 @@
     function isoOf(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
     function bishkekDay(ts) { var t = new Date(ts).getTime(); return isNaN(t) ? '' : new Date(t + 6 * 3600 * 1000).toISOString().slice(0, 10); }
     function todayIso() { return new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10); }
-    function yesterdayIso() { try { if (typeof root.nrYesterday === 'function') return root.nrYesterday(); } catch (e) { /* свой расчёт */ } return new Date(Date.now() + 6 * 3600 * 1000 - 864e5).toISOString().slice(0, 10); }
+    function yesterdayIso() { try { if (typeof root.nrYesterday === 'function') { var yv = root.nrYesterday(); if (typeof yv === 'string' && yv.length >= 10) return yv; } } catch (e) { /* свой расчёт */ } return new Date(Date.now() + 6 * 3600 * 1000 - 864e5).toISOString().slice(0, 10); }
     function addDays(iso, n) { var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return isoOf(d); }
     function daysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5) + 1; }
-    function dm(iso) { return Number(iso.slice(8, 10)) + ' ' + MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3); }
+    function dm(iso) { iso = String(iso || ''); if (iso.length < 10) return ''; return Number(iso.slice(8, 10)) + ' ' + MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3); }
     function range() { try { return [activeDateFrom, activeDateTo]; } catch (e) { return ['', '']; } } // eslint-disable-line no-undef
     function cab() { try { return (typeof currentCabinetId !== 'undefined' ? currentCabinetId : '') || localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
     function mode() { var m = root.NrMp && root.NrMp.get ? root.NrMp.get() : 'all'; return m === 'ozon' ? 'ozon' : (m === 'wb' ? 'wb' : 'all'); }
@@ -135,7 +135,7 @@
             });
             if (S.sel === i) h += '<rect x="' + (cx - 2) + '" y="' + (pt - 2) + '" width="' + (w + 4) + '" height="' + (ih + 4) + '" rx="4" fill="none" class="nrob-sel"/>';
             h += '</g>';
-            if (i % step === 0) h += '<text class="nrob-ax" text-anchor="middle" x="' + (i * bw + bw / 2) + '" y="' + (H - 4) + '">' + Number(x.d.slice(8, 10)) + '</text>';
+            if (i % step === 0) h += '<text class="nrob-ax" text-anchor="middle" x="' + (i * bw + bw / 2) + '" y="' + (H - 4) + '">' + Number(String(x.d || '').slice(8, 10)) + '</text>';
         });
         return h;
     }

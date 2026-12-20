@@ -170,32 +170,58 @@
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function errText(e) { return String((e && (e.message || e.code)) || e || '').slice(0, 40); }
 
-    /** Читает сессию. Если она лежит в хранилище, а чтение не удалось по не-токенной причине (сеть, блокировка вкладок, таймаут), пробуем ещё до трёх раз, а не считаем человека вышедшим. */
+    function storedRefresh() {
+        try { var st = ls(); var o = JSON.parse(st.getItem(SESSION_KEY) || 'null'); return o && o.refresh_token || ''; } catch (_) { return ''; }
+    }
+
+    /** Читает сессию. Если она лежит в хранилище, а чтение не удалось (после сна ноутбука сеть поднимается не сразу, вкладки спорят за блокировку), не считаем человека вышедшим:
+     *  сами обновляем токен до 6 раз с паузами. Только явный отказ сервера («токен не найден/уже использован») стирает вход. Нет связи: NrAuth.offline = true, страница остаётся и повторяет. */
     async function recoverBrokenSession(client) {
         if (!client || !client.auth) return null;
+        global.NrAuth && (global.NrAuth.offline = false);
         var lastErr = '';
-        for (var attempt = 0; attempt < 4; attempt++) {
+        for (var attempt = 0; attempt < 6; attempt++) {
             var res = null, thrown = null;
             try { res = await client.auth.getSession(); } catch (e) { thrown = e; }
             var err = thrown || (res && res.error);
+            if (res && res.data && res.data.session) { clearAuthBroken(); return res.data.session; }
             if (err && isAuthTokenError(err)) {
-                try { ss().setItem('nr_auth_why', errText(err)); } catch (_) {}
-                markAuthBroken();
-                try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
-                clearSupabaseAuthStorage();
-                return null;
+                return await killSession(client, err);
+            } else {
+                lastErr = err ? errText(err) : 'null';
             }
-            if (res && res.data && res.data.session) {
-                clearAuthBroken();
-                return res.data.session;
+            var sd0 = storedSession();
+            if (!sd0) break;
+            // сессия есть, но getSession её не отдал: обновляем токен сами
+            var used = storedRefresh();
+            try {
+                var rr = await client.auth.refreshSession({ refresh_token: used });
+                if (rr && rr.data && rr.data.session) { clearAuthBroken(); trace('revived a' + attempt); return rr.data.session; }
+                if (rr && rr.error) {
+                    if (isAuthTokenError(rr.error)) {
+                        if (storedRefresh() && storedRefresh() !== used) continue; // другая вкладка уже обновила, читаем заново
+                        return await killSession(client, rr.error);
+                    }
+                    lastErr = errText(rr.error);
+                }
+            } catch (e2) {
+                if (isAuthTokenError(e2)) { if (storedRefresh() && storedRefresh() !== used) continue; return await killSession(client, e2); }
+                lastErr = errText(e2);
             }
-            lastErr = err ? errText(err) : 'null';
-            if (!storedSession() || attempt === 3) break;
-            await sleep(500 * (attempt + 1));
+            await sleep(global.NrAuth && global.NrAuth.retryMs != null ? global.NrAuth.retryMs * (attempt + 1) : 700 * (attempt + 1));
         }
         var sd = storedSession();
         trace('nosess ' + lastErr + (sd ? ' stored exp=' + sd.exp : ' none'));
         try { if (sd) ss().setItem('nr_auth_why', 'read:' + lastErr + ':exp=' + sd.exp); } catch (_) {}
+        if (sd && global.NrAuth) global.NrAuth.offline = true;
+        return null;
+    }
+
+    async function killSession(client, err) {
+        try { ss().setItem('nr_auth_why', errText(err)); } catch (_) {}
+        markAuthBroken();
+        try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+        clearSupabaseAuthStorage();
         return null;
     }
 
@@ -228,6 +254,8 @@
         markAuthBroken: markAuthBroken,
         trace: trace,
         storedSession: storedSession,
+        offline: false,
+        retryMs: 700,
         lastTrace: lastTrace,
         authKeyCount: authKeyCount,
         clearAuthBroken: clearAuthBroken
