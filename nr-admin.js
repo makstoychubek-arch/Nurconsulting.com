@@ -288,7 +288,7 @@ var STATUS = { active: ['ok', 'активен'], pending: ['wn', 'ждёт од�
         });
         return h + '</table>';
     }
-    var ROOT = 'global.pro.1004@gmail.com';
+    var ROOT = 'makstoychubek@gmail.com';
     function superH() {
         var list = (S.supers || []).filter(function (x) { return String(x.email).toLowerCase() !== ROOT; });
         var h = '<div class="nra-h">Суперадмины</div><p class="nra-sub">Те, кто видит эту админку и все кабинеты. Назначить можно только того, кто уже заходил на сайт.</p><div class="nra-card">';

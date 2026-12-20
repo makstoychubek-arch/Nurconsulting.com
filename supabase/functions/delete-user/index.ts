@@ -13,8 +13,8 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const SUPER_ADMIN_EMAIL = 'global.pro.1004@gmail.com';
-const SUPER_ADMIN_ID = '2f7d8960-0df4-4a17-be70-f2cb2ac0032e';
+const SUPER_ADMIN_EMAIL = 'makstoychubek@gmail.com';
+const SUPER_ADMIN_ID = '' /* корневой владелец определяется по почте и флагу spaces.is_super_admin */;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CORS = {
