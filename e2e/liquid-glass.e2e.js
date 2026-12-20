@@ -15,7 +15,7 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   await page.evaluate(()=>{document.body.insertAdjacentHTML('beforeend','<div class="nru-ov" id="t-ov" style="position:fixed;inset:0;z-index:900;display:grid;place-items:center"><div id="t-win" style="width:300px;height:160px;background:#fff">Окно</div></div>')});
   const st=()=>page.evaluate(()=>{const o=getComputedStyle(document.getElementById('t-ov')),w=getComputedStyle(document.getElementById('t-win'));return {obf:o.backdropFilter,wbf:w.backdropFilter,wbg:w.backgroundColor}});
   let s=await st();
-  assert.ok(!/blur/.test(s.obf)||s.obf==='none','у слоя размытия фона нет: '+s.obf);
+  assert.ok(/blur\(8px\)/.test(s.obf),'фон за окном размыт (8px): '+s.obf);
   assert.ok(/blur\(2\d(\.\d+)?px\)/.test(s.wbf)&&/saturate/.test(s.wbf),'окно стеклянное: '+s.wbf);
   const a0=+s.wbg.match(/[\d.]+\)$/)[0].replace(')','');
   await page.evaluate(()=>{const h=document.createElement('div');h.id='tmp-dz';h.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(h);NrDesign.render(h)});
