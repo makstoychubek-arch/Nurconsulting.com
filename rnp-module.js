@@ -730,7 +730,7 @@ const RNP = (() => {
             });
         }
         else if (table === 'wb_stocks') rows = await _ozCall('ozon_stock_rows', {});
-        else if (table === 'rnp_daily_data') { rows = await _ozCall('ozon_finance_daily', _ozRange(filters)); }
+        else if (table === 'rnp_daily_data') { const rg = _ozRange(filters); const cab = _cab; rows = await _rangeSwr('ozon_finance_daily', cab, rg.p_from, rg.p_to, 'date', (f, t) => _rpcRows('ozon_finance_daily', { p_cabinet: cab, p_from: f, p_to: t }), _mpRefreshSoon, (f, t) => _ozCall('ozon_finance_daily', { p_from: f, p_to: t })); }
         else return [];
         const nm = (filters || []).find((x) => x.column === 'nm_id' && x.op === 'eq');
         if (nm) rows = rows.filter((r) => Number(r.nm_id) === Number(nm.value));
@@ -740,11 +740,93 @@ const RNP = (() => {
     }
     const _MP_TABLES = { rnp_articles: 1, wb_stocks: 1, rnp_daily_data: 1, advertising_daily_stats: 1 };
 
+
+    // ── Данные по дням из памяти: один накопленный отрезок на кабинет и запрос, а не снимок на каждый период ──
+    // Выбрали другой период внутри уже загруженного отрезка (или вернулись на него): строки готовы сразу,
+    // свежие тянем в фоне и подставляем без перерисовки каркаса. Отрезок растёт: соседние периоды склеиваются.
+    // После загрузки в фоне подтягиваем 90 дней и другую площадку, чтобы смена периода и WB/Ozon шли мгновенно.
+    const _rngMem = new Map();
+    const _rngDay = (r, f) => String(r[f] || '').slice(0, 10);
+    const _rngAdd = (iso, d) => new Date(Date.parse(iso) + d * 864e5).toISOString().slice(0, 10);
+    function _rngLoad(key) {
+        let c = _rngMem.get(key);
+        if (c === undefined) {
+            try { const raw = localStorage.getItem(key); c = raw ? JSON.parse(raw) : null; } catch (_) { c = null; }
+            _rngMem.set(key, c || null);
+        }
+        return c || null;
+    }
+    function _rngStore(key, from, to, rows, field) {
+        const c = _rngLoad(key);
+        let nf = from, nt = to, keep = [];
+        if (c && from <= _rngAdd(c.to, 1) && to >= _rngAdd(c.from, -1)) {
+            nf = c.from < from ? c.from : from;
+            nt = c.to > to ? c.to : to;
+            keep = (c.rows || []).filter((r) => { const d = _rngDay(r, field); return d < from || d > to; });
+        }
+        const next = { from: nf, to: nt, rows: keep.concat(rows), at: Date.now() };
+        _rngMem.set(key, next);
+        try { localStorage.setItem(key, JSON.stringify(next)); } catch (_) { /* места нет: останется память */ }
+        return next;
+    }
+    async function _rangeSwr(fn, cab, from, to, field, getFresh, onChanged, miss) {
+        const key = 'nr_rng_v1_' + fn + '_' + cab;
+        const slice = (c) => c.rows.filter((r) => { const d = _rngDay(r, field); return d >= from && d <= to; });
+        const c = _rngLoad(key);
+        const fresh = async () => {
+            const rows = await getFresh(from, to);
+            const arr = Array.isArray(rows) ? rows : [];
+            const before = _rngLoad(key);
+            const was = before && from >= before.from && to <= before.to ? JSON.stringify(slice(before)) : null;
+            const next = _rngStore(key, from, to, arr, field);
+            return { rows: arr, changed: was !== null && was !== JSON.stringify(slice(next)) };
+        };
+        if (c && from >= c.from && to <= c.to) {
+            if (Date.now() - c.at > 20000) fresh().then((r) => { if (r.changed && onChanged) onChanged(); }).catch(() => {});
+            return slice(c);
+        }
+        // Ещё не накоплено: для Ozon берём прежний путь с кэшем устройства по точному периоду, повторами и сообщением при сбое.
+        if (miss) { const rows = await miss(from, to); const arr = Array.isArray(rows) ? rows : []; _rngStore(key, from, to, arr, field); return arr; }
+        const r = await fresh();
+        return r.rows;
+    }
+    /** Фон: достаём 90 дней вперёд (период любой длины внутри уже готов) и другую площадку. */
+    let _prefetchKey = '';
+    let _stocksMemo = null;
+    function _prefetchWarm(from, to) {
+        const cab = _cab;
+        const key = cab + '|' + _mp();
+        if (!cab || !_db || _prefetchKey === key) return;
+        _prefetchKey = key;
+        const run = () => {
+            if (cab !== _cab) return;
+            const today = _wbTodayStr();
+            const wFrom = _rngAdd(today, -89);
+            const a = (window.NrMp && window.NrMp.avail && window.NrMp.avail()) || {};
+            const jobs = [];
+            if (a.wb !== false) jobs.push(() => _rangeSwr('rnp_orders_daily', cab, wFrom, today, 'order_date', (f, t) => _rpcRows('rnp_orders_daily', { p_cabinet_id: cab, p_from: f, p_to: t })));
+            if (a.ozon) {
+                jobs.push(() => _rangeSwr('ozon_orders_daily', cab, wFrom, today, 'order_date', (f, t) => _rpcRows('ozon_orders_daily', { p_cabinet: cab, p_from: f, p_to: t })));
+                jobs.push(() => _rangeSwr('ozon_finance_daily', cab, wFrom, today, 'date', (f, t) => _rpcRows('ozon_finance_daily', { p_cabinet: cab, p_from: f, p_to: t })));
+                jobs.push(() => _ozCall('ozon_rnp_articles', {}));
+                jobs.push(() => _ozCall('ozon_stock_rows', {}));
+            }
+            // по одному, чтобы не мешать тому, что человек делает сейчас
+            jobs.reduce((p, j) => p.then(() => (cab === _cab ? j().catch(() => {}) : null)), Promise.resolve());
+        };
+        if (window.requestIdleCallback) window.requestIdleCallback(() => setTimeout(run, 1500), { timeout: 6000 }); else setTimeout(run, 3000);
+    }
+    async function _rpcRows(fn, args) {
+        const { data, error } = await _db.rpc(fn, args);
+        if (error) throw new Error(error.message);
+        return Array.isArray(data) ? data : [];
+    }
+
     async function _fetchOrdersDaily(from, to, snapCab, snapReq) {
         if (!_db || !_cab) return [];
         const mp = _mp();
         if (mp !== 'wb') {
-            const oz = await _ozCall('ozon_orders_daily', { p_from: from, p_to: to });
+            const oz = await _rangeSwr('ozon_orders_daily', _cab, from, to, 'order_date', (f, t) => _rpcRows('ozon_orders_daily', { p_cabinet: _cab, p_from: f, p_to: t }), _mpRefreshSoon, (f, t) => _ozCall('ozon_orders_daily', { p_from: f, p_to: t }));
             if (_isStaleLoad(snapReq, snapCab)) return null;
             if (mp === 'ozon') return oz;
             const wb = await _fetchOrdersDailyWb(from, to, snapCab, snapReq);
@@ -755,16 +837,10 @@ const RNP = (() => {
     }
 
     async function _fetchOrdersDailyWb(from, to, snapCab, snapReq) {
-        const { data, error } = await _db.rpc('rnp_orders_daily', {
-            p_cabinet_id: _cab,
-            p_from: from,
-            p_to: to,
-        });
-        if (error) throw new Error(error.message);
+        const cab = _cab;
+        const rows = await _rangeSwr('rnp_orders_daily', cab, from, to, 'order_date', (f, t) => _rpcRows('rnp_orders_daily', { p_cabinet_id: cab, p_from: f, p_to: t }), _mpRefreshSoon);
         if (_isStaleLoad(snapReq, snapCab)) return null;
-        if (Array.isArray(data)) return data;
-        if (data && typeof data === 'object') return data;
-        return [];
+        return rows;
     }
 
     async function _fetchCabinetNmIds(snapCab, snapReq) {
@@ -6451,9 +6527,16 @@ const RNP = (() => {
             _loadPlans(dateFrom, dateTo),
             _fetchOrdersDaily(dateFrom, dateTo, snapCab, snapReq),
             _loadExchangeRates(dateFrom, dateTo),
-            _fetchAllRows('wb_stocks', [
-                { op: 'eq', column: 'cabinet_id', value: _cab },
-            ], 'nm_id, tech_size, quantity, in_way_to_client, in_way_from_client, warehouse_name, stock_scheme'),
+            // Остатки от периода не зависят: при смене даты берём те, что уже есть (до 90 с), а не качаем заново.
+            (async () => {
+                const sk = _cab + '|' + _mp();
+                if (_stocksMemo && _stocksMemo.k === sk && Date.now() - _stocksMemo.at < 90000) return _stocksMemo.rows;
+                const rows = await _fetchAllRows('wb_stocks', [
+                    { op: 'eq', column: 'cabinet_id', value: _cab },
+                ], 'nm_id, tech_size, quantity, in_way_to_client, in_way_from_client, warehouse_name, stock_scheme');
+                if (Array.isArray(rows)) _stocksMemo = { k: sk, at: Date.now(), rows };
+                return rows;
+            })(),
         ]);
         const stocks = Array.isArray(stocksRaw) ? stocksRaw : [];
         if (dailyRows === null) return false;
@@ -6466,11 +6549,16 @@ const RNP = (() => {
         _applyStocksToCache(stocks, nmIds);
         if (Array.isArray(dailyRows) && dailyRows.length) {
             try {
-                for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k !== _coreKey && k.indexOf('nr_rnp_core_v1_') === 0) localStorage.removeItem(k); }
+                {
+                    const ks = [];
+                    for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k !== _coreKey && k.indexOf('nr_rnp_core_v1_') === 0) { let at = 0; try { at = (JSON.parse(localStorage.getItem(k)) || {}).at || 0; } catch (_) { /* битый */ } ks.push([k, at]); } }
+                    ks.sort((a, b) => b[1] - a[1]).slice(5).forEach((x) => localStorage.removeItem(x[0]));
+                }
                 localStorage.setItem(_coreKey, JSON.stringify({ d: dailyRows, s: stocks, at: Date.now() }));
             } catch (e) { /* места нет: без снимка */ }
         }
         if (opts && opts.onCore) opts.onCore();
+        _prefetchWarm(dateFrom, dateTo);
         _loadSupply().catch(e => console.warn('[RNP] supply:', e.message));
         // Итоги кабинета и шапка «Общего» пишут в свои переменные, кэш по дням не трогают —
         // грузим их параллельно со слиянием финансов/рекламы/FBS (которое идёт по порядку).
