@@ -17,6 +17,8 @@
     dark:  { page: '#0b0b0c', rail: '#121213', panel: '#2f302c', line: '#44453f', sk: '#3c3d38', sh: '#4c4d47', ink: '#f2f1ec' },
     light: { page: '#f1f1ef', rail: '#ffffff', panel: '#ffffff', line: '#dcdcd8', sk: '#e6e6e2', sh: '#f6f6f3', ink: '#111111' }
   };
+  /** Меню слева закреплено тонким столбиком (nr_rail_min=1), как у настоящего меню */
+  function isThin() { try { return root.localStorage.getItem('nr_rail_min') === '1'; } catch (e) { return false; } }
   function isDark() { try { return root.localStorage.getItem('nr_theme') !== 'ios'; } catch (e) { return true; } }
 
   /* ───────── ПРИМИТИВЫ ───────── */
@@ -116,13 +118,13 @@
   function kindOf(pane) { return KIND[pane] || 'generic'; }
 
   /* ───────── СТИЛИ (один блок, уходит вместе с каркасом) ───────── */
-  function css(t) {
+  function css(t, thin) {
     var P = THEME[t];
-    return '#nr-frame{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:184px minmax(0,1fr);gap:12px;padding:12px;background:' + P.page + ';color:' + P.ink + ';transition:opacity .2s ease;overflow:hidden}' +
+    return '#nr-frame{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:' + (thin ? 64 : 184) + 'px minmax(0,1fr);gap:12px;padding:12px;background:' + P.page + ';color:' + P.ink + ';transition:opacity .2s ease;overflow:hidden}' +
       '#nr-frame.o{opacity:0;pointer-events:none}#nr-frame *{box-sizing:border-box}' +
       '#nr-frame .f-rail{background:' + P.rail + ';border-radius:26px;padding:18px 14px;display:flex;flex-direction:column;gap:12px}' +
-      '#nr-frame .f-it{display:flex;gap:12px;align-items:center;height:34px;padding:0 10px;border-radius:14px}#nr-frame .f-it.on{background:' + P.panel + '}' +
-      '#nr-frame .f-main{background:' + P.panel + ';border-radius:26px;padding:18px 22px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow:hidden}' +
+      '#nr-frame .f-rail>.f-sk:first-child{' + (thin ? 'width:34px!important;height:34px!important' : '') + '}#nr-frame .f-it{' + (thin ? 'justify-content:center;padding:0;' : '') + 'display:flex;gap:12px;align-items:center;height:34px;padding:0 10px;border-radius:14px}#nr-frame .f-it.on{background:' + P.panel + '}' +
+      (thin ? '#nr-frame .f-it .f-sk:nth-child(2){display:none}#nr-frame .f-rail{padding:18px 10px;align-items:center}' : '') + '#nr-frame .f-main{background:' + P.panel + ';border-radius:26px;padding:18px 22px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow:hidden}' +
       '#nr-frame .f-sk{display:block;flex:0 1 auto;min-width:0;position:relative;overflow:hidden;background:' + P.sk + ';border-radius:8px;max-width:100%}' +
       '#nr-frame .f-sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,' + P.sh + ' 50%,transparent 80%);transform:translateX(-100%);animation:nrfSh 1.5s infinite}' +
       '#nr-frame .f-sk.pill{border-radius:999px}#nr-frame .f-sk.r{border-radius:50%}#nr-frame .f-sk.on{background:' + P.ink + ';opacity:.14}' +
@@ -153,7 +155,7 @@
   /** Ставит каркас на экран (корень #nr-frame + <style>); возвращает { el, hide }. hide() убирает всё сразу. */
   function mount(pane) {
     if (doc.getElementById('nr-frame')) return null;
-    var st = doc.createElement('style'); st.id = 'nr-frame-css'; st.textContent = css(isDark() ? 'dark' : 'light');
+    var st = doc.createElement('style'); st.id = 'nr-frame-css'; st.textContent = css(isDark() ? 'dark' : 'light', isThin());
     var el = doc.createElement('div'); el.id = 'nr-frame'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = html(pane);
     (doc.head || doc.documentElement).appendChild(st); doc.documentElement.appendChild(el);
     var gone = false;
