@@ -138,6 +138,19 @@
         .px-soon { display: flex; gap: 10px; }
         .px-soon button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border-radius: 999px; border: 1px solid #3b3b3e; background: transparent; color: #f4f3ef; font: 800 15px inherit; font-family: inherit; opacity: .5; cursor: default; }
         .login-card > p { color: #a3a39d !important; }
+
+        /* Правки 21 декабря 2026: выше, лого знаком, код Telegram окном одного размера */
+        .login-page { margin-top: -9vh; }
+        .login-card .px-logo { margin-bottom: 2px; }
+        .login-card .px-logo i { width: 56px; height: 56px; border-radius: 17px; font-size: 21px; }
+        .login-card .login-title { text-align: center; margin: 2px 0 10px !important; }
+        #tg-panel:not(.hidden) { position: fixed !important; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60; width: min(380px, calc(100vw - 32px)); height: 380px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 26px 24px !important; border-radius: 28px !important; background: rgba(30,30,33,.96) !important; border: 1px solid #3b3b3e !important; color: #f4f3ef; box-shadow: 0 24px 60px rgba(0,0,0,.5); overflow: hidden; }
+        #tg-panel:not(.hidden) #tg-code { background: #2c2c2f; border: 2px solid #3b3b3e; color: #f4f3ef; border-radius: 16px; }
+        #tg-panel:not(.hidden) a { color: #f4f3ef; }
+        #tg-panel:not(.hidden) .vibe-btn { background: #f4f3ef; color: #111; border: 0; height: 52px; font-weight: 800; }
+        body:has(#tg-panel:not(.hidden)) .login-page { z-index: auto; }
+        body:has(#tg-panel:not(.hidden)) .login-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+        body:has(#tg-panel:not(.hidden))::after { content: ""; position: fixed; inset: 0; z-index: 59; background: rgba(10,10,12,.28); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
         @media (max-width: 520px) { .login-card .login-title { font-size: 28px; } .login-card { padding: 28px 20px 24px !important; border-radius: 28px !important; } }
     </style>
     <script defer src="/nr-fox.js"></script>
@@ -159,9 +172,8 @@
     <!-- ЭКРАН 1: ВХОД / РЕГИСТРАЦИЯ -->
     <div id="screen-auth" class="w-full max-w-md login-page">
         <div class="login-card glass-card p-8">
-            <div class="px-logo"><i>NR</i>NR Space</div>
+            <div class="px-logo"><i>NR</i></div>
             <h1 class="login-title">Вход в NR Space</h1>
-            <p class="login-subtitle">Чтобы войти или зарегистрироваться</p>
 
             <div id="signed-in-as" class="hidden mb-5 rounded-[12px] px-4 py-3 text-sm" style="background:var(--paper-2);border:1px solid var(--line)">
                 <p>Вы уже вошли как <b id="signed-in-email"></b>.</p>
@@ -336,7 +348,7 @@
 
         </div>
 
-        <p class="login-footer-text text-center text-xs mt-6" style="color:var(--ink-faint)">© Nur Consulting &amp; NR Space</p>
+        <p class="login-footer-text text-center text-xs mt-6" style="color:var(--ink-faint)">© NR Space</p>
     </div>
 
     </div>
