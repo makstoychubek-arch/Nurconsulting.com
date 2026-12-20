@@ -18,7 +18,7 @@ function serve() {
     return new Promise((resolve) => {
         const srv = http.createServer((req, res) => {
             let p = decodeURIComponent(req.url.split('?')[0]);
-            if (p === '/') p = '/index.html';
+            if (p === '/') p = '/gate.html';
             if (p === '/login') p = '/login.html';
             if (p === '/space') p = '/dashboard.html';
             const f = path.join(ROOT, p);

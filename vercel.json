@@ -78,6 +78,6 @@
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/consent", "destination": "/consent.html" },
-    { "source": "/", "destination": "/index.html" }
+    { "source": "/", "destination": "/gate.html" }
   ]
 }

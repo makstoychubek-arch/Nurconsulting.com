@@ -8,7 +8,6 @@ const assert = require('assert');
 
 const root = __dirname;
 const css = fs.readFileSync(path.join(root, 'css/nr-vibe.css'), 'utf8');
-const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const login = fs.readFileSync(path.join(root, 'login.html'), 'utf8');
 const dash = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
 
@@ -24,19 +23,9 @@ assert.ok(css.includes('.vp-office'), 'office cards');
 assert.ok(css.includes('.vp-foot-bar'), 'compact footer bar');
 assert.ok(css.includes('.vp-tabbar'), 'bottom tab bar');
 
-assert.ok(index.includes('/css/nr-vibe.css'), 'landing loads shared vibe CSS');
 assert.ok(login.includes('/css/nr-vibe.css'), 'login loads shared vibe CSS');
-assert.ok(index.includes('fonts/fonts.css') && login.includes('fonts/fonts.css'),
-    'landing and login load fonts from the site (not Google)');
-assert.ok(index.includes('theme-color" content="#f5f4f0"') && login.includes('theme-color" content="#f5f4f0"'),
-    'chrome color matches paper');
-assert.ok(index.includes('class="vp-pill-nav"'), 'landing uses floating pill nav');
-assert.ok(index.includes('class="mn-hero"') && index.includes('class="mn-h1"'), 'minimal left-aligned hero');
-assert.ok(index.includes('class="vp-channel group"'), 'contacts use channel grid');
-assert.ok(index.includes('data-office="ru"') && index.includes('data-office="kg"'),
-    'contacts use live-time office cards');
-assert.ok(index.includes('class="vp-foot-bar"'), 'site bottom uses compact footer bar');
-assert.ok(index.includes('vp-tabbar'), 'mobile dock uses bottom tab bar');
+assert.ok(login.includes('fonts/fonts.css'), 'login loads fonts from the site (not Google)');
+assert.ok(login.includes('theme-color" content="#f5f4f0"'), 'chrome color matches paper');
 assert.ok(login.includes('id="pw-meter"') && login.includes('id="reg-password"'),
     'register password keeps its id and adds a strength meter');
 assert.ok(login.includes('id="login-email"') && login.includes('id="login-password"'),
@@ -44,28 +33,6 @@ assert.ok(login.includes('id="login-email"') && login.includes('id="login-passwo
 assert.ok(login.includes('signInWithGoogle()') && login.includes('handleRegister()'),
     'login handlers are unchanged');
 
-const keep = [
-    '+7 966 752 03 97',
-    '+996 502 446 688',
-    'tel:+79667520397',
-    'tel:+996502446688',
-    'https://wa.me/996502446688',
-    'instagram.com/___nurbolot',
-    '© 2026 Nur Consulting &amp; NR Space. Все права защищены.',
-];
-keep.forEach(function (snippet) {
-    assert.ok(index.includes(snippet), 'landing keeps original data: ' + snippet);
-});
-// Непроверенные цифры и демо-данные на главной убраны: остались только пометки «пример».
-['120 430 000 ₽', '356 780 шт', '120+ млн', '20+ млн', '5 лет'].forEach(function (fake) {
-    assert.ok(!index.includes(fake), 'landing has no unverified claim: ' + fake);
-});
-assert.ok(index.includes('Пример интерфейса, данные условные'), 'demo mockups are labelled as examples');
-assert.ok(!index.includes('Мы не просто агентство'), 'no cliche copy');
-assert.ok(!index.includes('t.me/') && !index.includes('vp-tab-plus') && !index.includes('id="team"'),
-    'audit/Telegram buttons and the team section are removed on all widths');
-assert.ok(!index.includes('Москва') && !index.includes('Бишкек'),
-    'office cards do not invent city names');
 assert.ok(!dash.includes('/css/nr-vibe.css'),
     'dashboard is left on the app theme');
 

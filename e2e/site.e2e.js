@@ -16,7 +16,7 @@ function serve() {
     return new Promise((resolve) => {
         const srv = http.createServer((req, res) => {
             let p = decodeURIComponent(req.url.split('?')[0]);
-            if (p === '/') p = '/index.html';
+            if (p === '/') p = '/gate.html';
             if (p === '/login') p = '/login.html';
             const f = path.join(ROOT, p);
             if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
@@ -39,31 +39,14 @@ function watchErrors(page) {
     return errors;
 }
 
-test('главная: «Войти» спрятан, логотип показывает и снова прячет', async ({ page, base }) => {
+test('заглушка: вход спрятан за знаком NR, ведёт на страницу входа', async ({ page, base }) => {
     const errors = watchErrors(page);
     await page.goto(base + '/');
-    const btn = page.locator('#hid-login');
-    assert.strictEqual(await btn.isVisible(), false, 'кнопка входа скрыта сразу');
-    await page.click('#logo-secret');
-    await btn.waitFor({ state: 'visible' });
-    assert.strictEqual(await btn.getAttribute('href'), '/login');
-    await page.click('#logo-secret');
-    await btn.waitFor({ state: 'hidden' });
-    assert.deepStrictEqual(errors, [], 'ошибок скриптов нет: ' + errors.join('; '));
-});
-
-test('главная: после клика по логотипу кнопка ведёт на страницу входа', async ({ page, base }) => {
-    await page.goto(base + '/');
-    await page.click('#logo-secret');
-    await page.locator('#hid-login').waitFor({ state: 'visible' });
-    await page.click('#hid-login');
+    assert.strictEqual(await page.locator('.gate-tg').getAttribute('href'), 'https://t.me/nurcon', 'контакт для доступа на месте');
+    await page.click('.gate-logo');
     await page.waitForURL('**/login');
     await page.locator('#tg-btn').waitFor({ state: 'visible' });
-});
-
-test('главная: демо-блоки скрыты, пока их не включили', async ({ page, base }) => {
-    await page.goto(base + '/');
-    assert.strictEqual(await page.locator('#demo-blocks').isVisible(), false);
+    assert.deepStrictEqual(errors, [], 'ошибок скриптов нет: ' + errors.join('; '));
 });
 
 test('главная на телефоне: нет горизонтальной прокрутки', async ({ browser, base }) => {
