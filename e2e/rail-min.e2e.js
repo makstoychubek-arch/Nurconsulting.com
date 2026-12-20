@@ -29,7 +29,10 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   assert.strictEqual((await W()).rail,64,'закреплённое тонкое не раскрывается при наведении');
   assert.ok(await page.evaluate(()=>document.documentElement.classList.contains('nr-rail-lock')&&localStorage.getItem('nr_rail_lock')==='1'),'закрепление помнится');
   assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('.rail-btn-lbl')).opacity==='0'),'подписи скрыты');
-  await (await page.$('.sidebar-rail .rail-btn[data-flyout]')).hover();await page.waitForTimeout(700);   // список раздела вплотную к закреплённому столбику
+  const fb=await page.$('.sidebar-rail .rail-btn[data-flyout]');await fb.hover();await page.waitForTimeout(700);
+  assert.ok(!(await page.evaluate(()=>!!document.querySelector('.sidebar-flyout.visible'))),'при наведении списка нет, только название');
+  assert.ok(await page.evaluate(()=>document.getElementById('nr-rail-tip')&&document.getElementById('nr-rail-tip').classList.contains('on')),'подсказка с названием раздела');
+  await fb.click();await page.waitForTimeout(700);   // список раздела по нажатию вплотную к столбику
   const gap=await page.evaluate(()=>{const f=document.querySelector('.sidebar-flyout.visible'),r=document.querySelector('.sidebar-rail').getBoundingClientRect();return f?Math.round(f.getBoundingClientRect().left-r.right):null});
   assert.ok(gap!==null&&gap>=0&&gap<=24,'список раздела рядом со столбиком: зазор '+gap);
   await page.mouse.move(900,400);await page.waitForTimeout(500);
