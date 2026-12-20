@@ -8,7 +8,7 @@
  *    rnp-module.js, wb-formulas.js, wb-clusters.js) через esbuild.
  * 3. Кладёт результат в /dist с именами, содержащими хэш содержимого
  *    (dashboard-charts.<hash>.min.js), и переписывает ссылки на них в
- *    dashboard.html/index.html/login.html — при изменении файла хэш
+ *    dashboard.html/login.html — при изменении файла хэш
  *    меняется автоматически, ручной "?v=..." больше не нужен.
  *
  * Запускается через `npm run build` (см. package.json), на Vercel — как
@@ -220,7 +220,6 @@ function main() {
     patchDashboardHtml(cssFile, scriptMap, moduleCss);
     extractInlineBig();
     stampVersion();
-    patchSimpleTailwindHtml('index.html', cssFile);
     patchSimpleTailwindHtml('login.html', cssFile);
     patchSimpleTailwindHtml('consulting.html', cssFile);
     patchSimpleTailwindHtml('reset-password.html', cssFile);

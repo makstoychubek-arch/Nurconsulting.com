@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Билд-конфиг для статических страниц (dashboard.html/index.html/login.html).
+// Билд-конфиг для статических страниц (dashboard.html/login.html).
 // Раньше Tailwind подключался через cdn.tailwindcss.com и компилировался
 // прямо в браузере пользователя при каждой загрузке страницы — теперь
 // собирается один раз на этапе билда (см. scripts/build-assets.js).
@@ -8,7 +8,6 @@
 // а не только напрямую в HTML.
 module.exports = {
   content: [
-    './index.html',
     './login.html',
     './consulting.html',
     './dashboard.html',

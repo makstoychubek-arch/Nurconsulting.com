@@ -1995,22 +1995,8 @@ assert.ok(
 assert.ok(!html.includes('--logo-mark: #F5C400'), 'dashboard logo mark must not be yellow');
 assert.ok(html.includes('--logo-mark: #FFFFFF'), 'dashboard logo mark must be white');
 assert.ok(
-    !fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').includes('bg-[#F5C400] text-[#111] font-black'),
-    'site header logo must not be the yellow NR tile'
-);
-assert.ok(
-    fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').includes('src="/icons/logo-nr.svg"') &&
-    fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').includes('class="logo-nr"'),
-    'site header logo must use the shared bold NR mark'
-);
-assert.ok(
-    !fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').includes('tracking-tight">NR Space</span>') &&
     !fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8').includes('tracking-tight">NR Space</span>'),
     'wordmark after the NR mark must be Space, not a second NR'
-);
-assert.ok(
-    !fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').includes("fill='%231F2933'"),
-    'site favicon must not keep the old dark NR tile'
 );
 assert.ok(
     !fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8').includes('background: #F5C400'),
@@ -2031,17 +2017,6 @@ assert.ok(
     !fs.readFileSync(path.join(__dirname, 'icons/logo-nr.svg'), 'utf8').includes('stroke='),
     'master NR mark is extra-bold black letters on a rounded white tile, no border'
 );
-{
-    const site = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-    assert.ok(
-        site.includes('class="site-header') &&
-        site.includes('hero-welcome') &&
-        site.includes('site-login-chip') &&
-        site.includes('viewport-fit=cover') &&
-        site.includes('@media (max-width: 767px)'),
-        'landing header is rounded and the iPhone hero stays compact'
-    );
-}
 assert.ok(
     fs.existsSync(path.join(__dirname, 'favicon.ico')) &&
     fs.existsSync(path.join(__dirname, 'icons/favicon.png')) &&
