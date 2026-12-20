@@ -116,10 +116,7 @@
         .login-card .px-logo i { width: 36px; height: 36px; border-radius: 11px; background: #f4f3ef; color: #111; display: grid; place-items: center; font-style: normal; font-size: 14px; }
         .login-card .login-title { font-size: 34px; line-height: 1.05; letter-spacing: -.03em; text-align: left; margin: 6px 0 0 !important; color: #f4f3ef; }
         .login-card .login-subtitle { text-align: left; margin: 0 0 6px !important; color: #f4f3ef !important; opacity: .85; font-size: 16px; }
-        .login-card > #signed-in-as { order: 0; } .login-card > #tg-btn { order: 1; } .login-card > #tg-panel { order: 2; } .login-card > .px-or { order: 3; } .login-card > .px-phone { order: 4; } .login-card > #g-wrap { order: 5; } .login-card > .px-soon { order: 6; } .login-card > p { order: 9; } .login-card > p.login-subtitle { order: 0; } .login-card > #email-auth { order: 10; }
-        #tg-btn { background: #f4f3ef !important; color: #111 !important; border: 0 !important; height: 60px; border-radius: 999px !important; font-weight: 800; margin: 0 !important; }
-        #g-btn { background: transparent !important; color: #f4f3ef !important; border: 1px solid #3b3b3e !important; height: 56px; border-radius: 999px !important; font-weight: 800; }
-        #g-wrap { margin: 0 !important; }
+        .login-card > #signed-in-as { order: 0; } .login-card > .px-phone { order: 1; } .login-card > .px-go { order: 2; } .login-card > .px-soon { order: 3; } .login-card > .px-soc { order: 4; } .login-card > #tg-panel { order: 5; } .login-card > p { order: 9; } .login-card > p.login-subtitle { order: 0; } .login-card > #email-auth { order: 10; }
         #tg-panel { margin: 0 !important; border-radius: 20px !important; }
         #tg-panel .vibe-btn { border-radius: 999px; }
         .px-or { display: flex; align-items: center; gap: 10px; color: #a3a39d; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; }
@@ -128,6 +125,16 @@
         .px-phone { display: flex; align-items: center; gap: 10px; border: 2px solid #3b3b3e; background: #2c2c2f; border-radius: 999px; height: 62px; padding: 0 20px 0 8px; opacity: .45; }
         .px-phone b { display: flex; align-items: center; gap: 6px; height: 46px; border-radius: 999px; background: #38383c; padding: 0 12px 0 10px; font-size: 16px; }
         .px-phone span { color: #7d7d80; font-size: 18px; font-weight: 600; }
+        .px-go { height: 56px; border-radius: 999px; border: 0; background: #3a3a3d; color: #8a8a8d; font: 800 17px inherit; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: default; }
+        .px-soonbadge { font-style: normal; }
+        .px-soc { display: flex; justify-content: center; align-items: center; gap: 26px; margin-top: 8px; }
+        .px-soc #g-wrap, .px-soc .px-ic, .px-soc #tg-btn { width: 52px; height: 52px; margin: 0 !important; flex: none; }
+        .px-soc #g-btn, .px-soc #tg-btn, .px-soc .px-ic { width: 52px !important; height: 52px !important; padding: 0 !important; border: 0 !important; border-radius: 16px !important; background: transparent !important; display: grid !important; place-items: center; cursor: pointer; margin: 0 !important; }
+        .px-soc #g-btn:hover, .px-soc #tg-btn:hover { background: #2e2e31 !important; }
+        .px-soc .px-ic { opacity: .5; cursor: default; }
+        .px-soc svg { width: 30px !important; height: 30px !important; }
+        .px-soc .px-lbl { display: none; }
+        .px-soc #g-btn > span, .px-soc #tg-btn > span { display: none; }
         .px-soon { display: flex; gap: 10px; }
         .px-soon button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border-radius: 999px; border: 1px solid #3b3b3e; background: transparent; color: #f4f3ef; font: 800 15px inherit; font-family: inherit; opacity: .5; cursor: default; }
         .login-card > p { color: #a3a39d !important; }
@@ -164,6 +171,8 @@
                 </div>
             </div>
 
+            <div class="px-soc">
+                <button type="button" class="px-ic" disabled aria-label="Apple (скоро)" title="Apple, скоро"><svg viewBox="0 0 24 24" fill="#f4f3ef"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.300-1.600 2.800-.4 7 1.200 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.700zM14.100 5.800c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-.9 2.900 1 .1 2.100-.5 2.700-1.300z"/></svg></button>
             <div id="g-wrap" class="relative mb-5" style="position:relative">
             <button onclick="signInWithGoogle()" id="g-btn"
                 class="w-full flex items-center justify-center space-x-3 py-3 font-medium rounded-xl transition"
@@ -174,19 +183,19 @@
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
-                <span>Войти через Google</span>
+                <span class="px-lbl">Войти через Google</span>
             </button>
             <!-- Кнопка Google (GIS) поверх нашей, почти прозрачная: окно входа показывает «Nurcon.kg», а не адрес supabase.co.
                  Если скрипт Google не загрузился, нажатие идёт в нашу кнопку (прежний вход через редирект). -->
             <div id="g-gis" aria-hidden="false" style="position:absolute;inset:0;overflow:hidden;opacity:0.01;display:none"></div>
             </div>
-
-            <button type="button" onclick="startTelegramLogin()" id="tg-btn"
+                <button type="button" onclick="startTelegramLogin()" id="tg-btn"
                 class="w-full flex items-center justify-center space-x-3 py-3 font-medium rounded-xl transition mb-3"
                 style="background:var(--card);color:var(--ink);border:1px solid var(--line);margin-top:-8px">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"><path fill="#229ED9" d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.6 8.2-1.9 8.9c-.14.63-.52.78-1.05.49l-2.9-2.14-1.4 1.35c-.16.16-.29.29-.59.29l.21-2.96 5.38-4.86c.23-.21-.05-.32-.36-.12l-6.65 4.19-2.87-.9c-.62-.19-.64-.62.13-.92l11.2-4.32c.52-.19.97.12.8.92z"/></svg>
-                <span>Войти через Telegram</span>
+                <span class="px-lbl">Войти через Telegram</span>
             </button>
+            </div>
             <div id="tg-panel" class="hidden mb-5 rounded-xl p-4 text-sm" style="background:var(--paper-2);border:1px solid var(--line)">
                 <p class="mb-2"><b>1.</b> Откройте бота и нажмите «Start» — он пришлёт код.<br><a id="tg-open" href="#" target="_blank" rel="noopener" class="underline font-semibold">Открыть Telegram</a></p>
                 <p class="mb-2"><b>2.</b> Введите код из сообщения:</p>
@@ -197,9 +206,9 @@
                 <button type="button" onclick="cancelTelegram()" class="w-full py-1 text-xs" style="color:var(--ink-dim)">Отмена</button>
             </div>
 
-            <div class="px-or"><span>или по номеру</span><span class="px-soonbadge">скоро</span></div>
             <div class="px-phone" aria-disabled="true"><b>🇰🇬 +996</b><span>(000) 00 00 00</span></div>
-            <div class="px-soon" aria-disabled="true"><button type="button" tabindex="-1" disabled>Ключ</button><button type="button" tabindex="-1" disabled>QR-код</button><button type="button" tabindex="-1" disabled>Apple</button></div>
+            <button type="button" class="px-go" disabled>Получить код <em class="px-soonbadge">скоро</em></button>
+            <div class="px-soon" aria-disabled="true"><button type="button" tabindex="-1" disabled>Ключ <em class="px-soonbadge">скоро</em></button><button type="button" tabindex="-1" disabled>QR-код <em class="px-soonbadge">скоро</em></button></div>
             <p class="text-[11px] text-[#6B7682] text-center leading-snug">Продолжая вход через Google или Telegram, вы принимаете <a href="/terms" target="_blank" rel="noopener" class="underline">Соглашение</a>, <a href="/privacy" target="_blank" rel="noopener" class="underline">Политику</a> и даёте <a href="/consent" target="_blank" rel="noopener" class="underline">согласие на обработку данных</a>.</p>
 
             <!-- Вход по email/паролю скрыт (оставлены Google и Telegram); убрать display:none, чтобы вернуть -->
