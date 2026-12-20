@@ -548,12 +548,12 @@ var STATUS = { active: ['ok', 'активен'], pending: ['wn', 'ждёт од�
         if (!btn) return;
         var pill = btn.querySelector('.rail-logo-name');
         btn.addEventListener('click', function (ev) {
-            if (!isSuper() || root.innerWidth < 760 || !ev.target.closest('.rail-logo-name')) return; // логотип NR работает как раньше
+            if (!isSuper() || root.innerWidth < 760 || !ev.target.closest('.rail-logo-name, .nra-dot')) return; // логотип NR работает как раньше
             ev.preventDefault(); ev.stopPropagation(); open();
         }, true);
         var tries = 0, t = setInterval(function () {
             tries++;
-            if (isSuper()) { clearInterval(t); if (pill) { pill.classList.add('nra-entry'); pill.title = 'Администрирование'; } try { if (localStorage.getItem(OPEN_KEY) === '1') open(); } catch (e) { /* ок */ } }
+            if (isSuper()) { clearInterval(t); if (pill) { pill.classList.add('nra-entry'); pill.title = 'Администрирование'; } if (!btn.querySelector('.nra-dot')) { var dot = doc.createElement('span'); dot.className = 'nra-dot'; dot.title = 'Администрирование'; btn.appendChild(dot); } try { if (localStorage.getItem(OPEN_KEY) === '1') open(); } catch (e) { /* ок */ } }
             if (tries > 60) clearInterval(t);
         }, 1000);
     }

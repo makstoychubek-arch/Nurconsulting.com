@@ -5065,3 +5065,12 @@ html body .nrp-b, html body .an2-b { min-width: 42px; width: 42px; padding: 0 !i
 
 /* РНП: закреплённая полоса артикула при прокрутке непрозрачная, цвета страницы (владелец, 21 декабря 2026) */
 html body .rnp-sheet-tabs { background: var(--surface-solid, var(--bg)); }
+
+
+/* Вход в админку супер-админа (владелец, 21 декабря 2026, «где админка оранжевая»): плашка «Space» оранжевая в полном меню,
+   в тонком меню (плашки нет) оранжевый квадрат у знака NR. Оранжевый здесь исключение из «Минимализма»: это метка входа в админку. */
+html body .sidebar-rail .rail-logo-name.nra-entry { border-color: #ff7a00 !important; color: #ff7a00 !important; cursor: pointer; }
+.sidebar-rail .rail-logo { position: relative; }
+.sidebar-rail .nra-dot { display: none; position: absolute; right: 2px; bottom: 2px; width: 12px; height: 12px; border-radius: 4px; background: #ff7a00; border: 2px solid var(--surface-solid, #fff); cursor: pointer; z-index: 3; }
+html.nr-rail-lock body .sidebar-rail .nra-dot, html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .nra-dot { display: block; }
+@media (max-width: 759px) { .sidebar-rail .nra-dot { display: none !important; } }
