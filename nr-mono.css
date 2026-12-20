@@ -4584,7 +4584,7 @@ html body #adv-pulse .adm-sw { min-height: 28px; }
 html body .nrob .nrob-pre button[data-mo] { font-size: 12px; padding: 9px 2px; white-space: nowrap; }
 
 /* Панель вкладок РНП: переключатель видов и кнопка «Общее» закреплены слева, при прокрутке ряда не уходят (владелец, 16 декабря 2026) */
-html body .rnp-sheet-tabs > .rnp-pin { position: sticky; left: 0; z-index: 6; display: inline-flex; align-items: center; flex: none; gap: 0; padding: 4px 8px 4px 0; margin-left: -10px; padding-left: 10px; background: var(--bg, #fff); }
+html body .rnp-sheet-tabs > .rnp-pin { position: sticky; left: 0; z-index: 6; display: inline-flex; align-items: center; flex: none; gap: 0; padding: 4px 12px 4px 0; margin-left: -16px; padding-left: 16px; background: var(--surface-solid, var(--bg, #fff)); }
 html body .rnp-sheet-tabs > .rnp-pin .rnp-vpill { margin-right: 8px; }
 
 /* РНП: пока финансы, реклама и воронка догружаются, в пустых ячейках плашка с бликом, а не «0» и «—» (владелец, 16 декабря 2026) */
@@ -5062,3 +5062,6 @@ html body .nrp-b, html body .an2-b { min-width: 42px; width: 42px; padding: 0 !i
 #nr-rail-tip { position: fixed; z-index: 10300; transform: translateY(-50%); padding: 6px 14px; border-radius: 999px; background: var(--text-primary); color: var(--bg-primary, var(--bg, #fff)); font: 800 12px/1 inherit; font-family: inherit; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; }
 #nr-rail-tip.on { opacity: 1; }
 @media (max-width: 768px) { #nr-rail-tip { display: none; } }
+
+/* РНП: закреплённая полоса артикула при прокрутке непрозрачная, цвета страницы (владелец, 21 декабря 2026) */
+html body .rnp-sheet-tabs { background: var(--surface-solid, var(--bg)); }
