@@ -39,7 +39,7 @@
   }
   function ground(cols, rows, R) {
     var g = Math.round(rows * .86);
-    for (var y = g; y < rows; y++) for (var x = 0; x < cols; x++) px(x, y, (y - g) < 2 ? '#dfe8f0' : '#0a0f14');
+    for (var y = g; y < rows; y++) for (var x = 0; x < cols; x++) px(x, y, '#0a0f14');
     for (var x2 = 0; x2 < cols; x2 += Math.round(5 + R() * 7)) tree(x2, g, Math.round(rows * (.1 + R() * .17)), '#0c1c18');
     for (var x3 = 3; x3 < cols; x3 += Math.round(8 + R() * 10)) tree(x3, g + 1, Math.round(rows * (.16 + R() * .2)), '#08110f');
     for (var y2 = g; y2 < rows; y2++) { var t = (y2 - g) / (rows - g), w = Math.round(2 + t * cols * .12), m = Math.round(cols * .62 + t * cols * .06); for (var x4 = -w; x4 <= w; x4++) px(m + x4, y2, '#1b232b'); }
