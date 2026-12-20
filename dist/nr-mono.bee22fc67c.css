@@ -5011,3 +5011,13 @@ html body #ss-back { position: fixed; z-index: 10100; left: 50%; transform: tran
   html body .ss-note { display: none; }
   html body .ss-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* РНП: пока грузится новый период или площадка, в ячейке ровно одна плашка с бликом, без обрывков прежнего вида
+   (цветные таблетки подсветки, мини-графики, чипы). Владелец, 20 декабря 2026, «при смене такая фигня, исправь». */
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) > * { visibility: hidden !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col)::before { display: none !important; content: none !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { background-color: transparent !important; background-image: none !important; box-shadow: none !important; border-color: transparent !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) svg, #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) canvas { display: none !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(td.rnp-section-fill, td.rnp-spark-col, tr.rnp-section-hdr td)::after { display: none !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td.rnp-spark-col > * { display: none !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr.rnp-meta-row td, td.rnp-meta-cell)::after { display: none !important; }
