@@ -157,31 +157,46 @@
         }
     }
 
+    var SESSION_KEY = 'sb-fiukyfyhotctvfdidktx-auth-token';
+    /** Есть ли в хранилище сохранённая сессия (с refresh-токеном) и сколько секунд ей осталось. Значения токенов не читаем наружу. */
+    function storedSession() {
+        try {
+            var st = ls(); var raw = st && st.getItem(SESSION_KEY); if (!raw) return null;
+            var o = JSON.parse(raw);
+            if (!o || !o.refresh_token) return null;
+            return { exp: o.expires_at ? Math.round(o.expires_at - Date.now() / 1000) : null };
+        } catch (_) { return null; }
+    }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function errText(e) { return String((e && (e.message || e.code)) || e || '').slice(0, 40); }
+
+    /** Читает сессию. Если она лежит в хранилище, а чтение не удалось по не-токенной причине (сеть, блокировка вкладок, таймаут), пробуем ещё до трёх раз, а не считаем человека вышедшим. */
     async function recoverBrokenSession(client) {
         if (!client || !client.auth) return null;
-        try {
-            var res = await client.auth.getSession();
-            if (res.error && isAuthTokenError(res.error)) {
-                try { ss().setItem('nr_auth_why', String(res.error.message || res.error.code || 'token').slice(0, 60)); } catch (_) {}
+        var lastErr = '';
+        for (var attempt = 0; attempt < 4; attempt++) {
+            var res = null, thrown = null;
+            try { res = await client.auth.getSession(); } catch (e) { thrown = e; }
+            var err = thrown || (res && res.error);
+            if (err && isAuthTokenError(err)) {
+                try { ss().setItem('nr_auth_why', errText(err)); } catch (_) {}
                 markAuthBroken();
                 try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
                 clearSupabaseAuthStorage();
                 return null;
             }
-            if (res.data && res.data.session) {
+            if (res && res.data && res.data.session) {
                 clearAuthBroken();
                 return res.data.session;
             }
-            return null;
-        } catch (e) {
-            if (isAuthTokenError(e)) {
-                try { ss().setItem('nr_auth_why', String(e.message || 'token').slice(0, 60)); } catch (_) {}
-                markAuthBroken();
-                try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
-                clearSupabaseAuthStorage();
-            }
-            return null;
+            lastErr = err ? errText(err) : 'null';
+            if (!storedSession() || attempt === 3) break;
+            await sleep(500 * (attempt + 1));
         }
+        var sd = storedSession();
+        trace('nosess ' + lastErr + (sd ? ' stored exp=' + sd.exp : ' none'));
+        try { if (sd) ss().setItem('nr_auth_why', 'read:' + lastErr + ':exp=' + sd.exp); } catch (_) {}
+        return null;
     }
 
     function createClient(supabaseLib, url, key) {
@@ -212,6 +227,7 @@
         createClient: createClient,
         markAuthBroken: markAuthBroken,
         trace: trace,
+        storedSession: storedSession,
         lastTrace: lastTrace,
         authKeyCount: authKeyCount,
         clearAuthBroken: clearAuthBroken

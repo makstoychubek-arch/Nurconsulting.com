@@ -87,7 +87,22 @@ async function runRecover() {
     assert.strictEqual(localStorage.getItem('nr_auth_broken'), '1');
 }
 
-runRecover().then(() => {
+async function runTransient() {
+    // Сессия лежит в хранилище, но первые два чтения не удались (сеть/блокировка вкладок): человека не выбрасываем, читаем ещё раз.
+    let calls = 0;
+    const client = { auth: { async getSession() { calls++; return calls < 3 ? { data: { session: null }, error: { message: 'lock timeout' } } : { data: { session: { user: { id: 'u' } } }, error: null }; }, async signOut() {} } };
+    localStorage.setItem('sb-fiukyfyhotctvfdidktx-auth-token', '{"refresh_token":"x","expires_at":9999999999}');
+    const ses = await NrAuth.recoverBrokenSession(client);
+    assert.ok(ses && ses.user.id === 'u' && calls === 3, 'временный сбой чтения не считается выходом: попыток ' + calls);
+    assert.ok(localStorage.getItem('sb-fiukyfyhotctvfdidktx-auth-token'), 'сессия не стёрта');
+    // нет сохранённой сессии: не ждём и не повторяем
+    localStorage.removeItem('sb-fiukyfyhotctvfdidktx-auth-token');
+    let c2 = 0;
+    const none = await NrAuth.recoverBrokenSession({ auth: { async getSession() { c2++; return { data: { session: null }, error: null }; } } });
+    assert.strictEqual(none, null); assert.strictEqual(c2, 1, 'без сохранённой сессии один запрос');
+}
+
+runRecover().then(runTransient).then(() => {
     assert.strictEqual(console.__nrPublicMuted, undefined, 'node/test must not mute console');
 
     const origLog = console.log;
