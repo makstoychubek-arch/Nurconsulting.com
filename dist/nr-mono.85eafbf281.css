@@ -5057,3 +5057,8 @@ html body .nrp-b, html body .an2-b { min-width: 42px; width: 42px; padding: 0 !i
   html body .sidebar-rail, html body .sidebar-rail * { scrollbar-width: none !important; }
   html body .sidebar-rail::-webkit-scrollbar, html body .sidebar-rail *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 }
+
+/* Название раздела при наведении в тонком меню: минималистичная таблетка (владелец, 21 декабря 2026) */
+#nr-rail-tip { position: fixed; z-index: 10300; transform: translateY(-50%); padding: 6px 14px; border-radius: 999px; background: var(--text-primary); color: var(--bg-primary, var(--bg, #fff)); font: 800 12px/1 inherit; font-family: inherit; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; }
+#nr-rail-tip.on { opacity: 1; }
+@media (max-width: 768px) { #nr-rail-tip { display: none; } }

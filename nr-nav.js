@@ -425,6 +425,7 @@
             var inTimer = null, outTimer = null;
             doc.addEventListener('mouseover', function (e) {
                 var t = e.target, btn = t.closest && t.closest('#sidebar-app .rail-btn[data-flyout]');
+                if (btn && doc.documentElement.classList.contains('nr-rail-lock')) { clearTimeout(inTimer); return; } // тонкое меню: при наведении только название, список открывает нажатие
                 if (btn) {
                     clearTimeout(outTimer); clearTimeout(inTimer);
                     var id = btn.getAttribute('data-flyout');
@@ -448,6 +449,29 @@
         doc.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && doc.body.classList.contains('flyout-expanded') && root.closeSidebarMenus) root.closeSidebarMenus(true);
         });
+        // Подсказки меню (владелец, 21 декабря 2026): в тонком закреплённом меню при наведении только название раздела, в полном меню подсказок нет.
+        (function () {
+            var tip = null;
+            function strip() {
+                Array.prototype.forEach.call(doc.querySelectorAll('#sidebar-app .rail-btn, #sidebar-app .rail-logo'), function (b) {
+                    var l = b.querySelector('.rail-btn-lbl'), t = (l && l.textContent.trim()) || b.getAttribute('title') || b.getAttribute('data-tip');
+                    if (t) b.setAttribute('data-tip', t); b.removeAttribute('title');
+                });
+            }
+            function hide() { if (tip) tip.classList.remove('on'); }
+            doc.addEventListener('mouseover', function (e) {
+                strip();
+                var b = e.target.closest && e.target.closest('#sidebar-app .rail-btn[data-tip]');
+                if (!b || !doc.documentElement.classList.contains('nr-rail-lock')) { hide(); return; }
+                if (!tip) { tip = doc.createElement('div'); tip.id = 'nr-rail-tip'; doc.body.appendChild(tip); }
+                var r = b.getBoundingClientRect();
+                tip.textContent = b.getAttribute('data-tip');
+                tip.style.top = (r.top + r.height / 2) + 'px'; tip.style.left = (r.right + 12) + 'px';
+                tip.classList.add('on');
+            });
+            doc.addEventListener('mouseleave', hide); doc.addEventListener('click', hide, true);
+            strip();
+        })();
         doc.addEventListener('keydown', function (e) {
             if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-nrn]')) { e.preventDefault(); e.target.click(); }
         });
