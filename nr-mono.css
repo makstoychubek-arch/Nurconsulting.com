@@ -5045,3 +5045,8 @@ html body #ss-back { position: fixed; z-index: 10100; left: 50%; transform: tran
   html body:not(:has(#tab-dashboard.active)) .main-rail .main-content:not(#nr-x) { background: var(--surface-solid) !important; }
   html:not(:has(#tab-dashboard.active)) { --nr-frame: var(--surface-solid); }
 }
+
+/* Панели вкладок страниц: только значки, ширина не меняется при выборе (владелец, 21 декабря 2026: «без надписей, название и так сверху»).
+   Все страницы кроме дашборда и настроек (там своя таблетка с подписями). Название вкладки в подсказке (title). */
+html body .nrp-b.on span, html body .an2-b.on span { display: none !important; }
+html body .nrp-b, html body .an2-b { min-width: 42px; width: 42px; padding: 0 !important; gap: 0; }
