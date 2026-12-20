@@ -19155,7 +19155,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         }, 15000);
 
         const session = await window.NrAuth.recoverBrokenSession(supabase);
-        if (!session) { clearTimeout(window._nrOverlayWatchdog); var _why = 'nosession'; try { _why = 'nosession:' + (sessionStorage.getItem('nr_auth_why') || (sessionStorage.getItem('nr_logged_out') === '1' ? 'flag_logged_out' : (localStorage.getItem('nr_auth_broken') === '1' ? 'flag_broken' : 'empty'))); } catch (_) {} window.location.replace('/gate?why=' + encodeURIComponent(_why)); return; }
+        if (!session) { clearTimeout(window._nrOverlayWatchdog); var _why = 'nosession'; try { _why = 'nosession:' + (sessionStorage.getItem('nr_auth_why') || (sessionStorage.getItem('nr_logged_out') === '1' ? 'flag_logged_out' : (localStorage.getItem('nr_auth_broken') === '1' ? 'flag_broken' : 'empty'))); } catch (_) {} try { _why += '|keys=' + window.NrAuth.authKeyCount() + '|' + window.NrAuth.lastTrace(); } catch (_) {} window.location.replace('/gate?why=' + encodeURIComponent(_why)); return; }
 
         const allowed = await enforceAccessGate(session.user);
         if (!allowed) { clearTimeout(window._nrOverlayWatchdog); return; }
