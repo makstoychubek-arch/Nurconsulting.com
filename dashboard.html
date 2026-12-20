@@ -16,7 +16,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="447ed0a099">
+    <meta name="nr-build" content="390dc4180a">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6116,7 +6116,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.e1dd5238e5.css">
+<link rel="stylesheet" href="/dist/nr-mono.77a09022f3.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -7293,6 +7293,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         <div id="tab-phone-reviews" class="tab-content"><div id="pp-reviews" class="pp-host"></div></div>
 
         <div id="tab-ab-testing" class="tab-content space-y-4">
+            <div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b on" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b" data-staff="1" onclick="showTab('agents')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div>
             <div class="ads-hq-bulk ab-toolbar">
                 <button type="button" class="ab-new-pill" id="ab-new-btn" onclick="showNewTestForm()">+ Новый тест</button>
                 <div id="ab-mp" class="nr-mp ab-mp" role="group" aria-label="Площадка"><button type="button" data-mp="wb" class="on" aria-pressed="true" title="WB" aria-label="WB"><svg viewBox="0 0 30 14" aria-hidden="true"><text x="15" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">WB</text></svg></button><button type="button" data-mp="ozon" aria-pressed="false" title="Ozon" aria-label="Ozon"><svg viewBox="0 0 42 14" aria-hidden="true"><text x="21" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">Ozon</text></svg></button></div>
@@ -7737,6 +7738,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             </div>
         </div>
         <div id="tab-agents" class="tab-content space-y-5">
+            <div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b on" data-staff="1" onclick="showTab('agents')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div>
             <div class="agents-pages-tabs" id="agents-pages-tabs">
                 <button type="button" class="agents-page-tab active" data-agents-page="fns" onclick="showAgentsPage('fns')">Функции</button>
                 <button type="button" class="agents-page-tab" data-agents-page="cabs" onclick="showAgentsPage('cabs')">По кабинетам</button>
