@@ -5021,3 +5021,11 @@ html body #ss-back { position: fixed; z-index: 10100; left: 50%; transform: tran
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(td.rnp-section-fill, td.rnp-spark-col, tr.rnp-section-hdr td)::after { display: none !important; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td.rnp-spark-col > * { display: none !important; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr.rnp-meta-row td, td.rnp-meta-cell)::after { display: none !important; }
+
+/* ПК: все страницы кроме дашборда стоят как РНП (владелец, 21 декабря 2026, «точно так же, высота и отступы по бокам»):
+   название в одну строку без цепочки «Раздел › Подраздел» (шапка 66px), панель вкладок сразу под ней, по бокам 24px. */
+@media (min-width: 769px) {
+  html body .nr-crumbs.on, html.nr-f-crumb body .nr-crumbs { display: none !important; }
+  html body .main-rail .main-content:not(#nr-x), html body:has(.nr-crumbs.on) .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; --nr-pt: 62px; }
+  html body .main-rail .main-content:not(#nr-x) > .tab-content:not(#tab-dashboard):not(#tab-settings):not([id^="tab-rnp"]) { padding-left: 7px !important; padding-right: 7px !important; }
+}
