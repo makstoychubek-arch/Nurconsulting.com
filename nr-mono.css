@@ -5027,5 +5027,15 @@ html body #ss-back { position: fixed; z-index: 10100; left: 50%; transform: tran
 @media (min-width: 769px) {
   html body .nr-crumbs.on, html.nr-f-crumb body .nr-crumbs { display: none !important; }
   html body .main-rail .main-content:not(#nr-x), html body:has(.nr-crumbs.on) .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; --nr-pt: 62px; }
-  html body .main-rail .main-content:not(#nr-x) > .tab-content:not(#tab-dashboard):not(#tab-settings):not([id^="tab-rnp"]) { padding-left: 7px !important; padding-right: 7px !important; }
+  html body .main-rail .main-content:not(#nr-x) > .tab-content:not(#tab-dashboard):not([id^="tab-rnp"]) { padding-left: 7px !important; padding-right: 7px !important; }
+}
+
+/* Настройки в каркасе РНП (владелец, 21 декабря 2026, макет «Настройки в стиле РНП», «влей»): на всю ширину страницы,
+   группы одной таблеткой-переключателем с контуром, как панель вкладок РНП. */
+@media (min-width: 769px) {
+  html body #tab-settings.tab-content { max-width: none !important; margin: 0 !important; }
+  html body #tab-settings #settings-groups { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 14px; border: 1px solid var(--text-primary); border-radius: 999px; min-height: 0; flex-wrap: wrap; }
+  html body #tab-settings #settings-groups .nr-gt-g { padding: 8px 16px; font-size: 13px; }
+  html body #tab-settings #settings-groups[hidden] { display: none; }
+  html body #tab-settings .settings-section-tabs { max-width: 760px; }
 }
