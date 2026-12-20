@@ -15,8 +15,8 @@ import { isServiceAuthorized } from '../_shared/service-auth.ts';
 import { fetchSheetPlan, resolveActiveSheet } from '../_shared/alina-sheet-plan.ts';
 import { alinaWebhookSecret } from '../_shared/alina-webhook-secret.ts';
 
-const SUPER_ADMIN_EMAIL = 'global.pro.1004@gmail.com';
-const SUPER_ADMIN_ID = '2f7d8960-0df4-4a17-be70-f2cb2ac0032e';
+const SUPER_ADMIN_EMAIL = 'makstoychubek@gmail.com';
+const SUPER_ADMIN_ID = '' /* корневой владелец определяется по почте и флагу spaces.is_super_admin */;
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',

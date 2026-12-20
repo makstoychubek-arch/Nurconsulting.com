@@ -16,8 +16,8 @@ const CORS = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const SUPER_ADMIN_EMAIL = 'global.pro.1004@gmail.com';
-const SUPER_ADMIN_ID = '2f7d8960-0df4-4a17-be70-f2cb2ac0032e';
+const SUPER_ADMIN_EMAIL = 'makstoychubek@gmail.com';
+const SUPER_ADMIN_ID = '' /* корневой владелец определяется по почте и флагу spaces.is_super_admin */;
 const WB_STATS = 'https://statistics-api.wildberries.ru';
 const WB_ANALYTICS = 'https://seller-analytics-api.wildberries.ru';
 const WB_MARKET = 'https://marketplace-api.wildberries.ru';

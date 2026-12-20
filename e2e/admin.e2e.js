@@ -152,8 +152,8 @@ test('суперадмин назначает другого суперадми�
     await page.locator('.nra-side button[data-sec="acc"]').click();
     await page.locator('.nra-tabs button[data-ctab="staff"]').click();
     await page.locator('#nra-super').waitFor({ state: 'visible' });
-    assert.ok(/global\.pro\.1004@gmail\.com/.test(await page.locator('.nra-main').innerText()), 'владелец в списке');
-    assert.strictEqual(await page.locator('[data-unsuper="global.pro.1004@gmail.com"]').count(), 0, 'у владельца нет кнопки «снять»');
+    assert.ok(/makstoychubek@gmail\.com/.test(await page.locator('.nra-main').innerText()), 'владелец в списке');
+    assert.strictEqual(await page.locator('[data-unsuper="makstoychubek@gmail.com"]').count(), 0, 'у владельца нет кнопки «снять»');
     await page.locator('#nra-super').fill('нет-собаки');
     await page.locator('button[data-super]').click();
     assert.ok(/Введи почту целиком/.test(await page.locator('.nra-toast, .nru-toast').last().innerText()), 'плохая почта не принята');

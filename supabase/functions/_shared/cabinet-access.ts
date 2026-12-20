@@ -6,8 +6,8 @@
 // иначе он получил бы доступ к кабинетам всех остальных клиентов.
 // deno-lint-ignore-file no-explicit-any
 
-export const SUPER_ADMIN_EMAIL = 'global.pro.1004@gmail.com';
-export const SUPER_ADMIN_ID = '2f7d8960-0df4-4a17-be70-f2cb2ac0032e';
+export const SUPER_ADMIN_EMAIL = 'makstoychubek@gmail.com';
+export const SUPER_ADMIN_ID = '' /* корневой владелец определяется по почте и флагу spaces.is_super_admin */;
 
 export function isSuperAdminUser(user: { email?: string | null; id?: string } | null | undefined): boolean {
     if (!user) return false;

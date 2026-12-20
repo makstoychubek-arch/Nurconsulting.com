@@ -7,10 +7,11 @@ const fs = require('fs');
 const path = require('path');
 
 const read = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');
-const sql = read('supabase/migrations/20261005130000_super_admin_from_spaces.sql');
+const sql = read('supabase/migrations/20261221100000_super_admin_owner_root.sql');
 
-assert.ok(sql.includes("'global.pro.1004@gmail.com'") && sql.includes('2f7d8960-0df4-4a17-be70-f2cb2ac0032e'),
-    'the owner stays hard-coded and does not depend on the spaces table');
+assert.ok(sql.includes("= 'makstoychubek@gmail.com'") && !/is_super_admin\(\) returns boolean[\s\S]*global\.pro\.1004[\s\S]*\$\$;\s*-- 3\)/.test(sql),
+    'the owner is the root; the old account is no longer hard-coded in the function');
+assert.ok(/update public\.spaces set is_super_admin = false[^;]*global\.pro\.1004/.test(sql), 'old root account loses the flag');
 assert.ok(/s\.user_id = auth\.uid\(\)\s+and s\.is_super_admin = true\s+and s\.status = 'active'/.test(sql),
     'flag only counts for the caller\'s own active space');
 assert.ok(/security definer/i.test(sql) && /set search_path to 'public'/.test(sql), 'definer function with fixed search_path');

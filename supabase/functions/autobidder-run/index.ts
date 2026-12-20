@@ -20,8 +20,8 @@ const CORS = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const SUPER_ADMIN_EMAIL = 'global.pro.1004@gmail.com';
-const SUPER_ADMIN_ID = '2f7d8960-0df4-4a17-be70-f2cb2ac0032e';
+const SUPER_ADMIN_EMAIL = 'makstoychubek@gmail.com';
+const SUPER_ADMIN_ID = '' /* корневой владелец определяется по почте и флагу spaces.is_super_admin */;
 const STATS_DAYS = 3;
 const DEADBAND = 0.10;
 const SPEND_NO_ORDERS_RUB = 300;
