@@ -142,6 +142,7 @@
         try {
             var res = await client.auth.getSession();
             if (res.error && isAuthTokenError(res.error)) {
+                try { ss().setItem('nr_auth_why', String(res.error.message || res.error.code || 'token').slice(0, 60)); } catch (_) {}
                 markAuthBroken();
                 try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
                 clearSupabaseAuthStorage();
@@ -154,6 +155,7 @@
             return null;
         } catch (e) {
             if (isAuthTokenError(e)) {
+                try { ss().setItem('nr_auth_why', String(e.message || 'token').slice(0, 60)); } catch (_) {}
                 markAuthBroken();
                 try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
                 clearSupabaseAuthStorage();
