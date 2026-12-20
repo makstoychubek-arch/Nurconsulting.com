@@ -88,18 +88,25 @@ async function runRecover() {
 }
 
 async function runTransient() {
-    // Сессия лежит в хранилище, но первые два чтения не удались (сеть/блокировка вкладок): человека не выбрасываем, читаем ещё раз.
-    let calls = 0;
-    const client = { auth: { async getSession() { calls++; return calls < 3 ? { data: { session: null }, error: { message: 'lock timeout' } } : { data: { session: { user: { id: 'u' } } }, error: null }; }, async signOut() {} } };
-    localStorage.setItem('sb-fiukyfyhotctvfdidktx-auth-token', '{"refresh_token":"x","expires_at":9999999999}');
-    const ses = await NrAuth.recoverBrokenSession(client);
-    assert.ok(ses && ses.user.id === 'u' && calls === 3, 'временный сбой чтения не считается выходом: попыток ' + calls);
-    assert.ok(localStorage.getItem('sb-fiukyfyhotctvfdidktx-auth-token'), 'сессия не стёрта');
-    // нет сохранённой сессии: не ждём и не повторяем
-    localStorage.removeItem('sb-fiukyfyhotctvfdidktx-auth-token');
+    NrAuth.retryMs = 1;
+    const KEY = 'sb-fiukyfyhotctvfdidktx-auth-token';
+    // 1) Сессия в хранилище, getSession молча пуст, но обновление токена проходит: человека не выбрасываем.
+    localStorage.setItem(KEY, '{"refresh_token":"x","expires_at":1}');
+    let refreshed = 0;
+    const ok = await NrAuth.recoverBrokenSession({ auth: { async getSession() { return { data: { session: null }, error: null }; }, async refreshSession() { refreshed++; return refreshed < 3 ? { data: { session: null }, error: { message: 'Failed to fetch' } } : { data: { session: { user: { id: 'u' } } }, error: null }; }, async signOut() {} } });
+    assert.ok(ok && ok.user.id === 'u' && refreshed === 3, 'обновление токена повторяется при сбое сети: ' + refreshed);
+    assert.ok(localStorage.getItem(KEY), 'сессия не стёрта');
+    // 2) Сети нет совсем: вход не стираем, ставим offline
+    const off = await NrAuth.recoverBrokenSession({ auth: { async getSession() { return { data: { session: null }, error: null }; }, async refreshSession() { return { data: { session: null }, error: { message: 'Failed to fetch' } }; }, async signOut() {} } });
+    assert.strictEqual(off, null); assert.strictEqual(NrAuth.offline, true, 'нет связи: offline'); assert.ok(localStorage.getItem(KEY), 'вход сохранён');
+    // 3) Сервер явно отказал: вход стирается
+    let so = false;
+    const dead = await NrAuth.recoverBrokenSession({ auth: { async getSession() { return { data: { session: null }, error: null }; }, async refreshSession() { return { data: { session: null }, error: { message: 'Invalid Refresh Token: Already Used' } }; }, async signOut() { so = true; } } });
+    assert.strictEqual(dead, null); assert.strictEqual(NrAuth.offline, false); assert.ok(so && !localStorage.getItem(KEY), 'явный отказ стирает вход');
+    // 4) Нет сохранённой сессии: один запрос, без ожидания
     let c2 = 0;
     const none = await NrAuth.recoverBrokenSession({ auth: { async getSession() { c2++; return { data: { session: null }, error: null }; } } });
-    assert.strictEqual(none, null); assert.strictEqual(c2, 1, 'без сохранённой сессии один запрос');
+    assert.strictEqual(none, null); assert.strictEqual(c2, 1, 'без сохранённой сессии один запрос'); assert.strictEqual(NrAuth.offline, false);
 }
 
 runRecover().then(runTransient).then(() => {

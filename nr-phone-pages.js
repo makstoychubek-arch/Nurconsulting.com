@@ -156,7 +156,7 @@
     }
 
     // ===== Данные =====
-    function db() { try { return typeof supabase !== 'undefined' ? supabase : null; } catch (e) { return null; } }
+    function db() { try { var c = typeof supabase !== 'undefined' ? supabase : null; return c && typeof c.from === 'function' ? c : null; } catch (e) { return null; } }
     function cab() { try { return (typeof currentCabinetId !== 'undefined' ? currentCabinetId : '') || localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
     function rd(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
     function wr(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без памяти */ } }

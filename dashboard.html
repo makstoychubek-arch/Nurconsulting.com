@@ -24,7 +24,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="4990a05709">
+    <meta name="nr-build" content="5d02263550">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -8235,7 +8235,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
 <script src="/dist/nr-nav.7a74bfc84e.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
-<script src="/dist/nr-dash-blocks.866a3365f0.min.js"></script><script src="/dist/nr-ob.6263f6d73b.min.js"></script><script src="/dist/nr-fin.154e64c1e9.min.js"></script><script src="/dist/nr-glass-pl.6a03ff4ebf.min.js"></script><script src="/dist/nr-leaks.c11bfb9075.min.js"></script><script src="/dist/nr-tasks.95ca4303b9.min.js"></script><script src="/dist/nr-promo.c510e97c3c.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.31c5f7c0cc.min.js"></script>
+<script src="/dist/nr-dash-blocks.866a3365f0.min.js"></script><script src="/dist/nr-ob.12f8d97b72.min.js"></script><script src="/dist/nr-fin.154e64c1e9.min.js"></script><script src="/dist/nr-glass-pl.6a03ff4ebf.min.js"></script><script src="/dist/nr-leaks.c11bfb9075.min.js"></script><script src="/dist/nr-tasks.95ca4303b9.min.js"></script><script src="/dist/nr-promo.c510e97c3c.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.9c0b15f9b5.min.js"></script>
 <script src="/dist/nr-foot.83a6f84578.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -19160,6 +19160,17 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         }, 15000);
 
         const session = await window.NrAuth.recoverBrokenSession(supabase);
+        if (!session && window.NrAuth.offline) {
+            // Вход сохранён, но сервер сейчас недоступен (сон, нет сети): не выбрасываем на заглушку, а повторяем.
+            clearTimeout(window._nrOverlayWatchdog);
+            try { if (window.NrUi) window.NrUi.toast('info', 'Нет связи, повторяем', '', { sticky: true, key: 'auth-offline' }); } catch (_) {}
+            var _nrRetry = setInterval(async function () {
+                var s2 = await window.NrAuth.recoverBrokenSession(supabase);
+                if (s2) { clearInterval(_nrRetry); window.location.reload(); }
+                else if (!window.NrAuth.offline) { clearInterval(_nrRetry); window.location.replace('/gate?why=nosession:retry'); }
+            }, 5000);
+            return;
+        }
         if (!session) { clearTimeout(window._nrOverlayWatchdog); var _why = 'nosession'; try { _why = 'nosession:' + (sessionStorage.getItem('nr_auth_why') || (sessionStorage.getItem('nr_logged_out') === '1' ? 'flag_logged_out' : (localStorage.getItem('nr_auth_broken') === '1' ? 'flag_broken' : 'empty'))); } catch (_) {} try { _why += '|keys=' + window.NrAuth.authKeyCount() + '|' + window.NrAuth.lastTrace(); } catch (_) {} window.location.replace('/gate?why=' + encodeURIComponent(_why)); return; }
 
         const allowed = await enforceAccessGate(session.user);
@@ -19732,10 +19743,10 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         var dbSuper = false; // супер-админ по базе (флаг в spaces): так холст открывается и тем, кого владелец назначил в настройках
         function boot() {
             if (!window.NrAdmin) return;
-            window.NrAdmin.init({ supabase: supabase, isSuperAdmin: function () { return isSuperAdmin === true || dbSuper; } });
+            window.NrAdmin.init({ supabase: supabase, isSuperAdmin: function () { return (typeof isSuperAdmin !== 'undefined' && isSuperAdmin === true) || dbSuper; } });
             var tries = 0, t = setInterval(function () {
                 tries++;
-                if (isSuperAdmin === true || tries > 20) { clearInterval(t); return; }
+                if ((typeof isSuperAdmin !== 'undefined' && isSuperAdmin === true) || tries > 20) { clearInterval(t); return; }
                 if (typeof currentUserId !== 'string' || !currentUserId) return;
                 clearInterval(t);
                 supabase.rpc('is_super_admin').then(function (r) { dbSuper = !!(r && r.data === true); });
