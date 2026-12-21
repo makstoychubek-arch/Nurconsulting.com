@@ -416,7 +416,15 @@
             '<span class="adm-mm"><span class="adm-n adm-bid" data-l="Ставка">' + admBidText(key, camp) + '</span>' +
             '<span class="adm-n" data-l="Клики">' + esc(m('clicks')) + '</span><span class="adm-n adm-x" data-l="CTR">' + esc(m('ctr')) + '</span><span class="adm-n" data-l="Заказы">' + esc(m('orders')) + '</span></span>' +
             '<span class="adm-fc">' + (root.AdvShelves ? root.AdvShelves.slotHtml(cab.id, camp.wbId) : '') + '</span><span class="adm-ar">›</span>' +
-            '</div>' + (open ? admDetHtml(key, cab, camp, kind, live) : '') + (S.open[key] ? bodyHtml(key, cab, camp, kind, live) : '') + '</article>';
+            '</div>' + (open ? admModalHtml(key, cab, camp, kind, live) : '') + (S.open[key] ? bodyHtml(key, cab, camp, kind, live) : '') + '</article>';
+    }
+    /* Карточка кампании в окне по центру (вместо раскрытия строки вниз, 22 декабря 2026): стекло и размытый фон как у всех окон. */
+    function admModalHtml(key, cab, camp, kind, live) {
+        var sb = admSub(camp, kind);
+        return '<div class="adm-mo" popover="manual" data-key="mo:' + esc(key) + '"><div class="adm-mc" role="dialog" aria-modal="true">' +
+            '<div class="adm-mh"><div class="adm-ph">' + mainPhotoHtml(cab, camp, kind) + '</div><div class="adm-mt"><b>' + esc(camp.name) + '</b><small><span class="adm-dot' + (live ? '' : ' off') + '"></span><span class="adm-cp" data-cp="' + esc(camp.wbId) + '" title="Копировать номер">' + esc(camp.wbId) + '</span> · ' + esc((kind === 'cpm' ? 'CPM' : 'CPC') + (sb && sb[1] ? ', ' + sb[1] : '')) + (live ? '' : ' · пауза') + '</small></div>' +
+            '<button type="button" class="adm-x" data-pact="mclose" data-key="' + esc(key) + '" aria-label="Закрыть">×</button></div>' +
+            admDetHtml(key, cab, camp, kind, live) + '</div></div>';
     }
     function admDetHtml(key, cab, camp, kind, live) {
         var A = root.AdsHQ, m = function (k) { return A && A.formatMetric ? A.formatMetric(camp, k) : '—'; };
@@ -576,7 +584,7 @@
     function showModals() {
         if (!CAN_POP) return;
         var host = $('adv-pulse'); if (!host) return;
-        Array.prototype.forEach.call(host.querySelectorAll('.adp2-row.open > .adp2-body[popover]'), function (b) {
+        Array.prototype.forEach.call(host.querySelectorAll('.adp2-row.open > .adp2-body[popover], .adm-row.exp > .adm-mo[popover]'), function (b) {
             try { if (!b.matches(':popover-open')) b.showPopover(); } catch (e) { /* остаётся fixed из CSS */ }
         });
     }
@@ -913,6 +921,8 @@
         var tmp = doc.createElement('div'); tmp.innerHTML = admRowHtml(f.cab, f.camp);
         freezeSlots(el, tmp);
         // Закрытие окна: морфинг не удаляет блок с полями ввода, поэтому убираем окно сами
+        var oldMo = el.querySelector(':scope > .adm-mo');
+        if (oldMo && !tmp.querySelector('.adm-mo')) { try { if (oldMo.matches(':popover-open')) oldMo.hidePopover(); } catch (e) { /* уже закрыт */ } oldMo.remove(); }
         var oldBody = el.querySelector(':scope > .adp2-body');
         if (oldBody && !tmp.querySelector('.adp2-body')) { try { if (oldBody.matches(':popover-open')) oldBody.hidePopover(); } catch (e) { /* уже закрыт */ } oldBody.remove(); }
         // Патчим узел на месте, а не меняем целиком: replaceWith сбрасывал ползунок/фокус
@@ -1344,12 +1354,14 @@
             try { Promise.resolve(root.navigator.clipboard.writeText(v)).catch(function () {}); } catch (er) { /* без буфера */ }
             toast('Скопировано ' + esc(v)); return;
         }
+        if (e.target.classList && e.target.classList.contains('adm-mo')) { var mk = (e.target.closest('.adm-row') || {}).dataset; if (mk && mk.key) { S.exp[mk.key] = false; patchRow(mk.key); return; } }
         // клик по затемнению вокруг окна кампании закрывает его
         if (e.target.classList && e.target.classList.contains('adp2-row') && e.target.classList.contains('open')) { var ck = e.target.dataset.key; S.open[ck] = false; patchRow(ck); return; }
         var t = e.target.closest('[data-pact]');
         closeMenus(t && t.closest('.cw-dots'));
         if (!t) return;
         var key = t.dataset.key, act = t.dataset.pact;
+        if (act === 'mclose') { S.exp = S.exp || {}; S.exp[key] = false; patchRow(key); return; }
         if (act === 'exp') {
             if (e.target.closest('.adm-cp')) return;
             S.exp = S.exp || {}; S.exp[key] = !S.exp[key];
@@ -1526,6 +1538,7 @@
         S.view = 'pulse'; // таблица убрана: один вид, список как в макете
         doc.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || doc.querySelector('.adp2-ov')) return; Object.keys(S.open).forEach(function (k) { if (S.open[k]) { S.open[k] = false; patchRow(k); } }); });
         doc.addEventListener('advctl:change', function (e) { var k = e && e.detail && e.detail.key; if (k && S.open[k]) patchRow(k); });
+        doc.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !S.exp) return; Object.keys(S.exp).forEach(function (k) { if (S.exp[k]) { S.exp[k] = false; patchRow(k); } }); });
         host.addEventListener('click', onClick); host.addEventListener('input', onInput); host.addEventListener('change', onChange); host.addEventListener('keydown', onKey);
         mountSwitch();
         /* подсказка по типу кампании: появляется сразу */
