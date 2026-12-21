@@ -41,7 +41,16 @@ const tables = {
         assert.strictEqual(await rows(), 2, 'Общее показывает всё');
         await page.click('.rps-tabs .rnp-sheet-tab[data-v="6"]');
         assert.strictEqual(await rows(), 1, 'фото выбирает группу артикула');
-        assert.ok(await page.$('#rp-unit-inline'), 'под выбранным артикулом есть место для юнит-экономики');
+        assert.ok(await page.$('#rp-unit-inline'), 'под полосой есть место для юнит-экономики');
+        assert.ok(await page.evaluate(() => !!(document.getElementById('rp-unit-inline').compareDocumentPosition(document.querySelector('#rnp-prices-pane > .rp-stage')) & 4)), 'расчёт сразу под полосой, выше строк цен');
+        await page.click('.rps-tabs .rnp-sheet-tab[data-v="1"]');
+        await page.click('.rps-tabs .rnp-sheet-tab[data-v="2"]');
+        assert.strictEqual(await page.$$eval('.rps-tabs .rnp-sheet-tab.active', (x) => x.length), 3, 'можно выбрать несколько артикулов');
+        assert.strictEqual(await rows(), 2, 'видны группы всех выбранных');
+        await page.waitForSelector('#rp-unit-inline .ru-all', { timeout: 10000 });
+        await page.setViewportSize({ width: 1600, height: 800 }); await page.waitForTimeout(500);
+        await page.screenshot({ path: '/tmp/prices-multi.png' });
+        assert.ok(await page.$('.rail-btn[data-go="goods"].active'), '«Товары» в меню отдельным пунктом');
         const tabs = await page.$$eval('.rp-subtabs button', (b) => b.map((x) => x.textContent));
         assert.deepStrictEqual(tabs, ['Юнит', 'Заказ на производство', 'GTIN'], 'вкладки: ' + tabs);
         const pg = await page.evaluate(() => window.NrRnpPrices._parseGtin('GTIN\tБРЕНД\tФУНКЦИОНАЛЬНОЕ НАЗВАНИЕ\tРАЗНОВИДНОСТЬ\n04707278370014\tAiLIN\tПиджак\tПиджак_серый, р 40\n4707278370021\tAiLIN\tПиджак\tПиджак_серый, р 42\n'));

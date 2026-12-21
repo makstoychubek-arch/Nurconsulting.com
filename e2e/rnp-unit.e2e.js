@@ -114,8 +114,8 @@ const tables = {
         assert.ok(await page.evaluate(() => document.querySelector('#fly-rnp [data-nrn="rnp:prices"]').classList.contains('active') || /Товары/.test(document.getElementById('page-title').textContent)), 'мы на странице «Товары»');
         await page.evaluate(() => window.NrRnpPrices.setView('unit'));
         await page.waitForSelector('.ru-t2', { timeout: 8000 });
-        assert.ok(await page.evaluate(() => /Юнит/.test(document.getElementById('page-title').textContent)), 'заголовок страницы «Юнит-экономика»');
-        assert.ok(await page.evaluate(() => /Товары/.test(document.querySelector('.nr-crumbs').textContent)), 'в цепочке сверху «Товары › Юнит-экономика»');
+        assert.ok(await page.evaluate(() => /Товары/.test(document.getElementById('page-title').textContent)), 'заголовок страницы «Товары»');
+        assert.ok(await page.evaluate(() => /Товары/.test(document.querySelector('.nr-crumbs').textContent)), 'в цепочке сверху «Товары»');
         console.log('ok   юнит-экономика внутри «Товаров»: вкладки наверху, переключение туда и обратно');
         assert.deepStrictEqual(env.errors.filter((e) => !/404|favicon/.test(e)), [], 'в консоли нет ошибок');
         console.log('e2e юнит-экономики: все проверки прошли');

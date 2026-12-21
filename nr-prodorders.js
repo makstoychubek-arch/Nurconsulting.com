@@ -98,7 +98,7 @@
             return '<button type="button" class="po-chip' + (x.id === g.id ? ' on' : '') + '" data-g="' + x.id + '">' + esc(x.t) + ' <b>' + nf(n) + '</b></button>';
         }).join('');
         var cards = ORDERS.filter(function (o) { return o.g === g.id; }).map(function (o) { return tableHtml(o, g); }).join('');
-        var tb = ''; try { tb = '<div class="rp-tools">' + root.NrRnpPrices.tabsHtml('orders') + '</div>'; } catch (er) { /* вкладки подставятся при следующей отрисовке */ }
+        var tb = ''; try { tb = '<div class="rps-row">' + root.NrRnpPrices.tabsHtml('orders') + '</div>'; } catch (er) { /* вкладки подставятся при следующей отрисовке */ }
         p.innerHTML = tb + '<div class="po-wrap"><div class="po-bar"><div class="po-chips">' + chips + '</div><a class="po-dl" href="/img/po/' + g.pdf + '" download>Скачать PDF</a></div>' + cards + '</div>';
     }
     function onClick(e) {

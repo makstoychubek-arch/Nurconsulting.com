@@ -9,7 +9,7 @@
     var PAYOUT = 0.70;      // примерная доля цены, которую WB перечисляет продавцу (по финотчётам 70–72%)
     var LOW_PROFIT = 300;   // ниже этой прибыли на штуку (до логистики) строка красная и кнопка переспрашивает
     var CATS = ['Костюмы классические', 'Свитера', 'Пиджаки', 'Спортивные костюмы', 'Летние костюмы', 'Платья и верхняя одежда', 'Другое'];
-    var S = { rules: {}, rulesCab: '', cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, gb: {}, gopen: {}, pick: { g: '', nm: '' }, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
+    var S = { rules: {}, rulesCab: '', cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, gb: {}, gopen: {}, pick: { nms: [] }, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
 
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function fmt(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -175,9 +175,14 @@
     /* ───── отрисовка ───── */
     var CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
     // Подразделы страницы «Товары»: сами товары и юнит-экономика (одна страница, две вкладки наверху)
+    var VW_ICO = {
+        prices: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/>',
+        orders: '<path d="M3 21V10l6 4v-4l6 4V5h6v16z"/>',
+        gtin: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/>'
+    };
     function subTabs(on) {
         var t = [['prices', 'Юнит', on === 'prices' || on === 'unit'], ['orders', 'Заказ на производство', on === 'orders'], ['gtin', 'GTIN', on === 'gtin']];
-        return '<div class="rp-subtabs">' + t.map(function (x) { return '<button type="button" class="' + (x[2] ? 'on' : '') + '" data-vw="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+        return '<div class="rp-subtabs nrp-pill">' + t.map(function (x) { return '<button type="button" class="nrp-b' + (x[2] ? ' on' : '') + '" data-vw="' + x[0] + '" title="' + x[1] + '" aria-label="' + x[1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + VW_ICO[x[0]] + '</svg><span>' + x[1] + '</span></button>'; }).join('') + '</div>';
     }
     var GEAR_BTN = '<button type="button" class="rp-gear" data-act="settings" title="Настройки" aria-label="Настройки товаров"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
     function schedule() { if (S.raf) return; S.raf = root.requestAnimationFrame ? root.requestAnimationFrame(function () { S.raf = 0; paint(); }) : (paint(), 0); }
@@ -361,7 +366,7 @@
         var pane = doc.getElementById('rnp-prices-pane'); if (!pane || S.view !== 'prices') return;
         var m = mpMode();
         if (m === 'wb') { paintWb(); return; }
-        if (m === 'all') paintWb(); else pane.innerHTML = '<div class="rp-tools">' + subTabs('prices') + GEAR_BTN + '</div>';
+        if (m === 'all') paintWb(); else pane.innerHTML = '<div class="rps-row">' + subTabs('prices') + GEAR_BTN + '</div>';
         var sc = pane.scrollTop;
         pane.insertAdjacentHTML('beforeend', (m === 'all' ? '<div class="rp-cat">Ozon</div>' : '') + ozHtml());
         pane.scrollTop = sc;
@@ -386,25 +391,34 @@
         return out;
     }
     // Верхняя полоса «как в РНП» (владелец, 22 декабря 2026): «Общее», группы со слоями и фото артикулов; высота та же, что у полосы РНП
+    function picked() { return S.pick.nms; }
+    function isPicked(nm) { return S.pick.nms.indexOf(String(nm)) >= 0; }
+    // Выбор как в РНП: «Общее», группа целиком, один артикул или несколько (нажатие добавляет и убирает)
+    function togglePick(type, val) {
+        if (type === 'all') { S.pick = { nms: [] }; return; }
+        var add = type === 'g' ? ((S.gmap[val] && S.gmap[val].nms) || []).map(String) : [String(val)];
+        var full = add.every(isPicked), nms = S.pick.nms.filter(function (n) { return add.indexOf(n) < 0; });
+        S.pick = { nms: full ? nms : nms.concat(add) };
+    }
     function stripHtml() {
-        var keys = Object.keys(S.gmap), pk = S.pick, total = S.arts.length;
-        var allOn = !pk.g && !pk.nm;
-        var all = '<div class="rnp-pin"><button type="button" class="rnp-all-btn' + (allOn ? ' active' : '') + '" data-pk="all" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>' + total + '</span></button></div>';
+        var keys = Object.keys(S.gmap), total = S.arts.length;
+        var allOn = !picked().length;
+        var all = '<div class="rnp-pin">' + subTabs('prices') + '<button type="button" class="rnp-all-btn' + (allOn ? ' active' : '') + '" data-pk="all" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>' + total + '</span></button></div>';
         var byNm = {}; S.arts.forEach(function (a) { byNm[a.nm_id] = a; });
         var gs = keys.map(function (k) {
-            var g = S.gmap[k], on = pk.g === k, has = on || (pk.nm && g.nms.some(function (n) { return String(n) === String(pk.nm); }));
+            var g = S.gmap[k], on = g.nms.length && g.nms.every(isPicked), has = g.nms.some(isPicked);
             var tabs = g.nms.map(function (nm) {
                 var a = byNm[nm]; if (!a) return '';
                 var u = pic(a);
-                return '<div class="rnp-sheet-tab rnp-tab-photoonly' + (String(pk.nm) === String(nm) ? ' active' : '') + '" role="button" tabindex="0" data-pk="nm" data-v="' + nm + '" title="' + esc((a.name || '') + ' · WB ' + nm) + '">' + (u ? '<img class="rnp-tab-img" src="' + esc(u) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</div>';
+                return '<div class="rnp-sheet-tab rnp-tab-photoonly' + (isPicked(nm) ? ' active' : '') + '" role="button" tabindex="0" data-pk="nm" data-v="' + nm + '" title="' + esc((a.name || '') + ' · WB ' + nm) + '">' + (u ? '<img class="rnp-tab-img" src="' + esc(u) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</div>';
             }).join('');
             return '<div class="rnp-cat-group"><div class="rnp-cat-header' + (has ? ' has-active' : '') + '"><span class="rnp-cat-name">' + esc(g.title) + '</span><span class="rnp-cat-count">' + g.nms.length + '</span><button type="button" class="rnp-cat-sigma' + (on ? ' active' : '') + '" data-pk="g" data-v="' + k + '" title="Общее по группе" aria-label="Общее по группе"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button></div><div class="rnp-cat-tabs">' + tabs + '</div></div>';
         }).join('');
-        return '<div class="rnp-sheet-tabs rps-tabs">' + all + gs + '</div>';
+        return '<div class="rps-row"><div class="rnp-sheet-tabs rps-tabs">' + all + gs + '</div>' + GEAR_BTN + '</div>';
     }
     function paintWb() {
         var pane = doc.getElementById('rnp-prices-pane'); if (!pane || S.view !== 'prices') return;
-        var legend = '<div class="rp-tools">' + subTabs('prices') + GEAR_BTN + '</div>';
+        var legend = '<div class="rps-row">' + subTabs('prices') + GEAR_BTN + '</div>';
         if (!S.arts.length) {
             pane.innerHTML = legend + '<div class="rp-stage">' + (S.load.arts ? skeleton() : '<div class="rp-empty"><b>В этом кабинете пока нет артикулов в РНП</b><p>Добавьте артикулы в РНП, и они появятся здесь по склейкам.</p></div>') + '</div>';
             return;
@@ -417,7 +431,7 @@
                 '<div class="rp-shelf">' + sp.shelf + '</div>' +
                 '<div class="rp-side">' + rings(g, key) + '<div class="rp-acts"><button type="button" class="rp-btn" data-act="price" data-g="' + key + '">Цена</button>' + autoChip(key) + '</div></div>' + sp.sub + '</div>';
         }
-        function shown(key) { var pk = S.pick; if (!pk.g && !pk.nm) return true; if (pk.g) return key === pk.g; return (S.gmap[key].nms || []).some(function (n) { return String(n) === String(pk.nm); }); }
+        function shown(key) { return !picked().length || (S.gmap[key].nms || []).some(isPicked); }
         if (rg.length) {
             // Группы, названия и порядок общие с РНП (rnp_settings: groupNames, groupOrder, artOrder), одна группа = один блок
             html = rgBuild(rg, S.ord, S.stock, S.prices, S.sal, { fbo: S.fbo, fbs: S.fbs }).map(function (g) {
@@ -437,7 +451,7 @@
                 }).join('');
             }).join('');
             strip = stripHtml(null);
-            if (S.pick.g || S.pick.nm) html = html.split('<div class="rp-cat">').filter(Boolean).map(function (blk) { return blk.split('<div class="rp-row">').map(function (part, i) { if (!i) return ''; var m = part.match(/data-g="(g\d+)"/); return m && shown(m[1]) ? '<div class="rp-row">' + part : ''; }).join(''); }).join('');
+            if (picked().length) html = html.split('<div class="rp-cat">').filter(Boolean).map(function (blk) { return blk.split('<div class="rp-row">').map(function (part, i) { if (!i) return ''; var m = part.match(/data-g="(g\d+)"/); return m && shown(m[1]) ? '<div class="rp-row">' + part : ''; }).join(''); }).join('');
         }
         var nsel = Object.keys(S.sel).length, bar = '';
         if (nsel) {
@@ -445,10 +459,11 @@
             bar = '<div class="rp-bar"><b>Выбрано ' + nsel + '</b><span class="rp-barn">' + esc(names) + (nsel > 3 ? ' и ещё ' + (nsel - 3) : '') + '</span><span class="rp-sp"></span>' +
                 '<button type="button" class="rp-btn w" data-act="price" data-g="sel">Изменить цену</button><button type="button" class="rp-btn" data-act="move" data-g="sel">Перенести в склейку</button><button type="button" class="rp-btn" data-act="clear">Снять выбор</button></div>';
         }
-        var sc = pane.scrollTop;
-        pane.innerHTML = legend + strip + '<div class="rp-stage">' + html + '</div>' + (S.pick.nm ? '<div id="rp-unit-inline"></div>' : '') + '<div class="rp-foot">' + total + ' артикулов</div>' + bar;
+        var sc = pane.scrollTop, old = pane.querySelector('.rps-tabs'), sx = old ? old.scrollLeft : 0;
+        pane.innerHTML = strip + (picked().length ? '<div id="rp-unit-inline"></div>' : '') + '<div class="rp-stage">' + html + '</div><div class="rp-foot">' + total + ' артикулов</div>' + bar;
         pane.scrollTop = sc;
-        if (S.pick.nm) { if (!U.arts.length || U.cab !== cabId()) openUnit(); else paintUnit(); }
+        if (sx) { var st2 = pane.querySelector('.rps-tabs'); if (st2) st2.scrollLeft = sx; }
+        if (picked().length) { if (!U.arts.length || U.cab !== cabId()) openUnit(); else paintUnit(); }
     }
     /* ───── Загрузка себестоимости таблицей (артикул WB и цена за штуку) ─────
        Вставляем строки «название  артикул  себестоимость» (из Excel). Находим артикулы кабинета и пишем себестоимость; ничего не удаляем,
@@ -977,7 +992,11 @@
     function paintUnit() {
         var inl = S.view === 'prices';   // «Юнит»: цены и юнит-экономика одной страницей, расчёт под выбранным артикулом
         var pane = doc.getElementById(inl ? 'rp-unit-inline' : 'rnp-unit-pane'); if (!pane || (!inl && S.view !== 'unit')) return;
-        if (inl) { if (!S.pick.nm) { pane.innerHTML = ''; return; } U.nm = String(S.pick.nm); U.all = false; var ugs = uGroups(); for (var ui = 0; ui < ugs.length; ui++) if (ugs[ui].items.some(function (a) { return String(a.nm_id) === U.nm; })) { U.gi = ui; break; } }
+        if (inl) {
+            if (!picked().length) { pane.innerHTML = ''; return; }
+            if (picked().length > 1 && U.arts.length) { var many = U.arts.filter(function (a) { return isPicked(a.nm_id); }); pane.innerHTML = '<div class="ru-inl">' + (uAllBody(many) || '<p class="rp-hint">По выбранным артикулам за ' + UDAYS + ' дней продаж не было.</p>') + '</div>'; return; }
+        }
+        if (inl) { U.nm = picked()[0]; U.all = false; var ugs = uGroups(); for (var ui = 0; ui < ugs.length; ui++) if (ugs[ui].items.some(function (a) { return String(a.nm_id) === U.nm; })) { U.gi = ui; break; } }
         if (!U.arts.length) { pane.innerHTML = (inl ? '' : '<div class="rp-tools">' + subTabs('unit') + '</div>') + '<div class="rp-stage">' + (U.load ? skeleton() : '<div class="rp-empty"><b>Пока нет данных для юнит-экономики</b><p>Нужны артикулы РНП и продажи за последние ' + UDAYS + ' дней.</p></div>') + '</div>'; return; }
         var groups = uGroups();
         if (!groups.length) { pane.innerHTML = '<div class="rp-tools">' + subTabs('unit') + '</div><div class="rp-stage"><div class="rp-empty"><b>Нет артикулов с продажами</b><p>За последние ' + UDAYS + ' дней продаж не было, расчёт строить не из чего.</p></div></div>'; return; }
@@ -1075,7 +1094,7 @@
         var q = G.q.trim().toLowerCase(), list = q ? G.rows.filter(function (r) { return (r.gtin + ' ' + r.brand + ' ' + r.name + ' ' + r.variant).toLowerCase().indexOf(q) >= 0; }) : G.rows;
         var body = list.slice(0, 600).map(function (r) { return '<tr><td class="gt-c">' + esc(r.gtin) + '</td><td>' + esc(r.brand) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.variant) + '</td></tr>'; }).join('');
         var empty = !G.rows.length ? '<div class="rp-empty"><b>' + (G.load ? 'Загружаем GTIN' : 'GTIN пока не загружены') + '</b><p>Скопируйте лист «GTINкоды» из таблицы «Логистика ZEVINA» (все ячейки с шапкой) и нажмите «Вставить из таблицы», либо загрузите CSV.</p></div>' : '';
-        pane.innerHTML = '<div class="rp-tools">' + subTabs('gtin') + '</div>' +
+        pane.innerHTML = '<div class="rps-row">' + subTabs('gtin') + '</div>' +
             '<div class="gt-bar"><input class="gt-q" type="search" placeholder="Поиск по GTIN, названию, цвету" value="' + esc(G.q) + '" aria-label="Поиск"><span class="gt-n">' + (list.length === G.rows.length ? G.rows.length + ' кодов' : list.length + ' из ' + G.rows.length) + '</span><span class="rp-sp"></span>' +
             '<button type="button" class="rp-btn" data-gt="paste">Вставить из таблицы</button><label class="rp-btn gt-file">Загрузить CSV<input type="file" accept=".csv,.tsv,.txt" hidden></label>' + (G.msg ? '<span class="gt-msg">' + esc(G.msg) + '</span>' : '') + '</div>' +
             (G.rows.length ? '<div class="gt-wrap"><table class="gt-t"><thead><tr><th>GTIN</th><th>Бренд</th><th>Название</th><th>Разновидность (цвет, размер)</th></tr></thead><tbody>' + body + '</tbody></table>' + (list.length > 600 ? '<p class="rp-hint">Показаны первые 600, уточните поиск.</p>' : '') + '</div>' : empty);
@@ -1161,7 +1180,7 @@
         pane.addEventListener('click', function (e) {
             var b;
             if ((b = e.target.closest('[data-vw]'))) { setView(b.getAttribute('data-vw')); return; }
-            if ((b = e.target.closest('[data-pk]'))) { var pt = b.getAttribute('data-pk'), pv = b.getAttribute('data-v') || ''; S.pick = pt === 'all' ? { g: '', nm: '' } : pt === 'g' ? { g: S.pick.g === pv ? '' : pv, nm: '' } : { g: '', nm: String(S.pick.nm) === pv ? '' : pv }; paint(); return; }
+            if ((b = e.target.closest('[data-pk]'))) { togglePick(b.getAttribute('data-pk'), b.getAttribute('data-v') || ''); paint(); return; }
             if ((b = e.target.closest('[data-oact]'))) { ozAct(b); return; }
             if ((b = e.target.closest('[data-ock]'))) { var bk = b.getAttribute('data-ock'); if (OZ.sel[bk]) delete OZ.sel[bk]; else OZ.sel[bk] = true; paint(); return; }
             if ((b = e.target.closest('[data-gck]'))) { var gk = b.getAttribute('data-gck'), mem = S.gb[gk] || [], all = mem.every(function (n) { return S.sel[n]; }); mem.forEach(function (n) { if (all) delete S.sel[n]; else S.sel[n] = true; }); paint(); return; }
@@ -1183,7 +1202,7 @@
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }
     // Сайт сообщает о смене кабинета событием document «cabinet-changed» (кабинет к этому моменту уже выбран): сбрасываем чужие данные и грузим новые
-    function onCabinetChanged() { S.pick = { g: '', nm: '' }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); }
+    function onCabinetChanged() { S.pick = { nms: [] }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); }
     doc.addEventListener('cabinet-changed', onCabinetChanged);
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') uPop(null); });
     doc.addEventListener('nr-mp-change', function () { if (S.view === 'prices') { if (mpMode() !== 'wb') loadOz(); else paint(); } });

@@ -285,10 +285,20 @@
             });
         });
     }
+    // «Товары» отдельный пункт меню: это виды цен, заказа на производство и GTIN внутри вкладки РНП
+    var GOODS = { prices: 1, unit: 1, orders: 1, gtin: 1 };
+    function syncGoods(tab) {
+        var g = doc.querySelector('.rail-btn[data-go="goods"]'), r = doc.querySelector('.rail-btn[data-tab="rnp"]:not([data-go])');
+        if (!g || !r) return;
+        var on = tab === 'rnp' && !!GOODS[currentItem('rnp')];
+        g.classList.toggle('active', on);
+        if (tab === 'rnp') r.classList.toggle('active', !on);
+    }
     function refresh() {
         var tab = curTab(), staff = isStaffUser();
         restore(tab);
         syncBars(tab, staff);
+        syncGoods(tab);
         // подсветка пунктов в панелях и скрытие лишних
         Object.keys(SECTIONS).forEach(function (t) {
             var s = SECTIONS[t], f = doc.getElementById(s.fly); if (!f) return;
@@ -310,7 +320,7 @@
         if (s && !(tab === 'advertising' && root._advView === 'detail')) {
             var cur = currentItem(tab) || (s.items.filter(function (x) { return x.dflt; })[0] || {}).id;
             var it = s.items.filter(function (x) { return x.id === cur; })[0];
-            if (it) { label = (tab === 'rnp' && it.id === 'rnp') ? '' : it.label; secTitle = it.crumb || s.title; go1 = it.go || (s.items.filter(function (x) { return x.dflt; })[0] || it).id; }
+            if (it) { label = (tab === 'rnp' && it.id === 'rnp') ? '' : (it.id === 'prices' ? 'Товары' : it.crumb || it.label); secTitle = it.crumb || s.title; go1 = it.go || (s.items.filter(function (x) { return x.dflt; })[0] || it).id; }
         } else if (tab === 'ab-testing') { secTitle = 'Инструменты'; label = 'А/Б тесты'; }
         else if (tab === 'agents' || tab === 'akylai') { secTitle = 'Инструменты'; label = 'Агенты'; }
         else if (tab === 'tariffs') { secTitle = 'Настройки'; label = 'Тарифы'; go1 = '*settings'; }
@@ -399,6 +409,12 @@
                 var q = v.split(':'); go(q[0], q[1]); return;
             }
             setTimeout(refresh, 80);
+        });
+        doc.addEventListener('click', function (e) {
+            var rb = e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]');
+            if (!rb) return;
+            if (rb.hasAttribute('data-go')) go('rnp', 'prices');
+            else if (GOODS[currentItem('rnp')]) go('rnp', 'rnp');
         });
         // Телефон: подразделы раскрываются прямо под кнопкой раздела (по одному за раз), пункты ниже плавно сдвигаются.
         doc.addEventListener('click', function (e) {
