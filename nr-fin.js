@@ -159,7 +159,32 @@
         return { res: res, taxPct: opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0 };
     }
     function okR(r) { return r && !r.error ? (r.data || []) : []; }
+    /** Период из готовых цифр по дням (таблица dash_daily): один маленький запрос и сложение строк. null, если какого-то дня нет (тогда считаем по-старому). */
+    function fromDaily(rows, from, to, taxPct, avail) {
+        var days = Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5) + 1, by = {};
+        (rows || []).forEach(function (r) { by[String(r.d).slice(0, 10)] = r; });
+        if (days < 1 || (rows || []).length < days) return null;
+        for (var t = Date.parse(from + 'T00:00:00Z'), i = 0; i < days; i++, t += 864e5) if (!by[new Date(t).toISOString().slice(0, 10)]) return null;
+        var list = Object.keys(by).filter(function (k) { return k >= from && k <= to; }).map(function (k) { return by[k]; });
+        var wbR = list.filter(function (r) { return r.wb; }), ozR = list.filter(function (r) { return r.oz && Object.keys(r.oz).length; });
+        var w = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, tax: 0, net: 0, cost: 0, profit: 0 }, o = Object.assign({}, w), hasOz = false;
+        if (avail.wb !== false && wbR.length) w = calcWb(wbR.map(function (r) { return r.wb.tot || {}; }), wbR.map(function (r) { return { ded_adv: r.wb.adv }; }), sum(wbR, 'cost_wb'), taxPct);
+        if (avail.ozon !== false && ozR.length) { hasOz = true; o = calcOz(ozR.map(function (r) { return r.oz; }), sum(ozR, 'cost_oz'), taxPct); }
+        return { wb: w, oz: o, hasOz: hasOz, label: dm(from) + ' – ' + dm(to), at: Date.now() };
+    }
+    async function loadDailyTable(c, from, to) {
+        var sb = db(); if (!sb) return null;
+        var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
+        var r = await Promise.all([
+            sb.from('dash_daily').select('d,wb,oz,cost_wb,cost_oz').eq('cabinet_id', c).gte('d', from).lte('d', to).order('d', { ascending: true }),
+            Promise.resolve(sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle()).catch(function () { return null; })
+        ]);
+        if (!r[0] || r[0].error || !r[0].data) return null;
+        var opt = r[1] && r[1].data && r[1].data.options || {};
+        return fromDaily(r[0].data, from, to, opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0, avail);
+    }
     async function load(c, from, to) {
+        try { var fast = await loadDailyTable(c, from, to); if (fast) return fast; } catch (e) { /* таблицы ещё нет или нет доступа: считаем по-старому */ }
         var raw = await fetchRaw(c, from, to), res = raw.res, taxPct = raw.taxPct;
         var w = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, tax: 0, net: 0, cost: 0, profit: 0 }, o = Object.assign({}, w), hasOz = false;
         if (res[1]) {
@@ -242,7 +267,7 @@
         root.addEventListener('resize', function () { setTimeout(refresh, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
-    var api = { fromRaw: fromRaw, load: load, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
+    var api = { fromDaily: fromDaily, fromRaw: fromRaw, load: load, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
     root.NrFin = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }
