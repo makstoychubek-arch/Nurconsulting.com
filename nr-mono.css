@@ -5136,4 +5136,3 @@ html body .gt-c { font-variant-numeric: tabular-nums; font-weight: 700; }
 
 /* Инструменты: одна вкладка, два раздела переключателем сверху (владелец, 22 декабря 2026); выезжающего меню у «Инструментов» нет */
 html body #fly-tools { display: none !important; }
-html body .nr-tools-top { display: flex; align-items: center; min-height: 44px; margin: 0 0 8px; }
