@@ -5230,3 +5230,8 @@ html body #adv-pulse .adm-mo .adm-det { background: transparent; border: 0; padd
   html body #adv-pulse .adm-mo .adm-det { grid-template-columns: 1fr; padding: 12px 16px 18px; }
 }
 html body #adv-pulse .adm-row.exp .adm-ar { transform: none; }
+
+/* ПК: цепочка «Раздел › Подраздел» скрыта, значит и место под неё не резервируем: заголовок «Логистика / Задачи» стоял на 44px и прыгал на 24px (22 декабря 2026, ночной обход). */
+@media (min-width: 769px) {
+  html.nr-f-crumb body header.glass.app-header .header-page-title::before { display: none !important; }
+}
