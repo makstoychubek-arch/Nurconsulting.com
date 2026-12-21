@@ -54,7 +54,8 @@
         }
         var h = build();
         if (f.__h !== h) { f.innerHTML = h; f.__h = h; }
-        push(host, f);
+        // Замер высоты заставляет браузер пересчитать всю страницу: при заходе делаем это один раз в простое, а не посреди загрузки скриптов.
+        (root.requestIdleCallback || root.setTimeout)(function () { push(host, f); }, root.requestIdleCallback ? { timeout: 500 } : 60);
     }
     // Низ показывается только в самом конце прокрутки: если страница короче экрана (или чуть длиннее), отодвигаем его глубоко под нижний край.
     function push(host, f) {
