@@ -53,6 +53,7 @@
         if (!S.data) { h.innerHTML = hd + (root.NrSk && root.NrSk.list ? root.NrSk.list(6) : ''); return; }
         var d = S.data, min = minPct(S.cab), all = [];
         d.promos.forEach(function (p) { p.rows.forEach(function (r) { all.push({ p: p, r: r }); }); });
+        if (root.NrStrip) all = all.filter(function (x) { return root.NrStrip.has('promo', x.r.nm_id); });
         var bad = all.filter(function (x) { return x.r.bad; }).sort(function (x, y) { return x.r.b.profit - y.r.b.profit; }), unk = all.filter(function (x) { return !x.r.known; });
         var list = S.f === 'bad' ? bad : S.f === 'unk' ? unk : all.slice().sort(function (x, y) { return (x.r.known ? x.r.b.margin : 999) - (y.r.known ? y.r.b.margin : 999); });
         var cards = '<div class="pm-cards"><button type="button" class="pm-c' + (S.f === 'bad' ? ' on' : '') + '" data-f="bad"><span>Ниже минимума</span><b>' + bad.length + '</b><em>маржа по акции &lt; ' + String(min).replace('.', ',') + '%</em></button>' +
@@ -126,6 +127,7 @@
                 var c = e.target.closest('button.pm-c'); if (c) { S.f = c.getAttribute('data-f'); paint(); }
             });
         }
+        if (root.NrStrip && root.document.querySelector) root.NrStrip.attach('promo', { bar: root.document.querySelector('.nrp-bar[data-nrp-bar="advertising"]'), host: S.host, db: S.sb, cabinetId: S.cab, onChange: paint });
         load();
     }
     var api = { show: show, aggregate: aggregate, profit: profit, row: row, _S: S };
