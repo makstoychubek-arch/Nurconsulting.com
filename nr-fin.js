@@ -159,7 +159,7 @@
         return { res: res, taxPct: opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0 };
     }
     function okR(r) { return r && !r.error ? (r.data || []) : []; }
-    /** Период из готовых цифр по дням (таблица dash_daily): один маленький запрос и сложение строк. null, если какого-то дня нет (тогда считаем по-старому). */
+    /** Период из готовых цифр по дням (таблица dash_fin_daily): один маленький запрос и сложение строк. null, если какого-то дня нет (тогда считаем по-старому). */
     function fromDaily(rows, from, to, taxPct, avail) {
         var days = Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5) + 1, by = {};
         (rows || []).forEach(function (r) { by[String(r.d).slice(0, 10)] = r; });
@@ -176,7 +176,7 @@
         var sb = db(); if (!sb) return null;
         var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
         var r = await Promise.all([
-            sb.from('dash_daily').select('d,wb,oz,cost_wb,cost_oz').eq('cabinet_id', c).gte('d', from).lte('d', to).order('d', { ascending: true }),
+            sb.from('dash_fin_daily').select('d,wb,oz,cost_wb,cost_oz').eq('cabinet_id', c).gte('d', from).lte('d', to).order('d', { ascending: true }),
             Promise.resolve(sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle()).catch(function () { return null; })
         ]);
         if (!r[0] || r[0].error || !r[0].data) return null;
