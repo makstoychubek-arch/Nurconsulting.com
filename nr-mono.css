@@ -5117,3 +5117,19 @@ html body .rnp-sheet-tabs.rps-tabs { min-height: 54px; box-sizing: border-box; p
 html body .rps-tabs .rnp-pin { display: inline-flex; align-items: center; flex: none; }
 html body .rps-tabs .rnp-all-btn { margin-right: 0; }
 html body .rps-tabs .rnp-cat-group { flex: none; }
+
+/* Товары: вкладки «Юнит · Заказ на производство · GTIN» и страница GTIN (владелец, 22 декабря 2026) */
+html body #rnp-gtin-pane { display: none; }
+html body #tab-rnp.gt-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-gtin-pane) { display: none !important; }
+html body #tab-rnp.gt-on #rnp-gtin-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; padding: 0 0 12px; }
+html body #rnp-orders-pane .rp-tools { padding: 0 0 8px; }
+html body .gt-bar { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; flex-wrap: wrap; }
+html body .gt-q { height: 32px; min-width: 260px; border-radius: 999px; border: 1px solid var(--border-strong, var(--border)); background: transparent; color: var(--text-primary); padding: 0 14px; font: 600 12px inherit; font-family: inherit; }
+html body .gt-n, html body .gt-msg { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+html body .gt-file { display: inline-flex; align-items: center; cursor: pointer; }
+html body .gt-wrap { flex: 1; min-height: 0; overflow: auto; }
+html body .gt-t { width: 100%; border-collapse: collapse; font-size: 12px; }
+html body .gt-t th { position: sticky; top: 0; z-index: 2; background: var(--surface-solid, var(--bg)); text-align: left; font: 800 10px inherit; font-family: inherit; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); padding: 6px 10px; }
+html body .gt-t td { padding: 3px 10px; height: 20px; border: 0; white-space: nowrap; }
+html body .gt-t tbody tr:nth-child(even) td { background: var(--sel, rgba(128,128,128,.06)); }
+html body .gt-c { font-variant-numeric: tabular-nums; font-weight: 700; }
