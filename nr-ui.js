@@ -267,7 +267,13 @@
                 if (r.width >= root.innerWidth * 0.95 && r.height >= root.innerHeight * 0.95) el.setAttribute('data-nr-blur', '');
             } catch (e) { /* без метки */ }
         }
-        new root.MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.forEach(check); }); }).observe(d.body, { childList: true });
+        var q = [], qr = 0;
+        // Проверки собираем в один проход перед отрисовкой кадра: так слой всё равно получает метку до показа, а стили не пересчитываются на каждый узел.
+        function flush() { qr = 0; var l = q; q = []; l.forEach(check); }
+        new root.MutationObserver(function (list) {
+            list.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n && n.nodeType === 1) q.push(n); }); });
+            if (q.length && !qr) qr = (root.requestAnimationFrame || root.setTimeout)(flush);
+        }).observe(d.body, { childList: true });
     })();
 
     // Ошибки консоли (красные и ошибки API) уходят в базу пачкой раз в минуту, без адресов с параметрами (по просьбе владельца): чиним до скрина.
@@ -444,11 +450,18 @@
         el.style.setProperty('--lg-bf', 'url(#' + id + ') blur(var(--lg-blur, 10px)) saturate(1.7)');
     }
     var ro = new root.ResizeObserver(function (list) {
-        list.forEach(function (e) { var el = e.target; clearTimeout(timers.get(el)); timers.set(el, setTimeout(function () { build(el); }, 120)); });
+        list.forEach(function (e) { var el = e.target; clearTimeout(timers.get(el)); timers.set(el, setTimeout(function () { idle(function () { build(el); }, { timeout: 600 }); }, 120)); });
     });
     function scan() { doc.querySelectorAll(SEL).forEach(function (el) { if (!el.__nrLg) { el.__nrLg = true; ro.observe(el); } }); }
-    scan();
-    new root.MutationObserver(function () { scan(); }).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+    // Скан всего документа на каждое изменение страницы съедал сотни мс при заходе: собираем изменения в один скан, когда браузер свободен.
+    var scanT = 0;
+    function scanLater() {
+        if (scanT) return;
+        scanT = setTimeout(function () { scanT = 0; scan(); }, 250);
+    }
+    var idle = root.requestIdleCallback || function (f) { return setTimeout(f, 60); };
+    idle(scan, { timeout: 800 });
+    new root.MutationObserver(scanLater).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
     root.NrGlass = { set: function (on) { try { root.localStorage.setItem('nr_lg', on ? '1' : '0'); } catch (e) { /* без памяти */ } root.location.reload(); } };
 })(window);
 
