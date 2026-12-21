@@ -225,10 +225,30 @@
         return null;
     }
 
+    // Одинаковые GET-запросы к базе, идущие одновременно (разные модули просят те же таблицы),
+    // отправляем один раз, остальным отдаём копию ответа. Только чтение /rest/v1/ без signal, пока запрос в полёте.
+    var inflight = {};
+    function dedupFetch(input, init) {
+        var f = global.fetch.bind(global);
+        try {
+            var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+            var u = typeof input === 'string' ? input : (input && input.url) || '';
+            if (method !== 'GET' || u.indexOf('/rest/v1/') < 0 || (init && init.signal)) return f(input, init);
+            var h = (init && init.headers) || {};
+            var hk = typeof h.forEach === 'function' && !Array.isArray(h) ? (function () { var o = []; h.forEach(function (v, k) { o.push(k + '=' + v); }); return o.sort().join('&'); })() : JSON.stringify(h);
+            var key = u + '|' + hk;
+            if (inflight[key]) return inflight[key].then(function (r) { return r.clone(); });
+            var pr = f(input, init).then(function (r) { delete inflight[key]; return r; }, function (e) { delete inflight[key]; throw e; });
+            inflight[key] = pr;
+            return pr.then(function (r) { return r.clone(); });
+        } catch (_) { return f(input, init); }
+    }
+
     function createClient(supabaseLib, url, key) {
         installPublicConsoleMute();
         prepareAuthStorage();
         return supabaseLib.createClient(url, key, {
+            global: { fetch: dedupFetch },
             auth: {
                 // Ключ сессии зафиксирован, чтобы смена адреса Supabase (auth.nurcon.kg)
                 // не разлогинила людей: раньше он выводился из хоста.
