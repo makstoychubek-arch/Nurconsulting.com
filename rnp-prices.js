@@ -1078,33 +1078,34 @@
         var lines = String(text || '').replace(/\r/g, '').split('\n').filter(function (l) { return l.trim(); }); if (!lines.length) return [];
         var delim = lines[0].indexOf('\t') >= 0 ? '\t' : (lines[0].split(';').length > lines[0].split(',').length ? ';' : ',');
         function cells(l) { var out = [], cur = '', q = false; for (var i = 0; i < l.length; i++) { var ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === delim && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(function (x) { return x.trim(); }); }
-        var head = cells(lines[0]), ig = -1, ib = -1, inm = -1, iv = -1, start = 0;
-        head.forEach(function (h, i) { var u = h.toLowerCase(); if (ig < 0 && /gtin/.test(u)) ig = i; else if (ib < 0 && /бренд/.test(u) && !/суб/.test(u)) ib = i; else if (inm < 0 && /назван/.test(u) && !/^2|^3/.test(u)) inm = i; else if (iv < 0 && /разновид/.test(u) && !/^2|^3/.test(u)) iv = i; });
+        var head = cells(lines[0]), ig = -1, ib = -1, inm = -1, iv = -1, iw = -1, isz = -1, start = 0;
+        head.forEach(function (h, i) { var u = h.toLowerCase(); if (ig < 0 && /gtin/.test(u)) ig = i; else if (ib < 0 && /бренд/.test(u) && !/суб/.test(u)) ib = i; else if (inm < 0 && /назван/.test(u) && !/^2|^3/.test(u)) inm = i; else if (iv < 0 && /разновид|^color$|цвет/.test(u) && !/^2|^3/.test(u)) iv = i; });
+        head.forEach(function (h, i) { var u = h.toLowerCase().trim(); if (iw < 0 && /^wb_barcode$|баркод|штрих/.test(u)) iw = i; else if (isz < 0 && /^size$|^размер$/.test(u)) isz = i; else if (inm < 0 && /^art$|^артикул$/.test(u)) inm = i; });
         if (ig >= 0) start = 1;
         var out = [], seen = {};
         for (var r = start; r < lines.length; r++) {
             var c = cells(lines[r]), g = ig >= 0 ? c[ig] : (c.filter(function (x) { return /^\d{13,14}$/.test(x.replace(/\s/g, '')); })[0] || '');
             g = String(g || '').replace(/\s/g, ''); if (!/^\d{13,14}$/.test(g) || seen[g]) continue; seen[g] = 1;
-            out.push({ gtin: g.length === 13 ? '0' + g : g, brand: ib >= 0 ? c[ib] || '' : '', name: inm >= 0 ? c[inm] || '' : '', variant: iv >= 0 ? c[iv] || '' : '' });
+            out.push({ gtin: g.length === 13 ? '0' + g : g, brand: ib >= 0 ? c[ib] || '' : '', name: inm >= 0 ? c[inm] || '' : '', variant: iv >= 0 ? c[iv] || '' : '', wb_barcode: iw >= 0 ? String(c[iw] || '').replace(/\s/g, '') : '', size: isz >= 0 ? String(c[isz] || '').trim() : '' });
         }
         return out;
     }
     function paintGtin() {
         var pane = gtinPane(); if (!pane || S.view !== 'gtin') return;
-        var q = G.q.trim().toLowerCase(), list = q ? G.rows.filter(function (r) { return (r.gtin + ' ' + r.brand + ' ' + r.name + ' ' + r.variant).toLowerCase().indexOf(q) >= 0; }) : G.rows;
-        var body = list.slice(0, 600).map(function (r) { return '<tr><td class="gt-c">' + esc(r.gtin) + '</td><td>' + esc(r.brand) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.variant) + '</td></tr>'; }).join('');
+        var q = G.q.trim().toLowerCase(), list = q ? G.rows.filter(function (r) { return (r.gtin + ' ' + r.brand + ' ' + r.name + ' ' + r.variant + ' ' + (r.wb_barcode || '') + ' ' + (r.size || '')).toLowerCase().indexOf(q) >= 0; }) : G.rows;
+        var body = list.slice(0, 600).map(function (r) { return '<tr><td class="gt-c">' + esc(r.gtin) + '</td><td>' + esc(r.brand) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.variant) + '</td><td>' + esc(r.size || '') + '</td><td class="gt-c">' + esc(r.wb_barcode || '') + '</td></tr>'; }).join('');
         var empty = !G.rows.length ? '<div class="rp-empty"><b>' + (G.load ? 'Загружаем GTIN' : 'GTIN пока не загружены') + '</b><p>Скопируйте лист «GTINкоды» из таблицы «Логистика ZEVINA» (все ячейки с шапкой) и нажмите «Вставить из таблицы», либо загрузите CSV.</p></div>' : '';
         pane.innerHTML = '<div class="rps-row">' + subTabs('gtin') + '</div>' +
             '<div class="gt-bar"><input class="gt-q" type="search" placeholder="Поиск по GTIN, названию, цвету" value="' + esc(G.q) + '" aria-label="Поиск"><span class="gt-n">' + (list.length === G.rows.length ? G.rows.length + ' кодов' : list.length + ' из ' + G.rows.length) + '</span><span class="rp-sp"></span>' +
             '<button type="button" class="rp-btn" data-gt="paste">Вставить из таблицы</button><label class="rp-btn gt-file">Загрузить CSV<input type="file" accept=".csv,.tsv,.txt" hidden></label>' + (G.msg ? '<span class="gt-msg">' + esc(G.msg) + '</span>' : '') + '</div>' +
-            (G.rows.length ? '<div class="gt-wrap"><table class="gt-t"><thead><tr><th>GTIN</th><th>Бренд</th><th>Название</th><th>Разновидность (цвет, размер)</th></tr></thead><tbody>' + body + '</tbody></table>' + (list.length > 600 ? '<p class="rp-hint">Показаны первые 600, уточните поиск.</p>' : '') + '</div>' : empty);
+            (G.rows.length ? '<div class="gt-wrap"><table class="gt-t"><thead><tr><th>GTIN</th><th>Бренд</th><th>Название</th><th>Цвет, разновидность</th><th>Размер</th><th>Баркод WB</th></tr></thead><tbody>' + body + '</tbody></table>' + (list.length > 600 ? '<p class="rp-hint">Показаны первые 600, уточните поиск.</p>' : '') + '</div>' : empty);
         var qi = pane.querySelector('.gt-q'); if (qi && G.focusQ) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} }
     }
     function openGtin() {
         var cab = cabId(); if (!cab || !sb()) { paintGtin(); return; }
         if (cab !== G.cab) { G.cab = cab; G.rows = []; try { G.rows = JSON.parse(root.localStorage.getItem('nr_gtin_' + cab) || '[]'); } catch (_) {} }
         G.load = true; paintGtin();
-        pageAll(function () { return sb().from('gtin_codes').select('gtin,brand,name,variant').eq('cabinet_id', cab); }, ['name', 'variant']).then(function (rows) {
+        pageAll(function () { return sb().from('gtin_codes').select('gtin,brand,name,variant,wb_barcode,size').eq('cabinet_id', cab); }, ['name', 'variant']).then(function (rows) {
             if (cab !== G.cab) return; G.rows = rows; G.load = false; try { root.localStorage.setItem('nr_gtin_' + cab, JSON.stringify(rows.slice(0, 3000))); } catch (_) {} paintGtin();
         }, function () { G.load = false; paintGtin(); });
     }
@@ -1114,7 +1115,7 @@
         // сразу показываем, в базу пишем в фоне
         var have = {}; G.rows.forEach(function (r) { have[r.gtin] = r; }); rows.forEach(function (r) { have[r.gtin] = r; });
         G.rows = Object.keys(have).map(function (k) { return have[k]; }); G.msg = 'Добавлено ' + rows.length + ', сохраняем…'; paintGtin();
-        var recs = rows.map(function (r) { return { cabinet_id: cab, gtin: r.gtin, brand: r.brand, name: r.name, variant: r.variant }; }), chunks = [];
+        var recs = rows.map(function (r) { return { cabinet_id: cab, gtin: r.gtin, brand: r.brand, name: r.name, variant: r.variant, wb_barcode: r.wb_barcode || '', size: r.size || '' }; }), chunks = [];
         for (var i = 0; i < recs.length; i += 500) chunks.push(recs.slice(i, i + 500));
         chunks.reduce(function (p, ch) { return p.then(function () { return Promise.resolve(sb().from('gtin_codes').upsert(ch, { onConflict: 'cabinet_id,gtin' })).then(function (r) { if (r && r.error) throw r.error; }); }); }, Promise.resolve())
             .then(function () { G.msg = 'Сохранено: ' + rows.length; paintGtin(); }, function () { G.msg = 'Не удалось сохранить, повторите'; paintGtin(); });

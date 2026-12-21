@@ -55,6 +55,8 @@ const tables = {
         assert.deepStrictEqual(tabs, ['Юнит', 'Заказ на производство', 'GTIN'], 'вкладки: ' + tabs);
         const pg = await page.evaluate(() => window.NrRnpPrices._parseGtin('GTIN\tБРЕНД\tФУНКЦИОНАЛЬНОЕ НАЗВАНИЕ\tРАЗНОВИДНОСТЬ\n04707278370014\tAiLIN\tПиджак\tПиджак_серый, р 40\n4707278370021\tAiLIN\tПиджак\tПиджак_серый, р 42\n'));
         assert.strictEqual(pg.length, 2); assert.strictEqual(pg[1].gtin, '04707278370021'); assert.strictEqual(pg[0].variant, 'Пиджак_серый, р 40');
+        const km = await page.evaluate(() => window.NrRnpPrices._parseGtin('art,color,size,gtin,wb_barcode\nРубашкаТеплаяКарамель-01,Терракотовый,42,04700269261667,2059213914183\nРубашкаТеплаяКарамель-01,Терракотовый,44,04700269261674,2059213914190'));
+        assert.strictEqual(km.length, 2); assert.deepStrictEqual([km[0].name, km[0].variant, km[0].size, km[0].wb_barcode, km[1].size], ['РубашкаТеплаяКарамель-01', 'Терракотовый', '42', '2059213914183', '44'], 'выгрузка КМ читается: ' + JSON.stringify(km[0]));
         await page.click('.rp-subtabs button[data-vw="orders"]');
         await page.waitForSelector('#rnp-orders-pane .rp-subtabs');
         await page.click('#rnp-orders-pane .rp-subtabs button[data-vw="gtin"]');
