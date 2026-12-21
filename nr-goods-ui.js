@@ -256,7 +256,7 @@
         if (!bar || !view || !give || !content) return;
         Array.prototype.forEach.call(bar.children, function (x) { x.classList.toggle('is-on', x.getAttribute('data-av') === which); });
         give.hidden = which !== 'give'; content.hidden = which !== 'content'; if (promo) promo.hidden = which !== 'promo';
-        var advTab = doc.getElementById('tab-advertising'); if (advTab) advTab.classList.toggle('nr-av-promo', which === 'promo');
+        var advTab = doc.getElementById('tab-advertising'); if (advTab) { advTab.classList.toggle('nr-av-promo', which === 'promo'); advTab.classList.toggle('nr-av-sub', which === 'give' || which === 'content'); }
         if (which === 'promo' && promo && cab() && root.NrPromo) root.NrPromo.show({ host: promo, supabase: db(), cabinetId: cab() });
         view.style.display = which === 'ads' ? '' : 'none';
         // Раздачи карточками (30 ноября 2026); если модуль не загрузился, прежняя таблица

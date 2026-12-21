@@ -4572,7 +4572,7 @@ html body .pm-note { margin-top: 10px; font-size: 12px; font-weight: 600; color:
 @media (max-width: 768px) { html body .pm-cards { grid-template-columns: 1fr 1fr; } html body .pm-c b { font-size: 22px; } }
 html body .pm-tb tr.bad td { background: color-mix(in srgb, #e5484d 8%, transparent); } html body .pm-tb td small { display: block; color: var(--text-muted); font-weight: 600; } html body .pm-m b { color: var(--text-primary); } html body .pm-tb tr.bad .pm-m b { color: #e5484d; }
 html body .pm-out { font-weight: 800; color: #e5484d; text-decoration: none; white-space: nowrap; } html body .pm-auto { text-decoration: none; } html body .pm-retry { margin-left: 8px; }
-html body #tab-advertising.nr-av-promo #adv-view-ozon, html body #tab-advertising.nr-av-promo #adv-view-wb { display: none !important; }
+html body #tab-advertising.nr-av-promo #adv-view-ozon, html body #tab-advertising.nr-av-promo #adv-view-wb, html body #tab-advertising.nr-av-sub #adv-view-ozon { display: none !important; }
 
 html body .fz-hd .tk-act { display: flex; gap: 8px; align-items: center; }
 html body .tk-scan { border: 1px solid var(--border-strong); background: transparent; color: inherit; border-radius: 999px; padding: 5px 14px; font-weight: 800; font-size: 12px; cursor: pointer; }
@@ -5190,3 +5190,25 @@ html body .nr-bar-strip .rps-tabs { margin: 0; padding: 10px 0 0; min-height: 48
 /* выбраны артикулы: остальные фото приглушены, у выбранных чёрная рамка */
 html body .rnp-sheet-tabs:has(.rnp-tab-photoonly.active) .rnp-tab-photoonly:not(.active) { opacity: .42; }
 html body .rnp-sheet-tabs .rnp-tab-photoonly.active .rnp-tab-img { outline: 2px solid var(--text-primary, #0b0b0b); outline-offset: 0; border-radius: 6px; }
+
+/* Верхняя строка: всё на одной линии во всех разделах (владелец, 21 декабря 2026, «такие неровности исправь во всех»).
+   Переключатель, «Общее», слои, фото, названия групп, разделители и шестерёнка имеют одну высоту 38px и один центр;
+   подпись выбранного значка стоит по центру над ним и не наезжает на рамку. */
+@media (min-width: 769px) {
+  html body .tab-content > .nrp-bar > .nrp-pill, html body .rp-subtabs.nrp-pill, html body #rnp-sheet-tabs .rnp-vpill, html body .an2-pill { height: 38px; box-sizing: border-box; align-items: center; }
+  html body #rnp-sheet-tabs > .rnp-pin, html body .rps-tabs > .rnp-pin, html body #rnp-sheet-tabs .rnp-cat-group, html body .rps-tabs .rnp-cat-group { height: 38px; min-height: 38px; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; align-self: flex-start; align-items: center; box-sizing: border-box; }
+  html body #rnp-sheet-tabs .rnp-cat-header, html body .rps-tabs .rnp-cat-header, html body #rnp-sheet-tabs .rnp-cat-tabs, html body .rps-tabs .rnp-cat-tabs { height: 38px; min-height: 38px; padding-top: 0; padding-bottom: 0; align-items: center; }
+  html body #rnp-sheet-tabs .rnp-tab-photoonly, html body .rps-tabs .rnp-tab-photoonly { height: 38px; min-height: 38px; padding-top: 0; padding-bottom: 0; align-items: center; }
+  html body #rnp-sheet-tabs .rnp-tab-photoonly .rnp-tab-img, html body .rps-tabs .rnp-tab-photoonly .rnp-tab-img { height: 36px; width: 27px; }
+  html body .rps-row > .rp-gear { height: 38px; width: 38px; margin-top: 10px; }
+  html body #tab-rnp.gt-on #rnp-gtin-pane, html body #tab-rnp.po-on #rnp-orders-pane { padding-top: 8px; }
+  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active .rnp-vt-sr, html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active:first-child .rnp-vt-sr,
+  html body .nrp-pill .nrp-b.on span, html body .nrp-pill .nrp-b.on:first-child span, html body .an2-pill .an2-b.on span, html body .an2-pill .an2-b.on:first-child span { left: 50%; transform: translateX(-50%); bottom: calc(100% + 4px); }
+  html body .tab-content select.tkb-fs.tkb-fs { padding-top: 0 !important; padding-bottom: 0 !important; line-height: normal; }
+}
+@media (min-width: 769px) { html body .rnp-workspace > #rnp-action-bar-wrap { margin-top: 4px; } html body #adv-view-ozon .aoz-h { margin-left: 0; margin-right: 0; } }
+/* Телефон: один переключатель на странице (полоса разделов РНП только в «Сезонах»), подпись выбранного значка не уезжает под шапку */
+@media (max-width: 768px) {
+  html body #tab-rnp:not(.ss-on) > .nrp-bar[data-nrp-bar="rnp"] { display: none !important; }
+  html body .tab-content.active > .nrp-bar { padding-top: 12px; }
+}

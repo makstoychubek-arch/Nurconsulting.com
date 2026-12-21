@@ -24,7 +24,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="2c7ee3bb5e">
+    <meta name="nr-build" content="254aa2b533">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6124,7 +6124,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.71d61b7b7b.css">
+<link rel="stylesheet" href="/dist/nr-mono.349c8f4dee.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -7238,7 +7238,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         </div>
 
         <div id="tab-rnp" class="tab-content">
-            <div class="nrp-bar" data-nrp-bar="rnp" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="rnp:rnp" title="РНП"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M9.5 10v9.5"/></svg><span>РНП</span></button><button type="button" class="nrp-b" data-nrp="rnp:seasons" title="Сезоны"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Сезоны</span></button><button type="button" class="nrp-b" data-nrp="rnp:planning" title="Планирование"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Планирование</span></button><button type="button" class="nrp-b" data-nrp="rnp:planfact" title="План/факт"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M9.5 10v9.5"/></svg><span>План/факт</span></button></div></div>
+            <div class="nrp-bar" data-nrp-bar="rnp" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="rnp:rnp" onclick="RNP.pick('general')" title="Общий"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Общий</span></button><button type="button" class="nrp-b" onclick="NrNav.go('rnp','rnp');RNP.pick('byart')" title="Общее по артикулам"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Общее по артикулам</span></button><button type="button" class="nrp-b" onclick="NrNav.go('rnp','rnp');RNP.pick('logi')" title="Логистика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Логистика</span></button><button type="button" class="nrp-b" data-nrp="rnp:seasons" title="Сезоны"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Сезоны</span></button></div></div>
             <div class="rnp-workspace">
                 <div id="rnp-action-bar-wrap"><div class="rnp-action-bar"></div></div>
 <div class="rnp-sheet-tabs" id="rnp-sheet-tabs"><div class="nrs-wrap rnp-static-tabs" aria-hidden="true" style="display:flex;align-items:center;gap:10px"><i class="nrs" style="width:112px;height:34px;border-radius:99px"></i><i class="nrs" style="width:64px;height:30px;border-radius:99px"></i><i class="nrs" style="width:130px;height:10px;border-radius:5px;margin:0 6px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i><i class="nrs" style="width:36px;height:48px;border-radius:8px"></i></div></div>
@@ -8080,7 +8080,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.b84c06af77.min.js"></script>
+<script src="/dist/rnp-module.da8f0a65f1.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8230,7 +8230,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
 <script src="/dist/nr-motion.a6c4b44e17.min.js"></script>
 <script src="/dist/nr-ui.0e420b772c.min.js"></script>
-<script src="/dist/nr-goods-ui.77c8e6419f.min.js"></script>
+<script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
 <script src="/dist/nr-analytics.3db69eab44.min.js"></script><script src="/dist/nr-seasons.c0af23078b.min.js"></script><script src="/dist/nr-strip.26603a7f6f.min.js"></script><script src="/dist/nr-prodorders.185f6fcca8.min.js"></script>
 <script src="/dist/rnp-prices.d40a48124a.min.js"></script>
 <script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
