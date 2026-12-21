@@ -222,7 +222,7 @@
         var row = doc.querySelector('.pnl-grid.ff-row');
         if (!row) return null;
         if (!doc.getElementById('nrdb-css')) { var st = doc.createElement('style'); st.id = 'nrdb-css'; st.textContent = CSS; doc.head.appendChild(st); }
-        ['bal', 'transit', 'prod', 'stock'].forEach(function (k) {
+        ['transit', 'prod', 'stock'].forEach(function (k) {
             if (doc.getElementById('nrdb-' + k)) return;
             var el = doc.createElement('div'); el.id = 'nrdb-' + k; el.className = 'nrdb' + (k === 'transit' ? ' clk' : '');
             row.appendChild(el);
@@ -270,9 +270,6 @@
         var cur = curSign(bal && bal.currency);
         var ly = !oz && D.ly ? '<div class="hint" title="Вывод за тот же месяц год назад">В ' + MONTHS[D.ly.month - 1] + ' ' + D.ly.year + ': ≈ ' + fmt(D.ly.sum) + '</div>' : '';
         var set = function (k, html) { var el = doc.getElementById('nrdb-' + k); if (el && el.__h !== html) { el.innerHTML = html; el.__h = html; } };
-        if (all) set('bal', allBalHtml(D)); else
-        set('bal', '<div class="l"><span>Баланс ' + (oz ? 'Ozon' : 'WB') + '</span>' + (bal ? '<em class="chip">' + dm(bal.date) + '</em>' : '') + '</div><div class="v">' + (bal ? fmt(bal.current) : '—') + (bal && cur ? ' <small>' + cur + '</small>' : '') + '</div>' +
-            (oz ? (bal ? '<div class="r"><span>На начало месяца</span><b>' + fmt(bal.opening) + '</b></div>' : '') : next ? '<div class="r hi"><span>К выводу ' + dm(next.date) + '</span><b>' + fmt(next.amount) + '</b></div>' : '<div class="r"><span>К выводу</span><b>—</b></div>') + ly + advRow(oz));
         var T = D.transit, W = D.wb || { total: 0, n: 0, byWh: {}, list: [] };
         var whRows = Object.keys(W.byWh).sort(function (a, b) { return W.byWh[b].qty - W.byWh[a].qty; }).slice(0, 3).map(function (k) { return '<div class="r"><span>→ ' + esc(k) + '</span><b>' + (W.byWh[k].qty ? fmt(W.byWh[k].qty) + ' шт' : W.byWh[k].n + ' пост.') + '</b></div>'; }).join('');
         var manual = ROUTES.map(function (r) { var n = T.routes[r[0]].reduce(function (a, x) { return a + x.qty; }, 0); return n ? '<div class="r"><span>' + r[1] + '</span><b>' + fmt(n) + ' шт</b></div>' : ''; }).join('');
