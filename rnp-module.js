@@ -44,6 +44,7 @@ const RNP = (() => {
     let _wbEnrichmentDegraded = false;
     let _activeNm = null;
     let _activeGroup = null;   // «Общее» по одной группе: тот же вид, что «Общий», но только по её артикулам
+    const SEL_PREFIX = '#sel:'; // несколько выбранных артикулов: тот же «Общий», только по ним (владелец, 21 декабря 2026)
     let _collapsedSections = new Set();
     let _financeCache = { key: '', rows: [], ts: 0 };
     let _dataCache = {}; // nmId -> { date -> row }
@@ -4242,7 +4243,7 @@ const RNP = (() => {
         if (!items) return '<div class="rnp-general-topbar rnp-gh"><div class="rnp-general-thumb-empty">—</div></div>';
         const avg = nP ? sumP / nP : 0;
         const nms = JSON.stringify(_groupStripNms(active));
-        const title = _activeGroup ? `Группа «${_activeGroup}»` : 'Все артикулы';
+        const title = _activeGroup ? _groupTitle('Группа') : 'Все артикулы';
         return `<div class="rnp-general-topbar rnp-gh"><div class="rnp-gs" data-nms='${nms}' data-title="${String(title).replace(/"/g, '&quot;')}">
           <div class="rnp-gs-list">${items}</div>
           <div class="rnp-gs-sum"><i>Остаток группы</i><b>${_money(totStock)}<small>шт · ${_money(totL)} л</small></b><i>Средняя до ПВЗ</i><strong>${avg ? _money(avg) + ' сом' : '—'}</strong></div>
@@ -4849,22 +4850,56 @@ const RNP = (() => {
 
     function _updateTabHighlight() {
         document.querySelectorAll('.rnp-sheet-tab').forEach(tab => {
-            const onclick = tab.getAttribute('onclick') || '';
-            const isSummary = onclick.includes("'summary'") || onclick.includes('"summary"');
-            const isGeneral = onclick.includes("'general'") || onclick.includes('"general"');
-            const nm = onclick.match(/pick\((\d+|'summary'|"summary"|'general'|"general"|'byart'|'logi')\)/)?.[1]?.replace(/['"]/g, '');
-            const active = nm === String(_activeNm)
-                || (nm === 'summary' && _activeNm === SUMMARY_TAB)
-                || (nm === 'general' && _activeNm === GENERAL_TAB)
-                || (nm === 'byart' && _activeNm === BYART_TAB)
-                || (nm === 'logi' && _activeNm === LOGI_TAB);
-            tab.classList.toggle('active', active);
+            const key = (tab.getAttribute('onclick') || '').match(/pick\('(general|byart|logi|summary)'\)/)?.[1];
+            if (key) tab.classList.toggle('active', (key === 'general' && _activeNm === GENERAL_TAB) || (key === 'summary' && _activeNm === SUMMARY_TAB) || (key === 'byart' && _activeNm === BYART_TAB) || (key === 'logi' && _activeNm === LOGI_TAB));
+        });
+        _paintSel();
+    }
+
+    function _isSel(g) { return !!g && String(g).startsWith(SEL_PREFIX); }
+    function _inGroup(a, g) { return _isSel(g) ? String(g).slice(SEL_PREFIX.length).split(',').includes(String(a.nm_id)) : _articleCategory(a) === g; }
+    function _groupTitle(prefix) { return _isSel(_activeGroup) ? 'Выбрано: ' + String(_activeGroup).slice(SEL_PREFIX.length).split(',').length : prefix + ' «' + _activeGroup + '»'; }
+    /** Что сейчас выбрано в полосе фото (nm строками); пусто = всё. */
+    function _selection() {
+        if (_activeNm === GENERAL_TAB) return _activeGroup ? _rnpVisibleArticles().filter(a => _inGroup(a, _activeGroup)).map(a => String(a.nm_id)) : [];
+        return Number(_activeNm) > 0 ? [String(_activeNm)] : [];
+    }
+    function _selKey() { return 'nr_rnp_sel_' + (_cab || ''); }
+    function _applySel(nms) {
+        if (!nms.length) return pick('general');
+        if (nms.length === 1) return pick(Number(nms[0]));
+        const whole = _groupByCategory(_rnpVisibleArticles()).find(([c, list]) => c !== UNCATEGORIZED && list.length === nms.length && list.every(a => nms.includes(String(a.nm_id))));
+        return pick('general', whole ? whole[0] : SEL_PREFIX + nms.join(','));
+    }
+    function _toggleSel(add) {
+        const cur = _selection(), full = add.every(n => cur.includes(n)), rest = cur.filter(n => !add.includes(n));
+        return _applySel(full ? rest : rest.concat(add));
+    }
+    /** Нажатие на фото в полосе: добавляет артикул к выбору или убирает. */
+    function tog(nmId) {
+        if (_activeNm === LOGI_TAB || _isPhone()) return pick(nmId);
+        return _toggleSel([String(nmId)]);
+    }
+    function togGroup(cat) {
+        if (_activeNm === LOGI_TAB) return pickGroup(cat);
+        return _toggleSel(_rnpVisibleArticles().filter(a => _articleCategory(a) === cat).map(a => String(a.nm_id)));
+    }
+    function _paintSel() {
+        const cur = _selection();
+        const all = document.querySelector('.rnp-all-btn[onclick*="RNP."]');
+        if (all) all.classList.toggle('active', _activeNm === LOGI_TAB ? !_logiGroup : (_activeNm === GENERAL_TAB && !_activeGroup));
+        document.querySelectorAll('.rnp-sheet-tab[data-nm]').forEach(t => t.classList.toggle('active', cur.includes(t.getAttribute('data-nm'))));
+        document.querySelectorAll('.rnp-cat-group').forEach(g => {
+            const sg = g.querySelector('.rnp-cat-sigma'), cat = g.getAttribute('data-cat'); if (!sg || cat == null) return;
+            const list = g.querySelectorAll('.rnp-sheet-tab[data-nm]');
+            sg.classList.toggle('active', _activeNm === LOGI_TAB ? _logiGroup === cat : (list.length > 0 && Array.from(list).every(t => cur.includes(t.getAttribute('data-nm')))));
         });
     }
 
     function _renderTabsHTML(active, opts = {}) {
         const lite = opts.lite || active.length > 40;
         const genActive = _activeNm === GENERAL_TAB && !_activeGroup;
+        const chosen = _selection();
         const groups = _groupByCategory(active);
         const groupsHtml = groups.map(([cat, list]) => {
             const collapsed = _isCatCollapsed(cat);
@@ -4879,7 +4914,7 @@ const RNP = (() => {
                 const label = _sellerArticle(a);
                 // Вкладка артикула — только главное фото (картинки грузятся лениво, поэтому и в больших кабинетах).
                 const img = _imgHtml(a, 'rnp-tab-img', 'c246x328');
-                return `<div class="rnp-sheet-tab${a.nm_id == _activeNm ? ' active' : ''}${img ? ' rnp-tab-photoonly' : ''}" onclick="RNP.pick(${a.nm_id})" title="${label.replace(/"/g, '&quot;')} · WB ${a.nm_id}">
+                return `<div class="rnp-sheet-tab${chosen.includes(String(a.nm_id)) ? ' active' : ''}${img ? ' rnp-tab-photoonly' : ''}" data-nm="${a.nm_id}" onclick="RNP.tog(${a.nm_id})" title="${label.replace(/"/g, '&quot;')} · WB ${a.nm_id}">
                   ${_syncDot(st.level)}${img}
                   <span class="rnp-tab-label">${label.replace(/</g, '&lt;')}</span>
                 </div>`;
@@ -4892,7 +4927,7 @@ const RNP = (() => {
                 <span class="rnp-cat-arrow">${collapsed ? '▸' : '▾'}</span>
                 <span class="rnp-cat-name">${cat.replace(/</g, '&lt;')}</span>
                 <span class="rnp-cat-count">${list.length}</span>
-                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${(_activeNm === GENERAL_TAB && _activeGroup === cat) || (_activeNm === LOGI_TAB && _logiGroup === cat) ? ' active' : ''}" onclick="event.stopPropagation();RNP.pickGroup('${catEsc}')" title="Общее по группе" aria-label="Общее по группе"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button>` : ''}
+                ${cat !== UNCATEGORIZED && !_editMode ? `<button type="button" class="rnp-cat-sigma${(_activeNm === LOGI_TAB ? _logiGroup === cat : list.every(a => chosen.includes(String(a.nm_id)))) ? ' active' : ''}" onclick="event.stopPropagation();RNP.togGroup('${catEsc}')" title="Общее по группе" aria-label="Общее по группе"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button>` : ''}
               </div>
               <div class="rnp-cat-tabs">${tabsHtml}</div>
             </div>`;
@@ -4904,9 +4939,10 @@ const RNP = (() => {
             logi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
         };
         const vt = (key, cls, on, title) => `<div class="rnp-sheet-tab ${cls}${on ? ' active' : ''}" role="button" tabindex="0" onclick="RNP.pick('${key}')" title="${title}" aria-label="${title}">${ICO[key]}<span class="rnp-vt-sr">${title}</span></div>`;
+        const seasonsBtn = `<div class="rnp-sheet-tab rnp-tab-seasons" role="button" tabindex="0" onclick="NrNav.go('rnp','seasons')" title="Сезоны" aria-label="Сезоны"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span class="rnp-vt-sr">Сезоны</span></div>`;
         const allBtn = !_editMode ? `<button type="button" class="rnp-all-btn${(_activeNm === LOGI_TAB ? !_logiGroup : (_activeNm === GENERAL_TAB && !_activeGroup)) ? ' active' : ''}" onclick="RNP.allBtn()" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>${active.length}</span></button>` : '';
         if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + allBtn + groupsHtml;
-        return `<div class="rnp-pin"><div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>
+        return `<div class="rnp-pin"><div class="rnp-vpill">${vt('general', 'rnp-tab-general', _activeNm === GENERAL_TAB, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}${seasonsBtn}</div>
           ${allBtn}</div>${groupsHtml}`;
     }
 
@@ -7442,7 +7478,7 @@ const RNP = (() => {
           <td class="rnp-metric-col">Общий РНП</td>
           <td class="rnp-spark-col"></td>
           <td class="rnp-meta-cell" colspan="${cols.length}">
-            <span class="rnp-meta-status">${_activeGroup ? 'Сводка по склейке «' + _ghEsc(_activeGroup) + '»' : 'Сводка по кабинету'} · ${cols.length} колонок · все суммы в сомах</span>
+            <span class="rnp-meta-status">${_activeGroup ? _ghEsc(_isSel(_activeGroup) ? _groupTitle('') : 'Сводка по склейке «' + _activeGroup + '»') : 'Сводка по кабинету'} · ${cols.length} колонок · все суммы в сомах</span>
           </td>
         </tr>`;
     }
@@ -8640,6 +8676,7 @@ const RNP = (() => {
                 else _activeNm = GENERAL_TAB;
                 if (_activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && _activeNm !== LOGI_TAB) _activeNm = Number(_activeNm);
             } catch (e) { _activeNm = GENERAL_TAB; }
+            try { const sv = localStorage.getItem(_selKey()); if (_activeNm === GENERAL_TAB && _isSel(sv)) _activeGroup = sv; } catch (e) { /* без памяти */ }
         }
 
         _sectionView = 'all'; // выбор секций убран из интерфейса
@@ -8958,7 +8995,7 @@ const RNP = (() => {
             _hydratePhotoCacheFromStorage();
             _hydratePhotoCacheFromArticles();
             _metricRowSeq = 0;
-            const gActive = _activeGroup ? active.filter(a => _articleCategory(a) === _activeGroup) : active;
+            const gActive = _activeGroup ? active.filter(a => _inGroup(a, _activeGroup)) : active;
             const nextInner = `
           ${_buildGeneralTopBar(gActive, cal)}
           <div class="rnp-table-scroll" id="rnp-table-wrap">
@@ -10821,15 +10858,8 @@ const RNP = (() => {
         else _activeNm = Number(nmId);
         if (_activeNm !== SUMMARY_TAB && _activeNm !== GENERAL_TAB && _activeNm !== BYART_TAB && _activeNm !== LOGI_TAB && _activeNm === _compareNm) _compareNm = null;
         _writeSavedActiveNm();
-        _updateTabHighlight(); // вкладка подсвечивается сразу, до перерисовки таблицы
-        // кнопка «Общее» и кнопки групп следуют за вкладкой (без перерисовки полосы с фото)
-        const _ab = document.querySelector('.rnp-all-btn');
-        if (_ab) _ab.classList.toggle('active', _activeNm === LOGI_TAB ? !_logiGroup : (_activeNm === GENERAL_TAB && !_activeGroup));
-        document.querySelectorAll('.rnp-cat-group').forEach(g => {
-            const sg = g.querySelector('.rnp-cat-sigma'); if (!sg) return;
-            const cat = g.getAttribute('data-cat');
-            sg.classList.toggle('active', (_activeNm === GENERAL_TAB && _activeGroup === cat) || (_activeNm === LOGI_TAB && _logiGroup === cat));
-        });
+        try { if (_cab) localStorage.setItem(_selKey(), _isSel(_activeGroup) ? _activeGroup : ''); } catch (e) { /* без памяти */ }
+        _updateTabHighlight(); // вкладки и фото подсвечиваются сразу, до перерисовки таблицы
         await _afterPaint();
         if (_isPhone()) _phoneKpiOpen = false;
         const body = document.getElementById('rnp-sheet-body');
@@ -11669,7 +11699,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, pickGroup, logiAll, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, logiAll, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder };
 })();

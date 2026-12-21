@@ -5136,3 +5136,49 @@ html body .gt-c { font-variant-numeric: tabular-nums; font-weight: 700; }
 
 /* Инструменты: одна вкладка, два раздела переключателем сверху (владелец, 22 декабря 2026); выезжающего меню у «Инструментов» нет */
 html body #fly-tools { display: none !important; }
+
+/* ===== Одна верхняя строка: значки подраздела и сразу фото артикулов (владелец, 21 декабря 2026, макет утверждён) ===== */
+html body .rps-row { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0 0 10px; min-height: 46px; }
+html body .rps-row .rps-tabs { flex: 1 1 auto; min-width: 0; margin: 0; padding: 10px 0 0; }
+html body .rps-row > .rp-gear { flex: none; margin-left: auto; }
+html body .rps-tabs .rnp-pin { gap: 12px; }
+html body .rps-row > .rp-subtabs { margin-top: 12px; }
+html body .rp-subtabs.nrp-pill { display: inline-flex; gap: 2px; flex: none; }
+html body .rp-subtabs.nrp-pill button { background: transparent; color: var(--text-muted, #8a8a8a); padding: 0; }
+html body .rp-subtabs.nrp-pill button.on { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
+/* подпись выбранного значка стоит над ним, ширина переключателя не меняется */
+html body :is(.nrp-pill, .an2-pill) { overflow: visible; }
+html body :is(.nrp-b, .an2-b) { position: relative; }
+html body .nrp-b.on span, html body .an2-b.on span { display: block !important; position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; font-weight: 800; line-height: 1; text-transform: none; letter-spacing: 0; color: var(--text-primary, #0b0b0b); pointer-events: none; }
+html body .nrp-b.on:first-child span, html body .an2-b.on:first-child span { left: 6px; transform: none; }
+/* переключатель разделов РНП виден только в «Сезонах»: в РНП и в «Товарах» первая строка это значки с фото */
+@media (min-width: 769px) {
+  html body #tab-rnp:not(.ss-on) > .nrp-bar[data-nrp-bar="rnp"] { display: none !important; }
+}
+@media (max-width: 768px) {
+  html body .rps-row { flex-wrap: wrap; }
+  html body .rps-tabs .rnp-pin { position: static; }
+}
+/* РНП: значки видов на том же месте, что переключатели на других страницах, подпись выбранного над значком */
+html body #rnp-sheet-tabs .rnp-vpill { overflow: visible; }
+html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab { position: relative; overflow: visible; }
+@media (min-width: 769px) {
+  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active .rnp-vt-sr { position: absolute; width: auto; height: auto; margin: 0; padding: 0; clip: auto; clip-path: none; overflow: visible; opacity: 1; white-space: nowrap; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); font-size: 9.5px; font-weight: 800; line-height: 1; text-transform: none; letter-spacing: 0; color: var(--text-primary, #0b0b0b); pointer-events: none; }
+  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active:first-child .rnp-vt-sr { left: 4px; transform: none; }
+}
+/* один угол и одна ширина переключателя на всех страницах; сверху 10px под подпись выбранного значка */
+@media (min-width: 769px) {
+  html body .tab-content > .nrp-bar { margin-top: 10px; }
+  html body .tab-content > .nrp-bar > .nrp-pill, html body .rp-subtabs.nrp-pill, html body #rnp-sheet-tabs .rnp-vpill, html body .an2-pill { min-width: 182px; box-sizing: border-box; }
+  html body #rnp-sheet-tabs { padding: 10px 8px 0 0; align-items: flex-start; }
+  html body #rnp-sheet-tabs > .rnp-pin, html body .rps-tabs > .rnp-pin { margin-left: 0; padding: 0 12px 0 0; }
+  html body .rps-row { margin-top: -8px; align-items: flex-start; }
+  html body .rps-row .rps-tabs { align-items: flex-start; }
+  html body .rps-row > .rp-subtabs { margin-top: 10px; }
+  html body .rps-row > .rp-gear { margin-top: 10px; }
+  html body .an2-top { padding-top: 10px; align-items: flex-start; }
+}
+@media (min-width: 769px) {
+  html body .an2-top { flex-wrap: nowrap; height: auto; overflow: visible; margin-left: -2px; }
+  html body .an2-top .an2-strip { flex: 1 1 auto; order: 0; min-width: 0; }
+}

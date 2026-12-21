@@ -77,9 +77,7 @@
         box('f-row', box('f-card f-big', sk('26%', 10) + many(5, function () { return box('f-row f-li', sk(28, 28) + sk('100%', 10) + sk(60, 10)); })) + box('f-card f-big', sk('26%', 10) + many(5, function () { return box('f-row f-li', sk(28, 28) + sk('100%', 10) + sk(60, 10)); })));
     },
     rnp: function () {
-      return PART.head(4) + PART.tabs(5) +
-        box('f-row f-top', sk(84, 112) + box('f-col f-grow', sk('46%', 22) + sk('28%', 12) + box('f-row', many(4, function () { return sk('100%', 34); }))) + box('f-card f-sum', sk('50%', 10) + sk('70%', 26))) +
-        PART.photos(10, 54) + PART.table(9, 10, '170px');
+      return PART.head(4) + box('f-row f-bar', PART.tabs(4) + PART.photos(10, 40)) + PART.table(12, 10, '170px');
     },
     advertising: function () {
       return PART.head(4) + PART.tabs(4) + PART.kpis(5, 24) +
