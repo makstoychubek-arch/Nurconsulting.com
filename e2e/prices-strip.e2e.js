@@ -31,7 +31,7 @@ const tables = {
         await page.waitForSelector('#rnp-views', { state: 'attached', timeout: 10000 });
         await page.evaluate(() => document.querySelector('#rnp-views [data-rv="prices"]').click());
         await page.waitForSelector('.rps-tabs .rnp-all-btn', { timeout: 10000 });
-        const rows = () => page.evaluate(() => document.querySelectorAll('.rp-row').length);
+        const rows = () => page.evaluate(() => document.querySelectorAll('#rnp-prices-pane > .rp-stage > .rp-row').length);
         assert.strictEqual(await rows(), 2, 'две группы');
         const bh = await page.evaluate(() => Math.round(document.querySelector('.rps-tabs').getBoundingClientRect().height));
         assert.ok(bh >= 54 && bh <= 60, 'высота полосы как в РНП: ' + bh);
@@ -41,6 +41,16 @@ const tables = {
         assert.strictEqual(await rows(), 2, 'Общее показывает всё');
         await page.click('.rps-tabs .rnp-sheet-tab[data-v="6"]');
         assert.strictEqual(await rows(), 1, 'фото выбирает группу артикула');
+        assert.ok(await page.$('#rp-unit-inline'), 'под выбранным артикулом есть место для юнит-экономики');
+        const tabs = await page.$$eval('.rp-subtabs button', (b) => b.map((x) => x.textContent));
+        assert.deepStrictEqual(tabs, ['Юнит', 'Заказ на производство', 'GTIN'], 'вкладки: ' + tabs);
+        const pg = await page.evaluate(() => window.NrRnpPrices._parseGtin('GTIN\tБРЕНД\tФУНКЦИОНАЛЬНОЕ НАЗВАНИЕ\tРАЗНОВИДНОСТЬ\n04707278370014\tAiLIN\tПиджак\tПиджак_серый, р 40\n4707278370021\tAiLIN\tПиджак\tПиджак_серый, р 42\n'));
+        assert.strictEqual(pg.length, 2); assert.strictEqual(pg[1].gtin, '04707278370021'); assert.strictEqual(pg[0].variant, 'Пиджак_серый, р 40');
+        await page.click('.rp-subtabs button[data-vw="orders"]');
+        await page.waitForSelector('#rnp-orders-pane .rp-subtabs');
+        await page.click('#rnp-orders-pane .rp-subtabs button[data-vw="gtin"]');
+        await page.waitForSelector('#rnp-gtin-pane .gt-bar');
+        assert.ok(await page.$('#rnp-gtin-pane .rp-subtabs button.on[data-vw="gtin"]'), 'GTIN открыт');
         await page.screenshot({ path: '/tmp/prices-strip.png' });
         assert.deepStrictEqual(errs, [], 'ошибки: ' + errs.join('; '));
         console.log('e2e Товары: полоса как в РНП, все проверки прошли (высота ' + bh + ')');

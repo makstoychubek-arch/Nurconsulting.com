@@ -99,7 +99,7 @@ const tables = {
         const sn = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.indexOf('nr_ru_snap_') === 0); const m = JSON.parse(localStorage.getItem(k)); Object.keys(m).forEach((n) => { m[n].v.cost = 0; }); localStorage.setItem(k, JSON.stringify(m)); return k; });
         await page.evaluate(() => { document.querySelector('.rp-subtabs button[data-vw="prices"]').click(); });
         await page.waitForSelector('.rp-row', { timeout: 8000 });
-        await page.click('#rnp-prices-pane .rp-subtabs button[data-vw="unit"]'); await page.waitForSelector('.ru-t2', { timeout: 8000 });
+        await page.evaluate(() => window.NrRnpPrices.setView('unit')); await page.waitForSelector('.ru-t2', { timeout: 8000 });
         await page.waitForTimeout(500);
         v = await val();
         assert.strictEqual(v.cost && v.cost.replace(/\s/g, ''), '900', 'себестоимость свежая, а не из снимка: ' + JSON.stringify(v));
@@ -108,11 +108,11 @@ const tables = {
         void sn;
         // юнит-экономика внутри раздела «Товары»: вкладки наверху страницы, в меню отдельного пункта нет
         assert.ok(await page.evaluate(() => !document.querySelector('#fly-rnp [data-nrn="rnp:unit"]') || document.querySelector('#fly-rnp [data-nrn="rnp:unit"]').offsetParent === null), 'отдельного пункта «Юнит-экономика» в меню РНП нет');
-        assert.ok(await page.evaluate(() => /Товары/.test(document.querySelector('#rnp-unit-pane .rp-subtabs button[data-vw="prices"]').textContent) && /Юнит/.test(document.querySelector('#rnp-unit-pane .rp-subtabs button[data-vw="unit"]').textContent)), 'наверху вкладки «Товары» и «Юнит-экономика»');
+        assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll('#rnp-unit-pane .rp-subtabs button')).map((b) => b.textContent).join('|') === 'Юнит|Заказ на производство|GTIN'), 'наверху вкладки «Юнит», «Заказ на производство», «GTIN»');
         await page.click('#rnp-unit-pane .rp-subtabs button[data-vw="prices"]');
         await page.waitForSelector('.rp-row', { timeout: 8000 });
         assert.ok(await page.evaluate(() => document.querySelector('#fly-rnp [data-nrn="rnp:prices"]').classList.contains('active') || /Товары/.test(document.getElementById('page-title').textContent)), 'мы на странице «Товары»');
-        await page.click('#rnp-prices-pane .rp-subtabs button[data-vw="unit"]');
+        await page.evaluate(() => window.NrRnpPrices.setView('unit'));
         await page.waitForSelector('.ru-t2', { timeout: 8000 });
         assert.ok(await page.evaluate(() => /Юнит/.test(document.getElementById('page-title').textContent)), 'заголовок страницы «Юнит-экономика»');
         assert.ok(await page.evaluate(() => /Товары/.test(document.querySelector('.nr-crumbs').textContent)), 'в цепочке сверху «Товары › Юнит-экономика»');

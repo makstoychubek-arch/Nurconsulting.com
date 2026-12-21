@@ -98,9 +98,11 @@
             return '<button type="button" class="po-chip' + (x.id === g.id ? ' on' : '') + '" data-g="' + x.id + '">' + esc(x.t) + ' <b>' + nf(n) + '</b></button>';
         }).join('');
         var cards = ORDERS.filter(function (o) { return o.g === g.id; }).map(function (o) { return tableHtml(o, g); }).join('');
-        p.innerHTML = '<div class="po-wrap"><div class="po-bar"><div class="po-chips">' + chips + '</div><a class="po-dl" href="/img/po/' + g.pdf + '" download>Скачать PDF</a></div>' + cards + '</div>';
+        var tb = ''; try { tb = '<div class="rp-tools">' + root.NrRnpPrices.tabsHtml('orders') + '</div>'; } catch (er) { /* вкладки подставятся при следующей отрисовке */ }
+        p.innerHTML = tb + '<div class="po-wrap"><div class="po-bar"><div class="po-chips">' + chips + '</div><a class="po-dl" href="/img/po/' + g.pdf + '" download>Скачать PDF</a></div>' + cards + '</div>';
     }
     function onClick(e) {
+        var v = e.target.closest('[data-vw]'); if (v) { try { root.NrRnpPrices.setView(v.getAttribute('data-vw')); } catch (er) { /* страница цен не загружена */ } return; }
         var b = e.target.closest('.po-chip'); if (!b) return;
         S.cur = b.getAttribute('data-g'); try { root.localStorage.setItem('nr_po_cur', S.cur); } catch (er) { /* память устройства недоступна */ } paint();
     }
