@@ -63,16 +63,17 @@ const tables = {
             const fs = await page.evaluate(() => getComputedStyle(document.querySelector('#tab-rnp-planfact .pf-sheet .pf-title')).fontSize);
             assert.strictEqual(fs, '0px');
         });
-        await run('каркас виден сразу: до прихода артикулов те же строки и колонки, цифры размыты', async () => {
+        await run('каркас виден сразу: до прихода артикулов те же строки и колонки, цифры плашками с бликом', async () => {
             const r = await page.evaluate(() => {
                 const host = document.getElementById('rnp-pfp-host');
                 RnpPlanFact.open({ articles: [], daily: {}, plans: {}, monthKey: new Date().toISOString().slice(0, 7), host, loading: true });
                 const t = host.querySelector('.pf-sheet');
                 const cell = t.querySelector('tbody .pf-day');
-                return { rows: t.querySelectorAll('tbody tr').length, head: t.querySelectorAll('thead tr').length, blur: getComputedStyle(cell).filter, skel: t.classList.contains('is-skel') };
+                return { rows: t.querySelectorAll('tbody tr').length, head: t.querySelectorAll('thead tr').length, blur: getComputedStyle(cell).filter, bg: getComputedStyle(cell).backgroundImage + getComputedStyle(cell).backgroundColor, skel: t.classList.contains('is-skel') };
             });
             assert.ok(r.rows >= 20 && r.head === 5 && r.skel, 'каркас не нарисован: ' + JSON.stringify(r));
-            assert.match(r.blur, /blur/, 'цифры не размыты');
+            assert.ok(!/blur/.test(r.blur), 'размытие вернулось: ' + r.blur);
+            assert.ok(/gradient/.test(r.bg), 'плашки с бликом нет: ' + r.bg);
             await page.evaluate(() => RNP.openPlanFact());
             await page.waitForSelector('#tab-rnp-planfact .pf-sheet:not(.is-loading)', { timeout: 20000 });
             const blurAfter = await page.evaluate(() => getComputedStyle(document.querySelector('#tab-rnp-planfact .pf-sheet tbody .pf-day')).filter);
