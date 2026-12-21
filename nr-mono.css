@@ -5212,3 +5212,21 @@ html body .rnp-sheet-tabs .rnp-tab-photoonly.active .rnp-tab-img { outline: 2px 
   html body #tab-rnp:not(.ss-on) > .nrp-bar[data-nrp-bar="rnp"] { display: none !important; }
   html body .tab-content.active > .nrp-bar { padding-top: 12px; }
 }
+
+/* Реклама: карточка кампании окном по центру вместо раскрытия вниз (22 декабря 2026). Живое стекло, размытый фон, на телефоне того же размера, что остальные окна. */
+html body #adv-pulse .adm-row.exp > .adm-mo[popover] { position: fixed; inset: 0; margin: auto; width: min(760px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 48px); overflow: auto; overscroll-behavior: contain; padding: 0; color: var(--text-primary); background: var(--surface-solid, var(--bg-card, #fff)); border: 1px solid var(--accent); border-radius: 26px; box-sizing: border-box; }
+html body #adv-pulse .adm-row.exp > .adm-mo[popover]::backdrop { background: rgba(10, 10, 12, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html body #adv-pulse .adm-mc { display: flex; flex-direction: column; }
+html body #adv-pulse .adm-mh { display: flex; align-items: center; gap: 12px; padding: 18px 56px 4px 22px; position: relative; }
+html body #adv-pulse .adm-mh .adm-ph { flex: none; }
+html body #adv-pulse .adm-mt { min-width: 0; }
+html body #adv-pulse .adm-mt b { display: block; font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #adv-pulse .adm-mt small { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+html body #adv-pulse .adm-x { position: absolute; top: 14px; right: 16px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--text-muted); font-size: 26px; line-height: 1; cursor: pointer; border-radius: 50%; }
+html body #adv-pulse .adm-x:hover { background: var(--sel, rgba(127,127,127,.15)); color: var(--text-primary); }
+html body #adv-pulse .adm-mo .adm-det { background: transparent; border: 0; padding: 14px 22px 22px; grid-template-columns: minmax(200px, 1fr) minmax(0, 1.6fr); }
+@media (max-width: 760px) {
+  html body #adv-pulse .adm-row.exp > .adm-mo[popover] { width: min(360px, calc(100vw - 24px)); max-height: min(600px, calc(100dvh - env(safe-area-inset-top, 0px) - 60px)); border-radius: 28px; }
+  html body #adv-pulse .adm-mo .adm-det { grid-template-columns: 1fr; padding: 12px 16px 18px; }
+}
+html body #adv-pulse .adm-row.exp .adm-ar { transform: none; }
