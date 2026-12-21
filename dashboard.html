@@ -8296,7 +8296,11 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         try { return localStorage.getItem('nr_paid') === '1'; } catch (_) { return false; }
     })();
     /** Раздел закрыт замком для этого пользователя (клиент без платного тарифа). */
+    // Пока ответ базы о тарифе не пришёл (первый заход на устройстве, памяти ещё нет), раздел не закрываем:
+    // иначе платный клиент на медленной сети видел «Настройки/Тарифы» вместо дашборда. Ответ придёт и закроет, если надо.
+    let paidResolved = (() => { try { return localStorage.getItem('nr_paid') !== null; } catch (_) { return true; } })();
     function isTabLocked(tab) {
+        if (!paidResolved) return false;
         return !isStaff && !hasPaid && PUBLIC_TABS.has(tab) && !FREE_TABS.has(tab);
     }
 
@@ -9822,6 +9826,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             }
         }
         try { localStorage.setItem('nr_paid', hasPaid ? '1' : '0'); } catch (_) {}
+        paidResolved = true;
         applyModuleVisibility();
         if (hasPaid && window._paywallTab) {
             const back = window._paywallTab;

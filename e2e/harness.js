@@ -53,6 +53,7 @@ async function openApp(browser, base, opts = {}) {
         try { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('nr_welcome_v1', '1'); if (!localStorage.getItem(rk)) localStorage.setItem(rk, JSON.stringify(rv)); } catch (e) {}
     }, ['sb-fiukyfyhotctvfdidktx-auth-token', session, 'nr_date_range_by_tab_v1', rangeMap]);
 
+    if (opts.initScript) await ctx.addInitScript(opts.initScript);
     const tables = opts.tables || {};
     const rpcs = Object.assign({ is_staff: true, has_paid_access: true, is_super_admin: false }, opts.rpcs || {});
     const calls = [];
