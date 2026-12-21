@@ -5182,3 +5182,11 @@ html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab { position: relative; overfl
   html body .an2-top { flex-wrap: nowrap; height: auto; overflow: visible; margin-left: -2px; }
   html body .an2-top .an2-strip { flex: 1 1 auto; order: 0; min-width: 0; }
 }
+/* Полоса артикулов в строке значков («Акции», «А/Б тесты») */
+html body .nrp-bar > .nr-bar-strip { flex: 1 1 auto; min-width: 0; margin: -10px 0 0 12px; }
+html body .nr-bar-strip[hidden] { display: none; }
+html body .nr-bar-strip .rps-tabs { margin: 0; padding: 10px 0 0; min-height: 48px; align-items: flex-start; }
+@media (min-width: 769px) { html body .tab-content > .nrp-bar { align-items: flex-start; } }
+/* выбраны артикулы: остальные фото приглушены, у выбранных чёрная рамка */
+html body .rnp-sheet-tabs:has(.rnp-tab-photoonly.active) .rnp-tab-photoonly:not(.active) { opacity: .42; }
+html body .rnp-sheet-tabs .rnp-tab-photoonly.active .rnp-tab-img { outline: 2px solid var(--text-primary, #0b0b0b); outline-offset: 0; border-radius: 6px; }
