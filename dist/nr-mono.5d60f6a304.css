@@ -5111,3 +5111,9 @@ html body .po-ft td.po-cn { font-size: 10px; letter-spacing: .12em; opacity: .65
   html body .po-hd h3 { font-size: 22px; } html body .po-big { font-size: 30px; }
   html body .po-t td { font-size: 13px; padding: 4px 8px; }
 }
+
+/* Товары: полоса «Общее» + группы с фото как в РНП (владелец, 22 декабря 2026: «высоту точно как в рнп, единый стандарт») */
+html body .rnp-sheet-tabs.rps-tabs { min-height: 54px; box-sizing: border-box; padding: 4px 0 8px; gap: 12px; margin: 0 0 6px; background: transparent; }
+html body .rps-tabs .rnp-pin { display: inline-flex; align-items: center; flex: none; }
+html body .rps-tabs .rnp-all-btn { margin-right: 0; }
+html body .rps-tabs .rnp-cat-group { flex: none; }

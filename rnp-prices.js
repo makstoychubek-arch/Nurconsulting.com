@@ -9,7 +9,7 @@
     var PAYOUT = 0.70;      // примерная доля цены, которую WB перечисляет продавцу (по финотчётам 70–72%)
     var LOW_PROFIT = 300;   // ниже этой прибыли на штуку (до логистики) строка красная и кнопка переспрашивает
     var CATS = ['Костюмы классические', 'Свитера', 'Пиджаки', 'Спортивные костюмы', 'Летние костюмы', 'Платья и верхняя одежда', 'Другое'];
-    var S = { rules: {}, rulesCab: '', cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, gb: {}, gopen: {}, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
+    var S = { rules: {}, rulesCab: '', cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, gb: {}, gopen: {}, pick: { g: '', nm: '' }, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
 
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function fmt(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -382,6 +382,23 @@
         });
         return out;
     }
+    // Верхняя полоса «как в РНП» (владелец, 22 декабря 2026): «Общее», группы со слоями и фото артикулов; высота та же, что у полосы РНП
+    function stripHtml() {
+        var keys = Object.keys(S.gmap), pk = S.pick, total = S.arts.length;
+        var allOn = !pk.g && !pk.nm;
+        var all = '<div class="rnp-pin"><button type="button" class="rnp-all-btn' + (allOn ? ' active' : '') + '" data-pk="all" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>' + total + '</span></button></div>';
+        var byNm = {}; S.arts.forEach(function (a) { byNm[a.nm_id] = a; });
+        var gs = keys.map(function (k) {
+            var g = S.gmap[k], on = pk.g === k, has = on || (pk.nm && g.nms.some(function (n) { return String(n) === String(pk.nm); }));
+            var tabs = g.nms.map(function (nm) {
+                var a = byNm[nm]; if (!a) return '';
+                var u = pic(a);
+                return '<div class="rnp-sheet-tab rnp-tab-photoonly' + (String(pk.nm) === String(nm) ? ' active' : '') + '" role="button" tabindex="0" data-pk="nm" data-v="' + nm + '" title="' + esc((a.name || '') + ' · WB ' + nm) + '">' + (u ? '<img class="rnp-tab-img" src="' + esc(u) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</div>';
+            }).join('');
+            return '<div class="rnp-cat-group"><div class="rnp-cat-header' + (has ? ' has-active' : '') + '"><span class="rnp-cat-name">' + esc(g.title) + '</span><span class="rnp-cat-count">' + g.nms.length + '</span><button type="button" class="rnp-cat-sigma' + (on ? ' active' : '') + '" data-pk="g" data-v="' + k + '" title="Общее по группе" aria-label="Общее по группе"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button></div><div class="rnp-cat-tabs">' + tabs + '</div></div>';
+        }).join('');
+        return '<div class="rnp-sheet-tabs rps-tabs">' + all + gs + '</div>';
+    }
     function paintWb() {
         var pane = doc.getElementById('rnp-prices-pane'); if (!pane || S.view !== 'prices') return;
         var legend = '<div class="rp-tools">' + subTabs('prices') + GEAR_BTN + '</div>';
@@ -390,28 +407,34 @@
             return;
         }
         S.gmap = {}; S.gb = {};
-        var gi = 0, total = S.arts.length, rg = rnpGroups(), html;
+        var gi = 0, total = S.arts.length, rg = rnpGroups(), html, strip = '';
         function rowHtml(g, key, catLine) {
             var sp = shelfParts(g, key);
             return '<div class="rp-row"><div class="rp-nm" data-nm="' + (g.loco || g.items[0].nm_id) + '"><em class="rp-catg">Категория · ' + esc(catLine) + '</em><b>' + esc(g.title) + '</b><span>' + g.items.length + ' арт.' + (g.min ? ' · ' + fmt(g.min) + (g.max > g.min ? '–' + fmt(g.max) : '') : '') + '</span></div>' +
                 '<div class="rp-shelf">' + sp.shelf + '</div>' +
                 '<div class="rp-side">' + rings(g, key) + '<div class="rp-acts"><button type="button" class="rp-btn" data-act="price" data-g="' + key + '">Цена</button>' + autoChip(key) + '</div></div>' + sp.sub + '</div>';
         }
+        function shown(key) { var pk = S.pick; if (!pk.g && !pk.nm) return true; if (pk.g) return key === pk.g; return (S.gmap[key].nms || []).some(function (n) { return String(n) === String(pk.nm); }); }
         if (rg.length) {
             // Группы, названия и порядок общие с РНП (rnp_settings: groupNames, groupOrder, artOrder), одна группа = один блок
             html = rgBuild(rg, S.ord, S.stock, S.prices, S.sal, { fbo: S.fbo, fbs: S.fbs }).map(function (g) {
                 var key = 'g' + (gi++); S.gmap[key] = { k: String(g.key), title: g.title, orig: g.orig, cat: '', nms: g.items.map(function (a) { return a.nm_id; }), imt: g.items[0].imt_id || 0, avg: g.avg };
-                return rowHtml(g, key, g.orig && g.orig !== g.title ? g.orig : (g.items[0].subject_name || g.title));
-            }).join('');
+                return { key: key, html: rowHtml(g, key, g.orig && g.orig !== g.title ? g.orig : (g.items[0].subject_name || g.title)) };
+            });
+            strip = stripHtml(html);
+            html = html.filter(function (r) { return shown(r.key); }).map(function (r) { return r.html; }).join('');
         } else {
             var pf = prefs(), cats = sortBy(build(S.arts, S.ord, S.stock, S.prices, S.sal, { fbo: S.fbo, fbs: S.fbs }), pf.corder, function (c) { return c.name; });
             cats.forEach(function (c) { c.groups = sortBy(c.groups, pf.order, function (g) { return 'wb:' + g.key; }); });
+            var pre = [];
             html = cats.map(function (c) {
                 return '<div class="rp-cat">' + esc(c.name) + ' · ' + c.count + ' арт.</div>' + c.groups.map(function (g) {
                     var key = 'g' + (gi++); S.gmap[key] = { k: String(g.key), title: nameOf('wb:' + g.key, g.title), cat: c.name, nms: g.items.map(function (a) { return a.nm_id; }), imt: g.items[0].imt_id || 0, avg: g.avg };
                     return rowHtml({ title: nameOf('wb:' + g.key, g.title), items: g.items, loco: g.loco, min: g.min, max: g.max, avg: g.avg }, key, g.items[0].subject_name || c.name);
                 }).join('');
             }).join('');
+            strip = stripHtml(null);
+            if (S.pick.g || S.pick.nm) html = html.split('<div class="rp-cat">').filter(Boolean).map(function (blk) { return blk.split('<div class="rp-row">').map(function (part, i) { if (!i) return ''; var m = part.match(/data-g="(g\d+)"/); return m && shown(m[1]) ? '<div class="rp-row">' + part : ''; }).join(''); }).join('');
         }
         var nsel = Object.keys(S.sel).length, bar = '';
         if (nsel) {
@@ -420,7 +443,7 @@
                 '<button type="button" class="rp-btn w" data-act="price" data-g="sel">Изменить цену</button><button type="button" class="rp-btn" data-act="move" data-g="sel">Перенести в склейку</button><button type="button" class="rp-btn" data-act="clear">Снять выбор</button></div>';
         }
         var sc = pane.scrollTop;
-        pane.innerHTML = legend + '<div class="rp-stage">' + html + '</div><div class="rp-foot">' + total + ' артикулов</div>' + bar;
+        pane.innerHTML = legend + strip + '<div class="rp-stage">' + html + '</div><div class="rp-foot">' + total + ' артикулов</div>' + bar;
         pane.scrollTop = sc;
     }
     /* ───── Загрузка себестоимости таблицей (артикул WB и цена за штуку) ─────
@@ -1066,6 +1089,7 @@
         pane.addEventListener('click', function (e) {
             var b;
             if ((b = e.target.closest('[data-vw]'))) { setView(b.getAttribute('data-vw')); return; }
+            if ((b = e.target.closest('[data-pk]'))) { var pt = b.getAttribute('data-pk'), pv = b.getAttribute('data-v') || ''; S.pick = pt === 'all' ? { g: '', nm: '' } : pt === 'g' ? { g: S.pick.g === pv ? '' : pv, nm: '' } : { g: '', nm: String(S.pick.nm) === pv ? '' : pv }; paint(); return; }
             if ((b = e.target.closest('[data-oact]'))) { ozAct(b); return; }
             if ((b = e.target.closest('[data-ock]'))) { var bk = b.getAttribute('data-ock'); if (OZ.sel[bk]) delete OZ.sel[bk]; else OZ.sel[bk] = true; paint(); return; }
             if ((b = e.target.closest('[data-gck]'))) { var gk = b.getAttribute('data-gck'), mem = S.gb[gk] || [], all = mem.every(function (n) { return S.sel[n]; }); mem.forEach(function (n) { if (all) delete S.sel[n]; else S.sel[n] = true; }); paint(); return; }
@@ -1086,7 +1110,7 @@
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }
     // Сайт сообщает о смене кабинета событием document «cabinet-changed» (кабинет к этому моменту уже выбран): сбрасываем чужие данные и грузим новые
-    function onCabinetChanged() { S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); }
+    function onCabinetChanged() { S.pick = { g: '', nm: '' }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); }
     doc.addEventListener('cabinet-changed', onCabinetChanged);
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') uPop(null); });
     doc.addEventListener('nr-mp-change', function () { if (S.view === 'prices') { if (mpMode() !== 'wb') loadOz(); else paint(); } });
