@@ -5074,3 +5074,40 @@ html body .sidebar-rail .rail-logo-name.nra-entry { border-color: #ff7a00 !impor
 .sidebar-rail .nra-dot { display: none; position: absolute; right: 2px; bottom: 2px; width: 12px; height: 12px; border-radius: 4px; background: #ff7a00; border: 2px solid var(--surface-solid, #fff); cursor: pointer; z-index: 3; }
 html.nr-rail-lock body .sidebar-rail .nra-dot, html.nr-rail-min body:not(.flyout-expanded) .sidebar-rail:not(:hover) .nra-dot { display: block; }
 @media (max-width: 759px) { .sidebar-rail .nra-dot { display: none !important; } }
+
+/* РНП → Товары → Заказ на производство (21 декабря 2026): таблицы как в PDF владельца, «Минимализм» */
+html body #tab-rnp.po-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-orders-pane) { display: none !important; }
+html body #rnp-orders-pane { display: none; }
+html body #tab-rnp.po-on #rnp-orders-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
+html body .po-wrap { display: flex; flex-direction: column; gap: 16px; }
+html body .po-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+html body .po-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+html body .po-chip { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: 13px; padding: 7px 14px; cursor: pointer; }
+html body .po-chip b { font-variant-numeric: tabular-nums; opacity: .55; }
+html body .po-chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+html body .po-chip.on b { opacity: .7; }
+html body .po-dl { border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 13px; color: inherit; text-decoration: none; }
+html body .po-dl:hover { border-color: var(--accent); }
+html body .po-card { border: 1px solid var(--border); border-radius: 26px; padding: 18px 20px 14px; overflow: hidden; }
+html body .po-hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 12px; border-bottom: 1.5px solid var(--text-primary); }
+html body .po-ey { font-size: 10px; font-weight: 800; letter-spacing: .14em; opacity: .55; }
+html body .po-hd h3 { margin: 6px 0 0; font-size: 30px; line-height: 1.05; font-weight: 900; letter-spacing: -.01em; }
+html body .po-sub { opacity: .6; font-size: 12px; font-weight: 700; margin-top: 4px; }
+html body .po-big { font-size: 44px; font-weight: 900; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
+html body .po-big small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .14em; opacity: .55; margin-top: 4px; }
+html body .po-scroll { overflow-x: auto; }
+html body .po-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .po-t th { font-size: 10px; font-weight: 800; letter-spacing: .12em; opacity: .55; text-align: right; padding: 10px 12px 8px; white-space: nowrap; }
+html body .po-t td { text-align: right; padding: 4px 12px; font-weight: 900; font-size: 15px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+html body .po-t th.po-c1, html body .po-t td.po-c1 { width: 56px; padding-left: 0; text-align: left; }
+html body .po-t th.po-cn, html body .po-t td.po-cn { text-align: left; font-weight: 800; font-size: 13px; min-width: 120px; }
+html body .po-cn span { display: block; font-size: 10px; font-weight: 700; opacity: .5; letter-spacing: .06em; }
+html body .po-c1 img { width: 40px; height: 54px; object-fit: cover; border-radius: 8px; display: block; border: 1px solid var(--border); }
+html body .po-t .po-tot { background: var(--bg-secondary, rgba(128,128,128,.1)); font-weight: 900; }
+html body .po-ft td { border-bottom: 0; border-top: 1.5px solid var(--text-primary); padding-top: 10px; }
+html body .po-ft td.po-cn { font-size: 10px; letter-spacing: .12em; opacity: .65; white-space: normal; }
+@media (max-width: 720px) {
+  html body .po-card { border-radius: 20px; padding: 14px 12px 10px; }
+  html body .po-hd h3 { font-size: 22px; } html body .po-big { font-size: 30px; }
+  html body .po-t td { font-size: 13px; padding: 4px 8px; }
+}
