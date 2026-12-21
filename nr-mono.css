@@ -4646,7 +4646,7 @@ html body .an2-sheet[data-live] .an2-h { position: sticky; top: 0; background: v
 
 /* Единые вкладки (17 декабря 2026, «как в РНП и Аналитике, каркас с первого кадра»): контурная таблетка со значками у Продвижения,
    Логистики и РНП. Разметка стоит в dashboard.html, нажатия и подсветку ведёт nr-nav.js. Старые полоски подразделов скрыты везде. */
-html body .nrp-bar { display: flex; align-items: center; margin: 0 0 12px; min-height: 36px; }
+html body .nrp-bar { display: flex; align-items: center; margin: 0 0 12px; min-height: 38px; }
 html body .nrp-pill { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1.5px solid var(--text-primary, #0b0b0b); border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 html body .nrp-pill::-webkit-scrollbar { display: none; }
 html body .nrp-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; min-width: 42px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted, #8a8a8a); font: 700 13px/1 inherit; cursor: pointer; flex: none; }

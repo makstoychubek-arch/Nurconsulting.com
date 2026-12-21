@@ -8276,6 +8276,22 @@ const RNP = (() => {
         }).catch(() => {});
     }
 
+    // Страница РНП собирает всё в #tab-rnp: переключатель страниц (.nrp-bar), каркас таблицы и панели «Товары», «Юнит», «Сезоны».
+    // Снимок и каркас содержат только таблицу, поэтому меняем один .rnp-workspace, а не весь контейнер: иначе переключатель пропадал, а страница прыгала на 50px.
+    function _setRnpWs(el, html) {
+        try {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = html;
+            const nw = tpl.content.querySelector('.rnp-workspace'), old = el.querySelector('.rnp-workspace');
+            if (nw && old && old.parentElement === el) { old.replaceWith(nw); return; }
+            if (nw && !old && el.children.length) {
+                const bar = el.querySelector(':scope > .nrp-bar');
+                if (bar) { bar.after(nw); return; }
+            }
+        } catch (e) { /* ниже запасной путь */ }
+        el.innerHTML = html;
+    }
+
     function _restoreRnpIdb(el, cab) {
         if (!el || _rnpMainRendered() || !cab) return Promise.resolve(false);
         return new Promise(resolve => {
@@ -8290,7 +8306,7 @@ const RNP = (() => {
                 req.onsuccess = () => {
                     const html = req.result;
                     if (html && String(html).indexOf('rnp-workspace') >= 0 && _RNP_REAL_RE.test(String(html)) && _shellRngOk(html) && !_rnpMainRendered()) {
-                        el.innerHTML = html;
+                        _setRnpWs(el, html);
                         finish(true);
                     } else finish(!!_rnpMainRendered());
                 };
@@ -8457,12 +8473,12 @@ const RNP = (() => {
         const html = want ? _readRnpKey(_rnpShellKey(want)) : '';
         // Старый снимок без настоящих цифр (одни нули и план) не показываем: он давал пустой экран без размытия
         if (html && html.indexOf('rnp-workspace') >= 0 && _RNP_REAL_RE.test(html) && _shellRngOk(html)) {
-            el.innerHTML = html;
+            _setRnpWs(el, html);
             _stripTransientClasses(el);
             return !!el.querySelector('.rnp-workspace');
         }
         if (!el.querySelector('.rnp-workspace') || (domCab && want && domCab !== want)) {
-            el.innerHTML = _workspaceChromeHtml([]);
+            _setRnpWs(el, _workspaceChromeHtml([]));
         }
         return _applyRnpChrome(el);
     }
@@ -8646,7 +8662,7 @@ const RNP = (() => {
         await _yieldMain();
         const keepWorkspace = !!el.querySelector('.rnp-workspace');
         if (!keepWorkspace) {
-            el.innerHTML = _workspaceChromeHtml(active);
+            _setRnpWs(el, _workspaceChromeHtml(active));
             await _yieldMain();
         } else {
             _fillRnpChrome(active);
@@ -11295,7 +11311,7 @@ const RNP = (() => {
             const el = document.getElementById('tab-rnp');
             // 3. Готовая страница этой площадки показывается сразу, как после обновления страницы, без пустого каркаса и поэтапных вспышек
             const shown = el ? _restoreRnpShell(el, _cab) : false;
-            if (el && !el.querySelector('.rnp-workspace')) el.innerHTML = _workspaceChromeHtml([]);
+            if (el && !el.querySelector('.rnp-workspace')) _setRnpWs(el, _workspaceChromeHtml([]));
             // 4. Свежие данные догружаем в фоне: артикулы и цифры параллельно, подставляются на место без перерисовки каркаса
             const fresh = _loadArticles(_cab).catch(() => {});
             if (cached && _articlesCab === _cab && _articles.length) { openMain(true); fresh.then(() => { if (_mp() === now) _refreshActiveFromFresh(); }); }
@@ -11524,8 +11540,8 @@ const RNP = (() => {
             const el = document.getElementById('tab-rnp');
             if (el) {
                 const own = nextCab ? _readRnpKey(_rnpShellKey(nextCab)) : '';
-                if (own && own.indexOf('rnp-workspace') >= 0) el.innerHTML = own;
-                else el.innerHTML = _workspaceChromeHtml([]);
+                if (own && own.indexOf('rnp-workspace') >= 0) _setRnpWs(el, own);
+                else _setRnpWs(el, _workspaceChromeHtml([]));
             }
             const settingsEl = _settingsHost();
             if (settingsEl && settingsEl.querySelector('.widget-card')) {
