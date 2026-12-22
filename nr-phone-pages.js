@@ -85,7 +85,7 @@
         var to = today(), from = addDays(to, -(DAYS - 1));
         var list = pick(items, mp, S.ftab), days = byDay(list, from, to);
         var nNew = S.ftab === 'fine' ? list.filter(function (i) { return S.newSet[i.key]; }).length : 0;
-        var h = tabs + '<div class="pp-sum"><div class="pp-card"><div class="pp-lbl">За ' + DAYS + ' дней</div><div class="pp-big' + (mp === 'all' ? ' pp-two' : '') + '">' + (money(list, mp) || '0') + '</div></div>' +
+        var h = tabs + '<div class="pp-sum"><div class="pp-card"><div class="pp-lbl">За ' + DAYS + ' дней</div><div class="pp-big' + (mp === 'all' && money(list, mp) ? ' pp-two' : '') + '">' + (money(list, mp) || '0') + '</div></div>' +
             '<div class="pp-card"><div class="pp-lbl">' + (S.ftab === 'fine' ? 'Новых с прошлого захода' : 'Операций') + '</div><div class="pp-big' + (nNew ? ' pp-r' : '') + '">' + (S.ftab === 'fine' ? nNew : list.length) + '</div></div></div>';
         if (S.ftab === 'other') h += '<div class="pp-note">Хранение, приёмка, реклама из баланса и всё, что площадка списала помимо штрафов.</div>';
         var gap = [];
