@@ -17,6 +17,7 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',
   const pick=async(label)=>{await page.mouse.move(40,300);await page.waitForTimeout(500);await page.click('#nr-rail-tog',{force:true});await page.waitForSelector('.nr-rail-pop');await page.click('.nr-rail-pop button:has-text("'+label+'")');await page.mouse.move(900,400);await page.waitForTimeout(800);};
   const full=await W();assert.strictEqual(full.rail,184,'полное меню 184px');
   await pick('Автоматически');                                     // тонкое, раскрывается при наведении
+  await page.waitForFunction(()=>document.querySelector('.sidebar-rail').getBoundingClientRect().width===64,null,{timeout:5000}).catch(()=>{}); // дождаться конца анимации
   const min=await W();assert.strictEqual(min.rail,64,'свёрнутое меню 64px');assert.ok(min.main<full.main-100,'страница шире: '+JSON.stringify([full,min]));assert.strictEqual(min.hd,min.main,'шапка выровнена со страницей');
   await page.mouse.move(40,300);await page.waitForTimeout(700);
   const hov=await W();assert.strictEqual(hov.rail,184,'при наведении раскрывается');assert.strictEqual(hov.main,min.main,'страница при наведении не двигается');

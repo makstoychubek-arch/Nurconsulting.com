@@ -28,11 +28,20 @@ const tables = {
         assert.strictEqual(await vis('#new-test-form'), 0, '«Новый А/Б тест» закрывается по Esc');
 
         await page.evaluate(() => { showTab('goods-groups'); setTimeout(() => setGoodsView('tasks'), 600); });
+        // запись ложится в «базу», а чтение доски, начатое до правки, приходит уже после неё
+        const row = tables.task_cards[0];
+        await page.route(/\/rest\/v1\/task_cards/, async (r) => {
+            if (r.request().method() === 'PATCH') { Object.assign(row, JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 204, body: '' }); }
+            const old = JSON.stringify([row]); await new Promise((x) => setTimeout(x, 2500));
+            return r.fulfill({ body: old, contentType: 'application/json' }).catch(() => {});
+        });
         await page.waitForSelector('.tkb-card[data-id="c1"]', { timeout: 15000 });
+        await page.waitForRequest((q) => /task_cards/.test(q.url()) && q.method() === 'GET', { timeout: 9000 });
         await page.click('.tkb-card[data-id="c1"]'); await page.waitForSelector('#tkb-ov');
         const field = page.locator('#tkb-ov textarea').first();
         await field.fill('Новый текст'); await esc();
         assert.strictEqual(await vis('#tkb-ov'), 0, 'карточка задачи закрывается по Esc');
+        await page.waitForTimeout(2800);
         await page.click('.tkb-card[data-id="c1"]'); await page.waitForSelector('#tkb-ov');
         assert.strictEqual(await page.locator('#tkb-ov textarea').first().inputValue(), 'Новый текст', 'текст не потерялся');
 

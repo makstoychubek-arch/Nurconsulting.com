@@ -114,7 +114,7 @@
     /* ───────── данные ───────── */
     async function load(initial) {
         if (!S.sb || !S.cab) return;
-        var cab = S.cab;
+        var cab = S.cab, rev = S.rev || 0;
         if (initial && !S.cols) { var c0 = rd(key()); if (c0 && c0.cols) { S.cols = c0.cols; S.cards = c0.cards || []; } paint(true); }
         try {
             // Доска читается сразу; task_board_sync только создаёт стартовые колонки, поэтому нужен лишь пустой доске.
@@ -126,7 +126,7 @@
             }
             if (cab !== S.cab) return;
             if (rs[0].error) throw rs[0].error; if (rs[1].error) throw rs[1].error;
-            if (S.pend > 0 || S.drag) return; // пока пишем или тащим, чужое состояние не подставляем
+            if (S.pend > 0 || S.drag || rev !== (S.rev || 0)) return; // ответ, запрошенный до правки, уже устарел; пока пишем или тащим, чужое состояние не подставляем
             var cols = rs[0].data || [], cards = rs[1].data || [];
             var changed = JSON.stringify(cols) !== JSON.stringify(S.cols) || JSON.stringify(cards) !== JSON.stringify(S.cards);
             S.cols = cols; S.cards = cards; save();
@@ -150,7 +150,7 @@
     }
     /** Запись в базу в фоне; при ошибке откат состояния и короткое сообщение. */
     async function persist(run, rollback) {
-        S.pend++;
+        S.pend++; S.rev = (S.rev || 0) + 1;
         try { var r = await run(); if (r && r.error) throw r.error; save(); }
         catch (e) { if (root.console) console.warn('[nr-tasks]', e && e.message); try { rollback(); } catch (e2) { /* ок */ } toast('warning', 'Не удалось сохранить'); paint(); if (S.open) fillCard(); }
         finally { S.pend--; }
