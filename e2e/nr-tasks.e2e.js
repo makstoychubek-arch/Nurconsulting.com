@@ -4,7 +4,7 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 const COLS = [{ id: 'c1', cabinet_id: CAB, title: 'Новые', pos: 1024, is_done: false }, { id: 'c2', cabinet_id: CAB, title: 'В работе', pos: 2048, is_done: false }, { id: 'c3', cabinet_id: CAB, title: 'На проверке', pos: 3072, is_done: false }, { id: 'c4', cabinet_id: CAB, title: 'Готово', pos: 4096, is_done: true }];
 const mk = (id, col, pos, o) => Object.assign({ id, cabinet_id: CAB, column_id: col, title: id, description: '', pos, due: null, label_ids: [], member_ids: [], checklists: [], platform: 'wb', source: 'manual', auto_type: null, art: '', detail: '', loss_amount: 0, resolved_at: null }, o || {});
 const CARDS = [
-  mk('k1', 'c1', 1024, { title: 'Упал выкуп: кимоно', source: 'auto', auto_type: 'buyout', art: 'KIM-1', detail: 'Выкуп 61% против 72%', loss_amount: 16500, due: '2026-12-20' }),
+  mk('k1', 'c1', 1024, { title: 'Упал выкуп: кимоно', source: 'auto', auto_type: 'buyout', art: 'KIM-1', detail: 'Выкуп 61% против 72%', loss_amount: 16500, due: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10) }),
   mk('k2', 'c1', 2048, { title: 'ДРР выше лимита: свитер', source: 'auto', auto_type: 'drr', loss_amount: 5000, due: '2020-01-01' }),
   mk('k3', 'c2', 1024, { title: 'Заказать бирки', label_ids: [2], member_ids: ['m@x.kg'], platform: null, description: 'до пятницы', checklists: [{ id: 'l1', title: 'Шаги', items: [{ id: 'i1', t: 'Позвонить', d: true }, { id: 'i2', t: 'Оплатить', d: false }] }] }),
   mk('k4', 'c3', 1024, { title: 'Ozon карточка', platform: 'ozon' }),

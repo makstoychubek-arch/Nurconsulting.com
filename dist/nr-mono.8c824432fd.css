@@ -5235,3 +5235,17 @@ html body #adv-pulse .adm-row.exp .adm-ar { transform: none; }
 @media (min-width: 769px) {
   html.nr-f-crumb body header.glass.app-header .header-page-title::before { display: none !important; }
 }
+
+/* Аналитика: строка таблицы шириной со все колонки, иначе название слева и «Итог» справа отрывались при прокрутке; таблица до низа страницы */
+html body .an2-t.an2-tr { width: max-content; min-width: 100%; }
+html body .an2 { grid-template-columns: minmax(0, 1fr); }
+html body .an2-pane { width: 100%; }
+html body .an2-t.an2-tr .an2-r > span.an2-tot { background: linear-gradient(var(--sel, rgba(0,0,0,.05)), var(--sel, rgba(0,0,0,.05))), var(--bg, #fff) !important; }
+html body .an2-t.an2-tr .an2-ph > span.an2-tot { align-self: stretch; }
+html body .an2-t.an2-tr .an2-ph > span:first-child { z-index: 3; }
+html body .an2-sheet[data-live] .an2-t.an2-tr .an2-ph { z-index: 4; }
+@media (min-width: 769px) { html body .an2-sheet .an2-scroll, html body .an2-sheet[data-live] .an2-scroll { max-height: calc(100vh - 172px); } }
+@media (max-width: 768px) {
+  html body .an2-top { padding-top: 14px; }
+  html body .an2-t.an2-tr .an2-tot { position: static; }
+}

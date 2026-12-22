@@ -2354,7 +2354,7 @@
         let from = ymd(addDays(now, -6));
         let to = ymd(now);
         try {
-            const r = dep().getDateRange && dep().getDateRange();
+            const r = state.warmRange || (dep().getDateRange && dep().getDateRange());
             if (r && r.from && r.to) {
                 from = String(r.from).slice(0, 10);
                 to = String(r.to).slice(0, 10);
@@ -2456,6 +2456,7 @@
         state.cache = state.cache || new Map();
         state.cache.set(modelCacheKey(), { model: state.model, schedules: state.schedules });
         persistModel(modelCacheKey(), state.model, state.schedules);
+        state.freshKey = modelCacheKey(); state.freshAt = Date.now();
         if (state.cache.size > 8) state.cache.delete(state.cache.keys().next().value);
         paintModel();
         if (note) note.textContent = '';
@@ -2529,13 +2530,24 @@
 
     function open(opts) {
         const id = opts && opts.cabinetId ? String(opts.cabinetId) : '';
+        state.warmRange = null;
         setCabinet(id);
         bindOnce();
         if (state.loading && state.filterCabinetId === id) return;
+        // Данные этого кабинета и периода обновились меньше минуты назад: показываем их и базу не дёргаем.
+        if (state.model && state.freshKey === modelCacheKey() && Date.now() - state.freshAt < 60000) { paintModel(); return; }
         load();
     }
 
+    /** Прогрев до первого открытия вкладки: модель кабинета за период рекламы ложится в память, вкладка потом открывается сразу. */
+    async function warm(cab, range) {
+        if (state.loading || !cab || !range) return;
+        setCabinet(String(cab)); state.warmRange = range;
+        try { await load(); } finally { state.warmRange = null; }
+    }
+
     const AdsHQ = {
+        warm,
         buildHqModel,
         campaignTypeLabel,
         campaignStatusLabel,
@@ -2568,7 +2580,6 @@
         getModelReady: () => !!state.model,
         getFilterCabinetId: () => state.filterCabinetId,
         getCampFilter: () => state.campFilter,
-        setCampFilter,
         getStatusCounts: statusCounts,
         getColPreset: () => state.colPreset,
         getListView: () => state.listView,
