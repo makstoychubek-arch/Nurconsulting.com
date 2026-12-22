@@ -128,17 +128,22 @@
 
     // ───────── данные ─────────
 
+    // Кабинет запоминаем до запроса: опоздавший ответ прежнего кабинета не попадает ни на экран, ни в память нового.
     async function loadSets() {
-        var res = await state.sb.from('giveaway_sets').select('*').eq('cabinet_id', state.cab).is('deleted_at', null).order('created_at', { ascending: false });
+        var cab = state.cab, sb = state.sb, quiet = function (q) { return Promise.resolve(q).then(function (x) { return x && x.data; }).catch(function () { return null; }); };
+        var side = Promise.all([
+            quiet(sb.from('giveaway_sheets').select('cabinet_id').eq('cabinet_id', cab).maybeSingle()),
+            quiet(sb.from('giveaways').select('id').eq('cabinet_id', cab).limit(1)),
+            // Согласование дня общее с Алиной: план дня в alina_settings (dayPlan), его же согласует автоматика и кнопка (владелец, 1 декабря 2026)
+            quiet(sb.from('alina_settings').select('value').eq('key', 'dayPlan').maybeSingle()),
+        ]);
+        var res = await sb.from('giveaway_sets').select('*').eq('cabinet_id', cab).is('deleted_at', null).order('created_at', { ascending: false });
         if (res.error) throw new Error(res.error.message || 'Не удалось загрузить раздачи');
+        var d = await side;
+        if (state.cab !== cab) return;
         state.sets = res.data || [];
-        try {
-            var lg = await state.sb.from('giveaway_sheets').select('cabinet_id').eq('cabinet_id', state.cab).maybeSingle();
-            var gv = await state.sb.from('giveaways').select('id').eq('cabinet_id', state.cab).limit(1);
-            state.legacy = Boolean((lg && lg.data) || (gv && gv.data && gv.data.length > 0));
-        } catch (e) { /* без старой таблицы */ }
-        // Согласование дня общее с Алиной: план дня в alina_settings (dayPlan), его же согласует автоматика и кнопка (владелец, 1 декабря 2026)
-        try { var dp = await state.sb.from('alina_settings').select('value').eq('key', 'dayPlan').maybeSingle(); state.dayPlan = (dp && dp.data && dp.data.value) || null; } catch (e) { state.dayPlan = null; }
+        state.legacy = Boolean(d[0] || (d[1] && d[1].length > 0));
+        state.dayPlan = (d[2] && d[2].value) || null;
         writeCache();
     }
     async function loadRows(setId) {
@@ -154,16 +159,18 @@
     }
     async function loadArticles() {
         if (state.artsLoaded) return;
-        var res = await state.sb.from('rnp_articles').select('nm_id,name,photo_url,cost_price,logistics_unit').eq('cabinet_id', state.cab).eq('is_active', true).order('name').range(0, 1999);
-        state.arts = ((res && res.data) || []).map(function (a) { return { nm_id: a.nm_id, name: a.name || String(a.nm_id), photo: a.photo_url || '', cost: num(a.cost_price), logi: num(a.logistics_unit), price: 0 }; });
+        var cab = state.cab;
+        var res = await state.sb.from('rnp_articles').select('nm_id,name,photo_url,cost_price,logistics_unit').eq('cabinet_id', cab).eq('is_active', true).order('name').range(0, 1999);
+        if (state.cab !== cab || !res || res.error) return; // сменили кабинет или сбой: список возьмём при следующем открытии
+        var arts = state.arts = ((res && res.data) || []).map(function (a) { return { nm_id: a.nm_id, name: a.name || String(a.nm_id), photo: a.photo_url || '', cost: num(a.cost_price), logi: num(a.logistics_unit), price: 0 }; });
         state.artsLoaded = true;
         // Цены кабинета (цена после скидки продавца, до СПП): те же данные, что в РНП → Товары
-        if (typeof root.callWbProxy === 'function' && state.arts.length) {
+        if (typeof root.callWbProxy === 'function' && arts.length) {
             try {
-                var nms = state.arts.slice(0, 200).map(function (a) { return Number(a.nm_id); });
-                var r = await root.callWbProxy('prices_get', { nmIds: nms }, state.cab);
+                var nms = arts.slice(0, 200).map(function (a) { return Number(a.nm_id); });
+                var r = await root.callWbProxy('prices_get', { nmIds: nms }, cab);
                 var p = {}; ((r && r.items) || []).forEach(function (it) { if (it.discounted > 0) p[it.nmID] = Math.round(it.discounted); });
-                state.arts.forEach(function (a) { if (p[a.nm_id]) a.price = p[a.nm_id]; });
+                arts.forEach(function (a) { if (p[a.nm_id]) a.price = p[a.nm_id]; });
             } catch (e) { /* цену можно ввести руками */ }
         }
     }
@@ -171,9 +178,15 @@
         var s = state.cur; if (!s) return;
         Object.keys(patch).forEach(function (k) { s[k] = patch[k]; });
         writeCache();
-        var run = function () { return state.sb.from('giveaway_sets').update(patch).eq('id', s.id).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'Не сохранилось: ' + r.error.message + '. Повторите правку.'); }, function () { toast('error', 'Раздачи', 'Нет связи, правка не сохранилась. Повторите.'); }); };
+        // Правки за полсекунды копим вместе: раньше вторая отменяла сохранение первой
+        var q = state.saveQ;
+        if (q && q.id !== s.id) { root.clearTimeout(state.saveT); q.run(); q = null; }
+        patch = Object.assign({}, q ? q.patch : null, patch);
+        var run = function () { state.saveQ = null; return state.sb.from('giveaway_sets').update(patch).eq('id', s.id).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'Не сохранилось: ' + r.error.message + '. Повторите правку.'); }, function () { toast('error', 'Раздачи', 'Нет связи, правка не сохранилась. Повторите.'); }); };
+        root.clearTimeout(state.saveT);
         if (immediate) return run();
-        root.clearTimeout(state.saveT); state.saveT = root.setTimeout(run, 500);
+        state.saveQ = { id: s.id, patch: patch, run: run };
+        state.saveT = root.setTimeout(run, 500);
     }
     function saveRow(r) {
         return state.sb.from('giveaway_set_rows').update({ data: r.data }).eq('id', r.id).then(function (res) { if (res && res.error) toast('error', 'Раздачи', 'Строка не сохранилась: ' + res.error.message); }, function () { toast('error', 'Раздачи', 'Нет связи, строка не сохранилась.'); });
@@ -546,16 +559,17 @@
         var v = changed || !state.cur ? readView() : null;
         if (v && v.id && !state.cur && setOf(v.id)) { state.tab = v.tab || 'graph'; state.day = v.day || ''; paint(); openSet(v.id, true); } else paint();
         try { await loadSets(); } catch (e) { if (state.cab !== opts.cabinetId) return; state.loading = false; state.err = true; state.reload = function () { show(opts); }; paint(); return; }
+        if (state.cab !== opts.cabinetId) return;
         state.err = false;
         state.loading = false;
-        if (state.cab !== opts.cabinetId || !state.active) return;
+        if (!state.active) return;
         if (!state.cur) { var v2 = readView(); if (v2 && v2.id && setOf(v2.id)) { state.tab = v2.tab || 'graph'; state.day = v2.day || ''; openSet(v2.id, true); return; } }
         if (state.cur) { var again = setOf(state.cur.id); if (again) state.cur = again; else { state.cur = null; saveView(); } }
         paint();
     }
     function hide() { state.active = false; headTitle(); if (root.NrGiveaways && root.NrGiveaways.hide) { try { root.NrGiveaways.hide(); } catch (e) { /* нет */ } } }
 
-    var api = { _reset: function () { state.cab = ''; state.cur = null; state.sets = []; state.rows = []; state.rowsLoaded = false; state.arts = []; state.artsLoaded = false; state.modal = null; if (state.host) state.host.__gsBound = false; }, show: show, hide: hide, COLS: COLS, STATUSES: STATUSES, calcRow: calcRow, calcLineFor: calcLineFor, targetCounts: targetCounts, rowsDiff: rowsDiff, dayTotals: dayTotals, ruDate: ruDate, parseRu: parseRu, addDays: addDays, todayRu: todayRu };
+    var api = { _saveSet: saveSet, _reset: function () { state.cab = ''; state.cur = null; state.sets = []; state.rows = []; state.rowsLoaded = false; state.arts = []; state.artsLoaded = false; state.modal = null; if (state.host) state.host.__gsBound = false; }, show: show, hide: hide, COLS: COLS, STATUSES: STATUSES, calcRow: calcRow, calcLineFor: calcLineFor, targetCounts: targetCounts, rowsDiff: rowsDiff, dayTotals: dayTotals, ruDate: ruDate, parseRu: parseRu, addDays: addDays, todayRu: todayRu };
     root.NrGiveawaySets = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

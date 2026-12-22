@@ -5132,7 +5132,7 @@ html body .gt-n, html body .gt-msg { font-size: 11px; font-weight: 700; color: v
 html body .gt-file { display: inline-flex; align-items: center; cursor: pointer; }
 html body .gt-wrap { flex: 1; min-height: 0; overflow: auto; }
 html body .gt-t { width: 100%; border-collapse: collapse; font-size: 12px; }
-html body .gt-t th { position: sticky; top: 0; z-index: 2; background: var(--surface-solid, var(--bg)); text-align: left; font: 800 10px inherit; font-family: inherit; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); padding: 6px 10px; }
+html body .gt-t th { position: sticky; top: 0; z-index: 2; background: var(--surface-solid, var(--bg)); text-align: left; font: 800 10px inherit; font-family: inherit; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); padding: 6px 10px; white-space: nowrap; }
 html body .gt-t td { padding: 3px 10px; height: 20px; border: 0; white-space: nowrap; }
 html body .gt-t tbody tr:nth-child(even) td { background: var(--sel, rgba(128,128,128,.06)); }
 html body .gt-c { font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -5297,3 +5297,21 @@ html body .nr-fail .an2-retry { margin-left: 0; }
 html body .nr-failed { position: relative; }
 html body .nr-failed > .nr-fail { position: absolute; inset: 0; z-index: 3; padding: 16px; border-radius: inherit; background: color-mix(in srgb, var(--bg-solid, var(--surface-solid, #fff)) 72%, transparent); }
 html body .nr-failed > :not(.nr-fail), html body .nr-failed > :not(.nr-fail) * { animation: none !important; }
+
+/* Обход 22 декабря 2026, 15:28 UTC: те же плашки, что в РНП */
+html body .an2-t.an2-tr { --rnp-bar: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); }
+html body .an2-t.an2-tr .an2-sc { background: var(--rnp-bar); border-radius: 8px; }
+html body .an2-t.an2-tr .an2-sc > span { color: var(--text-primary); font-weight: 900; }
+html body .an2-t.an2-tr .an2-r > span.an2-tot { background: var(--rnp-bar) !important; }
+html body .an2-t.an2-tr .an2-ph > span.an2-tot { border-radius: 10px 10px 0 0; }
+html body .an2-t.an2-tr .an2-sc + .an2-r > span.an2-tot { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+html body .an2-t.an2-tr .an2-r:has(+ .an2-sc) > span.an2-tot, html body .an2-t.an2-tr .an2-r:last-child > span.an2-tot { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+/* рамка первого фото на полке не срезается слева */
+html body .rp-shelf { padding-left: 3px; padding-right: 3px; scroll-padding-inline: 3px; }
+/* «Акции»: пояснение сразу под пустой таблицей */
+html body .pm-tw:has(.pm-empty) { min-height: 0; }
+html body .an2-t.an2-tr .an2-r > span.an2-tot { align-self: stretch; }
+@media (min-width: 769px) { html body .an2-t.an2-tr .an2-r > span:first-child:not(:only-child), html body .an2-sheet[data-live] .an2-t.an2-tr .an2-ph { background: var(--surface-solid); } }
+@media (max-width: 768px) { html body .gt-t th { background: var(--bg); } }
+/* общие серые тона таблиц: заливка и прозрачный налёт */
+html, html[data-theme], body { --tone8: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); --tone4: color-mix(in srgb, var(--text-primary) 4%, var(--surface-solid)); --tint8: color-mix(in srgb, var(--text-primary) 8%, transparent); --tint4: color-mix(in srgb, var(--text-primary) 4%, transparent); }
