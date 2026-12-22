@@ -5,12 +5,14 @@
     'use strict';
     var doc = root.document;
     var SZ7 = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
-    // Группы (партии): chip сверху, оригинал PDF для скачивания, заказы внутри
+    // Даты заказа (владелец, 22 декабря 2026): мини-карточка сверху = дата, внутри все заказы этого дня
+    var DAYS = [{ id: 'd12', t: '12 дек', full: '12 ДЕКАБРЯ 2026' }, { id: 'd19', t: '19 дек', full: '19 ДЕКАБРЯ 2026' }, { id: 'd22', t: '22 дек', full: '22 ДЕКАБРЯ 2026' }];
+    // Партии: дата заказа, пометка над названием, оригинал PDF для скачивания
     var GROUPS = [
-        { id: 'sg1', t: 'Сингапур · 1 партия', pdf: 'singapur-1-partiya.pdf', eyebrow: 'ЗАКАЗ НА ПРОИЗВОДСТВО · 1 ПАРТИЯ · ДЕКАБРЬ 2026' },
-        { id: 'sg2', t: 'Сингапур · 2 партия', pdf: 'singapur-2-partiya.pdf', eyebrow: 'ЗАКАЗ НА ПРОИЗВОДСТВО · 2 ПАРТИЯ · ДЕКАБРЬ 2026' },
-        { id: 'nv', t: 'Ноябрь', pdf: 'noyabr-zevina-12000.pdf', eyebrow: 'ЗАКАЗ НА ПРОИЗВОДСТВО · НОЯБРЬ 2026' },
-        { id: 'ls', t: 'Лонгсливы · Китай', pdf: 'longslivy-kitay.pdf', eyebrow: 'ЗАКАЗ НА ПРОИЗВОДСТВО · КИТАЙ · 05.12.2026' }
+        { id: 'sg1', d: 'd12', n: '1 ПАРТИЯ', pdf: 'singapur-1-partiya.pdf' },
+        { id: 'sg2', d: 'd12', n: '2 ПАРТИЯ', pdf: 'singapur-2-partiya.pdf' },
+        { id: 'nv', d: 'd19', n: '', pdf: 'noyabr-zevina-12000.pdf' },
+        { id: 'ls', d: 'd22', n: 'КИТАЙ', pdf: 'longslivy-kitay.pdf' }
     ];
     // rows: [цвет, [по размерам], всего, артикул WB (необязательно)]
     var ORDERS = [
@@ -73,10 +75,13 @@
     }
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function nf(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
-    var S = { cur: 'sg1' };
+    var S = { cur: 'd12' };
+    function groupOf(o) { return GROUPS.filter(function (g) { return g.id === o.g; })[0]; }
+    function ordersOf(day) { return ORDERS.filter(function (o) { return groupOf(o).d === day; }); }
     function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
-    function tableHtml(o, g) {
-        var head = '<div class="po-hd"><div><div class="po-ey">' + esc(g.eyebrow) + '</div><h3>' + esc(o.t) + '</h3>' + (o.sub ? '<div class="po-sub">' + esc(o.sub) + '</div>' : '') + '</div><div class="po-big">' + nf(o.total) + '<small>ШТУК</small></div></div>';
+    function tableHtml(o) {
+        var g = groupOf(o), day = DAYS.filter(function (d) { return d.id === g.d; })[0];
+        var head = '<div class="po-hd"><div><div class="po-ey">' + 'ЗАКАЗ ' + day.full + (g.n ? ' · ' + g.n : '') + ' · <a class="po-dl" href="/img/po/' + g.pdf + '" download>СКАЧАТЬ PDF</a></div><h3>' + esc(o.t) + '</h3>' + (o.sub ? '<div class="po-sub">' + esc(o.sub) + '</div>' : '') + '</div><div class="po-big">' + nf(o.total) + '<small>ШТУК</small></div></div>';
         var th = '<tr><th class="po-c1">ФОТО</th><th class="po-cn"></th>' + o.sizes.map(function (s) { return '<th>' + esc(s) + '</th>'; }).join('') + '<th class="po-tot">ОБЩЕЕ</th></tr>';
         var body = o.rows.map(function (r, i) {
             return '<tr><td class="po-c1"><img alt="" src="/img/po/' + o.ph + '-' + i + '.jpg"></td><td class="po-cn">' + esc(r[0]) + (r[3] ? '<span>' + esc(r[3]) + '</span>' : '') + '</td>' +
@@ -92,21 +97,21 @@
     }
     function paint() {
         var p = pane(); if (!p) return;
-        var g = GROUPS.filter(function (x) { return x.id === S.cur; })[0] || GROUPS[0];
-        var chips = GROUPS.map(function (x) {
-            var n = ORDERS.filter(function (o) { return o.g === x.id; }).reduce(function (a, o) { return a + o.total; }, 0);
-            return '<button type="button" class="po-chip' + (x.id === g.id ? ' on' : '') + '" data-g="' + x.id + '">' + esc(x.t) + ' <b>' + nf(n) + '</b></button>';
+        var chips = DAYS.map(function (d) {
+            var L = ordersOf(d.id), seen = {}, n = L.reduce(function (a, o) { return a + o.total; }, 0);
+            var ph = L.filter(function (o) { return seen[o.t] ? false : (seen[o.t] = 1); });
+            return '<button type="button" class="po-chip' + (d.id === S.cur ? ' on' : '') + '" data-g="' + d.id + '" aria-pressed="' + (d.id === S.cur) + '" title="' + esc(ph.map(function (o) { return o.t; }).join(', ') + ' · ' + nf(n) + ' шт') + '">' +
+                ph.map(function (o) { return '<img alt="" src="/img/po/' + o.ph + '-0.jpg">'; }).join('') + '<span>' + d.t + '</span></button>';
         }).join('');
-        var cards = ORDERS.filter(function (o) { return o.g === g.id; }).map(function (o) { return tableHtml(o, g); }).join('');
-        var tb = ''; try { tb = '<div class="rps-row">' + root.NrRnpPrices.tabsHtml('orders') + '</div>'; } catch (er) { /* вкладки подставятся при следующей отрисовке */ }
-        p.innerHTML = tb + '<div class="po-wrap"><div class="po-bar"><div class="po-chips">' + chips + '</div><a class="po-dl" href="/img/po/' + g.pdf + '" download>Скачать PDF</a></div>' + cards + '</div>';
+        var tb = ''; try { tb = root.NrRnpPrices.tabsHtml('orders'); } catch (er) { /* вкладки подставятся при следующей отрисовке */ }
+        p.innerHTML = '<div class="rps-row">' + tb + '<div class="po-chips">' + chips + '</div></div><div class="po-wrap">' + ordersOf(S.cur).map(tableHtml).join('') + '</div>';
     }
     function onClick(e) {
         var v = e.target.closest('[data-vw]'); if (v) { try { root.NrRnpPrices.setView(v.getAttribute('data-vw')); } catch (er) { /* страница цен не загружена */ } return; }
         var b = e.target.closest('.po-chip'); if (!b) return;
         S.cur = b.getAttribute('data-g'); try { root.localStorage.setItem('nr_po_cur', S.cur); } catch (er) { /* память устройства недоступна */ } paint();
     }
-    function open() { var c = lsGet('nr_po_cur'); if (c && GROUPS.some(function (x) { return x.id === c; })) S.cur = c; paint(); }
-    root.NrProdOrders = { open: open, check: check, ORDERS: ORDERS, GROUPS: GROUPS };
+    function open() { var c = lsGet('nr_po_cur'); if (c && DAYS.some(function (x) { return x.id === c; })) S.cur = c; paint(); }
+    root.NrProdOrders = { open: open, check: check, ORDERS: ORDERS, GROUPS: GROUPS, DAYS: DAYS };
     if (typeof module !== 'undefined') module.exports = root.NrProdOrders;
 })(typeof window !== 'undefined' ? window : globalThis);

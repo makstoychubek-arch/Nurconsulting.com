@@ -5083,14 +5083,14 @@ html body #tab-rnp.po-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-orders-pane) 
 html body #rnp-orders-pane { display: none; }
 html body #tab-rnp.po-on #rnp-orders-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
 html body .po-wrap { display: flex; flex-direction: column; gap: 16px; }
-html body .po-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-html body .po-chips { display: flex; gap: 8px; flex-wrap: wrap; }
-html body .po-chip { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: 13px; padding: 7px 14px; cursor: pointer; }
-html body .po-chip b { font-variant-numeric: tabular-nums; opacity: .55; }
+html body .po-chips { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+html body .po-chip { display: inline-flex; gap: 4px; align-items: center; flex: none; height: 38px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: 13px; padding: 0 12px 0 4px; cursor: pointer; white-space: nowrap; }
+html body .po-chip img { width: 22px; height: 30px; object-fit: cover; border-radius: 6px; display: block; }
+html body .po-chip span { margin-left: 5px; }
 html body .po-chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-html body .po-chip.on b { opacity: .7; }
-html body .po-dl { border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 13px; color: inherit; text-decoration: none; }
-html body .po-dl:hover { border-color: var(--accent); }
+@media (min-width: 769px) { html body .rps-row > .po-chips { margin-top: 10px; } }
+@media (max-width: 768px) { html body .rp-subtabs.nrp-pill .nrp-b.on span { bottom: calc(100% + 6px); } }
+html body .po-dl { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 html body .po-card { border: 1px solid var(--border); border-radius: 26px; padding: 18px 20px 14px; overflow: hidden; }
 html body .po-hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 12px; border-bottom: 1.5px solid var(--text-primary); }
 html body .po-ey { font-size: 10px; font-weight: 800; letter-spacing: .14em; opacity: .55; }
@@ -5194,7 +5194,7 @@ html body .rnp-sheet-tabs .rnp-tab-photoonly.active .rnp-tab-img { outline: 2px 
   html body .rps-row > .rp-gear { height: 38px; width: 38px; margin-top: 10px; }
   html body #tab-rnp.gt-on #rnp-gtin-pane, html body #tab-rnp.po-on #rnp-orders-pane, html body #tab-rnp.ss-on #rnp-seasons-pane { padding-top: 8px; }
   html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active .rnp-vt-sr, html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active:first-child .rnp-vt-sr,
-  html body .nrp-pill .nrp-b.on span, html body .nrp-pill .nrp-b.on:first-child span, html body .an2-pill .an2-b.on span, html body .an2-pill .an2-b.on:first-child span { left: 50%; transform: translateX(-50%); bottom: calc(100% + 4px); }
+  html body .nrp-pill .nrp-b.on span, html body .nrp-pill .nrp-b.on:first-child span, html body .an2-pill .an2-b.on span, html body .an2-pill .an2-b.on:first-child span { left: 50%; transform: translateX(-50%); bottom: calc(100% + 5.5px); }
   html body .tab-content select.tkb-fs.tkb-fs { padding-top: 0 !important; padding-bottom: 0 !important; line-height: normal; }
 }
 @media (min-width: 769px) { html body .rnp-workspace > #rnp-action-bar-wrap { margin-top: 4px; } html body #adv-view-ozon .aoz-h { margin-left: 0; margin-right: 0; } }
