@@ -11,7 +11,9 @@ if(window.NrFrame){var F=NrFrame.mount();if(F){var t1=Date.now(),l1=document.rea
 /* Пустой экран не показываем: каркас уходит, только когда в открытой вкладке есть содержимое (или прошло 12 с), и возвращается, если вкладка опустела */
 var eN=function(){try{var p=document.querySelector('.tab-content.active');if(!p)return true;var r=p.getBoundingClientRect();return r.height<150||((p.innerText||'').trim().length<8&&!p.querySelector('canvas,img,table,svg'))}catch(e){return false}};
 var w=function(){var a=Date.now()-t1;if(a>=12000||(l1&&a>=600&&!eN()))h1()};
-var h1=function(){if(d1)return;d1=1;clearInterval(i1);F.hide();var n=0;if(!g1)g1=setInterval(function(){if(Date.now()-t0>40000){clearInterval(g1);return}if(!d1)return;if(eN()){if(++n>=2){var F2=NrFrame.mount();if(F2){F=F2;d1=0;n=0;t1=Date.now();i1=setInterval(w,120)}}}else n=0},700)};
+/* Человек уже нажимает: каркас поверх страницы больше не возвращаем, иначе он закрывал почти пустую вкладку и до 12 с не давал нажать */
+var ut=0,tch=function(){if(d1)ut=1};['pointerdown','keydown'].forEach(function(e){addEventListener(e,tch,true)});
+var h1=function(){if(d1)return;d1=1;clearInterval(i1);F.hide();var n=0;if(!g1)g1=setInterval(function(){if(ut||Date.now()-t0>40000){clearInterval(g1);return}if(!d1)return;if(eN()){if(++n>=2){var F2=NrFrame.mount();if(F2){F=F2;d1=0;n=0;t1=Date.now();i1=setInterval(w,120)}}}else n=0},700)};
 addEventListener('load',function(){l1=1});i1=setInterval(w,120);window.NrSplash={hide:h1};return}}var d=1,r=0;try{d=localStorage.getItem('nr_theme')!=='ios'}catch(e){}try{r=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
 var st=document.createElement('style');st.textContent='#nr-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;background:'+(d?'#262624':'#f5f4f0')+';color:'+(d?'#f1f0f8':'#121212')+';transition:opacity .2s ease}#nr-splash.o{opacity:0;pointer-events:none}#nr-splash .h{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.6}#nr-splash .u{width:46px;height:3px;border-radius:3px;background:#f97316;margin:22px 0}#nr-splash .b{display:flex;align-items:center;gap:12px}#nr-splash svg{width:64px;height:64px;border-radius:18px}#nr-splash>svg{width:84px;height:84px;border-radius:24px;opacity:0;transform:scale(.86);animation:nrSpIn .3s cubic-bezier(.22,1,.36,1) .02s forwards}@keyframes nrSpIn{to{opacity:1;transform:none}}#nr-splash .s{border:2px solid #f97316;color:#f97316;border-radius:99px;padding:4px 18px;font-size:27px;font-weight:800;line-height:1.1}#nr-splash .d{display:flex;gap:9px;margin-top:26px}#nr-splash .d i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.4;animation:nrSp 1.2s infinite}#nr-splash .d i:nth-child(2){animation-delay:.2s;opacity:.7}#nr-splash .d i:nth-child(3){animation-delay:.4s;opacity:1}@keyframes nrSp{50%{transform:translateY(-4px)}}@media(max-width:480px){#nr-splash svg{width:50px;height:50px;border-radius:14px}#nr-splash .s{font-size:20px;padding:3px 13px}}'+(r?'#nr-splash .d i,#nr-splash>svg{animation:none;opacity:1;transform:none}':'');
 var el=document.createElement('div');el.id='nr-splash';el.setAttribute('aria-hidden','true');var seen=0;try{seen=sessionStorage.getItem('nr_splash_seen')==='1';sessionStorage.setItem('nr_splash_seen','1')}catch(e){}
@@ -25,7 +27,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="df8d361052">
+    <meta name="nr-build" content="5c20014672">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -8081,7 +8083,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.8f66b05275.min.js"></script>
+<script src="/dist/rnp-module.17174a5011.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8207,7 +8209,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-xlsx.1c1fdb63a9.min.js"></script><script src="/dist/goods-supply.acd9309010.min.js"></script>
 <script src="/dist/viewer-mode.fd6925b58b.min.js"></script>
 <script src="/dist/space-admin-ext.d78a66e8f5.min.js"></script>
-<script src="/dist/rnp-planning.98c6d66ed6.min.js"></script>
+<script src="/dist/rnp-planning.549143a0b8.min.js"></script>
 <script src="/dist/giveaway-calc.011892844f.min.js"></script>
 <script src="/dist/alina-sandbox-ui.0ca35bec6a.min.js"></script>
 <script src="/dist/alina-settings-ui.9d3b099bec.min.js"></script>
@@ -8233,7 +8235,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ui.485a0fcefa.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
 <script src="/dist/nr-analytics.3f241839fa.min.js"></script><script src="/dist/nr-seasons.e7b265e2c9.min.js"></script><script src="/dist/nr-strip.26603a7f6f.min.js"></script><script src="/dist/nr-prodorders.185f6fcca8.min.js"></script>
-<script src="/dist/rnp-prices.f47092b6ce.min.js"></script>
+<script src="/dist/rnp-prices.0c7c0794e7.min.js"></script>
 <script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
@@ -9660,12 +9662,15 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
     function bootRnpSubPage(name, n) {
         const pf = name === 'rnp-planfact', host = document.getElementById(pf ? 'rnp-pfp-host' : 'rnp-plp-host'), rnp = getRnp();
-        if (window._rnpSub === name || !host || host.firstElementChild) return;
+        if (window._rnpSub === name || !host || (host.firstElementChild && !host.querySelector(':scope > .nrs-wrap'))) return;
+        if (!host.firstElementChild) host.innerHTML = '<div class="nrs-wrap" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:8"></i></div>';
         if (!rnp || !hasUserCabinets || !currentCabinetId) { if ((n || 0) < 40) setTimeout(() => getCurrentActiveTab() === name && bootRnpSubPage(name, (n || 0) + 1), 400); return; }
         window._rnpSub = name;
-        rnp.ensureReady(supabase, currentCabinetId, callWbProxy, { userEmail: currentUserEmail });
-        Promise.resolve(rnp.setDateRange && rnp.setDateRange(activeDateFrom, activeDateTo)).catch(() => {}).then(() => {
+        const cab = currentCabinetId;
+        // Сначала артикулы кабинета: лист, нарисованный раньше них, оставался пустым
+        Promise.resolve(rnp.init(supabase, cab, callWbProxy, { userEmail: currentUserEmail })).then(() => rnp.setDateRange && rnp.setDateRange(activeDateFrom, activeDateTo)).catch(() => {}).then(() => {
             window._rnpSub = null;
+            if (cab !== currentCabinetId) { if (getCurrentActiveTab() === name) bootRnpSubPage(name); return; } // пока грузили, кабинет сменили
             if (getCurrentActiveTab() === name) pf ? rnp.openPlanFact() : rnp.openPlanning();
         });
     }
@@ -13479,6 +13484,27 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         }
 
         ggDropStaleCabinet();
+        // Листы «Планирование» и «План/факт» прежнего кабинета убираем, открытый рисуем заново
+        if (window.NrPlanning) window.NrPlanning.drop();
+        ['rnp-plp-host', 'rnp-pfp-host'].forEach((id) => { const h = document.getElementById(id); if (h) h.innerHTML = ''; });
+        const tabNow = getCurrentActiveTab();
+        if (tabNow === 'rnp-planfact' || tabNow === 'rnp-planning') bootRnpSubPage(tabNow);
+        if (tabNow === 'analytics' && window.NrAnalytics) window.NrAnalytics.show({ supabase, cabinetId: newCabinetId });
+        // Открытая страница нового кабинета грузится сразу, а не после того, как досчитается дашборд
+        const loadOpenTab = () => {
+            const curTab = getCurrentActiveTab() || localStorage.getItem('nr_active_tab');
+            if (isBetaStubOpen() || !LIVE_TABS.has(curTab)) return;
+            if (curTab === 'logistics') initLogisticsSupplies();
+            if (curTab === 'goods-groups') loadGoodsGroups();
+            if (curTab === 'advertising') openAdvertisingTab();
+            if (curTab === 'planning') loadPlanningTab();
+            if (curTab === 'ab-testing') loadABTests();
+            if (curTab === 'seo') loadSeoKeywords();
+            if (curTab === 'marking') loadMarkingComplianceReport();
+            if (curTab === 'agents') loadAgentsPage();
+            if (curTab === 'content-factory') bootContentFactory();
+        };
+        if (!adsReload) loadOpenTab();
         showCabinetTransition(newCabinetName, async () => {
             if (adsReload) {
                 await adsReload;
@@ -13494,17 +13520,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 bootRnpTab(true);
                 bootRnpSettings(true);
             }
-            const curTab = getCurrentActiveTab() || localStorage.getItem('nr_active_tab');
-            if (isBetaStubOpen() || !LIVE_TABS.has(curTab)) return;
-            if (curTab === 'logistics') initLogisticsSupplies();
-            if (curTab === 'goods-groups') loadGoodsGroups();
-            if (curTab === 'advertising') openAdvertisingTab();
-            if (curTab === 'planning') loadPlanningTab();
-            if (curTab === 'ab-testing') loadABTests();
-            if (curTab === 'seo') loadSeoKeywords();
-            if (curTab === 'marking') loadMarkingComplianceReport();
-            if (curTab === 'agents') loadAgentsPage();
-            if (curTab === 'content-factory') bootContentFactory();
         });
     }
 

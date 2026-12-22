@@ -924,8 +924,10 @@ const RNP = (() => {
         if (key) {
             _fetchInflight.set(key, pr);
             // Результат держим ещё пару секунд: предзагрузка и основной код берут одни и те же строки.
-            const done = () => setTimeout(() => { if (_fetchInflight.get(key) === pr) _fetchInflight.delete(key); }, 3000);
-            pr.then(done, done);
+            // Неудачный ответ не держим: иначе «Повторить» сразу после сбоя получал бы его же.
+            const drop = () => { if (_fetchInflight.get(key) === pr) _fetchInflight.delete(key); };
+            const done = () => { if (_partialFetch.has(table)) drop(); else setTimeout(drop, 3000); };
+            pr.then(done, drop);
         }
         return pr.then(rows => rows.slice());
     }
