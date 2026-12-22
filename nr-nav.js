@@ -145,7 +145,8 @@
             var after = doc.getElementById('fly-tools') || doc.getElementById('fly-beta');
             if (after && after.parentNode === app) app.insertBefore(f, after); else app.appendChild(f);
             var btn = doc.querySelector('.rail-btn[data-tab="' + tab + '"]');
-            if (btn) btn.setAttribute('data-flyout', s.fly);
+            // РНП на ПК: списка при наведении нет, все виды в переключателе страницы; панель остаётся для меню телефона
+            if (btn && !(tab === 'rnp' && root.matchMedia && root.matchMedia('(min-width: 769px)').matches)) btn.setAttribute('data-flyout', s.fly);
         });
         // «Агенты» живут в «Инструментах» (только команда)
         var tools = doc.querySelector('#fly-tools .flyout-body');
@@ -347,7 +348,7 @@
             if (GOODS_T[rv]) return 'Товары – ' + GOODS_T[rv];
             var pill = doc.querySelector('#rnp-sheet-tabs .rnp-vpill'), on = pill && pill.querySelector('.rnp-sheet-tab.active'), was = titleMem().rnp || '';
             if (!pill) return was.indexOf('РНП') === 0 ? was : 'РНП – Общий';       // таблица ещё грузится: прошлый вид
-            return 'РНП – ' + (!on ? 'Артикул' : on.classList.contains('rnp-tab-byart') ? 'По артикулам' : on.getAttribute('title'));
+            return 'РНП – ' + (!on ? 'Артикул' : on.classList.contains('rnp-tab-byart') ? 'По артикулам' : on.textContent.trim());   // не из title: подсказка сайта забирает этот атрибут
         }
         var it = s.items.filter(function (x) { return x.id === id; })[0];
         return it ? s.title + ' – ' + it.label : '';
@@ -535,7 +536,9 @@
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
     // Экран может на время подменить заголовок страницы (например, название раздачи): holdTitle('текст'), снять holdTitle('')
     function holdTitle(t) { held = String(t || ''); syncTitle(); }
-    root.NrNav = { go: go, refresh: refresh, holdTitle: holdTitle };
+    // Виды РНП со страниц «План/факт» и «Планирование»
+    function rnpView(key) { go('rnp', 'rnp'); try { if (root.RNP && root.RNP.pick) root.RNP.pick(key); } catch (_) { /* откроется прошлый вид */ } setTimeout(syncTitle, 0); }
+    root.NrNav = { rnpView: rnpView, go: go, refresh: refresh, holdTitle: holdTitle };
 
     // Телефон: полоска подразделов (Аналитика, Продвижение, Товары) показывает только выбранный, остальные раскрываются по нажатию на него.
     (function () {

@@ -84,7 +84,7 @@ const tables = {
             const before = await dates();
             const prev = await page.evaluate(() => { const d = new Date(); d.setMonth(d.getMonth() - 1); const y = d.getFullYear(), m = d.getMonth(); const f = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); return { from: f(new Date(y, m, 1)), to: f(new Date(y, m + 1, 0)) }; });
             await page.evaluate((r) => { pickerState.fromDate = new Date(r.from + 'T00:00:00'); pickerState.toDate = new Date(r.to + 'T00:00:00'); applyPicker(); }, prev);
-            await page.waitForTimeout(1500);
+            await page.waitForFunction((b) => { const d = [...document.querySelectorAll('#tab-rnp-planfact .pf-sheet .pf-date')].map((e) => e.textContent.trim()).join(','); return d && d !== b; }, before, { timeout: 10000 }).catch(() => {});
             const after = await dates();
             assert.ok(await page.evaluate(() => document.querySelector('#tab-rnp-planfact.active') !== null), 'страница потерялась');
             assert.ok(before && after && before !== after, 'даты в таблице не сменились: ' + before.slice(0, 30) + ' → ' + after.slice(0, 30));

@@ -19,7 +19,7 @@ const PAGES = [
     ['rnp', '', '#tab-rnp', '#tab-rnp .rnp-sheet-table', /Нет активных артикулов/],
     ['rnp', 'prices', '#rnp-prices-pane', '#rnp-prices-pane [data-nm]', /пока нет артикулов/],
     ['rnp', 'seasons', '#rnp-seasons-pane', '#rnp-seasons-pane .ss-card:not(.ss-sk), #rnp-seasons-pane .ss-empty', /пока нет моделей/],
-    ['rnp', 'gtin', '#tab-rnp', '.mk-it .mk-nm b', /пока не загружены/],
+    ['rnp', 'gtin', '#tab-rnp', '.mk-it[data-i] .mk-nm', /пока не загружены/],
     ['rnp', 'planfact', '#tab-rnp-planfact', '#rnp-pfp-host:not(.nr-failed) .pf-scroll', /нет данных/i],
     ['advertising', 'give', '#tab-advertising', '.gs-card[data-open="g1"]', /Раздач пока нет/],
     ['advertising', 'ads', '#tab-advertising', '.adp2-empty', /Кампаний по выбранному/],

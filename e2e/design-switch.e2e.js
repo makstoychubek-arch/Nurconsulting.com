@@ -46,8 +46,8 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
             await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); }); await page.waitForTimeout(1200);
         });
         await run('подразделы выпадают под своей кнопкой', async () => {
-            await page.hover('.rail-btn[data-tab="rnp"]'); await page.waitForSelector('#fly-rnp.visible', { timeout: 4000 });
-            const r = await page.evaluate(() => { const f = document.getElementById('fly-rnp').getBoundingClientRect(), b = document.querySelector('.rail-btn[data-tab="rnp"]').getBoundingClientRect(); return { below: f.top >= b.bottom - 2, aligned: Math.abs(f.left - b.left) < 40 }; });
+            await page.hover('.rail-btn[data-tab="advertising"]'); await page.waitForSelector('#fly-promo.visible', { timeout: 4000 });
+            const r = await page.evaluate(() => { const f = document.getElementById('fly-promo').getBoundingClientRect(), b = document.querySelector('.rail-btn[data-tab="advertising"]').getBoundingClientRect(); return { below: f.top >= b.bottom - 2, aligned: Math.abs(f.left - b.left) < 40 }; });
             assert.deepStrictEqual(r, { below: true, aligned: true });
         });
         await run('выпадающий список подразделов целиком поверх шапки страницы (не прячется под ней)', async () => {
