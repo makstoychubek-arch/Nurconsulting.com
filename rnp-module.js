@@ -682,13 +682,13 @@ const RNP = (() => {
     const _ozMem = new Map();
     function _ozCacheKey(fn, args, cab) { return 'nr_oz_' + fn + '_' + (cab || _cab) + '_' + JSON.stringify(args); }
     /** Ozon-строки: сразу из кэша устройства, свежие тянем в фоне и подставляем без перерисовки каркаса. */
-    async function _ozCall(fn, args, onFresh) {
-        const key = _ozCacheKey(fn, args);
-        const cab = _cab;
+    async function _ozCall(fn, args, onFresh, forCab) {
+        const cab = forCab || _cab; // дашборд спрашивает свой кабинет: РНП мог ещё не открываться или помнить прежний
+        const key = _ozCacheKey(fn, args, cab);
         let cached = _ozMem.get(key);
         if (cached === undefined) { try { const raw = localStorage.getItem(key); if (raw) cached = JSON.parse(raw); } catch (_) { cached = undefined; } }
         const fresh = async () => {
-            const { data, error } = await _db.rpc(fn, Object.assign({ p_cabinet: cab }, args));
+            const { data, error } = await (_db || window.supabase).rpc(fn, Object.assign({ p_cabinet: cab }, args));
             if (error) throw new Error(error.message);
             const rows = Array.isArray(data) ? data : [];
             const prev = _ozMem.get(key);
@@ -821,6 +821,10 @@ const RNP = (() => {
     /** Фон: достаём 90 дней вперёд (период любой длины внутри уже готов) и другую площадку. */
     let _prefetchKey = '';
     let _stocksMemo = null;
+    // Прогрев не чаще раза в 20 минут на устройстве: раньше отметка жила до обновления страницы, и каждое F5 заново считало самые тяжёлые отчёты
+    const _WARM_MS = 20 * 60e3;
+    function _warmDone(k, sig) { try { const v = String(localStorage.getItem('nr_warm_' + k) || '').split('|'); return v[1] === sig && Date.now() - Number(v[0]) < _WARM_MS; } catch (e) { return false; } }
+    function _warmMark(k, sig) { try { localStorage.setItem('nr_warm_' + k, Date.now() + '|' + sig); } catch (e) { /* без памяти прогреем ещё раз */ } }
     function _prefetchWarm(from, to) {
         const cab = _cab;
         const key = cab + '|' + _mp();
@@ -829,7 +833,8 @@ const RNP = (() => {
         const run = () => {
             if (cab !== _cab) return;
             const today = _wbTodayStr();
-            const wFrom = _rngAdd(today, -89);
+            const wFrom = _rngAdd(today, -89), mark = '90_' + key.replace('|', '_'); let ok = true;
+            if (_warmDone(mark, today)) return;
             const a = (window.NrMp && window.NrMp.avail && window.NrMp.avail()) || {};
             const jobs = [];
             if (a.wb !== false) jobs.push(() => _rangeSwr('rnp_orders_daily', cab, wFrom, today, 'order_date', (f, t) => _rpcRows('rnp_orders_daily', { p_cabinet_id: cab, p_from: f, p_to: t })));
@@ -840,7 +845,7 @@ const RNP = (() => {
                 jobs.push(() => _ozCall('ozon_stock_rows', {}));
             }
             // по одному, чтобы не мешать тому, что человек делает сейчас
-            jobs.reduce((p, j) => p.then(() => (cab === _cab ? j().catch(() => {}) : null)), Promise.resolve());
+            jobs.reduce((p, j) => p.then(() => (cab === _cab ? j().catch(() => { ok = false; }) : (ok = false))), Promise.resolve()).then(() => { if (ok) _warmMark(mark, today); });
         };
         if (window.requestIdleCallback) window.requestIdleCallback(() => setTimeout(run, 1500), { timeout: 6000 }); else setTimeout(run, 3000);
     }
@@ -11526,11 +11531,15 @@ const RNP = (() => {
     function _dashOzArgs(args) { const o = Object.assign({}, args || {}); if ('p_cabinet_id' in o) { o.p_cabinet = o.p_cabinet_id; delete o.p_cabinet_id; } return o; }
     async function _dashOzonAds(cab, from, to) {
         try {
-            const rows = await _ozCall('ozon_finance_daily', { p_from: from, p_to: to });
+            // Готовые цифры по дням (dash_fin_daily, те же, что в «Финансах»); период не покрыт целиком: считаем отчётом
+            const db = window.supabase || _db;
+            const res = await db.from('dash_fin_daily').select('d,oz').eq('cabinet_id', cab).gte('d', from).lte('d', to).order('d', { ascending: true });
+            let rows = !res.error && Array.isArray(res.data) ? res.data.map((x) => Object.assign({ date: x.d }, x.oz)) : [];
+            if (!rows.length || String(rows[0].date).slice(0, 10) > from) rows = await _ozCall('ozon_finance_daily', { p_from: from, p_to: to }, null, cab);
             const byDay = {}; let spend = 0;
-            (rows || []).forEach((r) => { const v = Number(r.ad_spend) || 0; spend += v; const d = String(r.date).slice(0, 10); byDay[d] = (byDay[d] || 0) + v; });
+            (rows || []).forEach((r) => { const v = Number(r.ad_charged) || 0; spend += v; const d = String(r.date).slice(0, 10); byDay[d] = (byDay[d] || 0) + v; });
             return { spend, byDay };
-        } catch (_) { return { spend: 0, byDay: {} }; }
+        } catch (e) { console.warn("[dash] реклама Ozon:", e && e.message); return { spend: 0, byDay: {} }; }
     }
     window.NrDashMp = {
         mode: () => _mp(),
@@ -11555,9 +11564,9 @@ const RNP = (() => {
             Object.keys(oz.byDay).forEach((d) => { byDay[d] = (byDay[d] || 0) + oz.byDay[d] / k; });
             return { spend: ((wbAds && wbAds.spend) || 0) + oz.spend / k, byDay };
         },
-        cost: async function (map) {
+        cost: async function (map, cab) {
             if (_mp() === 'wb') return map;
-            try { const arts = await _ozCall('ozon_rnp_articles', {}); const out = _mp() === 'ozon' ? {} : Object.assign({}, map); const k = _mp() === 'ozon' ? 1 : (_dashRate() || 1); (arts || []).forEach((a) => { if (Number(a.cost_price) > 0) out[String(a.nm_id)] = Number(a.cost_price) / k; }); return out; } catch (_) { return map; }
+            try { const arts = await _ozCall('ozon_rnp_articles', {}, null, cab); const out = _mp() === 'ozon' ? {} : Object.assign({}, map); const k = _mp() === 'ozon' ? 1 : (_dashRate() || 1); (arts || []).forEach((a) => { if (Number(a.cost_price) > 0) out[String(a.nm_id)] = Number(a.cost_price) / k; }); return out; } catch (_) { return map; }
         },
     };
     function _mpDashRender() { const b = document.getElementById('nr-mp-dash'); if (b) b.remove(); }
@@ -11618,16 +11627,19 @@ const RNP = (() => {
         // прошлый период такой же длины (колонка сравнения месяца) тоже нужен для первой отрисовки
         const len = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1, pTo = add(from, -1), pFrom = add(pTo, -(len - 1));
         const jobs = [['ozon_rnp_articles', {}], ['ozon_stock_rows', {}], ['ozon_finance_daily', { p_from: from, p_to: to }], ['ozon_orders_daily', { p_from: from, p_to: to }], ['ozon_finance_daily', { p_from: pFrom, p_to: pTo }]];
+        const mark = 'oz_' + cab, sig = from + '_' + to; let ok = true;
+        if (_warmDone(mark, sig)) return;
         for (const [fn, args] of jobs) {
             if (document.hidden || _pwCab() !== cab || _mp() === 'ozon') return;
             try {
                 const { data, error } = await db.rpc(fn, Object.assign({ p_cabinet: cab }, args));
-                if (error || !Array.isArray(data)) continue;
+                if (error || !Array.isArray(data)) { ok = false; continue; }
                 try { localStorage.setItem(_ozCacheKey(fn, args, cab), JSON.stringify(data)); } catch (e) { /* места нет: прогрев пропускаем */ }
                 if (fn === 'ozon_rnp_articles') data.slice(0, 80).forEach((r) => { if (r && r.photo_url) { const im = new Image(); im.decoding = 'async'; im.src = r.photo_url; } });
-            } catch (e) { /* прогрев не должен ничего ломать */ }
+            } catch (e) { ok = false; /* прогрев не должен ничего ломать */ }
             await new Promise((r) => setTimeout(r, 400));
         }
+        if (ok) _warmMark(mark, sig);
     }
     window.RNP_prewarmOzon = _prewarmOzon;
     function _pwSoon(ms) {

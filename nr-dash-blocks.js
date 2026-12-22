@@ -158,14 +158,16 @@
             '<div class="r hi"' + sk + '><span>К выводу Ozon' + (A && A.next ? ' · ' + dm(A.next.pay) : '') + '</span><b>' + (A && A.next ? fmt(A.next.eb * PAY_RATE) + ' сом' : '—') + '</b></div>';
     }
     if (doc) doc.addEventListener('nr-mp-change', function () { if (mpIsAll()) loadOzAll(cab()); if (mpIsOz() && S.ozBalCab !== cab()) loadOzBal(cab()); else paint(); });
+    // На ПК карточка «Баланс» с дашборда убрана (правило с nr-dash-full в nr-mono.css): тяжёлый расчёт выплат для неё не просим
+    function noBalance() { return !!root.matchMedia && root.matchMedia('(min-width: 769px)').matches && !doc.documentElement.classList.contains('nr-dash-full'); }
     function load(c) {
         var d = db();
         if (!d || !c || S.busy) return;
-        S.busy = true;
+        S.busy = true; var noBal = noBalance();
         var q = function (p) { return Promise.resolve(p).then(function (r) { return r && !r.error ? r.data : null; }, function () { return null; }); };
         Promise.all([
             q(d.from('wb_balance_daily').select('date,current,for_withdraw,currency').eq('cabinet_id', c).order('date', { ascending: false }).limit(1)),
-            q(d.rpc('rnp_cabinet_payouts', { p_cabinet: c, p_weeks: 8 })),
+            noBal ? null : q(d.rpc('rnp_cabinet_payouts', { p_cabinet: c, p_weeks: 8 })),
             q(d.from('payout_history').select('pay_date,to_withdraw').eq('cabinet_id', c)),
             q(d.from('goods_shipments').select('article,product,qty,status,origin,sent_date,eta_date,cargo,batch,note').eq('cabinet_id', c).limit(1000)),
             q(d.from('production_orders').select('id,grp,nm_id,qty,status,due_date').eq('cabinet_id', c).limit(1000)),
@@ -180,7 +182,7 @@
             if (r[0] === null && r[1] === null && r[3] === null && S.data && S.cab === c) return;
             var today = todayBishkek();
             var data = {
-                bal: r[0] && r[0][0] || null, next: nextPayout(r[1], today), ly: lastYear(r[2], today),
+                bal: r[0] && r[0][0] || null, next: noBal ? (S.data && S.cab === c && S.data.next || null) : nextPayout(r[1], today), ly: lastYear(r[2], today),
                 transit: transit(r[3]), prod: production(r[4]), stock: stock(r[5], r[3]), ledger: r[6] || [], vac: (r[7] && r[7][0] && r[7][0].vacuum) || { on: false, per_unit: 50 }, at: Date.now()
             };
             data.wb = S.data && S.data.wb || null;
@@ -565,7 +567,7 @@
         var d = db(), u = pinsUid();
         if (d && u) d.from('nr_user_prefs').upsert({ user_id: u, prefs: { pins: p }, updated_at: new Date().toISOString() }).then(function () {}, function () {});
     }
-    function pinsSet(k, v) { var p = pinsGet(); if (v) p[k] = 1; else delete p[k]; pinsSave(p); pinsApply(); pinsUi(); }
+    function pinsSet(k, v) { var p = pinsGet(); if (v) p[k] = 1; else delete p[k]; pinsSave(p); pinsApply(); pinsUi(); if (v) doc.dispatchEvent(new Event('nr-pins-changed')); }
     var pinsLoaded = false;
     function pinsPull() {
         var d = db(), u = pinsUid();
@@ -573,7 +575,7 @@
         pinsLoaded = true;
         d.from('nr_user_prefs').select('prefs').eq('user_id', u).maybeSingle().then(function (r) {
             var p = r && r.data && r.data.prefs && r.data.prefs.pins;
-            if (p && typeof p === 'object') { try { root.localStorage.setItem(PIN_KEY, JSON.stringify(p)); } catch (e) { /* ок */ } pinsApply(); pinsUi(); }
+            if (p && typeof p === 'object') { try { root.localStorage.setItem(PIN_KEY, JSON.stringify(p)); } catch (e) { /* ок */ } pinsApply(); pinsUi(); doc.dispatchEvent(new Event('nr-pins-changed')); }
             else if (Object.keys(pinsGet()).length) pinsSave(pinsGet());
         }, function () { pinsLoaded = false; });
     }
