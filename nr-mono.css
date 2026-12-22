@@ -5390,8 +5390,100 @@ html body .mk-no { font-weight: 700; color: var(--red); }
 
 /* ПК, дашборд: пока только график, «Быстрые разделы» и остатки (владелец, 23 декабря 2026). Вернуть остальные блоки: класс nr-dash-full на <html> или удалить этот блок */
 @media (min-width: 769px) {
-  html:not(.nr-dash-full) body #tab-dashboard > :not(.nr-obrow):not(.dash-charts):not(.ff-row), html:not(.nr-dash-full):not(.nr-pin-stock) body #tab-dashboard > .ff-row,
+  html:not(.nr-dash-full) body #tab-dashboard > :not(.nr-obrow):not(.dash-charts):not(.ff-row):not(#nr-hub), html:not(.nr-dash-full):not(.nr-pin-stock) body #tab-dashboard > .ff-row,
   html:not(.nr-dash-full) body #tab-dashboard > .ff-row > :not(#nrdb-stock), html:not(.nr-dash-full) body #tab-dashboard #dashboard-top-margin-card { display: none !important; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts > .chart-box { min-height: 236px; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ПК, дашборд: общий экран WB + Ozon в трёх видах (nr-hub.js, владелец, 23 декабря 2026). Высота фиксирована, каркас в dashboard.html */
+html body #nr-hub { display: none; }
+@media (min-width: 769px) {
+  html:not([data-viewer]) body #tab-dashboard > #nr-hub { --hub-ink: #111; --hub-on: #fff; --hub-r: #ff6b62; --hub-g: #16a34a; --hub-e: var(--lgm-edge, rgba(0,0,0,.12)); display: block !important; height: 596px; margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  html[data-theme="neon"] body #tab-dashboard > #nr-hub { --hub-ink: #f5f5f7 !important; --hub-on: #111 !important; --hub-r: #d92d20 !important; --hub-g: #4ade80 !important; }
+  html body #nr-hub :is(button, div, span, b) { font-family: inherit; }
+  html body #nr-hub button { cursor: pointer; text-align: left; color: inherit; font-size: inherit; }
+  html body #nr-hub :is(b, small, em, u, s) { font-style: normal; text-decoration: none; }
+  html body #nr-hub .hub-h { display: flex; align-items: center; gap: 12px; height: 38px; margin-bottom: 12px; }
+  html body #nr-hub .hub-seg { display: flex; padding: 3px; gap: 2px; border: 1px solid var(--hub-e); border-radius: 99px; }
+  html body #nr-hub .hub-seg button { height: 30px; padding: 0 16px; border: 0; border-radius: 99px; background: transparent; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+  html body #nr-hub .hub-seg button:hover { color: var(--text-primary); }
+  html body #nr-hub .hub-seg button[aria-selected="true"] { background: var(--hub-ink); color: var(--hub-on); }
+  html body #nr-hub #nr-hub-i { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; color: var(--text-muted); }
+  html body #nr-hub #nr-hub-b { height: 546px; }
+  html body #nr-hub .hub-c, html body #nr-hub .hub-side { min-width: 0; padding: 16px 18px; border: 1px solid var(--hub-e); border-radius: 22px !important; background: var(--lgm-tint, rgba(255,255,255,.62)); overflow: hidden; }
+  html body #nr-hub button.hub-c { transition: border-color .15s; }
+  html body #nr-hub button.hub-c:hover { border-color: var(--text-primary); }
+  html body #nr-hub button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+  html body #nr-hub .hub-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 22px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+  html body #nr-hub .hub-t > span { overflow: hidden; text-overflow: ellipsis; }
+  html body #nr-hub .hub-v { margin-top: 6px; font-size: clamp(20px, 1.75vw, 28px); line-height: 1.15; font-weight: 900; letter-spacing: -.025em; white-space: nowrap; }
+  html body #nr-hub small { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
+  html body #nr-hub .hub-pl { flex: none; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+  html body #nr-hub .hub-pl.g { color: var(--hub-g); background: color-mix(in srgb, var(--hub-g) 14%, transparent); }
+  html body #nr-hub .hub-pl.r { color: #dc2626; background: rgba(220,38,38,.12); }
+  html[data-theme="neon"] body #nr-hub .hub-pl.r { color: #ff7a70; }
+  html body #nr-hub .hub-d { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+  html body #nr-hub .hub-sp { display: flex; gap: 2px; height: 4px; margin: 10px 0 8px; border-radius: 9px; overflow: hidden; background: rgba(128,128,128,.18); }
+  html body #nr-hub .hub-sp i { height: 100%; }
+  html body #nr-hub .hub-two { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  html body #nr-hub .hub-two b { color: var(--text-primary); font-weight: 700; }
+  html body #nr-hub .hub-hero { background: var(--hub-ink); color: var(--hub-on) !important; border-color: var(--hub-ink); }
+  html body #nr-hub .hub-hero :is(.hub-t, small, .hub-hs, .hub-two) { color: color-mix(in srgb, var(--hub-on) 62%, transparent); }
+  html body #nr-hub .hub-hero .hub-two b { color: var(--hub-on); }
+  html body #nr-hub .hub-hero .hub-pl.g { color: #4ade80; background: rgba(74,222,128,.18); }
+  html body #nr-hub .hub-hero .hub-pl.r { color: #ff7a70; background: rgba(255,122,112,.18); }
+  html[data-theme="neon"] body #nr-hub .hub-hero .hub-pl.g { color: #15803d; }
+  html[data-theme="neon"] body #nr-hub .hub-hero .hub-pl.r { color: #b91c1c; }
+  html body #nr-hub .hub-big { margin-top: 10px; font-size: clamp(32px, 3.3vw, 54px); line-height: 1.05; font-weight: 900; letter-spacing: -.04em; white-space: nowrap; }
+  html body #nr-hub .hub-hs { margin-top: 6px; font-size: 13px; white-space: nowrap; }
+  /* Обзор */
+  html body #nr-hub .hub-now { height: 100%; display: grid; gap: 12px; grid-template: minmax(0, 1fr) 132px / minmax(0, 1fr) minmax(0, 1.75fr); }
+  html body #nr-hub .hub-now > .hub-hero { display: flex; flex-direction: column; padding: 20px 22px; }
+  html body #nr-hub .hub-bars { flex: 1; min-height: 0; width: 100%; margin: 18px 0 8px; }
+  html body #nr-hub .hub-ks { display: grid; gap: 12px; grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+  html body #nr-hub .hub-k { display: flex; flex-direction: column; }
+  html body #nr-hub .hub-k .hub-sp { margin-top: auto; }
+  html body #nr-hub .hub-nl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+  html body #nr-hub .hub-nl > * { position: relative; display: block; min-width: 0; height: 66px; padding: 4px 6px 4px 16px; border: 0; background: transparent; }
+  html body #nr-hub .hub-nl button i { position: absolute; left: 0; top: 4px; bottom: 6px; width: 3px; border-radius: 3px; background: var(--mono-3); }
+  html body #nr-hub .hub-nl i.bad { background: #dc2626; } html body #nr-hub .hub-nl i.good { background: var(--hub-g); }
+  html body #nr-hub .hub-nl b { display: block; font-size: 13px; line-height: 1.25; font-weight: 800; }
+  html body #nr-hub .hub-nl span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.25; color: var(--text-muted); }
+  html body #nr-hub .hub-nl button:hover b { text-decoration: underline; }
+  html body #nr-hub .hub-ns i { display: block; height: 11px; margin: 6px 0; border-radius: 6px; } html body #nr-hub .hub-ns i + i { width: 65%; }
+  /* Площадки */
+  html body #nr-hub .hub-duel { height: 100%; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr) minmax(0, 1fr); }
+  html body #nr-hub .hub-side { display: flex; flex-direction: column; padding: 20px; border-top: 4px solid var(--c); }
+  html body #nr-hub .hub-side .hub-v small { display: block; margin-top: 4px; }
+  html body #nr-hub .hub-sb { flex: 1; min-height: 0; margin: 18px 0; color: var(--c); } html body #nr-hub .hub-sb .hub-bars { display: block; height: 100%; margin: 0; } html body #nr-hub .hub-sb { --hub-r: #dc2626; }
+  html body #nr-hub .hub-hundred b { display: block; font-size: clamp(44px, 5vw, 84px); line-height: 1; font-weight: 900; letter-spacing: -.05em; color: var(--c); white-space: nowrap; }
+  html body #nr-hub .hub-hundred span { display: block; margin-top: 10px; font-size: 13px; line-height: 1.3; color: var(--text-muted); }
+  html body #nr-hub .hub-tb { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); padding: 10px 20px; }
+  html body #nr-hub .hub-r { display: grid; align-items: center; gap: 12px; grid-template-columns: minmax(84px, 1fr) minmax(0, 1.2fr) 132px minmax(0, 1.2fr) minmax(84px, 1fr); }
+  html body #nr-hub .hub-r + .hub-r { border-top: 1px solid color-mix(in srgb, var(--text-primary) 9%, transparent); }
+  html body #nr-hub .hub-r > span { text-align: center; font-size: 12.5px; color: var(--text-muted); }
+  html body #nr-hub .hub-r.key > span { font-weight: 800; color: var(--text-primary); }
+  html body #nr-hub .hub-n b { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; } html body #nr-hub .hub-n u { font-size: 11.5px; color: var(--text-muted); }
+  html body #nr-hub .hub-n:last-child { text-align: right; } html body #nr-hub .hub-r.key .hub-n b { font-size: 18px; font-weight: 900; }
+  html body #nr-hub .hub-n.best u { color: var(--hub-g); font-weight: 800; }
+  html body #nr-hub .hub-bar { height: 8px; border-radius: 9px; background: rgba(128,128,128,.13); overflow: hidden; } html body #nr-hub .hub-bar.l { display: flex; justify-content: flex-end; }
+  html body #nr-hub .hub-bar i { display: block; height: 100%; border-radius: 9px; }
+  /* Месяц */
+  html body #nr-hub .hub-mon { height: 100%; display: grid; gap: 12px; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  html body #nr-hub .hub-cal { display: flex; flex-direction: column; }
+  html body #nr-hub .hub-wd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 8px 0 6px; font-size: 11px; color: var(--text-muted); text-align: center; }
+  html body #nr-hub .hub-days { flex: 1; display: grid; gap: 6px; grid-template: repeat(var(--w, 5), minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); }
+  html body #nr-hub .hub-days > :is(button, div) { position: relative; min-width: 0; padding: 6px 9px; border: 1px solid transparent; border-radius: 13px; background: color-mix(in srgb, var(--hub-ink) var(--f, 4%), transparent); }
+  html body #nr-hub .hub-days > .fut { background: transparent; border: 1px dashed var(--hub-e); color: var(--text-muted); } html body #nr-hub .hub-days > .nrs { background: var(--nrs-bg) 100% 0 / 300% 100%; }
+  html body #nr-hub .hub-days u { position: absolute; left: 9px; top: 6px; font-size: 11px; font-weight: 700; opacity: .7; } html body #nr-hub .hub-days b { position: absolute; right: 9px; bottom: 6px; font-size: clamp(12px, 1.05vw, 16px); font-weight: 800; white-space: nowrap; }
+  html body #nr-hub .hub-days button.inv { color: var(--hub-on); } html body #nr-hub .hub-days button.neg b { color: #dc2626; } html[data-theme="neon"] body #nr-hub .hub-days button.neg b { color: #ff7a70; }
+  html body #nr-hub .hub-days button:hover, html body #nr-hub .hub-days button.on { border-color: var(--text-primary); box-shadow: 0 0 0 2px var(--text-primary); }
+  html body #nr-hub .hub-days button.top u::after { content: ' ★'; }
+  html body #nr-hub .hub-side2 { display: grid; gap: 12px; grid-template-rows: minmax(0, 1.45fr) minmax(0, 1fr) 84px; }
+  html body #nr-hub .hub-side2 .hub-hero { display: flex; flex-direction: column; padding: 20px 22px; }
+  html body #nr-hub .hub-goal { position: relative; height: 10px; margin: auto 0 10px; border-radius: 9px; background: color-mix(in srgb, var(--hub-on) 20%, transparent); } html body #nr-hub .hub-goal i { display: block; height: 100%; border-radius: 9px; background: var(--hub-on); }
+  html body #nr-hub .hub-goal s { position: absolute; top: -5px; width: 2px; height: 20px; margin-left: -1px; background: var(--hub-on); }
+  html body #nr-hub .hub-dayc .hub-two { margin-top: 12px; }
+  html body #nr-hub .hub-st { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; align-items: center; } html body #nr-hub .hub-st b { display: block; font-size: 19px; font-weight: 900; white-space: nowrap; } html body #nr-hub .hub-st span { font-size: 11px; line-height: 1.2; color: var(--text-muted); }
 }
