@@ -1,4 +1,4 @@
-/* РНП → «Сезоны» (от владельца, 19 декабря 2026, макет «Сезоны товаров», вариант А, «делай»).
+/* Товары → «Сезоны» (от владельца, 19 декабря 2026, макет «Сезоны товаров», вариант А, «делай»).
  * Сайт сам раскладывает модели из карточек по сезонам: кнопки сезонов справа, плитки моделей слева.
  * Плитка: главное фото, название одной строкой (шрифт сам уменьшается), «Остаток группы», ряд мини-фото расцветок.
  * Нажатие открывает РНП на модели, кнопка «← Сезоны» возвращает на тот же сезон. Ручной перенос «⇄» помнится на устройстве. */
@@ -16,9 +16,11 @@
     // Семейство (модель) по названию артикула и заголовку карточки; нет правила → своё семейство по заголовку, сезон «Всесезонные»
     function famOf(a) {
         var n = String(a.name || '').toLowerCase(), t = String(a.card_title || '').toLowerCase();
-        if (n.indexOf('кимоно') >= 0 && n.indexOf('принт') >= 0) return 'Кимоно принт, короткое';
-        if (n.indexOf('кимоно') >= 0 && n.indexOf('длинн') >= 0) return 'Кимоно длинное';
-        if (n.indexOf('кимоно') >= 0) return 'Кимоно однотон, короткое';
+        // артикулы бывают без слова «кимоно»: «Сингапур-ИП-длинный-…», «Принт-ИП-…»
+        var kim = n.indexOf('кимоно') >= 0 || n.indexOf('сингапур') === 0 || (n.indexOf('принт') === 0 && t.indexOf('кимоно') >= 0);
+        if (kim && n.indexOf('принт') >= 0) return 'Кимоно принт, короткое';
+        if (kim && n.indexOf('длинн') >= 0) return 'Кимоно длинное';
+        if (kim) return 'Кимоно однотон, короткое';
         if (t.indexOf('бомбер') >= 0 || n.indexOf('бомбер') >= 0) return 'Бомбер';
         if (t.indexOf('фуфайка') >= 0) return 'Куртка-фуфайка';
         if (t.indexOf('полупальто') >= 0) return 'Полупальто';
@@ -87,7 +89,8 @@
         }).join('');
         var list = gs ? gs.filter(function (x) { return x.s === S.cur; }) : [], orders = list.reduce(function (a, x) { return a + x.o; }, 0);
         var body = !gs ? (S.err ? root.NrUi.failHtml('seasons', function () { S.err = false; load(); }) : skelCards()) : (list.length ? list.map(cardHtml).join('') : '<div class="ss-empty">В этом сезоне пока нет моделей</div>');
-        p.innerHTML = '<div class="ss-wrap"><div class="ss-main"><div class="ss-sh"><h2>' + S.cur + '</h2><span>' + (gs ? plural(list.length, 'модель', 'модели', 'моделей') + ' · ' + plural(orders, 'заказ', 'заказа', 'заказов') + ' за 7 дней' : '') + '</span></div><div class="ss-grid">' + body + '</div></div>' +
+        var tb = ''; try { tb = '<div class="rps-row">' + root.NrRnpPrices.tabsHtml('seasons') + '</div>'; } catch (er) { /* вкладки подставятся при следующей отрисовке */ }
+        p.innerHTML = tb + '<div class="ss-wrap"><div class="ss-main"><div class="ss-sh"><h2>' + S.cur + '</h2><span>' + (gs ? plural(list.length, 'модель', 'модели', 'моделей') + ' · ' + plural(orders, 'заказ', 'заказа', 'заказов') + ' за 7 дней' : '') + '</span></div><div class="ss-grid">' + body + '</div></div>' +
             '<div class="ss-side">' + side + '<div class="ss-note"><b>Автоматически.</b> Модель попадает в сезон по названию и категории. Перенос вручную: «⇄» на плитке.</div></div></div>';
         fit();
     }
@@ -112,6 +115,7 @@
     function regroup() { if (RAW) { S.groups = build(RAW.arts, RAW.stock, RAW.ord, S.ov); } paint(); }
     function onClick(e) {
         var b;
+        if ((b = e.target.closest('[data-vw]'))) { try { root.NrRnpPrices.setView(b.getAttribute('data-vw')); } catch (er) { /* страница цен не загружена */ } return; }
         if ((b = e.target.closest('.ss-mv'))) { menu(b, b.getAttribute('data-mv')); return; }
         if ((b = e.target.closest('.ss-sb'))) { S.cur = b.getAttribute('data-s'); lsSet('nr_season_cur', S.cur); paint(); return; }
         if ((b = e.target.closest('.ss-card[data-f]'))) {
