@@ -322,7 +322,7 @@
     }
     function fnum(v, any) { return any ? Math.round(v).toLocaleString('ru') : ''; }
     function fval(v, any, k) { if (!any || v === null || v === undefined || !Number.isFinite(v)) return ''; return PCT_KEYS.indexOf(k) >= 0 ? (Math.round(v * 10) / 10).toLocaleString('ru') : Math.round(v).toLocaleString('ru'); }
-    // цвет только у чисел: зелёный хорошо, оранжевый внимание, красный плохо (как в РНП)
+    // цвет только у чисел: зелёный хорошо, серый внимание, красный плохо (как в РНП)
     var TONES = ['ps-pos', 'ps-amb', 'ps-neg', 'ps-bgp', 'ps-bgm', 'ps-bgn'];
     function isFactKey(k) { return k.charAt(0) === 'f' || k.indexOf('pf') === 0 || k === 'cashFact'; }
     function tone(k, c) {
@@ -358,19 +358,12 @@
         var y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
         return Math.ceil(((d - y0) / 86400000 + 1) / 7);
     }
-    // тепловая заливка колонки (как цветовые шкалы в таблице): от бледного к насыщенному; ryg от красного через оранжевый к зелёному
+    // тепловая заливка колонки: чем больше число, тем темнее серый (цвет только у «хорошо / плохо» в tone)
+    var HEAT_MAX = { g: 24, ryg: 24, gs: 14, y: 16, o: 16 };
     function heatBg(kind, v, mm) {
-        if (!mm || !Number.isFinite(v) || mm.max <= mm.min) return '';
+        if (!mm || !Number.isFinite(v) || mm.max <= mm.min || !HEAT_MAX[kind]) return '';
         var t = Math.max(0, Math.min(1, (v - mm.min) / (mm.max - mm.min)));
-        if (kind === 'g') return 'rgba(22,163,74,' + (0.06 + 0.34 * t).toFixed(3) + ')';
-        if (kind === 'gs') return 'rgba(22,163,74,' + (0.04 + 0.2 * t).toFixed(3) + ')';
-        if (kind === 'y') return 'rgba(245,158,11,' + (0.1 + 0.32 * t).toFixed(3) + ')';
-        if (kind === 'o') return 'rgba(245,158,11,' + (0.08 + 0.3 * t).toFixed(3) + ')';
-        if (kind === 'ryg') {
-            var a = t < 0.5 ? [220, 38, 38] : [245, 158, 11], c = t < 0.5 ? [245, 158, 11] : [22, 163, 74], u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
-            return 'rgba(' + [0, 1, 2].map(function (i) { return Math.round(a[i] + (c[i] - a[i]) * u); }).join(',') + ',0.34)';
-        }
-        return '';
+        return 'color-mix(in srgb, var(--text-primary) ' + (3 + (HEAT_MAX[kind] - 3) * t).toFixed(1) + '%, transparent)';
     }
     function heatRanges(calc, keys) {
         var out = {};
@@ -554,7 +547,7 @@
     function renderSales() {
         var cx = weekCtx(), sh = st.sheet, weeks = cx.weeks, spans = cx.spans;
         st.host.innerHTML = viewTabs() +
-            '<div class="ps-note">Один блок на артикул. Вверху константы артикула, ниже недели. Вводите план заказов, цену, ДРР, раздачи и поставки: продажи, возвраты, расходы, перечисление и ЧП считаются сами по формулам вашей таблицы. План заказов и продаж сам попадает в строки «План заказов» и «План продаж» РНП (неделя ÷ 7 на день). Внизу блока факт недель подтягивается из РНП (заказы, продажи, к перечислению, ЧП по финотчёту WB) и сравнивается с планом: зелёный от 100% плана, оранжевый 80–99%, красный ниже.</div>' +
+            '<div class="ps-note">Один блок на артикул. Вверху константы артикула, ниже недели. Вводите план заказов, цену, ДРР, раздачи и поставки: продажи, возвраты, расходы, перечисление и ЧП считаются сами по формулам вашей таблицы. План заказов и продаж сам попадает в строки «План заказов» и «План продаж» РНП (неделя ÷ 7 на день). Внизу блока факт недель подтягивается из РНП (заказы, продажи, к перечислению, ЧП по финотчёту WB) и сравнивается с планом: зелёный от 100% плана, серый 80–99%, красный ниже.</div>' +
             sh.blocks.map(function (b) { return blockHtml(b, weeks, spans); }).join('') +
             '<div class="ps-foot"><button type="button" class="ps-add" data-ps-add>+ Добавить артикул</button></div>';
         applyGroups();

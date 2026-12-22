@@ -147,27 +147,19 @@
         return Math.round(Number(part || 0) / Number(whole) * 100) + '%';
     }
 
-    /* ── Условное форматирование (как в Excel «ПЛАНФАКТ») ── */
-    function mix(c1, c2, t) {
-        t = Math.max(0, Math.min(1, t));
-        var o = [], i;
-        for (i = 0; i < 3; i++) o.push(Math.round(c1[i] + (c2[i] - c1[i]) * t));
-        return 'rgb(' + o.join(',') + ')';
-    }
-    var C_RED = [230, 124, 115], C_WHITE = [255, 255, 255], C_GREEN = [87, 187, 138], C_HEAT = [255, 0, 255];
+    /* ── Условное форматирование: серая шкала, зелёный и красный только у итога дня ── */
+    function tint(color, pct, base) { return 'background:color-mix(in srgb, var(' + color + ') ' + pct.toFixed(1) + '%, ' + base + ');'; }
 
-    /** Тепловая карта дня: белый → фиолетовый по min..max недели (F7:L1002 в Excel). */
+    /** Тепловая карта дня: чем больше заказов, тем темнее серый (min..max недели). */
     function heatStyle(v, min, max) {
         if (!v) return '';
-        if (max <= min) return 'background:' + mix(C_WHITE, C_HEAT, 0) + ';';
-        return 'background:' + mix(C_WHITE, C_HEAT, (v - min) / (max - min)) + ';';
+        return tint('--text-primary', max <= min ? 0 : 26 * Math.max(0, Math.min(1, (v - min) / (max - min))), 'transparent');
     }
 
-    /** Шкала Excel «мин — 50-й перцентиль — макс»: красный → белый → зелёный (E5:K5). */
+    /** Итог дня «мин — середина — макс»: красный → без заливки → зелёный. */
     function scale3Style(v, min, mid, max) {
         if (v == null || !isFinite(v) || max <= min) return '';
-        var bg = v <= mid ? mix(C_RED, C_WHITE, mid > min ? (v - min) / (mid - min) : 1) : mix(C_WHITE, C_GREEN, max > mid ? (v - mid) / (max - mid) : 1);
-        return 'background:' + bg + ';';
+        return v <= mid ? tint('--red', mid > min ? 34 * (mid - v) / (mid - min) : 0, 'var(--surface-solid)') : tint('--green', max > mid ? 34 * (v - mid) / (max - mid) : 0, 'var(--surface-solid)');
     }
 
     /** Строка коэффициентов (A4:BL4): ≥90% — зелёный, 5–89% — красный. */
