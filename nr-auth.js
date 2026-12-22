@@ -225,23 +225,43 @@
         return null;
     }
 
-    // Одинаковые GET-запросы к базе, идущие одновременно (разные модули просят те же таблицы),
-    // отправляем один раз, остальным отдаём копию ответа. Только чтение /rest/v1/ без signal, пока запрос в полёте.
-    var inflight = {};
+    // Одинаковое чтение базы (разные модули просят те же таблицы и расчёты) отправляем один раз, остальным отдаём копию ответа.
+    // READ_RPC это функции базы, которые только читают (stable). Тяжёлые расчёты HEAVY_RPC помним ещё 8 секунд, настройки и таблицы 2 секунды.
+    // Любая запись или работа серверной функции обнуляет память: после своей правки человек всегда читает свежее.
+    var READ_RPC = /\/rpc\/(rnp_(cabinet_\w+|fbs_split|fin_by_nm|log_split_by_nm|logistics_\w+|orders_daily)|dashboard_\w+|ozon_(finance_daily|orders_daily|logistics_by_art|rnp_articles|stock_rows|unit_rows|dashboard_summary)|cabinet_wb_nm_ids|cabinets_hub|nr_pack_(rows|version)|analytics_\w+)(\?|$)/;
+    var HEAVY_RPC = /\/rpc\/(rnp_cabinet_|rnp_fbs_split|rnp_logistics_split|dashboard_|cabinet_wb_nm_ids|cabinets_hub)/;
+    var SERVICE = /\/(log_client_errors|user_sessions|nr_user_prefs)(\?|$)/; // служебные записи на цифры не влияют
+    var reads = {}, epoch = 0;
+    function headKey(h) {
+        if (!h) return '';
+        if (typeof h.forEach !== 'function' || Array.isArray(h)) return JSON.stringify(h);
+        var o = []; h.forEach(function (v, k) { o.push(k + '=' + v); }); return o.sort().join('&');
+    }
     function dedupFetch(input, init) {
-        var f = global.fetch.bind(global);
+        var f = global.fetch.bind(global), method, u, body, rest, rpc;
         try {
-            var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-            var u = typeof input === 'string' ? input : (input && input.url) || '';
-            if (method !== 'GET' || u.indexOf('/rest/v1/') < 0 || (init && init.signal)) return f(input, init);
-            var h = (init && init.headers) || {};
-            var hk = typeof h.forEach === 'function' && !Array.isArray(h) ? (function () { var o = []; h.forEach(function (v, k) { o.push(k + '=' + v); }); return o.sort().join('&'); })() : JSON.stringify(h);
-            var key = u + '|' + hk;
-            if (inflight[key]) return inflight[key].then(function (r) { return r.clone(); });
-            var pr = f(input, init).then(function (r) { delete inflight[key]; return r; }, function (e) { delete inflight[key]; throw e; });
-            inflight[key] = pr;
-            return pr.then(function (r) { return r.clone(); });
+            method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+            u = typeof input === 'string' ? input : (input && input.url) || ''; body = init && init.body;
+            rest = u.indexOf('/rest/v1/') >= 0; rpc = rest && method === 'POST' && typeof body === 'string' && READ_RPC.test(u);
         } catch (_) { return f(input, init); }
+        if (!rpc && !(rest && method === 'GET')) {
+            var p = f(input, init);
+            if ((rest && method !== 'HEAD' && !SERVICE.test(u)) || u.indexOf('/functions/v1/') >= 0) { var bump = function () { epoch++; }; p.then(bump, bump); }
+            return p;
+        }
+        if (init && init.signal) return f(input, init);
+        var key = method + '|' + u + '|' + (rpc ? body : '') + '|' + headKey(init && init.headers), hit = reads[key];
+        if (hit && hit.epoch === epoch && (!hit.till || hit.till > Date.now())) return hit.pr.then(function (r) { return r.clone(); });
+        var rec = { epoch: epoch, till: 0, pr: null }, drop = function () { if (reads[key] === rec) delete reads[key]; };
+        rec.pr = f(input, init).then(function (r) {
+            if (!r.ok) { drop(); return r; }
+            var keep = rpc ? (HEAVY_RPC.test(u) ? 8000 : 0) : 2000;
+            if (!keep) { drop(); return r; }
+            rec.till = Date.now() + keep; var t = setTimeout(drop, keep); if (t && t.unref) t.unref();
+            return r;
+        }, function (e) { drop(); throw e; });
+        reads[key] = rec;
+        return rec.pr.then(function (r) { return r.clone(); });
     }
 
     function createClient(supabaseLib, url, key) {
