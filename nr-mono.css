@@ -1608,20 +1608,26 @@ html body .rnp-pfp-host > .pf-bar { background: transparent; border: 0; display:
 html body .rnp-pfp-host .pf-close { display: none !important; }
 html body .rnp-pfp-host .pf-back { border: 1px solid var(--text-primary); background: transparent; color: var(--text-primary); border-radius: 999px; padding: 6px 14px; font-weight: 800; cursor: pointer; }
 html body .rnp-pfp-host .pf-bar-title { font-size: 20px; font-weight: 900; color: var(--text-primary); }
-/* План/факт: одна неделя на экране (переключатель недель), без горизонтальной прокрутки; без дубля заголовка в таблице;
+/* План/факт: на ПК недели периода рядом, на телефоне одна неделя (переключатель); без дубля заголовка в таблице;
    каркас виден сразу, цифры размыты, пока идёт загрузка (если в кэше есть настоящие, показываем их без размытия) */
 html body .rnp-pfp-host .pf-pager { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 12px; overflow: visible; background: transparent; border: 0; }
 html body .rnp-pfp-host .pf-pg { height: 32px; padding: 0 14px; border: 1px solid var(--text-primary); border-radius: 999px; background: transparent; color: var(--text-primary); font-size: 13px; font-weight: 800; cursor: pointer; }
 html body .rnp-pfp-host .pf-pg.is-on { background: var(--accent); color: var(--on-accent, #fff); }
-html body .rnp-pfp-host .pf-scroll { overflow-x: hidden; }
 html body .rnp-pfp-host .pf-sheet { width: 100%; }
-html body .rnp-pfp-host .pf-sheet[data-wk="0"] [class*="pf-w"]:not(.pf-w0),
-html body .rnp-pfp-host .pf-sheet[data-wk="1"] [class*="pf-w"]:not(.pf-w1),
-html body .rnp-pfp-host .pf-sheet[data-wk="2"] [class*="pf-w"]:not(.pf-w2),
-html body .rnp-pfp-host .pf-sheet[data-wk="3"] [class*="pf-w"]:not(.pf-w3),
-html body .rnp-pfp-host .pf-sheet[data-wk="4"] [class*="pf-w"]:not(.pf-w4),
-html body .rnp-pfp-host .pf-sheet[data-wk="5"] [class*="pf-w"]:not(.pf-w5)
-{ display: none; }
+/* телефон: одна неделя на экране, остальные по кнопкам */
+@media (max-width: 768px) {
+  html body .rnp-pfp-host .pf-sheet[data-wk="0"] [class*="pf-w"]:not(.pf-w0),
+  html body .rnp-pfp-host .pf-sheet[data-wk="1"] [class*="pf-w"]:not(.pf-w1),
+  html body .rnp-pfp-host .pf-sheet[data-wk="2"] [class*="pf-w"]:not(.pf-w2),
+  html body .rnp-pfp-host .pf-sheet[data-wk="3"] [class*="pf-w"]:not(.pf-w3),
+  html body .rnp-pfp-host .pf-sheet[data-wk="4"] [class*="pf-w"]:not(.pf-w4),
+  html body .rnp-pfp-host .pf-sheet[data-wk="5"] [class*="pf-w"]:not(.pf-w5),
+  html body .rnp-pfp-host .pf-sheet[data-wk="6"] [class*="pf-w"]:not(.pf-w6),
+  html body .rnp-pfp-host .pf-sheet[data-wk="7"] [class*="pf-w"]:not(.pf-w7),
+  html body .rnp-pfp-host .pf-sheet[data-wk="8"] [class*="pf-w"]:not(.pf-w8),
+  html body .rnp-pfp-host .pf-sheet[data-wk="9"] [class*="pf-w"]:not(.pf-w9) { display: none; }
+  html body .rnp-pfp-host .pf-sheet col[class*="pf-w"] { width: auto; }
+}
 html body .rnp-pfp-host .pf-sheet .pf-title { font-size: 0; }
 html body .rnp-pfp-host .pf-sheet .pf-dow { font-size: 9.5px; letter-spacing: -.3px; padding: 0 1px; }
 html body .rnp-pfp-host .pf-sheet.is-skel :is(tbody .pf-b, tbody .pf-c) { filter: none !important; color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; opacity: 1 !important; }
@@ -5401,6 +5407,36 @@ html body .mk-no { font-weight: 700; color: var(--red); }
 }
 @media (max-width: 768px) { html body .tab-content > .nrp-rnp { display: none; } }
 
+/* План/факт и Планирование (владелец, 22 декабря 2026): листы в верхней строке после значков, недели по дате в шапке, цвет по величине */
+@media (min-width: 769px) {
+  html body .rnp-pfp-host > .pf-pager { display: none; }
+  html body .rnp-pfp-host .pf-sheet :is(.pf-a, .pf-d), html body .rnp-pfp-host .pf-sheet col:is(.pf-ca, .pf-cd) { display: none; }
+  html body .rnp-pfp-host .pf-sheet .pf-b { left: 0; padding-left: 12px; }
+  html body .rnp-pfp-host .pf-sheet .pf-c { left: 200px; }
+  html body .rnp-pfp-host .pf-sheet .pf-plan + .pf-day { border-left: 2px solid color-mix(in srgb, var(--text-primary) 45%, transparent); }
+}
+html body .ps-tab { border-color: transparent; color: var(--text-muted); font-weight: 700; }
+html body .ps-tab:hover { color: var(--text-primary); }
+html body .ps-tab.is-on { background: color-mix(in srgb, var(--text-primary) 12%, transparent); color: var(--text-primary); }
+html body .ps-help { width: 24px; height: 24px; flex: none; padding: 0; border: 1px solid var(--border-strong, var(--border)); border-radius: 50%; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+html body .ps-help:hover, html body .ps-help.is-on { color: var(--text-primary); border-color: var(--text-primary); }
+/* поверх заливки цифра обычного цвета, иначе зелёное на зелёном не читается */
+html body .ps-table td[style*="background"], html body .pf-sheet thead .pf-coeff[style*="background"] { color: var(--text-primary) !important; }
+html body .rnp-pfp-host .pf-sheet .pf-dow { font-size: 0; }
+html body .rnp-pfp-host .pf-sheet .pf-dow::after { content: attr(data-s); font-size: 11px; letter-spacing: 0; }
+@media (min-width: 769px) { html body .rnp-pfp-host .rnp-plan-page .rnp-plan-close { display: none !important; } }
+@media (max-width: 768px) {
+  html body .rnp-pfp-host .pf-pager { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html body .rnp-pfp-host .pf-pg { flex: none; }
+}
+html body .ps-note[hidden] { display: none; }
+@media (min-width: 1200px) {
+  html body #tab-rnp-planning { position: relative; }
+  html body #tab-rnp-planning :is(.rnp-pfp-host, .rnp-plan-page) { position: static !important; }
+  html body #tab-rnp-planning .ps-tabs { position: absolute; z-index: 2; top: 13px; left: 194px; right: 0; height: 38px; align-items: center; margin: 0; padding: 0; gap: 2px; flex-wrap: nowrap; }
+  html body #tab-rnp-planning .ps-tabs .ps-help { margin-left: 6px; }
+}
+html body .an2-tr [data-hc] > span, html body .an2-t [data-hc] > span { color: inherit !important; }
 /* РНП → «Финансовый отчёт» (владелец, 23 декабря 2026, макет утверждён): плотная таблица прибыли, прокрутка внутри, шапка, названия и «ИТОГ» закреплены */
 html:not(.nr-fr) body .nrp-fr { display: none; }
 html body #frp-host { --frp-l: 200px; display: flex; flex-direction: column; gap: 10px; height: calc((100dvh - 118px) / var(--nr-zoom, 1)); min-height: 360px; color: var(--text-primary); }

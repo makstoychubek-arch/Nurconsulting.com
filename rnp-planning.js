@@ -148,17 +148,17 @@
     var COLS = [
         { k: 'month', label: 'Месяц', g: 'per', w: 58 }, { k: 'wk', label: 'Неделя', g: 'per', w: 54 }, { k: 'period', label: 'Период', g: 'per', w: 112 },
         { k: 'status', label: 'статус', g: 'ord', w: 52 },
-        { k: 'orders', label: 'План заказов (шт.)', g: 'ord', input: 1, heat: 'g' }, { k: 'ordersDay', label: 'План заказов в день', g: 'ord', heat: 'ryg' },
-        { k: 'sales', label: 'План продаж (шт.)', g: 'ord', heat: 'g' }, { k: 'ret', label: 'Возвраты', g: 'ord' },
-        { k: 'price', label: 'Цена до СПП', g: 'price', input: 1, heat: 'y' }, { k: 'priceSpp', label: 'Цена после СПП', g: 'price' },
+        { k: 'orders', label: 'План заказов (шт.)', g: 'ord', input: 1, heat: 'up' }, { k: 'ordersDay', label: 'План заказов в день', g: 'ord', heat: 'up' },
+        { k: 'sales', label: 'План продаж (шт.)', g: 'ord', heat: 'up' }, { k: 'ret', label: 'Возвраты', g: 'ord' },
+        { k: 'price', label: 'Цена до СПП', g: 'price', input: 1, heat: 'up' }, { k: 'priceSpp', label: 'Цена после СПП', g: 'price' },
         { k: 'giveNet', label: 'Раздачи (чистыми)', g: 'money', input: 1 }, { k: 'giveSum', label: 'Раздачи (сумм)', g: 'money', input: 1 }, { k: 'drr', label: 'План ДРР, %', g: 'money', input: 1 },
         { k: 'mkt', label: 'Внутренний маркетинг', g: 'money' }, { k: 'logiU', label: 'Логистика на 1 шт.', g: 'money' }, { k: 'logi', label: 'Логистика', g: 'money' },
         { k: 'commR', label: 'Комиссия', g: 'money' }, { k: 'storR', label: 'Хранение', g: 'money' }, { k: 'taxR', label: 'Налог', g: 'money' }, { k: 'cogsU', label: 'Себес 1 ед', g: 'money' },
-        { k: 'profit', label: 'План ЧП', g: 'money', heat: 'g', bold: 1 }, { k: 'roi', label: '% прибыли от себеса', g: 'money' },
-        { k: 'pay', label: 'План к перечислению', g: 'res', heat: 'g', bold: 1 }, { k: 'cashPlan', label: 'План кассовая прибыль', g: 'res', heat: 'o' },
-        { k: 'stock', label: 'Остаток МП', g: 'stock', heat: 'gs' }, { k: 'stockAll', label: 'Общий остаток', g: 'stock' }, { k: 'cumSup', label: 'Для расчёта кассы', g: 'stock' }, { k: 'sup', label: 'Поставки', g: 'stock' },
-        { k: 'fOrders', label: 'Факт заказов (нед)', g: 'fact' }, { k: 'fSales', label: 'Факт продаж (нед)', g: 'fact' }, { k: 'fProfit', label: 'Факт ЧП', g: 'fact' },
-        { k: 'fPay', label: 'Факт к перечислению', g: 'fact' }, { k: 'cashFact', label: 'Факт кассовая прибыль', g: 'fact' },
+        { k: 'profit', label: 'План ЧП', g: 'money', heat: 'z', bold: 1 }, { k: 'roi', label: '% прибыли от себеса', g: 'money', heat: 'z' },
+        { k: 'pay', label: 'План к перечислению', g: 'res', heat: 'z', bold: 1 }, { k: 'cashPlan', label: 'План кассовая прибыль', g: 'res', heat: 'z' },
+        { k: 'stock', label: 'Остаток МП', g: 'stock', heat: 'up' }, { k: 'stockAll', label: 'Общий остаток', g: 'stock' }, { k: 'cumSup', label: 'Для расчёта кассы', g: 'stock' }, { k: 'sup', label: 'Поставки', g: 'stock' },
+        { k: 'fOrders', label: 'Факт заказов (нед)', g: 'fact', heat: 'up' }, { k: 'fSales', label: 'Факт продаж (нед)', g: 'fact', heat: 'up' }, { k: 'fProfit', label: 'Факт ЧП', g: 'fact', heat: 'z' },
+        { k: 'fPay', label: 'Факт к перечислению', g: 'fact', heat: 'z' }, { k: 'cashFact', label: 'Факт кассовая прибыль', g: 'fact', heat: 'z' },
         { k: 'pfOrders', label: 'Заказы: факт к плану, %', g: 'fact' }, { k: 'pfProfit', label: 'ЧП: факт к плану, %', g: 'fact' },
         { k: 'comment', label: 'КОММЕНТ', g: 'fact', input: 1, text: 1, w: 160 },
     ];
@@ -359,7 +359,7 @@
     function savedView() { try { var v = localStorage.getItem('nr_plan_view'); return v === 'money' || v === 'rnp' ? v : 'sales'; } catch (e) { return 'sales'; } }
     function viewTabs() {
         var V = [['sales', 'План продаж'], ['money', 'План вывода денег'], ['rnp', 'План для РНП']];
-        return '<div class="ps-tabs">' + V.map(function (x) { return '<button type="button" class="ps-tab' + (st.view === x[0] ? ' is-on' : '') + '" data-view="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+        return '<div class="ps-tabs">' + V.map(function (x) { return '<button type="button" class="ps-tab' + (st.view === x[0] ? ' is-on' : '') + '" data-view="' + x[0] + '">' + x[1] + '</button>'; }).join('') + (st.view === 'rnp' ? '' : '<button type="button" class="ps-help' + (st.help ? ' is-on' : '') + '" data-help aria-expanded="' + !!st.help + '" title="Как это считается">?</button>') +
             (st.view === 'rnp' ? '' : '<label class="ps-startl" title="С какого месяца считается план: до него недель в таблице нет">Старт <input class="ps-start" type="month" value="' + (st.sheet ? addDays(st.sheet.start, 6).slice(0, 7) : '') + '"></label><span class="ps-save" data-s="' + saveState + '">' + (saveState === 'saved' ? 'Сохранено' : saveState === 'saving' ? 'Сохраняю…' : 'Не сохранилось, повторю') + '</span><button type="button" class="rnp-plan-close ps-back" data-close>‹ РНП</button>') + '</div>';
     }
     function monthSpans(weeks) {
@@ -376,21 +376,13 @@
         var y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
         return Math.ceil(((d - y0) / 86400000 + 1) / 7);
     }
-    // тепловая заливка колонки: чем больше число, тем темнее серый (цвет только у «хорошо / плохо» в tone)
-    var HEAT_MAX = { g: 24, ryg: 24, gs: 14, y: 16, o: 16 };
-    function heatBg(kind, v, mm) {
-        if (!mm || !Number.isFinite(v) || mm.max <= mm.min || !HEAT_MAX[kind]) return '';
-        var t = Math.max(0, Math.min(1, (v - mm.min) / (mm.max - mm.min)));
-        return 'color-mix(in srgb, var(--text-primary) ' + (3 + (HEAT_MAX[kind] - 3) * t).toFixed(1) + '%, transparent)';
-    }
-    function heatRanges(calc, keys) {
+    // цвет по величине внутри колонки: много зелёное, мало красное (общая шкала NrHeat); z: середина это ноль, inv: меньше значит лучше
+    function heatRanges(calc, cols) {
         var out = {};
-        keys.forEach(function (k) {
-            var vals = calc.filter(function (c) { return cellAny(c, k) && Number.isFinite(c[k]) && c[k] > 0; }).map(function (c) { return c[k]; });
-            if (vals.length) out[k] = { min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) };
-        });
+        if (root.NrHeat) cols.forEach(function (c) { if (c.heat) out[c.k] = root.NrHeat.scale(calc.filter(function (x) { return cellAny(x, c.k) && (c.heat === 'z' || x[c.k] > 0); }).map(function (x) { return x[c.k]; }), c.heat === 'z'); });
         return out;
     }
+    function heatOf(col, c, heat) { var k = col.k; return col.heat && heat[k] && cellAny(c, k) && (col.heat === 'z' || c[k] > 0) ? root.NrHeat.bg(c[k], heat[k], col.heat === 'inv') : ''; }
     var SUM_KEYS = ['orders', 'sales', 'ret', 'giveNet', 'giveSum', 'mkt', 'logi', 'commR', 'storR', 'taxR', 'profit', 'pay', 'sup', 'fOrders', 'fSales', 'fProfit', 'fPay'], AVG_KEYS = ['ordersDay', 'price', 'priceSpp', 'drr', 'roi'];
     function totalOf(calc, k) {
         var vals = calc.filter(function (c) { return cellAny(c, k) && Number.isFinite(c[k]); }).map(function (c) { return c[k]; });
@@ -402,7 +394,7 @@
     // недельная таблица: недели строками, показатели колонками. ci = индекс цвета (для таблицы цвета), иначе основной блок
     function weeklyHtml(b, weeks, calc, keys, ci) {
         var isColor = ci !== undefined && ci !== null, attr = isColor ? 'data-ccalc' : 'data-calc', pre = isColor ? b.id + '|' + ci + '|' : b.id + '|';
-        var cols = keys.map(colDef), heat = heatRanges(calc, cols.filter(function (c) { return c.heat; }).map(function (c) { return c.k; }));
+        var cols = keys.map(colDef), heat = heatRanges(calc, cols);
         var tot = '<tr class="ps-totrow"><th class="ps-t0" colspan="3">Итого</th>' + cols.slice(3).map(function (c) { return '<td class="ps-g-' + c.g + '" data-tot="' + pre + c.k + '">' + totalOf(calc, c.k) + '</td>'; }).join('') + '</tr>';
         var head = '<tr class="ps-hrow">' + cols.map(function (c, j) { return '<th class="ps-gh-' + c.g + ' ps-cj' + j + '"' + (c.w ? ' style="min-width:' + c.w + 'px"' : '') + '>' + c.label + '</th>'; }).join('') + '</tr>';
         var body = weeks.map(function (w, i) {
@@ -418,7 +410,7 @@
                     return '<td class="ps-c ' + cls + '"><input class="ps-in' + (col.text ? ' ps-txt' : '') + '" type="text"' + (col.text ? '' : ' inputmode="decimal"') + ' data-b="' + b.id + '" data-w="' + w.start + '" data-k="' + k + '" value="' + esc(has(v) ? v : '') + '"></td>';
                 }
                 if (k === 'comment') return '<td class="ps-c ' + cls + '"></td>';
-                var bg = col.heat && heat[k] && cellAny(c, k) ? heatBg(col.heat, c[k], heat[k]) : '';
+                var bg = heatOf(col, c, heat);
                 var fact = isFactKey(k) && cellAny(c, k) && c[k] !== null && c[k] !== undefined ? ' ps-fact' : '';
                 return '<td class="ps-c ps-calc ' + cls + tone(k, c) + fact + '" ' + attr + '="' + pre + i + '|' + k + '"' + (bg ? ' style="background:' + bg + '"' : '') + '>' + fval(c[k], cellAny(c, k), k) + '</td>';
             }).join('') + '</tr>';
@@ -427,12 +419,12 @@
     }
     // обновление на месте: текст, цвет чисел, тепловая заливка и итоги, фокус не сбивается
     function paintWeekly(root, attr, pre, calc, keys) {
-        var heat = heatRanges(calc, keys.map(colDef).filter(function (c) { return c.heat; }).map(function (c) { return c.k; }));
+        var heat = heatRanges(calc, keys.map(colDef));
         root.querySelectorAll('[' + attr + '^="' + pre + '"]').forEach(function (el) {
             var p = el.getAttribute(attr).split('|'), k = p[p.length - 1], c = calc[Number(p[p.length - 2])], col = colDef(k);
             if (!c || k === 'status') { if (k === 'status' && c) el.textContent = c.fAny ? 'факт' : ''; return; }
             el.textContent = fval(c[k], cellAny(c, k), k); setTone(el, k, c);
-            el.style.background = col && col.heat && heat[k] && cellAny(c, k) ? heatBg(col.heat, c[k], heat[k]) : '';
+            el.style.background = col ? heatOf(col, c, heat) : '';
         });
         root.querySelectorAll('[data-tot^="' + pre + '"]').forEach(function (el) { el.textContent = totalOf(calc, el.getAttribute('data-tot').split('|').pop()); });
     }
@@ -565,7 +557,7 @@
     function renderSales() {
         var cx = weekCtx(), sh = st.sheet, weeks = cx.weeks, spans = cx.spans;
         st.host.innerHTML = viewTabs() +
-            '<div class="ps-note">Один блок на артикул. Вверху константы артикула, ниже недели. Вводите план заказов, цену, ДРР, раздачи и поставки: продажи, возвраты, расходы, перечисление и ЧП считаются сами по формулам вашей таблицы. План заказов и продаж сам попадает в строки «План заказов» и «План продаж» РНП (неделя ÷ 7 на день). Внизу блока факт недель подтягивается из РНП (заказы, продажи, к перечислению, ЧП по финотчёту WB) и сравнивается с планом: зелёный от 100% плана, серый 80–99%, красный ниже.</div>' +
+            '<div class="ps-note"' + (st.help ? '' : ' hidden') + '>Один блок на артикул. Вверху константы артикула, ниже недели. Вводите план заказов, цену, ДРР, раздачи и поставки: продажи, возвраты, расходы, перечисление и ЧП считаются сами по формулам вашей таблицы. План заказов и продаж сам попадает в строки «План заказов» и «План продаж» РНП (неделя ÷ 7 на день). Внизу блока факт недель подтягивается из РНП (заказы, продажи, к перечислению, ЧП по финотчёту WB) и сравнивается с планом: зелёный от 100% плана, серый 80–99%, красный ниже. Заливка в колонках: много зелёное, мало красное.</div>' +
             sh.blocks.map(function (b) { return blockHtml(b, weeks, spans); }).join('') +
             '<div class="ps-foot"><button type="button" class="ps-add" data-ps-add>+ Добавить артикул</button></div>';
         applyGroups();
@@ -619,13 +611,16 @@
     }
     function renderMoney() {
         var sh = st.sheet, weeks = sheetWeeks(sh.start, sh.count), plan = moneyPlan(sh.blocks, weeks, undefined, st.facts), tot = sumPlan(plan);
+        var sc = {}, H = root.NrHeat;
+        [['pay', 'any'], ['profit', 'any'], ['sup', 'any'], ['fpay', 'fany'], ['fprofit', 'fany']].forEach(function (x) { if (H) sc[x[0]] = H.scale(plan.filter(function (t) { return t[x[1]]; }).map(function (t) { return t[x[0]]; }), x[0] !== 'sup'); });
+        var hb = function (t, k, any) { var b = any && t[k] && sc[k] ? H.bg(t[k], sc[k]) : ''; return b ? ' style="background:' + b + '"' : ''; };
         var rows = weeks.map(function (w, i) {
             var t = plan[i], first = i === 0 || weeks[i - 1].month !== w.month;
-            return '<tr class="' + (first ? 'ps-mrow' : '') + '"><td class="ps-mo">' + MSHORT[w.month] + '</td><td>' + ddmm(w.start) + '</td><td>' + fnum(t.pay, t.any) + '</td><td class="' + (t.any && t.profit < 0 ? 'ps-neg' : t.any && t.profit > 0 ? 'ps-pos' : '') + '">' + fnum(t.profit, t.any) + '</td><td>' + fnum(t.mkt, t.any) + '</td><td>' + fnum(t.sup, t.any) + '</td><td class="ps-fc ' + devTone(t.fpay, t.pay, t.fany) + '">' + fnum(t.fpay, t.fany) + '</td><td class="ps-fc ' + (t.fany && t.fprofit < 0 ? 'ps-neg' : t.fany && t.fprofit > 0 ? 'ps-pos' : '') + '">' + fnum(t.fprofit, t.fany) + '</td></tr>';
+            return '<tr class="' + (first ? 'ps-mrow' : '') + '"><td class="ps-mo">' + MSHORT[w.month] + '</td><td>' + ddmm(w.start) + '</td><td' + hb(t, 'pay', t.any) + '>' + fnum(t.pay, t.any) + '</td><td class="' + (t.any && t.profit < 0 ? 'ps-neg' : t.any && t.profit > 0 ? 'ps-pos' : '') + '"' + hb(t, 'profit', t.any) + '>' + fnum(t.profit, t.any) + '</td><td>' + fnum(t.mkt, t.any) + '</td><td' + hb(t, 'sup', t.any) + '>' + fnum(t.sup, t.any) + '</td><td class="ps-fc ' + devTone(t.fpay, t.pay, t.fany) + '"' + hb(t, 'fpay', t.fany) + '>' + fnum(t.fpay, t.fany) + '</td><td class="ps-fc ' + (t.fany && t.fprofit < 0 ? 'ps-neg' : t.fany && t.fprofit > 0 ? 'ps-pos' : '') + '"' + hb(t, 'fprofit', t.fany) + '>' + fnum(t.fprofit, t.fany) + '</td></tr>';
         }).join('');
         var any = plan.some(function (t) { return t.any; }), anyF = plan.some(function (t) { return t.fany; });
         st.host.innerHTML = viewTabs() +
-            '<div class="ps-note">Считается само из листа «План продаж»: перечисление и ЧП приходят через ' + PAYOUT_LAG + ' недели после продаж, маркетинг (внутренний и раздачи) и поставки стоят в той же неделе. Факт к перечислению и ЧП берутся из РНП (финотчёт WB) с тем же сдвигом. Вводить ничего не нужно.</div>' + moneyChart(plan, weeks) +
+            '<div class="ps-note"' + (st.help ? '' : ' hidden') + '>Считается само из листа «План продаж»: перечисление и ЧП приходят через ' + PAYOUT_LAG + ' недели после продаж, маркетинг (внутренний и раздачи) и поставки стоят в той же неделе. Факт к перечислению и ЧП берутся из РНП (финотчёт WB) с тем же сдвигом. Вводить ничего не нужно.</div>' + moneyChart(plan, weeks) +
             '<div class="ps-foot ps-exp"><button type="button" class="ps-add" data-ps-xlsx>Скачать Excel</button></div>' +
             '<div class="ps-scroll ps-money"><table class="ps-table ps-mt"><thead><tr><th colspan="8" class="ps-title">Приблизительный план вывода денег</th></tr>' +
             '<tr class="ps-mh"><th>Месяц</th><th>Неделя</th><th class="ps-hg">План к перечислению, сом</th><th class="ps-hg">План ЧП, сом</th><th class="ps-ha">Затраты на маркетинг, сом</th><th class="ps-hs">Поставки, шт</th><th class="ps-fh">Факт к перечислению, сом</th><th class="ps-fh">Факт ЧП, сом</th></tr></thead><tbody>' + rows +
@@ -916,6 +911,7 @@
         var b = t.closest('button');
         if (!b) return;
         if (b.hasAttribute('data-close')) { close(); return; }
+        if (b.hasAttribute('data-help')) { st.help = !st.help; b.classList.toggle('is-on', st.help); b.setAttribute('aria-expanded', String(st.help)); var nt = st.host.querySelector('.ps-note'); if (nt) nt.hidden = !st.help; return; }
         if (b.dataset.metric) { st.metric = b.dataset.metric; render(); return; }
         if (b.dataset.month) {
             st.monthKey = shiftMonth(st.monthKey, Number(b.dataset.month));

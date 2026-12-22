@@ -261,6 +261,18 @@
         });
         renderStrip();
     }
+    /* Цвет строк (владелец, 22 декабря 2026): много зелёное, мало красное; inv: меньше значит лучше; z: середина это ноль.
+       Расходы суммой не красим: у ходового товара они всегда больше. */
+    var HEAT = { inv: ['Возврат %', 'ДРР %', 'ДРР от выручки %', 'Цена клика', 'Цена заказа', 'Логистика на 1 шт'],
+        z: ['К прошлым 28 дн.', 'К выводу', 'Прибыль', 'Прибыль на 1 шт', 'Маржа %', 'Окупаемость %', 'Эффект'],
+        up: ['Выручка', 'Доля %', 'Заказов', 'Заказов в день', 'Сумма заказов', 'Выкуплено', 'Выкуп %', 'Средний чек', 'Переходы', 'Корзины', 'В корзину %', 'Из корзины в заказ %', 'Переход в заказ %', 'Показы', 'CTR %', 'Заказов с рекламы', 'Реализация', 'Хватит на дней'] };
+    function cellNum(html) { var t = String(html).replace(/<[^>]*>/g, '').replace(/[\s\u00a0\u202f%+]/g, '').replace(/[−–]/g, '-').replace(',', '.'); return t === '' || !isFinite(t) ? null : Number(t); }
+    /** Стили заливки для готовых ячеек одной строки (тексты уже отформатированы). */
+    function heatRow(name, texts) {
+        var k = Object.keys(HEAT).filter(function (x) { return HEAT[x].indexOf(name) >= 0; })[0], H = root.NrHeat; if (!k || !H) return texts.map(function () { return ''; });
+        var v = texts.map(cellNum), s = H.scale(v, k === 'z');
+        return v.map(function (n) { return n == null ? '' : H.bg(n, s, k === 'inv'); });
+    }
     /** Таблица «артикулы в столбцах»: фото в шапке, разделы-полосы, колонка «Итог» (если есть строки с tot). */
     function paintTable(pane, id, L, sections, empty) {
         var t = pane.querySelector('.an2-t'); if (!t) return;
@@ -279,9 +291,10 @@
             var shut = !!SHUT[id + si];
             o += '<div class="an2-r an2-sc' + (shut ? ' shut' : '') + '" data-s="' + id + si + '"><span>' + (shut ? '▸ ' : '▾ ') + esc(s.title) + '</span></div>';
             s.rows.forEach(function (m) {
-                o += '<div class="an2-r"' + (shut ? ' hidden' : '') + ' data-sec="' + id + si + '"><span class="an2-lb">' + m.name + '</span>' + L.map(function (x) {
+                var txt = L.map(function (x) { return m.f(x); }), hb = heatRow(m.name, txt);
+                o += '<div class="an2-r"' + (shut ? ' hidden' : '') + ' data-sec="' + id + si + '"><span class="an2-lb">' + m.name + '</span>' + L.map(function (x, xi) {
                     var v = m.num ? m.num(x) : null;
-                    var ft = m.f(x); return '<span' + (v != null ? ' data-v="' + v + '"' : '') + (String(ft).replace(/<[^>]*>/g, '').length >= 9 ? ' class="an2-sm"' : '') + '>' + ft + '</span>';
+                    var ft = txt[xi]; return '<span' + (hb[xi] ? ' data-hc style="background:' + hb[xi] + '"' : '') + (v != null ? ' data-v="' + v + '"' : '') + (String(ft).replace(/<[^>]*>/g, '').length >= 9 ? ' class="an2-sm"' : '') + '>' + ft + '</span>';
                 }).join('') + (hasTot ? '<span class="an2-tot"' + (m.tot ? ' data-t="' + m.tot + '"' : m.at ? ' data-t="fn" data-r="' + (fnRows.push(m) - 1) + '"' : '') + '>' + (m.tot || m.at ? '' : '—') + '</span>' : '') + '</div>';
             });
         });
@@ -354,7 +367,9 @@
     function setRows(pane, rows, empty, raw) {
         var t = pane.querySelector('.an2-t'); if (!t) return;
         var head = t.querySelector('.an2-h'), o = head ? head.outerHTML : '';
-        rows.forEach(function (r) { o += '<div class="an2-r">' + r.map(function (c, i) { return /^<span/.test(c) ? c : '<span>' + c + '</span>'; }).join('') + '</div>'; });
+        rows.forEach(function (r) {
+            var hb = heatRow('Выручка', r.slice(1)); // дни недели: чем больше, тем зеленее
+            o += '<div class="an2-r">' + r.map(function (c, i) { var h = i ? hb[i - 1] : '', st = h ? ' data-hc style="background:' + h + '"' : ''; return i === 0 && /^<span/.test(c) ? c : '<span' + st + '>' + c + '</span>'; }).join('') + '</div>'; });
         if (!rows.length) o += '<div class="an2-empty">' + empty + '</div>';
         t.innerHTML = o;
         var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');

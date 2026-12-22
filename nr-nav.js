@@ -625,7 +625,7 @@
         function emitMp(m) { subs.slice().forEach(function (f) { try { f(m); } catch (e) { /* ок */ } }); try { doc.dispatchEvent(new CustomEvent('nr-mp-change', { detail: { mp: m } })); } catch (_) { /* старый браузер */ } }
         // Телефон: дашборд всегда «Вместе» (владелец, 2 декабря 2026); РНП и Продвижение только раздельно, WB или Ozon (владелец, 3 декабря 2026), кнопки «Вместе» там нет.
         // Выбор человека pref и память не трогаем: на выходе со страницы возвращаем его.
-        var SPLIT_TABS = ['rnp', 'advertising'];
+        var SPLIT_TABS = ['rnp', 'rnp-planfact', 'rnp-planning', 'advertising'];
         function dashMix() {
             var phone = !!(root.matchMedia && root.matchMedia('(max-width: 768px)').matches), on = phone && !!doc.querySelector('#tab-dashboard.active'), a = avail();
             var split = phone && SPLIT_TABS.some(function (id) { return !!doc.querySelector('#tab-' + id + '.active'); });

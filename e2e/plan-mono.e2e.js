@@ -30,7 +30,7 @@ const probe = (root) => {
         for (const theme of ['ios', 'neon']) {
             const { page, ctx } = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: ADMIN_EMAIL, tables, rpcs: { is_super_admin: true }, functions: { 'wb-proxy': async () => ({}) } });
             await page.evaluate((t) => { document.getElementById('nr-splash')?.remove(); document.documentElement.setAttribute('data-theme', t); NrNav.go('rnp', 'planfact'); }, theme);
-            await page.waitForSelector('#tab-rnp-planfact .pf-sheet:not(.is-loading) tbody td', { timeout: 20000 });
+            await page.waitForSelector('#tab-rnp-planfact .pf-sheet:not(.is-loading) tbody td.pf-b', { timeout: 20000 });
             const pf = await page.evaluate(probe, '#tab-rnp-planfact .pf-sheet');
             await page.evaluate(() => NrNav.go('rnp', 'planning'));
             await page.waitForSelector('#tab-rnp-planning .ps-wtab .ps-totrow', { state: 'attached', timeout: 20000 });
@@ -39,7 +39,7 @@ const probe = (root) => {
                 assert.ok(r.n > 20, name + ': таблица нарисована, ячеек ' + r.n);
                 assert.deepStrictEqual(r.color, [], theme + ', ' + name + ': цветная заливка: ' + r.color.join(' | '));
                 assert.deepStrictEqual(r.dim, [], theme + ', ' + name + ': текст не виден: ' + r.dim.join(' | '));
-                console.log('ok   ' + theme + ': ' + name + ' чёрно-белое, текст виден (' + r.n + ' ячеек)');
+                console.log('ok   ' + theme + ': ' + name + ' цвет только зелёный и красный, текст виден (' + r.n + ' ячеек)');
             }
             await ctx.close();
         }
