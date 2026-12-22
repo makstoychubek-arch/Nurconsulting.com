@@ -41,7 +41,7 @@
     function calcCost(rows, arts) {
         var by = {};
         (arts || []).forEach(function (a) { by[String(a.nm_id)] = num(a.cost_price) + (a.other_costs_unit != null && a.other_costs_unit !== '' ? num(a.other_costs_unit) : num(a.other_costs)); });
-        return (rows || []).reduce(function (s, r) { return s + Math.max(0, num(r.sales_count) - num(r.returns_count)) * (by[String(r.nm_id)] || 0); }, 0);
+        return (rows || []).reduce(function (s, r) { return s + (num(r.sales_count) - num(r.returns_count)) * (by[String(r.nm_id)] || 0); }, 0);
     }
     /** Строки зеркала: [ключ, подпись, значение WB, значение Ozon, тип]; тип: real | cost | key | prof. */
     function rows(w, o) {
