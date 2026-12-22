@@ -246,6 +246,30 @@
             return again();
         });
     }
+    // Тяжёлые чтения идут по очереди: не больше LANE.rpc расчётов и LANE.tab выгрузок сразу. Открытие РНП просит их десяток, у базы
+    // два ядра: все разом они делили процессор, каждое упиралось в восемь секунд и падало, и вместе с ними вставали фоновые задания.
+    // Ожидание в очереди браузера в эти восемь секунд не входит, а общее время то же. Запись и лёгкие запросы идут мимо.
+    // Очереди отдельные: выгрузка не держит расчёты, а запросы прошлого кабинета не задерживают новый.
+    var LANE = { rpc: 4, tab: 3 }, LANE_HOLD = 15000, lanes = {};
+    var LANE_RPC = /\/rpc\/(rnp_|dashboard_|ozon_|cabinet_wb_nm_ids|cabinets_hub|nr_pack_rows|analytics_)/, LANE_TAB = /\/rest\/v1\/(rnp_daily_data|raw_finance_report|advertising_daily_stats)\?/;
+    function laneOf(u, body) {
+        var k = LANE_RPC.test(u) ? 'rpc' : LANE_TAB.test(u) ? 'tab' : ''; if (!k) return null;
+        var m = /[0-9a-f]{8}-[0-9a-f-]{27}/i.exec(u.split('?')[1] || '') || /[0-9a-f]{8}-[0-9a-f-]{27}/i.exec(body || ''), key = k + (m ? m[0] : '');
+        return lanes[key] || (lanes[key] = { max: LANE[k], busy: 0, line: [] });
+    }
+    function inLane(q, run) {
+        return new Promise(function (ok, no) {
+            q.line.push(function () {
+                q.busy++;
+                // зависший запрос держит место не дольше LANE_HOLD, остальных он не останавливает
+                var open = true, free = function () { if (!open) return; open = false; clearTimeout(t); q.busy--; next(q); }, t = setTimeout(free, LANE_HOLD);
+                if (t && t.unref) t.unref();
+                run().then(function (v) { free(); ok(v); }, function (e) { free(); no(e); });
+            });
+            next(q);
+        });
+    }
+    function next(q) { while (q.busy < q.max && q.line.length) q.line.shift()(); }
     dedupFetch.pause = 700;
     function dedupFetch(input, init) {
         var f = global.fetch.bind(global), method, u, body, rest, rpc;
@@ -263,7 +287,8 @@
         var key = method + '|' + u + '|' + (rpc ? body : '') + '|' + headKey(init && init.headers), hit = reads[key];
         if (hit && hit.epoch === epoch && (!hit.till || hit.till > Date.now())) return hit.pr.then(function (r) { return r.clone(); });
         var rec = { epoch: epoch, till: 0, pr: null }, drop = function () { if (reads[key] === rec) delete reads[key]; };
-        rec.pr = readTwice(f, input, init).then(function (r) {
+        var send = function () { return readTwice(f, input, init); };
+        var q = laneOf(u, rpc ? body : ''); rec.pr = (q ? inLane(q, send) : send()).then(function (r) {
             if (!r.ok) { drop(); return r; }
             var keep = rpc ? (HEAVY_RPC.test(u) ? 8000 : 0) : 2000;
             if (!keep) { drop(); return r; }
