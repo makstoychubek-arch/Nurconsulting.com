@@ -5274,3 +5274,9 @@ html.nr-period-busy body .rnp-sheet-table thead .rnp-th-month-stick { text-shado
 html body .ss-sb { gap: 6px; }
 @media (max-width: 768px) { html body .rps-tabs > .rnp-pin { background: transparent; } }
 html body .an2-retry { margin-left: 8px; height: 32px; padding: 0 14px; border: 1px solid var(--text-primary); border-radius: 999px; background: transparent; color: var(--text-primary); font: inherit; font-weight: 800; cursor: pointer; }
+/* «Не удалось загрузить. Повторить» (NrUi.failHtml / failOver): в странице строкой по центру, в блоке дашборда поверх каркаса, высота блока не меняется */
+html body .nr-fail { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 40px 16px; color: var(--text-secondary); font-size: 14px; }
+html body .nr-fail .an2-retry { margin-left: 0; }
+html body .nr-failed { position: relative; }
+html body .nr-failed > .nr-fail { position: absolute; inset: 0; z-index: 3; padding: 16px; border-radius: inherit; background: color-mix(in srgb, var(--bg-solid, var(--surface-solid, #fff)) 72%, transparent); }
+html body .nr-failed > :not(.nr-fail), html body .nr-failed > :not(.nr-fail) * { animation: none !important; }

@@ -129,8 +129,8 @@
             var both = await Promise.all([root.NrFin.load(c, r[0], r[1]), root.NrFin.load(c, pr[0], pr[1])]);
             if (seq !== S.seq) return;
             S.data = { cur: pick(both[0], m), prev: pick(both[1], m), prevLabel: pr[0].slice(8) + '.' + pr[0].slice(5, 7) + ' – ' + pr[1].slice(8) + '.' + pr[1].slice(5, 7), canDetail: m !== 'ozon' };
-            wr(key, S.data); paint();
-        } catch (e) { if (root.console) console.warn('[nr-leaks]', e && e.message); }
+            wr(key, S.data); if (root.NrUi && root.NrUi.failOff) root.NrUi.failOff(host, 'leaks'); paint();
+        } catch (e) { if (root.console) console.warn('[nr-leaks]', e && e.message); if (seq === S.seq && !S.data && root.NrUi && root.NrUi.failOver) root.NrUi.failOver(host, 'leaks', refresh); }
     }
     function init() {
         var host = $('#nr-leaks'); if (!host || host.__init) return; host.__init = true;

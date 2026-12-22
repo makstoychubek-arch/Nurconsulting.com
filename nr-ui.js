@@ -415,7 +415,33 @@
         row.classList.toggle('nr-gt-off', cur.secs.filter(visible).length < 2); // в группе один раздел: вторая ступень не нужна
     };
 
-    root.NrUi = { toast: toast, confirm: confirmDlg, dialog: dialog, alert: alertFn, ask: ask, notice: notice };
+    // ───── «Не удалось загрузить. Повторить»: одно сообщение на весь сайт, чтобы сбой не выглядел как «данных нет» ─────
+    // failHtml(key, fn): строка для вставки в страницу. failOver(host, key, fn): поверх каркаса блока, высота не меняется; сам пробует ещё через 6, 20 и 60 секунд.
+    var RETRY = {}, WAIT = [6000, 20000, 60000];
+    function failHtml(key, fn) {
+        RETRY[key] = RETRY[key] || { n: 0, t: 0 }; RETRY[key].fn = fn;
+        return '<div class="nr-fail" role="status"><span>Не удалось загрузить</span><button type="button" class="an2-retry" data-nr-retry="' + key + '">Повторить</button></div>';
+    }
+    function failOver(host, key, fn) {
+        if (!host) return;
+        var h = failHtml(key, fn), st = RETRY[key];
+        host.classList.add('nr-failed');
+        if (!host.querySelector(':scope > .nr-fail')) host.insertAdjacentHTML('beforeend', h);
+        clearTimeout(st.t);
+        if (st.n < WAIT.length) st.t = setTimeout(function () { if (RETRY[key].fn) RETRY[key].fn(); }, WAIT[st.n++]);
+    }
+    function failOff(host, key) {
+        var st = RETRY[key]; if (st) { clearTimeout(st.t); st.n = 0; }
+        if (!host || !host.classList.contains('nr-failed')) return;
+        host.classList.remove('nr-failed'); var f = host.querySelector(':scope > .nr-fail'); if (f) f.remove();
+    }
+    if (root.document && root.document.addEventListener) root.document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('[data-nr-retry]') : null; if (!b) return;
+        e.stopPropagation(); var st = RETRY[b.getAttribute('data-nr-retry')]; if (!st || !st.fn || b.disabled) return;
+        b.disabled = true; b.textContent = 'Загружаем…'; setTimeout(function () { b.disabled = false; b.textContent = 'Повторить'; }, 12000); clearTimeout(st.t); st.n = 0; st.fn();
+    }, true);
+
+    root.NrUi = { failHtml: failHtml, failOver: failOver, failOff: failOff, toast: toast, confirm: confirmDlg, dialog: dialog, alert: alertFn, ask: ask, notice: notice };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ───── Живое стекло: преломление по краям (только Chrome и Edge) ─────

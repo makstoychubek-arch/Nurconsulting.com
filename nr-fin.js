@@ -239,9 +239,10 @@
         try {
             var data = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
+            if (root.NrUi && root.NrUi.failOff) root.NrUi.failOff($('nr-fin'), 'fin');
             writeCache(key, data); writeCache('nr_fin_last_' + c, data); S.data = data; S.stale = false; paint();
             setTimeout(function () { warmMonths(c, typeof root.nrYesterday === 'function' && root.nrYesterday() || new Date(Date.now() - 864e5).toISOString().slice(0, 10)); }, 1500);
-        } catch (e) { if (root.console) console.warn('[nr-fin]', e && e.message); }
+        } catch (e) { if (root.console) console.warn('[nr-fin]', e && e.message); if (seq === S.seq && !S.data && root.NrUi && root.NrUi.failOver) root.NrUi.failOver($('nr-fin'), 'fin', refresh); }
     }
     function init() {
         var host = $('nr-fin'); if (!host || host.__init) return; host.__init = true;

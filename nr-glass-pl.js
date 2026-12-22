@@ -122,7 +122,7 @@
         if (!root.NrFin || !root.NrFin.load) return;
         var seq = ++S.seq;
         loadWeek(c, r[1], seq);
-        try { var d = await root.NrFin.load(c, r[0], r[1]); if (seq !== S.seq) return; wr(key, d); S.data = d; paint(); } catch (e) { if (root.console) console.warn('[nr-glass-pl]', e && e.message); }
+        try { var d = await root.NrFin.load(c, r[0], r[1]); if (seq !== S.seq) return; wr(key, d); S.data = d; if (root.NrUi && root.NrUi.failOff) root.NrUi.failOff(host(), 'gpl'); paint(); } catch (e) { if (root.console) console.warn('[nr-glass-pl]', e && e.message); if (seq === S.seq && !S.data && root.NrUi && root.NrUi.failOver) root.NrUi.failOver(host(), 'gpl', refresh); }
     }
     function init() {
         if (!host()) return;

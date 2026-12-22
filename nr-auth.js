@@ -237,6 +237,16 @@
         if (typeof h.forEach !== 'function' || Array.isArray(h)) return JSON.stringify(h);
         var o = []; h.forEach(function (v, k) { o.push(k + '=' + v); }); return o.sort().join('&');
     }
+    // Чтение при секундном сбое (база занята, моргнула сеть) повторяем один раз сами: человек сбоя не видит.
+    function readTwice(f, input, init) {
+        // Долгий отказ (база сняла запрос через 8 секунд) сразу не повторяем: иначе занятая база получила бы двойную нагрузку.
+        var t0 = Date.now(), again = function () { return new Promise(function (ok) { setTimeout(ok, dedupFetch.pause + Math.random() * dedupFetch.pause); }).then(function () { return f(input, init); }); };
+        return f(input, init).then(function (r) { return r.status >= 500 && Date.now() - t0 < 2500 ? again().catch(function () { return r; }) : r; }, function (e) {
+            if ((init && init.signal && init.signal.aborted) || Date.now() - t0 >= 2500) throw e; // запрос отменили сами или сеть долго не отвечала
+            return again();
+        });
+    }
+    dedupFetch.pause = 700;
     function dedupFetch(input, init) {
         var f = global.fetch.bind(global), method, u, body, rest, rpc;
         try {
@@ -253,7 +263,7 @@
         var key = method + '|' + u + '|' + (rpc ? body : '') + '|' + headKey(init && init.headers), hit = reads[key];
         if (hit && hit.epoch === epoch && (!hit.till || hit.till > Date.now())) return hit.pr.then(function (r) { return r.clone(); });
         var rec = { epoch: epoch, till: 0, pr: null }, drop = function () { if (reads[key] === rec) delete reads[key]; };
-        rec.pr = f(input, init).then(function (r) {
+        rec.pr = readTwice(f, input, init).then(function (r) {
             if (!r.ok) { drop(); return r; }
             var keep = rpc ? (HEAVY_RPC.test(u) ? 8000 : 0) : 2000;
             if (!keep) { drop(); return r; }
