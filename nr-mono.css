@@ -5518,3 +5518,5 @@ html body #nr-ads-give .gs-top:has(> .gs-title > h2:only-child) > button { point
   html body .an2-top { padding: 12px 0 0; margin-left: 0; }
   html body .pm-hd { top: -44px; }
 }
+/* Себестоимость по моделям склейки: подпись модели длиннее, кружок шире */
+html body .rp-ring.cs.md { width: 60px; border-radius: 22px; }
