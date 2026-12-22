@@ -112,7 +112,7 @@
     function writeCache() { try { root.localStorage.setItem(cacheKey(S.cab), JSON.stringify({ arts: S.arts, prices: S.prices, stock: S.stock, fbo: S.fbo, fbs: S.fbs, pd: S.pd, ratio: S.ratio, ord: S.ord, sal: S.sal, at: Date.now() })); } catch (_) {} }
 
     function open() {
-        var tries = 0; (function wait() { if (rnpGroups().length || ++tries > 12 || mpMode() === 'ozon') { if (rnpGroups().length && S.view === 'prices') schedule(); return; } setTimeout(wait, 700); })();
+        whenGroups(function () { return S.view === 'prices' && mpMode() !== 'ozon'; }, function () { if (S.view === 'prices') schedule(); });
         if (mpMode() !== 'wb') loadOz();
         var cab = cabId(); if (!cab || !sb()) { paint(); return; }
         var my = ++S.token, same = cab === S.cab && S.arts.length;
@@ -372,8 +372,30 @@
         pane.insertAdjacentHTML('beforeend', (m === 'all' ? '<div class="rp-cat">Ozon</div>' : '') + ozHtml());
         pane.scrollTop = sc;
     }
-    // Группы из РНП (общие названия и порядок). Пока РНП не загрузился, пусто и страница строится по склейкам WB
-    function rnpGroups() { try { var r = root.RNP && root.RNP.groupsView ? root.RNP.groupsView() : []; return (r || []).filter(function (g) { return g.nms && g.nms.length; }); } catch (_) { return []; } }
+    /* Группы из РНП (общие названия и порядок). Пока РНП грузится, берём группы с прошлого раза: страница сразу стоит как надо
+       и не перестраивается. Чужие группы (РНП ещё держит прошлый кабинет) не берём: в них должна быть хотя бы половина артикулов. */
+    var RG = { cab: '', raw: '', saved: [] };
+    function fitGroups(list) {
+        var arts = S.arts.length ? S.arts : U.arts, have = {}, hit = 0;
+        arts.forEach(function (a) { have[a.nm_id] = 1; });
+        list = (list || []).filter(function (g) { return g && g.nms && g.nms.length; });
+        list.forEach(function (g) { g.nms.forEach(function (n) { if (have[n]) hit++; }); });
+        return hit && hit * 2 >= arts.length ? list : [];
+    }
+    function liveGroups() { try { return fitGroups(root.RNP && root.RNP.groupsView ? root.RNP.groupsView() : []); } catch (_) { return []; } }
+    function rnpGroups() {
+        var cab = cabId(), key = 'nr_rp_gr_' + cab, live = liveGroups();
+        if (RG.cab !== cab) { RG = { cab: cab, raw: '', saved: [] }; try { RG.raw = root.localStorage.getItem(key) || ''; RG.saved = JSON.parse(RG.raw || '[]'); } catch (_) { RG.saved = []; } }
+        if (!live.length) return fitGroups(RG.saved);
+        var raw = JSON.stringify(live);
+        if (raw !== RG.raw) { RG.raw = raw; RG.saved = live; try { root.localStorage.setItem(key, raw); } catch (_) { /* место кончилось */ } }
+        return live;
+    }
+    // Ждём группы РНП до 40 с (при занятой базе он грузится долго) и один раз перерисовываем
+    function whenGroups(mode, ready) {
+        var n = 0;
+        (function wait() { if (liveGroups().length) { ready(); return; } if (++n > 57 || !mode()) return; setTimeout(wait, 700); })();
+    }
     function rgBuild(rg, ord, stock, prices, sal, fb) {
         var byNm = {}; S.arts.forEach(function (a) { byNm[a.nm_id] = a; });
         var out = [];
@@ -852,7 +874,7 @@
     function uCacheKey(cab) { var m = mpMode(); return 'nr_ru_' + cab + (m !== 'wb' ? '_' + m : ''); }
     function uSchedule() { if (U.raf) return; U.raf = root.requestAnimationFrame ? root.requestAnimationFrame(function () { U.raf = 0; paintUnit(); }) : (paintUnit(), 0); }
     function openUnit() {
-        var utries = 0; (function wait() { if (rnpGroups().length || ++utries > 12 || mpMode() !== 'wb') { if (rnpGroups().length && (S.view === 'unit' || S.view === 'prices')) uSchedule(); return; } setTimeout(wait, 700); })();
+        whenGroups(function () { return (S.view === 'unit' || S.view === 'prices') && mpMode() === 'wb'; }, function () { if (S.view === 'unit' || S.view === 'prices') uSchedule(); });
         var cab = cabId(); if (!cab || !sb()) { paintUnit(); return; }
         var my = ++U.token, mode = mpMode();
         if (cab !== U.cab || U.mode !== mode || !U.arts.length) {
