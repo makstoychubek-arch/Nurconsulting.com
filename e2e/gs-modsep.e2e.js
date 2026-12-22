@@ -12,7 +12,7 @@ const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'a@b.c',status:'active',ta
 const env=await openApp(br,'http://127.0.0.1:'+srv.address().port,{userId:ADMIN_ID,email:'a@b.c',latencyMs:20,rpcs:{is_super_admin:true},tables,functions:{'wb-proxy':async()=>({})}});
 const {page}=env;await page.setViewportSize({width:1400,height:800});
 await page.evaluate(()=>showTab('advertising'));await page.waitForSelector('#nr-ads-tabs [data-av="give"]',{state:'attached',timeout:10000});
-await page.evaluate(()=>document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+await page.evaluate(()=>NrNav.go('advertising', 'give'));
 await page.waitForSelector('#nr-ads-give .gs-card',{timeout:8000});await page.click('#nr-ads-give .gs-card');
 await page.waitForSelector('#nr-ads-give .gs-tabs');await page.click('#nr-ads-give [data-tab="rows"]');await page.waitForSelector('#nr-ads-give tr[data-r]');await page.waitForTimeout(500);
 const n=await page.locator('#nr-ads-give tr.gs-modsep').count();if(n!==2)throw new Error('жирных линий между моделями: '+n+', ожидали 2');

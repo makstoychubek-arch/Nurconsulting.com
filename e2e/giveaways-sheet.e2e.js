@@ -32,7 +32,7 @@ const tables = (sheet) => ({
         const { page } = env;
         await page.evaluate(() => showTab('advertising'));
         await page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
-        await page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        await page.evaluate(() => NrNav.go('advertising', 'give'));
         // Раздачи карточками (30 ноября 2026): прежняя таблица с листом открывается из карточки «Таблица раздач (прежняя)»
         // карточку «прежняя» убрали из списка (1 декабря 2026): открываем прежний модуль напрямую
         await page.waitForSelector('#nr-ads-give .gs-wrap', { timeout: 6000 });
@@ -66,7 +66,7 @@ const tables = (sheet) => ({
         const env2 = await openApp(browser, url, { userId: ADMIN_ID, email: 'admin@example.com', latencyMs: 20, rpcs: { is_super_admin: true }, tables: tables(false), functions: { 'wb-proxy': async () => ({}) } });
         await env2.page.evaluate(() => showTab('advertising'));
         await env2.page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
-        await env2.page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        await env2.page.evaluate(() => NrNav.go('advertising', 'give'));
         await env2.page.waitForSelector('#nr-ads-give .gs-wrap', { timeout: 6000 });
         await env2.page.evaluate(() => NrGiveaways.show({ host: document.getElementById('nr-ads-give'), supabase, cabinetId: currentCabinetId }));
         await env2.page.waitForSelector('#nr-ads-give .gv-table th.gv-th', { timeout: 6000 });

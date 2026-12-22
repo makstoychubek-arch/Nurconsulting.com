@@ -680,7 +680,7 @@ const RNP = (() => {
     const _ozMem = new Map();
     function _ozCacheKey(fn, args, cab) { return 'nr_oz_' + fn + '_' + (cab || _cab) + '_' + JSON.stringify(args); }
     /** Ozon-строки: сразу из кэша устройства, свежие тянем в фоне и подставляем без перерисовки каркаса. */
-    async function _ozCall(fn, args) {
+    async function _ozCall(fn, args, onFresh) {
         const key = _ozCacheKey(fn, args);
         const cab = _cab;
         let cached = _ozMem.get(key);
@@ -694,24 +694,40 @@ const RNP = (() => {
             try { localStorage.setItem(key, JSON.stringify(rows)); } catch (_) { /* место кончилось: останется память */ }
             return { rows, changed: prev !== undefined ? JSON.stringify(prev) !== JSON.stringify(rows) : (cached !== undefined && JSON.stringify(cached) !== JSON.stringify(rows)) };
         };
+        const apply = (r, force) => { if (onFresh) onFresh(r.rows); if ((force || r.changed) && cab === _cab && _mp() !== 'wb') _mpRefreshSoon(); };
         if (cached !== undefined) {
             _ozMem.set(key, cached);
-            // Свежее тянем в фоне. Не получилось (таймаут базы, сеть): повторяем с паузой, а если и это не вышло, коротко говорим, что на экране прежние цифры,
-            // а не молчим (владелец, 23 ноября 2026: Ozon показал картину двухдневной давности, последние дни были нулями).
-            const tryFresh = (n) => fresh().then((r) => { if (r.changed && cab === _cab && _mp() !== 'wb') _mpRefreshSoon(); }).catch(() => {
-                if (cab !== _cab) return;
-                if (n < 3) { setTimeout(() => tryFresh(n + 1), (window.__ozRetryMs || [2000, 6000, 15000])[n]); return; }
-                try { if (window.NrUi && NrUi.toast && !window.__ozStaleToast) { window.__ozStaleToast = true; setTimeout(() => { window.__ozStaleToast = false; }, 120000); NrUi.toast('warning', 'Ozon: свежие данные не загрузились', 'Показаны прежние цифры. Попробуйте обновить страницу чуть позже.'); } } catch (e) { /* без подсказки */ }
-            });
-            tryFresh(0);
+            _bgFresh(key, cab, fresh, (r) => apply(r, false), true);
             return cached.slice();
         }
-        return (await fresh()).rows.slice();
+        try { return (await fresh()).rows.slice(); } catch (e) {
+            // Памяти за этот период нет (новый день) и база не ответила: не молчим нулями, повторяем в фоне и подставляем
+            _bgFresh(key, cab, fresh, (r) => apply(r, true), false, 1);
+            throw e;
+        }
+    }
+    // Свежие строки в фоне. Не получилось (таймаут базы, сеть): повторяем с паузой, а если и это не вышло, коротко говорим об этом,
+    // а не молчим (владелец, 23 ноября 2026: Ozon показал картину двухдневной давности, последние дни были нулями).
+    const _bgBusy = new Set();
+    function _bgFresh(key, cab, fresh, ok, hasOld, from) {
+        if (_bgBusy.has(key)) return;
+        _bgBusy.add(key);
+        const pause = window.__ozRetryMs || [2000, 6000, 15000];
+        const fail = (n) => {
+            if (cab !== _cab) { _bgBusy.delete(key); return; }
+            if (n < 3) { setTimeout(() => run(n + 1), pause[n]); return; }
+            _bgBusy.delete(key);
+            if (_mp() === 'wb' || !/ozon_/.test(key) || window.__ozStaleToast) return;
+            window.__ozStaleToast = true; setTimeout(() => { window.__ozStaleToast = false; }, 120000);
+            try { NrUi.toast('warning', 'Ozon: свежие данные не загрузились', (hasOld ? 'Показаны прежние цифры.' : 'Последние дни могут быть пустыми.') + ' Попробуйте обновить страницу чуть позже.'); } catch (e) { /* без подсказки */ }
+        };
+        const run = (n) => fresh().then((r) => { _bgBusy.delete(key); ok(r); }, () => fail(n));
+        if (from) fail(from - 1); else run(0);
     }
     let _mpRefreshT = 0;
     function _mpRefreshSoon() {
         clearTimeout(_mpRefreshT);
-        _mpRefreshT = setTimeout(() => { if (document.querySelector('#tab-rnp.active')) { window._rnpLoadedForCabinet = null; openMain(true); } }, 400);
+        _mpRefreshT = setTimeout(() => { if (document.querySelector('#tab-rnp.active')) { _fetchInflight.clear(); window._rnpLoadedForCabinet = null; openMain(true); } }, 400);
     }
     function _ozRange(filters) {
         const f = filters || [];
@@ -731,7 +747,7 @@ const RNP = (() => {
             });
         }
         else if (table === 'wb_stocks') rows = await _ozCall('ozon_stock_rows', {});
-        else if (table === 'rnp_daily_data') { const rg = _ozRange(filters); const cab = _cab; rows = await _rangeSwr('ozon_finance_daily', cab, rg.p_from, rg.p_to, 'date', (f, t) => _rpcRows('ozon_finance_daily', { p_cabinet: cab, p_from: f, p_to: t }), _mpRefreshSoon, (f, t) => _ozCall('ozon_finance_daily', { p_from: f, p_to: t })); }
+        else if (table === 'rnp_daily_data') { const rg = _ozRange(filters); const cab = _cab; rows = await _rangeSwr('ozon_finance_daily', cab, rg.p_from, rg.p_to, 'date', (f, t) => _rpcRows('ozon_finance_daily', { p_cabinet: cab, p_from: f, p_to: t }), _mpRefreshSoon, (f, t, put) => _ozCall('ozon_finance_daily', { p_from: f, p_to: t }, put)); }
         else return [];
         const nm = (filters || []).find((x) => x.column === 'nm_id' && x.op === 'eq');
         if (nm) rows = rows.filter((r) => Number(r.nm_id) === Number(nm.value));
@@ -783,11 +799,20 @@ const RNP = (() => {
             return { rows: arr, changed: was !== null && was !== JSON.stringify(slice(next)) };
         };
         if (c && from >= c.from && to <= c.to) {
-            if (Date.now() - c.at > 20000) fresh().then((r) => { if (r.changed && onChanged) onChanged(); }).catch(() => {});
+            if (Date.now() - c.at > 20000) _bgFresh(key + from + to, cab, fresh, (r) => { if (r.changed && onChanged && cab === _cab) onChanged(); }, true);
             return slice(c);
         }
         // Ещё не накоплено: для Ozon берём прежний путь с кэшем устройства по точному периоду, повторами и сообщением при сбое.
-        if (miss) { const rows = await miss(from, to); const arr = Array.isArray(rows) ? rows : []; _rngStore(key, from, to, arr, field); return arr; }
+        if (miss) {
+            try {
+                const arr = await miss(from, to, (rows) => _rngStore(key, from, to, rows, field));
+                _rngStore(key, from, to, arr, field);
+                return arr;
+            } catch (e) {
+                if (!c) throw e;
+                return slice(c); // прошлые дни из памяти; недостающие подставит фоновый повтор
+            }
+        }
         const r = await fresh();
         return r.rows;
     }
@@ -827,7 +852,7 @@ const RNP = (() => {
         if (!_db || !_cab) return [];
         const mp = _mp();
         if (mp !== 'wb') {
-            const oz = await _rangeSwr('ozon_orders_daily', _cab, from, to, 'order_date', (f, t) => _rpcRows('ozon_orders_daily', { p_cabinet: _cab, p_from: f, p_to: t }), _mpRefreshSoon, (f, t) => _ozCall('ozon_orders_daily', { p_from: f, p_to: t }));
+            const oz = await _rangeSwr('ozon_orders_daily', _cab, from, to, 'order_date', (f, t) => _rpcRows('ozon_orders_daily', { p_cabinet: _cab, p_from: f, p_to: t }), _mpRefreshSoon, (f, t, put) => _ozCall('ozon_orders_daily', { p_from: f, p_to: t }, put));
             if (_isStaleLoad(snapReq, snapCab)) return null;
             if (mp === 'ozon') return oz;
             const wb = await _fetchOrdersDailyWb(from, to, snapCab, snapReq);
