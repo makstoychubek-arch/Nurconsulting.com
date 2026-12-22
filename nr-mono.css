@@ -5460,6 +5460,7 @@ html body .frp-t th, html body .frp-t td { height: 21px; padding: 0 7px; text-al
 html body .frp-t tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary) 2.5%, var(--surface-solid)); }
 html body .frp-t thead th { position: sticky; top: 0; z-index: 2; height: 22px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
 html body .frp-t thead tr + tr th { top: 22px; border-bottom: 1px solid var(--border); }
+html body .frp-t .mb, html body .frp-t thead .m:not(:nth-child(3)) { border-left: 1px solid color-mix(in srgb, var(--text-primary) 45%, var(--surface-solid)); }
 html body .frp-t thead .m { text-align: left; color: var(--text-primary); font-size: 12px; font-weight: 800; }
 html body .frp-t .l { position: sticky; left: 0; z-index: 1; width: var(--frp-l); min-width: var(--frp-l); max-width: var(--frp-l); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 html body .frp-t .t { position: sticky; left: var(--frp-l); z-index: 1; min-width: 92px; border-right: 1px solid var(--border); font-weight: 800; }
