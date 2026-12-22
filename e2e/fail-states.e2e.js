@@ -20,6 +20,7 @@ const PAGES = [
     ['rnp', 'prices', '#rnp-prices-pane', '#rnp-prices-pane [data-nm]', /пока нет артикулов/],
     ['rnp', 'seasons', '#rnp-seasons-pane', '#rnp-seasons-pane .ss-card:not(.ss-sk), #rnp-seasons-pane .ss-empty', /пока нет моделей/],
     ['rnp', 'gtin', '#tab-rnp', '.gt-t tbody tr', /пока не загружены/],
+    ['rnp', 'planfact', '#tab-rnp-planfact', '#rnp-pfp-host:not(.nr-failed) .pf-scroll', /нет данных/i],
     ['advertising', 'give', '#tab-advertising', '.gs-card[data-open="g1"]', /Раздач пока нет/],
     ['advertising', 'ads', '#tab-advertising', '.adp2-empty', /Кампаний по выбранному/],
 ];
@@ -51,6 +52,7 @@ const PAGES = [
                 await fresh();
                 await page.evaluate(([t, s]) => { if (s) NrNav.go(t, s); else showTab(t); }, [tab, sub]);
                 await page.waitForSelector(root + ' .nr-fail:visible', { timeout: 25000 });
+                if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + (phone ? '-ph-' : '-pc-') + tab + '-' + sub + '.png' });
                 assert.ok(!lie.test(await page.locator(root).innerText()), tag + tab + ' ' + sub + ': сбой выдан за «данных нет»');
                 down = false; await page.locator(root + ' .nr-fail:visible [data-nr-retry]').first().click();
                 await page.waitForSelector(ok, { timeout: 20000 });

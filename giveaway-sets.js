@@ -468,7 +468,7 @@
         if (act === 'addart') { var mn2 = state.host.querySelector('#gs-menu'); if (mn2) { mn2.classList.toggle('on'); ev.stopPropagation(); } return; }
         if (act === 'legacy') { if (root.NrGiveaways) { state.host.innerHTML = '<div class="gs-wrap"><div class="gs-top"><div class="gs-title"><button type="button" class="gs-back" data-act="unlegacy" aria-label="К списку раздач">‹</button><h2>Таблица раздач (прежняя)</h2></div></div><div id="gs-legacy"></div></div>'; root.NrGiveaways.show({ host: state.host.querySelector('#gs-legacy'), supabase: state.sb, cabinetId: state.cab }); } return; }
         if (act === 'unlegacy') { if (root.NrGiveaways) root.NrGiveaways.hide(); paint(); return; }
-        if (act === 'del') { if (state.cur) { var id2 = state.cur.id; state.sets = state.sets.filter(function (x) { return x.id !== id2; }); state.cur = null; state.modal = null; paint(); writeCache(); state.sb.from('giveaway_sets').update({ deleted_at: new Date().toISOString() }).eq('id', id2).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'Не удалилось: ' + r.error.message); }); } return; }
+        if (act === 'del') { if (state.cur) { var id2 = state.cur.id, was = state.sets.slice(), wasCab = state.cab; state.sets = state.sets.filter(function (x) { return x.id !== id2; }); state.cur = null; state.modal = null; paint(); writeCache(); state.sb.from('giveaway_sets').update({ deleted_at: new Date().toISOString() }).eq('id', id2).then(function (r) { if (!r || !r.error) return; if (state.cab === wasCab) { state.sets = was; writeCache(); paint(); } toast('error', 'Раздача не удалена', 'Попробуйте ещё раз.'); }); } return; }
     }
     function onChange(ev) {
         var t = ev.target, s = state.cur;

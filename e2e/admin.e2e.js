@@ -169,10 +169,12 @@ test('«В консалтинг»: кабинет клиента переход�
     await page.locator('.nra-t tr.r', { hasText: 'Темир' }).click();
     await page.locator('button[data-tocons]').click();
     assert.ok(/Подтвердить/.test(await page.locator('button[data-tocons]').innerText()), 'нужно подтверждение');
-    const t0 = Date.now();
-    await page.locator('button[data-tocons]').click();
-    await page.waitForFunction(() => /в консалтинге/.test(document.querySelector('.nra-main').innerText), null, { timeout: 600 });
-    assert.ok(Date.now() - t0 < 600, 'кабинет перешёл за ' + (Date.now() - t0) + ' мс');
+    // Отклик меряем внутри страницы: наведение и проверки самого Playwright в него не входят
+    const ms = await page.evaluate(() => new Promise((ok) => {
+        const t0 = performance.now(); document.querySelector('button[data-tocons]').click();
+        (function look() { const t = performance.now() - t0; if (/в консалтинге/.test(document.querySelector('.nra-main').innerText) || t > 2000) ok(t); else requestAnimationFrame(look); })();
+    }));
+    assert.ok(ms < 200, 'кабинет перешёл за ' + Math.round(ms) + ' мс');
     await page.locator('.nra-side button[data-sec="acc"]').click();
     assert.ok(/Style KG/.test(await page.locator('.nra-main').innerText()), 'кабинет теперь в консалтинге');
 });
