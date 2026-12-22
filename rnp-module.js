@@ -7661,7 +7661,7 @@ const RNP = (() => {
         // Себестоимость — только за штуки, которые остались у покупателя (продажи минус возвраты).
         const revenue  = (d.to_transfer || 0) * er;
         const wbCosts  = ((d.delivery_sum || 0) + (d.storage_sum || 0) + (d.penalty_sum || 0) + (d.deduction_sum || 0) + (d.acceptance_sum || 0)) * er;
-        const netUnits = Math.max(0, units - (d.returns_count || 0));
+        const netUnits = units - (d.returns_count || 0); // со знаком: возврат в день без продаж возвращает себестоимость
         const totalCost = netUnits * cost;
         const otherCosts = netUnits * otherCostsUnitSom;
         const adSpend  = (d.ad_spend || 0); // расход РК WB для кабинетов КР уже в сомах
