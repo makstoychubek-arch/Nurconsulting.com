@@ -11,6 +11,7 @@ assert.strictEqual(m.w[0].paid, true);
 near(m.w[1].v[7], 750, 'удержания недели равны финотчёту'); near(m.d[0].v[7], 400, 'реклама дня по расходу кампаний'); near(m.d[6].v[7], 50 + 50, 'в воскресенье нет всей суммы недели');
 near(m.w[2].v[7], 60, 'неделя ещё не списана: дневной расход');
 const c = F._columns(m, 'm', '2026'), aug = c[0]; assert.strictEqual(c.length, 2); near(aug.v[0], 7100, 'месяц складывается из недель');
+assert.deepStrictEqual(F._columns(m, 'w', '2026').map((x) => x.h), ['17.08–23.08', '24.08–30.08', '31.08', '01.09–06.09'], 'периоды как в отчётах WB');
 const k = F._calc(m.w[1].v, 100, 42); near(k.out, 7 * (800 - 50 - 10 - 5) - 750, 'к выводу'); near(k.net, k.out - 700 - 42 - 100, 'чистая');
 assert.strictEqual(F._columns(m, 'd', '2026-08').length, 8); assert.strictEqual(F._tax('2026-12-31'), 0.02); assert.strictEqual(F._tax('2027-01-01'), 0.0075);
 const e = [{ d: '2026-12-01', d_to: '2026-12-31', cat: 'rent', amount: 3100 }, { d: '2026-12-05', cat: 'misc', nm_id: 7, amount: 50 }];
