@@ -36,5 +36,20 @@ const real = Date.now;
     assert.deepStrictEqual(await (await rpc('dashboard_summary', { c: 6 })).json(), [7], 'секундный сбой не виден');
     reply = () => new Response('{}', { status: 500 }); assert.strictEqual(await took(() => f(B + 'rnp_articles', { method: 'PATCH', body: '{}' })), 1, 'запись сами не повторяем');
     reply = () => new Response('{}', { status: 400 }); assert.strictEqual(await took(() => rpc('dashboard_summary', { c: 7 })), 1, 'отказ по правам не повторяем');
+    // тяжёлых расчётов одновременно не больше четырёх, выгрузок трёх; лёгкие, запись и другой кабинет не ждут, сбой места не занимает
+    const now = {}, top = {}; const base = w.fetch, C1 = '11111111-1111-1111-1111-111111111111', C2 = '22222222-2222-2222-2222-222222222222';
+    w.fetch = async (u, i) => {
+        if (/light/.test(u)) return new Response('[]', { status: 200 });
+        const k = (/rpc/.test(u) ? 'rpc' : 'tab') + (((i && i.body) || u).includes(C2) ? 2 : 1); now[k] = (now[k] || 0) + 1; top[k] = Math.max(top[k] || 0, now[k]);
+        await new Promise((r) => setTimeout(r, 20)); now[k]--; if (/bad/.test(u)) throw new Error('сеть'); return new Response('[1]', { status: 200 });
+    };
+    f.pause = 1;
+    const heavy = Promise.allSettled([...Array(12).keys()].map((i) => rpc('rnp_cabinet_totals', { c: C1, i })).concat([...Array(8).keys()].map((i) => f(B + 'rnp_daily_data?cabinet_id=eq.' + C1 + '&' + (i % 4 === 3 ? 'bad' : 'ok') + '=' + i, H))));
+    const t1 = real(); await f(B + 'light?x=1', H); await f(B + 'light', { method: 'PATCH', body: '{}' }); assert.ok(real() - t1 < 15, 'лёгкое чтение и запись мимо очереди');
+    const t2 = real(); await rpc('rnp_cabinet_totals', { c: C2 }); assert.ok(real() - t2 < 40, 'новый кабинет не ждёт очередь прошлого');
+    const res = await heavy;
+    assert.deepStrictEqual([top.rpc1, top.tab1], [4, 3], 'сразу не больше: ' + JSON.stringify(top));
+    assert.strictEqual(res.filter((x) => x.status === 'fulfilled').length, 18, 'очередь дошла до конца и после сбоев');
+    w.fetch = base;
     console.log('nr-dedup: ok');
 })().catch((e) => { console.error(e); process.exit(1); });
