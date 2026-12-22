@@ -56,7 +56,7 @@
         if (s.cab === o.cabinetId) return;
         s.cab = o.cabinetId; s.items = rd('nr_strip_arts_' + s.cab) || []; s.sel = rd('nr_strip_' + id + '_' + s.cab) || []; paint(s);
         var cab = s.cab;
-        Promise.resolve(o.db.from('rnp_articles').select('nm_id,name,photo_url,subject_name,sort_order,is_active').eq('cabinet_id', cab).eq('is_active', true).order('sort_order')).then(function (r) {
+        Promise.resolve(o.db.from('rnp_articles').select('nm_id,name,photo_url,subject_name').eq('cabinet_id', cab).eq('is_active', true).order('nm_id')).then(function (r) {
             if (s.cab !== cab || !r || r.error || !r.data) return;
             s.items = r.data; wr('nr_strip_arts_' + cab, r.data);
             var have = {}; r.data.forEach(function (a) { have[a.nm_id] = 1; });

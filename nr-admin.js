@@ -456,8 +456,8 @@ var STATUS = { active: ['ok', 'активен'], pending: ['wn', 'ждёт од�
         sb.from('admin_audit').select('at,actor_email,action,target,detail').order('at', { ascending: false }).limit(100).then(function (r) { S.audit = r.error ? [] : (r.data || []); render(); });
         Promise.all([
             sb.from('site_uptime').select('status,last_checked').eq('id', 1).maybeSingle(),
-            sb.from('client_errors').select('count', { count: 'exact', head: false }).gte('last_seen', new Date(Date.now() - 86400000).toISOString()),
-        ]).then(function (a) { S.site = { up: a[0].data || null, errors: a[1].error ? null : (a[1].data || []).reduce(function (n, x) { return n + (Number(x.count) || 1); }, 0) }; render(); });
+            sb.from('client_errors').select('n').gte('ts', new Date(Date.now() - 86400000).toISOString()),
+        ]).then(function (a) { S.site = { up: a[0].data || null, errors: a[1].error ? null : (a[1].data || []).reduce(function (n, x) { return n + (Number(x.n) || 1); }, 0) }; render(); });
         sb.from('spaces').select('user_id,email,full_name,status,tariff_plan,plan_until,created_at,last_sign_in_at').order('created_at', { ascending: false }).limit(1000).then(function (r) { S.users = r.error ? [] : (r.data || []); render(); });
         sb.from('spaces').select('email,user_id').eq('is_super_admin', true).then(function (r) { S.supers = r.error ? [] : (r.data || []); render(); });
         loadBots();
