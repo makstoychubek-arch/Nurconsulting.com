@@ -32,9 +32,6 @@
         '#nr-tr h2{font-size:24px;font-weight:600;letter-spacing:-.02em;text-align:center;margin:0}#nr-tr h3{font-size:16px;font-weight:700;text-align:center;margin:8px 0 0}' +
         '.nrt-lead{text-align:center;color:var(--text-muted);font-size:13px;margin:0}' +
         '.nrt-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.nrt-chip{font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;border:1px solid var(--border);color:var(--text-muted)}' +
-        '.nrt-promo{justify-self:center;background:var(--sel);color:var(--accent);padding:7px 14px;border-radius:99px;font-size:12.5px;font-weight:700;text-align:center}' +
-        '.nrt-akyl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:12px 16px;font-size:13px}' +
-        '.nrt-akyl img{border-radius:50%;flex:none}.nrt-akyl b{display:block;font-size:14px}.nrt-akyl span{color:var(--text-muted)}.nrt-akyl .l{display:flex;gap:12px;align-items:center;min-width:0}' +
         '.nrt-per{display:inline-flex;gap:4px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:4px;justify-self:center;flex-wrap:wrap;justify-content:center;max-width:100%}' +
         '.nrt-per button{border:0;background:none;color:var(--text-muted);font:700 13px inherit;font-family:inherit;padding:8px 14px;border-radius:10px;cursor:pointer}' +
         '.nrt-per button small{color:#16a34a;font-weight:800;margin-left:4px}.nrt-per button[aria-pressed=true]{background:var(--sel);color:var(--text-primary)}' +
@@ -85,8 +82,6 @@
         if (!el) return;
         var h = '<h2>Тарифы NR Space</h2><p class="nrt-lead">Выберите тариф. Отменить можно в любой момент.</p>' +
             '<div class="nrt-chips"><span class="nrt-chip">Wildberries</span><span class="nrt-chip">Ozon: скоро</span></div>' +
-            '<div class="nrt-promo">Акылай бесплатно до 1 ноября на любом тарифе · Скидки действуют до 1 ноября</div>' +
-            '<div class="nrt-akyl"><div class="l"><img src="/img/agents/akylai-smile.svg" alt="" width="40" height="40"><div><b>Акылай: бесплатно до 1 ноября</b><span>Ответы на отзывы Wildberries, проверка в Telegram, 1 кабинет</span></div></div><button type="button" class="ui-btn ui-btn-primary" onclick="showTab(\'dashboard\')">Подключить магазин</button></div>' +
             '<div class="nrt-per" role="group" aria-label="Период оплаты">';
         PERIODS.forEach(function (p) { h += '<button type="button" data-m="' + p.m + '" aria-pressed="' + (p.m === S.m) + '">' + p.t + (p.off ? '<small>−' + Math.round(p.off * 100) + '%</small>' : '') + '</button>'; });
         h += '</div><div class="nrt-plans">' + PLANS.map(planHtml).join('') + '</div>' +
