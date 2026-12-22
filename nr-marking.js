@@ -1,0 +1,162 @@
+/* Товары → Маркировка (владелец, 23 декабря 2026, макет «Маркировка», «делай на сайте»).
+ * Один цвет = одна строка одной высоты, хоть 2 размера, хоть 12; по нажатию под ней открываются размеры с GTIN и баркодом.
+ * Менеджер меняет только «Текшер» и «ВБаркод» (по размеру или на весь цвет), остальное с сайта не правится (база: функция marking_set). */
+(function (root) {
+    'use strict';
+    var doc = root.document;
+    var FLAGS = [['teksher', 'Текшер'], ['vbarkod', 'ВБаркод']];
+    var FILTERS = [['all', 'Все'], ['todo', 'Не готово'], ['nog', 'Нет GTIN']];
+    var COLS = 'id,gtin,brand,name,variant,size,wb_barcode,grp,sort,nm_id,wb_article,composition,tnved,teksher,vbarkod';
+    var S = { cab: '', rows: [], items: [], load: false, err: false, q: '', f: 'all', open: {}, tok: 0 };
+    var TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>';
+    var CHEV = '<svg class="mk-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
+
+    /* ───── данные ───── */
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    function lsGet(k, d) { try { var v = JSON.parse(root.localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } }
+    function lsSet(k, v) { try { root.localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* память устройства недоступна */ } }
+    /** Строки базы → цвета: порядок как в таблице, размеры внутри цвета */
+    function group(rows) {
+        var by = {}, out = [];
+        rows.slice().sort(function (a, b) { return (a.sort || 0) - (b.sort || 0) || String(a.gtin || '').localeCompare(String(b.gtin || '')); }).forEach(function (r) {
+            var k = [r.grp || '', r.name, r.variant].join('|');
+            if (!by[k]) { by[k] = { k: k, g: r.grp || 'Остальное', r: r, s: [] }; out.push(by[k]); }
+            by[k].s.push(r); if (r.nm_id && !by[k].r.nm_id) by[k].r = r;
+        });
+        // строки одной группы стоят рядом, даже если в таблице они разбросаны
+        var gs = []; out.forEach(function (x) { if (gs.indexOf(x.g) < 0) gs.push(x.g); });
+        return gs.reduce(function (a, g) { return a.concat(out.filter(function (x) { return x.g === g; })); }, []);
+    }
+    function withGtin(it) { return it.s.filter(function (r) { return r.gtin; }); }
+    function count(it, f) { return withGtin(it).filter(function (r) { return r[f]; }).length; }
+    function isDone(it) { return it.s.every(function (r) { return r.gtin && r.teksher && r.vbarkod; }); }
+    function visible(it) {
+        if (S.f === 'todo' && isDone(it)) return false;
+        if (S.f === 'nog' && withGtin(it).length === it.s.length) return false;
+        var q = S.q.trim().toLowerCase(); if (!q) return true;
+        return [it.g, it.r.name, it.r.variant, it.r.wb_article, it.r.nm_id].concat(it.s.map(function (r) { return r.gtin + ' ' + r.wb_barcode; })).join(' ').toLowerCase().indexOf(q) >= 0;
+    }
+
+    /* ───── разметка ───── */
+    function photo(it) {
+        var u = ''; try { u = it.r.nm_id && root.RNP && root.RNP.wbPhotoUrl ? root.RNP.wbPhotoUrl(it.r.nm_id, 'c246x328') || '' : ''; } catch (_) { u = ''; }
+        return '<span class="mk-ph">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>';
+    }
+    function box(n, m, attr, label, text) {
+        var st = m && n === m ? 'true' : n ? 'mixed' : 'false';
+        return '<button type="button" class="mk-ck" role="checkbox" aria-checked="' + st + '" aria-label="' + esc(label) + '" ' + attr + (m ? '' : ' disabled') + '><u>' + TICK + '</u>' + (text ? '<em>' + text + '</em>' : '') + '</button>';
+    }
+    function code(v, cls, none) { return v ? '<button type="button" class="mk-cp ' + cls + '" data-cp="' + esc(v) + '" title="Скопировать">' + esc(v) + '</button>' : '<span class="mk-no ' + cls + '">' + none + '</span>'; }
+    function rowHtml(it, i) {
+        var o = !!S.open[it.k], r = it.r, m = withGtin(it).length;
+        return '<div class="mk-row" data-o="' + i + '" role="button" tabindex="0" aria-expanded="' + o + '">' + photo(it) +
+            '<div class="mk-nm"><b>' + esc(r.name) + (r.variant ? ', ' + esc(r.variant.toLowerCase()) : '') + '</b><small>' + (r.wb_article ? esc(r.wb_article) : 'с WB ещё не связан') + '</small></div>' +
+            '<div class="mk-sz">' + it.s.map(function (x) { return '<span' + (!x.gtin ? ' class="e"' : x.teksher && x.vbarkod ? ' class="d"' : '') + '>' + esc(x.size) + '</span>'; }).join('') + '</div>' +
+            '<div class="mk-chs">' + FLAGS.map(function (f) { var n = count(it, f[0]); return '<div class="mk-ch"><i>' + f[1] + '</i>' + box(n, m, 'data-a="' + i + '" data-f="' + f[0] + '"', f[1] + ', все размеры', n + '/' + it.s.length) + '</div>'; }).join('') + '</div>' + CHEV + '</div>' + (o ? sizesHtml(it, i) : '');
+    }
+    function sizesHtml(it, i) {
+        var r = it.r;
+        return '<div class="mk-in"><div class="mk-meta">' + [['Артикул WB', r.nm_id || 'нет'], ['Состав', r.composition], ['ТН-ВЭД', r.tnved], ['Бренд', r.brand]].map(function (x) { return x[1] ? '<span>' + x[0] + ' <b>' + esc(x[1]) + '</b></span>' : ''; }).join('') + '</div>' +
+            '<div class="mk-ln h"><span>Размер</span><span>GTIN</span><span>Баркод</span></div>' +
+            it.s.map(function (x, j) {
+                return '<div class="mk-ln"><b>' + esc(x.size) + '</b>' + code(x.gtin, 'gt', 'нет GTIN') + code(x.wb_barcode, 'bc', r.nm_id ? 'нет на WB' : 'нет') +
+                    FLAGS.map(function (f) { return box(x[f[0]] ? 1 : 0, x.gtin ? 1 : 0, 'data-s="' + i + ',' + j + '" data-f="' + f[0] + '"', f[1] + ', размер ' + x.size); }).join('') + '</div>';
+            }).join('') + '</div>';
+    }
+    function skelHtml() {
+        var sk = function (w, h) { return root.NrSk ? root.NrSk.Skeleton(w, h, 6) : ''; }, o = '';
+        for (var i = 0; i < 9; i++) o += '<div class="mk-it"><div class="mk-row"><span class="mk-ph"></span><div class="mk-nm">' + sk('62%', 13) + '</div><div class="mk-sz">' + sk('80%', 16) + '</div><div class="mk-chs"><div class="mk-ch">' + sk(56, 18) + '</div><div class="mk-ch">' + sk(56, 18) + '</div></div></div></div>';
+        return root.NrSk ? root.NrSk.wrap(o) : o;
+    }
+    function listHtml() {
+        if (!S.rows.length) {
+            if (S.err) return root.NrUi.failHtml('gtin', open);
+            return S.load ? skelHtml() : '<div class="rp-empty"><b>GTIN пока не загружены</b></div>';
+        }
+        var g = null, h = '';
+        S.items.forEach(function (it, i) {
+            if (!visible(it)) return;
+            if (it.g !== g) { g = it.g; h += '<div class="mk-grp">' + esc(g) + '<i>' + S.items.filter(function (x) { return x.g === g && visible(x); }).length + '</i></div>'; }
+            h += '<div class="mk-it' + (S.open[it.k] ? ' open' : '') + '" data-i="' + i + '">' + rowHtml(it, i) + '</div>';
+        });
+        return h || '<div class="rp-empty"><b>Ничего не нашлось</b></div>';
+    }
+
+    /* ───── страница ───── */
+    function pane() { return doc.getElementById('rnp-gtin-pane'); }
+    function frame(p) {
+        if (p.querySelector('.mk-list')) return;
+        p.innerHTML = '<div class="rps-row">' + root.NrRnpPrices.tabsHtml('gtin') + '</div>' +
+            '<div class="mk-bar">' + FILTERS.map(function (f) { return '<button type="button" class="mk-f" data-flt="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
+            '<input class="mk-q" id="mk-q" type="search" placeholder="Товар, GTIN или баркод" aria-label="Поиск"></div>' +
+            '<div class="mk-wrap"><div class="mk-hd"><span></span><span>Товар</span><span>Размеры</span><span>Текшер</span><span>ВБаркод</span><span></span></div><div class="mk-list"></div></div>';
+        if (p.__mk) return;
+        p.__mk = true;
+        p.addEventListener('click', onClick);
+        p.addEventListener('input', function (e) { if (e.target.classList.contains('mk-q')) { S.q = e.target.value; list(); } });
+        p.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('mk-row')) { e.preventDefault(); e.target.click(); } });
+    }
+    function list() {
+        var p = pane(), l = p && p.querySelector('.mk-list'); if (!l) return;
+        Array.prototype.forEach.call(p.querySelectorAll('.mk-f'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-flt') === S.f ? 'true' : 'false'); });
+        var h = listHtml(); if (l.__h !== h || !l.firstChild) { l.innerHTML = h; l.__h = h; }
+    }
+    /** Перерисовать только один цвет: список не прыгает и не мигает */
+    function patch(i) {
+        var p = pane(), n = p && p.querySelector('.mk-it[data-i="' + i + '"]'); if (!n) return;
+        var a = doc.activeElement, sel = a && n.contains(a) ? ['data-o', 'data-a', 'data-s', 'data-f'].map(function (k) { return a.hasAttribute(k) ? '[' + k + '="' + a.getAttribute(k) + '"]' : ''; }).join('') : '';
+        n.classList.toggle('open', !!S.open[S.items[i].k]); n.innerHTML = rowHtml(S.items[i], i); p.querySelector('.mk-list').__h = '';
+        if (sel) { var b = n.querySelector(sel); if (b) b.focus({ preventScroll: true }); }
+    }
+    function remember() { lsSet('nr_mk_view_' + S.cab, { f: S.f, open: Object.keys(S.open).filter(function (k) { return S.open[k]; }) }); }
+    function saveCache() { lsSet('nr_marking_' + S.cab, S.rows); }
+    function setRows(rows) { S.rows = rows; S.items = group(rows); }
+
+    function fetchAll(cab) {
+        var out = [];
+        function next(from) {
+            return Promise.resolve(root.supabase.from('gtin_codes').select(COLS).eq('cabinet_id', cab).order('sort').order('id').range(from, from + 999)).then(function (r) {
+                if (r.error) throw r.error;
+                out = out.concat(r.data || []); return (r.data || []).length === 1000 ? next(from + 1000) : out;
+            });
+        }
+        return next(0);
+    }
+    function open() {
+        var p = pane(), cab = String(root.NrRnpPrices.cabId() || ''); if (!p) return;
+        if (cab !== S.cab) {
+            var v = lsGet('nr_mk_view_' + cab, {}); S.cab = cab; S.err = false; S.q = ''; S.f = v.f || 'all'; S.open = {}; (v.open || []).forEach(function (k) { S.open[k] = true; });
+            setRows(cab ? lsGet('nr_marking_' + cab, []) : []); var q = p.querySelector('.mk-q'); if (q) q.value = '';
+        }
+        S.load = true; frame(p); list();
+        if (!cab || !root.supabase) return;
+        var tok = ++S.tok;
+        fetchAll(cab).then(function (rows) { if (tok !== S.tok) return; S.load = false; S.err = false; setRows(rows); saveCache(); list(); },
+            function () { if (tok !== S.tok) return; S.load = false; S.err = true; list(); });
+    }
+
+    /* ───── отметки: сразу на экране, в базу в фоне ───── */
+    function mark(i, rows, f, v) {
+        rows = rows.filter(function (r) { return r.gtin && r[f] !== v; }); if (!rows.length) return;
+        S.tok++; S.load = false; // ответ, запрошенный до отметки, её не сотрёт
+        rows.forEach(function (r) { r[f] = v; }); patch(i); saveCache();
+        var cab = S.cab;
+        Promise.resolve(root.supabase.rpc('marking_set', { p_ids: rows.map(function (r) { return r.id; }), p_field: f, p_value: v })).then(function (r) { if (r && r.error) throw r.error; }).catch(function () {
+            root.NrUi.toast('error', 'Не удалось сохранить', 'Повторите ещё раз');
+            if (cab !== S.cab) { try { root.localStorage.removeItem('nr_marking_' + cab); } catch (_) { /* память устройства недоступна */ } return; }
+            rows.forEach(function (r) { r[f] = !v; }); patch(i); saveCache();
+        });
+    }
+    function onClick(e) {
+        var b = e.target.closest('[data-vw],[data-flt],[data-cp],[data-a],[data-s],[data-o]'); if (!b) return;
+        if (b.hasAttribute('data-vw')) { root.NrRnpPrices.setView(b.getAttribute('data-vw')); return; }
+        if (b.hasAttribute('data-flt')) { S.f = b.getAttribute('data-flt'); remember(); list(); return; }
+        if (b.hasAttribute('data-cp')) { try { root.navigator.clipboard.writeText(b.getAttribute('data-cp')).then(function () { root.NrUi.toast('success', 'Скопировано'); }, function () { /* буфер закрыт */ }); } catch (_) { /* буфера нет */ } return; }
+        var f = b.getAttribute('data-f'), i, it;
+        if (b.hasAttribute('data-a')) { i = +b.getAttribute('data-a'); it = S.items[i]; mark(i, it.s, f, count(it, f) < withGtin(it).length); return; }
+        if (b.hasAttribute('data-s')) { var x = b.getAttribute('data-s').split(','); i = +x[0]; var r = S.items[i].s[+x[1]]; mark(i, [r], f, !r[f]); return; }
+        i = +b.getAttribute('data-o'); it = S.items[i]; S.open[it.k] = !S.open[it.k]; remember(); patch(i);
+    }
+    root.NrMarking = { open: open, _group: group };
+    if (typeof module !== 'undefined') module.exports = root.NrMarking;
+})(typeof window !== 'undefined' ? window : globalThis);

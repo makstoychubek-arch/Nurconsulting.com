@@ -1,0 +1,42 @@
+/** Товары → Маркировка: один цвет одной строкой одинаковой высоты, раскрытие, две отметки, откат при ошибке, поиск, F5. ПК и телефон. Запуск: node e2e/marking.e2e.js */
+const assert = require('assert');
+const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const EMAIL = 'makstoychubek@gmail.com';
+const mk = (n, name, variant, grp, sizes, x) => sizes.map((size, i) => Object.assign({ id: `00000000-0000-4000-8000-0000000${n}${String(i).padStart(2, '0')}`, cabinet_id: CAB, gtin: '04707278' + n + String(i).padStart(2, '0'), brand: 'ZEVINA', name, variant, size, wb_barcode: '20' + n + i, grp, sort: n * 100 + i, nm_id: 5, wb_article: 'wb_' + name, composition: 'полиэстер 90%', tnved: '6104130000', teksher: false, vbarkod: false }, x));
+const rows = () => [...mk(100, 'костюм укор1', 'ЧЕРНЫЙ', 'Костюм', ['36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56', '58']), ...mk(200, 'свитер1', 'Бордо', 'Свитер', ['40-48', '50-56']), ...mk(300, 'пиджак квад10', 'айвори', 'Пиджак', ['40', '42'], { gtin: null, wb_barcode: '', nm_id: null, wb_article: '' })];
+async function run(browser, base, phone) {
+    const tag = phone ? 'телефон: ' : 'ПК: ', calls = []; let fail = false;
+    const { page } = await openApp(browser, base, {
+        phone, userId: ADMIN_ID, email: EMAIL, latencyMs: 30,
+        rpcs: { is_super_admin: true, marking_set: (b) => { if (fail) throw new Error('x'); calls.push(b); return b.p_ids.length; } },
+        tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: [], rnp_daily_data: [], gtin_codes: rows() },
+    });
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.evaluate(() => NrNav.go('rnp', 'gtin'));
+    await page.waitForSelector('.mk-nm b', { timeout: 12000 }); await page.waitForTimeout(400);
+    const hs = () => page.$$eval('.mk-row', (x) => x.map((e) => Math.round(e.getBoundingClientRect().height)));
+    const H = await hs(); assert.strictEqual(H.length, 3, tag + 'три цвета'); assert.strictEqual(new Set(H).size, 1, tag + 'высота одна: ' + H);
+    const em = (i, f) => page.textContent(`[data-a="${i}"][data-f="${f}"] em`);
+    assert.ok(await page.$eval('[data-a="2"][data-f="teksher"]', (b) => b.disabled), tag + 'без GTIN отметки закрыты');
+    await page.click('[data-a="0"][data-f="teksher"]'); assert.strictEqual(await em(0, 'teksher'), '12/12', tag + 'весь цвет отмечен сразу');
+    assert.strictEqual(await page.$('.mk-in'), null, tag + 'отметка не раскрывает строку');
+    await page.waitForTimeout(200); assert.strictEqual(calls[0].p_ids.length, 12); assert.strictEqual(calls[0].p_field, 'teksher'); assert.strictEqual(calls[0].p_value, true);
+    await page.click('.mk-it[data-i="1"] .mk-nm'); assert.strictEqual(await page.$$eval('.mk-it[data-i="1"] .mk-ln:not(.h)', (x) => x.length), 2, tag + 'у свитера два размера');
+    await page.click('[data-s="1,1"][data-f="vbarkod"]'); assert.strictEqual(await em(1, 'vbarkod'), '1/2'); await page.waitForTimeout(250);
+    fail = true; assert.strictEqual(await page.evaluate(() => { document.querySelector('[data-s="1,0"][data-f="vbarkod"]').click(); return document.querySelector('[data-a="1"][data-f="vbarkod"] em').textContent; }), '2/2', tag + 'отметка видна сразу');
+    await page.waitForFunction(() => document.querySelector('[data-a="1"][data-f="vbarkod"] em').textContent === '1/2', null, { timeout: 8000 }); fail = false;
+    if (phone) { await page.$eval('.mk-wrap', (w) => { w.scrollTop = w.scrollHeight; }); await page.waitForTimeout(150); const [a, b] = await page.evaluate(() => [[...document.querySelectorAll('.mk-it')].pop().getBoundingClientRect().bottom, innerHeight]); assert.ok(a < b - 80, tag + 'последняя строка не под нижней панелью: ' + a + ' из ' + b); }
+    else { const c = await page.evaluate(() => { const g = (e) => { while (e && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor)) e = e.parentElement; return getComputedStyle(e).backgroundColor; }; return [g(document.querySelector('.mk-hd')), g(document.querySelector('.mk-wrap'))]; }); assert.strictEqual(c[0], c[1], tag + 'шапка таблицы того же тона, что страница'); }
+    await page.screenshot({ path: '/tmp/marking-' + (phone ? 'phone' : 'pc') + '.png' });
+    assert.strictEqual(await page.$('#rnp-gtin-pane input:not(.mk-q)'), null, tag + 'править больше нечего');
+    await page.fill('.mk-q', '20200'); assert.strictEqual((await hs()).length, 1, tag + 'поиск по баркоду'); await page.fill('.mk-q', '');
+    await page.click('[data-flt="nog"]'); assert.deepStrictEqual(await page.$$eval('.mk-nm b', (x) => x.map((e) => e.textContent)), ['пиджак квад10, айвори']);
+    await page.click('[data-flt="all"]');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag + 'нет сдвига вбок');
+    await page.reload(); await page.waitForSelector('.mk-in', { timeout: 15000 });
+    assert.deepStrictEqual(errs, [], tag + errs.join('; ')); console.log('ok   ' + tag + 'маркировка');
+}
+(async () => {
+    const srv = await serve(), browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+    try { const b = 'http://127.0.0.1:' + srv.address().port; await Promise.all([run(browser, b, false), run(browser, b, true)]); } finally { await browser.close(); srv.close(); }
+})().catch((e) => { console.error(e); process.exit(1); });
