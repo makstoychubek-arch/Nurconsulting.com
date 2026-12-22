@@ -42,10 +42,20 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now()
         assert.strictEqual(await page.evaluate(() => document.querySelectorAll('.rp-it[data-nm]').length), 7, 'на странице все 7 артикулов');
         console.log('ok   страница «Цены» показывает все артикулы');
         // группы, названия и порядок общие с РНП: блок на группу, склейки из двух артикулов получают название карточки, одиночные уходят в «Без категории»
-        const names = await page.evaluate(() => [...document.querySelectorAll('.rp-row .rp-nm b')].map((e) => e.textContent));
+        // РНП отдаёт группы чуть позже артикулов: ждём их, а не угадываем момент
+        await page.waitForFunction(() => window.RNP && RNP.groupsView && RNP.groupsView().length && document.querySelectorAll('.rp-row .rp-nm:not(.rp-ld)').length === RNP.groupsView().length, null, { timeout: 10000 });
+        const names = await page.evaluate(() => [...document.querySelectorAll('.rp-row .rp-nm:not(.rp-ld) b')].map((e) => e.textContent));
         assert.deepStrictEqual(names, ['Костюм брючный классический деловой', 'Свитер оверсайз вязаный', 'Без категории'], 'блоки как группы РНП: ' + names);
+        // при обновлении, пока РНП ещё грузится, стоят те же группы с прошлого раза; группы другого кабинета не берём
+        const early = await page.evaluate(() => {
+            const old = RNP.groupsView, read = () => [...document.querySelectorAll('.rp-row .rp-nm:not(.rp-ld) b')].map((e) => e.textContent).join('|'), was = read();
+            const again = () => { NrRnpPrices.setView('rnp'); NrRnpPrices.setView('prices'); return new Promise((r) => setTimeout(r, 200)); };
+            RNP.groupsView = () => [];
+            return again().then(() => { const a = read(); RNP.groupsView = () => [{ name: 'Чужая', orig: 'Чужая', nms: [999] }]; return again().then(() => { const b = read(); RNP.groupsView = old; return { was, a, b }; }); });
+        });
+        assert.ok(early.was && early.a === early.was && early.b === early.was, 'пока РНП грузится, группы не меняются: ' + JSON.stringify(early));
         console.log('ok   блоки как в РНП: ' + names.join(', '));
-        const rows = await page.evaluate(() => document.querySelectorAll('.rp-row').length);
+        const rows = await page.evaluate(() => document.querySelectorAll('.rp-row .rp-nm:not(.rp-ld)').length);
         assert.strictEqual(rows, 3, 'три блока: ' + rows);
         const crown = await page.evaluate(() => [...document.querySelectorAll('.rp-it.l')].map((e) => e.getAttribute('data-nm')));
         assert.ok(crown.includes('2') && crown.includes('3') && !crown.includes('6'), 'корона у локомотивов, у склейки без заказов её нет: ' + crown);
