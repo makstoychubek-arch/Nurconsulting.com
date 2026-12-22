@@ -180,7 +180,7 @@
         var out = [];
         try {
             for (var f = 0; ; f += 1000) {
-                var r = await db.from('fbs_orders').select('nm_id,order_date,ff_name').eq('cabinet_id', cab).gte('order_date', from).lte('order_date', to).range(f, f + 999);
+                var r = await db.from('fbs_orders').select('nm_id,order_date,ff_name').eq('cabinet_id', cab).gte('order_date', from).lte('order_date', to).order('order_id').range(f, f + 999);
                 if (r.error) break;
                 out = out.concat((r.data || []).map(function (x) { return Object.assign({}, x, { ff_name: cn(x.ff_name) }); }));
                 if (!r.data || r.data.length < 1000) break;
@@ -427,7 +427,7 @@
         var needDaily = terms.some(function (t) { return t.kind === 'storage' && t.date_from <= end && (!t.date_to || t.date_to >= from); });
         var daily = {};
         if (needDaily) for (var f = 0; ; f += 1000) {
-            var r = await db.from('goods_daily_stocks').select('nm_id,date,fbs').eq('cabinet_id', cab).gte('date', from).lte('date', end).range(f, f + 999);
+            var r = await db.from('goods_daily_stocks').select('nm_id,date,fbs').eq('cabinet_id', cab).gte('date', from).lte('date', end).order('date').order('nm_id').range(f, f + 999);
             if (r.error) break;
             (r.data || []).forEach(function (x) { (daily[x.date] = daily[x.date] || {})[Number(x.nm_id)] = Number(x.fbs) || 0; });
             if (!r.data || r.data.length < 1000) break;

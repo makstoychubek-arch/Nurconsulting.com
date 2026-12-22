@@ -149,7 +149,7 @@
     async function loadRows(setId) {
         var all = [], from = 0;
         for (;;) {
-            var res = await state.sb.from('giveaway_set_rows').select('id,set_id,pos,data').eq('set_id', setId).is('deleted_at', null).order('pos', { ascending: true }).range(from, from + 999);
+            var res = await state.sb.from('giveaway_set_rows').select('id,set_id,pos,data').eq('set_id', setId).is('deleted_at', null).order('pos', { ascending: true }).order('id').range(from, from + 999);
             if (res.error) throw new Error(res.error.message);
             all = all.concat(res.data || []);
             if (!res.data || res.data.length < 1000) break;

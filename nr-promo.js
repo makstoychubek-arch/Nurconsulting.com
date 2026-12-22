@@ -99,7 +99,7 @@
             var res = await Promise.all([
                 sb.functions.invoke('wb-promos', { body: { cabinet_id: cab } }),
                 sb.from('rnp_articles').select('nm_id,name,cost_price,logistics_unit,other_costs_unit').eq('cabinet_id', cab),
-                root.NrSnap.all(function () { return sb.from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,delivery_sum,storage_sum,penalty_sum,commission_pct,ad_spend').eq('cabinet_id', cab).gte('date', iso(from)).lte('date', iso(to)); }),
+                root.NrSnap.all(function () { return sb.from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,delivery_sum,storage_sum,penalty_sum,commission_pct,ad_spend').eq('cabinet_id', cab).gte('date', iso(from)).lte('date', iso(to)); }, ['date', 'nm_id']),
                 sb.from('rnp_settings').select('options').eq('cabinet_id', cab).maybeSingle()
             ]);
             if (cab !== S.cab) return;

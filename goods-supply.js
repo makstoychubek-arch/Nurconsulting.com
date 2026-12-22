@@ -51,7 +51,7 @@
         try {
             var names = {};
             for (var f = 0; ; f += 1000) {
-                var w = await sb().from('wb_stocks').select('warehouse_name').eq('cabinet_id', cab).eq('stock_scheme', 'fbs').range(f, f + 999);
+                var w = await sb().from('wb_stocks').select('warehouse_name').eq('cabinet_id', cab).eq('stock_scheme', 'fbs').order('id').range(f, f + 999);
                 (w.data || []).forEach(function (x) { if (x.warehouse_name) names[x.warehouse_name] = true; });
                 if (!w.data || w.data.length < 1000) break;
             }

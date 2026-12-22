@@ -945,7 +945,8 @@ const RNP = (() => {
     // Таблицы, которые в последний раз загрузились не до конца (страница не прошла даже со второй попытки)
     const _partialFetch = new Set();
     let _noSnap = false; // свежая выгрузка в обход кэша устройства (после правки себестоимости в «Товарах»)
-    const _PAGE_ORDER = { rnp_daily_data: ['id'], advertising_daily_stats: ['id'], goods_daily_stocks: ['id'], rnp_articles: ['id'], rnp_plans: ['id'], fbs_orders: ['order_id'], wb_stocks: ['nm_id', 'warehouse_name', 'tech_size', 'stock_scheme'] };
+    // Порядок по дате и артикулу (уникален в кабинете) идёт по индексу; по id база перебирала всю таблицу и падала по таймауту.
+    const _PAGE_ORDER = { rnp_daily_data: ['date', 'nm_id'], advertising_daily_stats: ['stat_date', 'campaign_id'], goods_daily_stocks: ['id'], rnp_articles: ['id'], rnp_plans: ['id'], fbs_orders: ['order_id'], wb_stocks: ['nm_id', 'warehouse_name', 'tech_size', 'stock_scheme'] };
     async function _fetchAllRowsWb(table, filters, columns = '*') {
         // Сначала упакованная выгрузка с кэшем устройства (nr-snap.js): одна компактная загрузка вместо десятков страниц.
         // null = не получилось / не подходит, идём прежним постраничным путём.
@@ -989,7 +990,7 @@ const RNP = (() => {
                 }
                 if (error) { console.error(`[RNP fetchAllRows] ${table}:`, error.message); _partialFetch.add(table); finished = true; break; }
                 if (!data?.length) { finished = true; break; }
-                const sig = `${data.length}:${data[0]?.id ?? data[0]?.nm_id ?? ''}:${data[data.length - 1]?.id ?? ''}`;
+                const sig = [data.length, data[0], data[data.length >> 1], data[data.length - 1]].map((x) => JSON.stringify(x)).join('|');
                 if (sig === prevSig && data.length >= PAGE) {
                     console.warn(`[RNP fetchAllRows] duplicate page ${table} @${(page + k) * PAGE}`);
                     finished = true; break;
