@@ -315,7 +315,7 @@
         // цепочка и заголовок
         var el = ensureCrumbs(); if (!el) return;
         if (held && tab !== 'advertising') held = '';
-        var title = doc.getElementById('page-title');
+        syncTitle();
         var s = SECTIONS[tab], label = '', secTitle = '', go1 = '';
         if (s && !(tab === 'advertising' && root._advView === 'detail')) {
             var cur = currentItem(tab) || (s.items.filter(function (x) { return x.dflt; })[0] || {}).id;
@@ -324,27 +324,55 @@
         } else if (tab === 'ab-testing') { secTitle = 'Инструменты'; label = 'А/Б тесты'; }
         else if (tab === 'agents' || tab === 'akylai') { secTitle = 'Инструменты'; label = 'Агенты'; }
         else if (tab === 'tariffs') { secTitle = 'Настройки'; label = 'Тарифы'; go1 = '*settings'; }
-        // Подраздела нет (например, основной РНП): забываем подраздел прошлой вкладки, иначе наблюдатель вернёт его в заголовок
         if (!label) {
-            // Вернулись на основную страницу раздела (например, из «Юнит-экономики» в РНП): прежний заголовок подраздела заменяем обычным
-            if (title && s && desired) { try { var d0 = typeof tabTitles !== 'undefined' && tabTitles[tab]; if (d0 && title.textContent !== d0) title.textContent = d0; } catch (e) { /* заголовок остаётся */ } }
-            desired = ''; el.innerHTML = ''; el.classList.remove('on'); if (!root.performance || root.performance.now() > 4000) doc.documentElement.classList.remove('nr-f-crumb'); return; // при загрузке не снимаем: подраздел (Товары, Юнит-экономика) включается чуть позже первого прохода
+            el.innerHTML = ''; el.classList.remove('on'); if (!root.performance || root.performance.now() > 4000) doc.documentElement.classList.remove('nr-f-crumb'); return; // при загрузке не снимаем: подраздел (Товары, Юнит-экономика) включается чуть позже первого прохода
         }
         el.classList.add('on');
         doc.documentElement.classList.add('nr-f-crumb');
         el.innerHTML = '<button type="button" class="nr-crumb" data-nrc="' + (go1 ? (go1.charAt(0) === '*' ? go1 : tab + ':' + go1) : '') + '">' + esc(secTitle) + '</button><span class="nr-crumb-sep">›</span><span class="nr-crumb-cur">' + esc(label) + '</span>';
-        desired = (s && label !== secTitle) ? label : '';
-        if (title && (held || desired) && title.textContent !== (held || desired)) title.textContent = held || desired;
-        watchTitle(title);
     }
+    // Название страницы = «Раздел – Подраздел» (владелец, 22 декабря 2026): часть после тире меняется вместе с выбранным значком на всех вкладках.
+    var GOODS_T = { prices: 'Юнит-экономика', unit: 'Юнит-экономика', orders: 'Заказ на производство', gtin: 'Маркировка', seasons: 'Сезоны' };
+    var FIXED_T = { 'rnp-settings': ['РНП', 'Настройки'], 'rnp-planfact': ['РНП', 'План/факт'], 'rnp-planning': ['РНП', 'Планирование'],
+        'ab-testing': ['Инструменты', 'А/Б тесты'], agents: ['Инструменты', 'Агенты'], akylai: ['Инструменты', 'Агенты'], tariffs: ['Настройки', 'Тарифы'] };
+    function titleMem() { try { return JSON.parse(localStorage.getItem('nr_ttl_v1') || '{}') || {}; } catch (_) { return {}; } }
+    function compose(tab) {
+        if (FIXED_T[tab]) return FIXED_T[tab].join(' – ');
+        if (tab === 'settings') { var g = doc.querySelector('#settings-groups .nr-gt-g.on'); return g ? 'Настройки – ' + g.textContent.trim() : (titleMem().settings || ''); }
+        var s = SECTIONS[tab]; if (!s) return '';
+        if (tab === 'advertising' && root._advView === 'detail') return s.title + ' – Кампания';
+        var id = currentItem(tab) || (s.items.filter(function (x) { return x.dflt; })[0] || {}).id;
+        if (tab === 'rnp') {
+            var rv = doc.documentElement.getAttribute('data-nr-rv') || (GOODS_T[id] ? id : '');   // вид «Товаров» ставит rnp-prices.js сразу при нажатии
+            if (GOODS_T[rv]) return 'Товары – ' + GOODS_T[rv];
+            var pill = doc.querySelector('#rnp-sheet-tabs .rnp-vpill'), on = pill && pill.querySelector('.rnp-sheet-tab.active'), was = titleMem().rnp || '';
+            if (!pill) return was.indexOf('РНП') === 0 ? was : 'РНП – Общий';       // таблица ещё грузится: прошлый вид
+            return 'РНП – ' + (!on ? 'Артикул' : on.classList.contains('rnp-tab-byart') ? 'По артикулам' : on.getAttribute('title'));
+        }
+        var it = s.items.filter(function (x) { return x.id === id; })[0];
+        return it ? s.title + ' – ' + it.label : '';
+    }
+    var ttlT = 0;
+    function syncTitle() {
+        var t = doc.getElementById('page-title'); if (!t) return;
+        var tab = curTab(); desired = compose(tab);
+        if (desired) { var m = titleMem(); if (m[tab] !== desired) { m[tab] = desired; try { localStorage.setItem('nr_ttl_v1', JSON.stringify(m)); } catch (_) { /* без памяти */ } } }
+        var w = held || desired || t.textContent;
+        if (t.textContent !== w) t.textContent = w;
+        var z = w.length > 24 ? 'l' : w.length > 14 ? 'm' : ''; if ((t.getAttribute('data-len') || '') !== z) t.setAttribute('data-len', z); // телефон: длинное название мельче
+        watchTitle(t);
+    }
+    doc.addEventListener('click', function (e) {
+        // значок: сразу; остальное (плитка сезона, фото, кампания) тоже может сменить подраздел
+        if (e.target && e.target.closest && e.target.closest('.nrp-pill, .an2-pill, #rnp-sheet-tabs, #settings-groups')) setTimeout(syncTitle, 0);
+        clearTimeout(ttlT); ttlT = setTimeout(syncTitle, 150);
+    });
     // Другие части сайта тоже пишут заголовок страницы: возвращаем подраздел сразу, без мигания.
     var desired = '', mo = null, watched = null, held = '';
     function watchTitle(title) {
         if (!title || watched === title || !root.MutationObserver) return;
         watched = title;
-        mo = new MutationObserver(function () {
-            if ((held || desired) && title.textContent !== (held || desired) && SECTIONS[curTab()]) { mo.disconnect(); title.textContent = held || desired; mo.observe(title, { childList: true, characterData: true, subtree: true }); }
-        });
+        mo = new MutationObserver(function () { syncTitle(); mo.takeRecords(); });
         mo.observe(title, { childList: true, characterData: true, subtree: true });
     }
 
@@ -506,7 +534,7 @@
     buildFlyouts();
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
     // Экран может на время подменить заголовок страницы (например, название раздачи): holdTitle('текст'), снять holdTitle('')
-    function holdTitle(t) { held = String(t || ''); var el = doc.getElementById('page-title'); if (el) { var w = held || desired; if (w && el.textContent !== w) el.textContent = w; } }
+    function holdTitle(t) { held = String(t || ''); syncTitle(); }
     root.NrNav = { go: go, refresh: refresh, holdTitle: holdTitle };
 
     // Телефон: полоска подразделов (Аналитика, Продвижение, Товары) показывает только выбранный, остальные раскрываются по нажатию на него.
