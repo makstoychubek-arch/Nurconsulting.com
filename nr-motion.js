@@ -505,7 +505,7 @@
         }
         function syncTiles() { var t = $('#nr-tiles'); if (!t) return; t.querySelectorAll('.nmd-tile').forEach(function (n) { n.hidden = !allowed(n.getAttribute('data-tab')); }); }
         var tmr = null;
-        function later() { clearTimeout(tmr); tmr = setTimeout(function () { paint(); loadMoney(); loadAdBalance(); }, 160); }
+        function later() { clearTimeout(tmr); tmr = setTimeout(function () { paint(); if (mq.matches) { loadMoney(); loadAdBalance(); } }, 160); } // на ПК этого экрана нет, запросов не шлём
         // Пока держим скелет — больше ничего в DOM может и не измениться (нет данных на этот период),
         // а наблюдатель ниже молчит без мутаций. Перепроверяем сами, чтобы таймаут выше вообще сработал.
         setInterval(function () { if (S.emptySince != null && !document.hidden) paint(); }, 2000);

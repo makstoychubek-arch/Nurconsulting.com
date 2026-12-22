@@ -2596,7 +2596,6 @@
         getListView: () => state.listView,
         getSearch: () => state.searchQuery,
         load,
-        reload: reloadFromWb,
         renderTable,
         renderPhone,
         paintForm,
