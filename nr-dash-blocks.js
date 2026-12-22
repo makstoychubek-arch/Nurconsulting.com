@@ -169,7 +169,7 @@
             q(d.from('payout_history').select('pay_date,to_withdraw').eq('cabinet_id', c)),
             q(d.from('goods_shipments').select('article,product,qty,status,origin,sent_date,eta_date,cargo,batch,note').eq('cabinet_id', c).limit(1000)),
             q(d.from('production_orders').select('id,grp,nm_id,qty,status,due_date').eq('cabinet_id', c).limit(1000)),
-            q(d.from('wb_stocks').select('quantity,stock_scheme,in_way_to_client,in_way_from_client').eq('cabinet_id', c).limit(5000)),
+            q(root.NrSnap.all(function () { return d.from('wb_stocks').select('quantity,stock_scheme,in_way_to_client,in_way_from_client').eq('cabinet_id', c); })),
             q(d.from('ff_ledger').select('id,ff_name,kind,title,boxes,amount,entry_date').eq('cabinet_id', c).order('entry_date', { ascending: false }).limit(200)),
             q(d.from('ff_settings').select('vacuum').eq('cabinet_id', c).limit(1))
         ]).then(function (r) {

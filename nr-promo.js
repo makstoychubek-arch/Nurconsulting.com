@@ -90,7 +90,7 @@
         return { auto: raw.res.auto || [], promos: (raw.res.promos || []).map(function (p) { return { id: p.id, name: p.name, start: p.start, end: p.end, rows: (p.items || []).map(function (it) { return row(it, art[it.nm_id], e[it.nm_id], raw.tax, min); }) }; }) };
     }
     async function load() {
-        if (!S.sb || !S.cab || S.busy) return; S.busy = true; var cab = S.cab, sb = S.sb;
+        if (!S.sb || !S.cab || S.busy === S.cab) return; var cab = S.busy = S.cab, sb = S.sb;
         var key = 'nr_promo_v1_' + cab; var cached = rd(key);
         if (!S.data && cached) { S.raw = cached; S.data = rebuild(cached); }
         paint();
@@ -99,7 +99,7 @@
             var res = await Promise.all([
                 sb.functions.invoke('wb-promos', { body: { cabinet_id: cab } }),
                 sb.from('rnp_articles').select('nm_id,name,cost_price,logistics_unit,other_costs_unit').eq('cabinet_id', cab),
-                sb.from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,delivery_sum,storage_sum,penalty_sum,commission_pct,ad_spend').eq('cabinet_id', cab).gte('date', iso(from)).lte('date', iso(to)).limit(20000),
+                root.NrSnap.all(function () { return sb.from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,delivery_sum,storage_sum,penalty_sum,commission_pct,ad_spend').eq('cabinet_id', cab).gte('date', iso(from)).lte('date', iso(to)); }),
                 sb.from('rnp_settings').select('options').eq('cabinet_id', cab).maybeSingle()
             ]);
             if (cab !== S.cab) return;
@@ -115,8 +115,8 @@
             var opt = res[3] && res[3].data && res[3].data.options || {};
             var raw = { res: r0, arts: res[1].data || [], daily: res[2].data || [], tax: opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0 };
             S.raw = raw; S.data = rebuild(raw); wr(key, raw);
-        } catch (e) { if (root.console) console.warn('[nr-promo]', e && e.message); if (!S.data) S.err = 'Не получилось загрузить акции WB. <button type="button" class="pm-retry">Повторить</button>'; }
-        finally { S.busy = false; }
+        } catch (e) { if (cab !== S.cab) return; if (root.console) console.warn('[nr-promo]', e && e.message); if (!S.data) S.err = 'Не получилось загрузить акции WB. <button type="button" class="pm-retry">Повторить</button>'; }
+        finally { if (S.busy === cab) S.busy = false; }
         paint();
     }
     function show(o) {
