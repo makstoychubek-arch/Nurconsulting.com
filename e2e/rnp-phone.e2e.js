@@ -49,6 +49,12 @@ const tables = {
         const mw = await page.evaluate(() => document.querySelector('.rnp-sheet-table .rnp-metric-col').getBoundingClientRect().width);
         assert.ok(mw >= 110, 'колонка названий достаточно широкая: ' + mw);
         console.log('ok   телефон: названия метрик читаются');
+        // цифры не срезаны: в «ИТОГ» было видно «9 46» вместо 9 468 (22 декабря 2026)
+        const cut = await page.evaluate(() => { const t = document.querySelector('.rnp-sheet-table'), tot = t.querySelector('td.rnp-cell-period .rnp-num, td.rnp-cell-period'); const keep = tot.textContent; tot.textContent = '9 468';
+            const bad = [...t.querySelectorAll('td.rnp-day-col, td.rnp-cell-period')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return e.textContent.trim() && r.getBoundingClientRect().width > e.getBoundingClientRect().width + 1; }).map((e) => e.dataset.rnpMetric + ' ' + e.textContent.trim());
+            tot.textContent = keep; return bad.slice(0, 5); });
+        assert.deepStrictEqual(cut, [], 'цифры не помещаются в ячейку: ' + cut.join(', '));
+        console.log('ok   телефон: цифры в ячейках и в «ИТОГ» не срезаны');
         // пока идёт прокрутка, перерисовка листа откладывается и выполняется после остановки
         const defer = await page.evaluate(async () => {
             const body = document.getElementById('rnp-sheet-body');

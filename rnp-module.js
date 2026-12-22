@@ -122,7 +122,8 @@ const RNP = (() => {
     const DAY_COL_W = 52; // под шестизначное число с таблеткой; растёт вместе с выбранным шрифтом и размером цифр (_dayColW)
     const PHONE_METRIC_W = 118;
     const PHONE_SPARK_W = 0;
-    const PHONE_COL_W = 28;
+    const PHONE_COL_W = 32; // «25,89%» шрифтом 8px: 28px цифры соседних дней слипались
+    const PHONE_TOTAL_W = 44; // «ИТОГ за период»: 9 468 крупной строкой помещается целиком
 
     function _isPhone() {
         try { return window.matchMedia('(max-width: 768px)').matches; }
@@ -3601,7 +3602,7 @@ const RNP = (() => {
         const unit = cal.mode === 'month' ? MONTH_COL_W : _dayColW();
         const n = _sheetDataColCount(cal) + extra;
         let html = `<colgroup><col style="width:${_metricW()}px"><col style="width:${_sparkW()}px">`;
-        for (let i = 0; i < n; i++) html += `<col style="width:${unit}px">`;
+        for (let i = 0; i < n; i++) html += `<col style="width:${extra && i === n - 1 && _isPhone() ? PHONE_TOTAL_W : unit}px">`;
         return `${html}</colgroup>`;
     }
 

@@ -72,6 +72,7 @@
             var sm = c.w < 110 || c.h < 105;
             el.style.cssText = 'left:' + (c.x + gap / 2) + 'px;top:' + (c.y + gap / 2) + 'px;width:' + Math.max(0, c.w - gap) + 'px;height:' + Math.max(0, c.h - gap) + 'px';
             el.classList.toggle('sm', sm); el.classList.toggle('xs', c.w < 84);
+            if (c.it.k === 'profit') { el.classList.toggle('gpl-g', c.it.val >= 0); el.classList.toggle('gpl-loss', c.it.val < 0); } // убыток не бывает зелёным
             var neg = c.it.k !== 'profit' && c.it.val > 0;
             el.querySelector('.gpl-n').textContent = c.it.n; var vt = (neg ? '\u2212' : '') + nf(c.it.val), ve = el.querySelector('.gpl-v'); ve.textContent = vt; ve.style.fontSize = Math.max(11, Math.min(root.matchMedia && root.matchMedia('(max-width: 768px)').matches ? 24 : 46, Math.floor((c.w - 34) / (vt.length * 0.6)))) + 'px';
             var a = Math.abs(xw[c.it.k] || 0), b = Math.abs(xo[c.it.k] || 0), sp = el.querySelector('.gpl-sp'), pw = a + b > 0 ? a / (a + b) * 100 : 50;
