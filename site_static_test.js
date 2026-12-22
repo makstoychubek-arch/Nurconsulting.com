@@ -24,6 +24,9 @@ assert.ok(csp && /frame-ancestors 'self'/.test(csp.value) && !/script-src/.test(
 assert.ok(v.rewrites.some((r) => r.source === '/privacy') && v.rewrites.some((r) => r.source === '/terms'));
 
 // монитор не должен падать и ограничен по числу сообщений
+// Общие файлы из корня подключены с версией по содержимому, иначе к новой странице подходит старая копия из памяти браузера
+for (const f of ['dashboard.html', 'login.html', 'consulting.html', 'reset-password.html', 'gate.html']) for (const m of read(f).matchAll(/src="\/([\w-]+\.js)(\?v=([0-9a-f]+))?"/g))
+    assert.strictEqual(m[3], require('crypto').createHash('sha256').update(read(m[1])).digest('hex').slice(0, 10), f + ': версия ' + m[1] + ' (запустите npm run build)');
 const src = read('nr-monitor.js');
 assert.ok(/MAX = 5/.test(src) && /sendBeacon/.test(src));
 
