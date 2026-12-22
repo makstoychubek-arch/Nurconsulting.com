@@ -9,7 +9,7 @@ async function run(browser, base, phone) {
     const { page } = await openApp(browser, base, {
         phone, userId: ADMIN_ID, email: EMAIL, latencyMs: 30,
         rpcs: { is_super_admin: true, marking_set: (b) => { if (fail) throw new Error('x'); calls.push(b); return b.p_ids.length; } },
-        tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: Array.from({ length: 174 }, (_, i) => i + 5).map((nm) => ({ id: 'a' + nm, cabinet_id: CAB, nm_id: nm, name: 'арт_' + nm, subject_name: 'Костюмы', is_active: true })), rnp_daily_data: [], gtin_codes: rows() },
+        tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: Array.from({ length: 174 }, (_, i) => i + 5).map((nm) => ({ id: 'a' + nm, cabinet_id: CAB, nm_id: nm, name: 'арт_' + nm, subject_name: 'Костюмы', imt_id: nm % 2 ? 200 : 100, card_title: nm % 2 ? 'Кимоно' : 'Рубашка', is_active: true })), rnp_daily_data: [], gtin_codes: rows() },
     });
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
     await page.evaluate(() => NrNav.go('rnp', 'gtin'));
@@ -39,8 +39,16 @@ async function run(browser, base, phone) {
         assert.ok(!(await page.isVisible('.mk-q')), tag + 'поиск спрятан'); await page.keyboard.press('Control+f'); assert.ok(await page.isVisible('.mk-q'), tag + 'Ctrl+F открывает поиск');
     }
     await page.fill('.mk-q', '20200'); assert.strictEqual((await hs()).length, 1, tag + 'поиск по баркоду'); if (phone) await page.fill('.mk-q', ''); else { await page.keyboard.press('Escape'); assert.ok(!(await page.isVisible('.mk-q')), tag + 'Esc закрывает'); }
-    await page.click('[data-flt="nog"]'); assert.deepStrictEqual(await page.$$eval('.mk-nm b', (x) => x.map((e) => e.textContent)), ['пиджак квад10, айвори']);
-    await page.click('[data-flt="all"]');
+    assert.strictEqual(await page.$('.mk-f'), null, tag + 'кнопок фильтра нет');
+    await page.waitForFunction(() => document.querySelector('.mk-grp').textContent === 'Кимоно2', null, { timeout: 16000 });
+    assert.deepStrictEqual(await page.$$eval('.mk-grp', (x) => x.map((e) => e.textContent)), ['Кимоно2', 'Пиджак · нет в РНП1'], tag + 'список делится по связкам РНП');
+    if (!phone) {
+        const want = await page.evaluate(() => RNP.groupsView().map((g) => g.name + g.nms.join()));
+        assert.deepStrictEqual(await page.$$eval('[data-strip="marking"] .rnp-cat-group', (x) => x.map((e) => e.querySelector('.rnp-cat-name').textContent + [...e.querySelectorAll('[data-sk="nm"]')].map((b) => b.dataset.v).join())), want, tag + 'связки и порядок те же, что в РНП'); assert.strictEqual(want.length, 2);
+        await page.click('[data-strip="marking"] .rnp-cat-header[data-v="Кимоно"] .rnp-cat-name');
+        assert.deepStrictEqual(await page.$$eval('.mk-grp', (x) => x.map((e) => e.textContent)), ['Кимоно2', 'GTIN не заведены86'], tag + 'видна только выбранная связка'); await page.screenshot({ path: '/tmp/marking-strip.png' });
+        await page.click('[data-strip="marking"] .rnp-all-btn');
+    }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag + 'нет сдвига вбок');
     await page.reload(); await page.waitForSelector('.mk-in', { timeout: 15000 });
     assert.deepStrictEqual(errs, [], tag + errs.join('; ')); console.log('ok   ' + tag + 'маркировка');

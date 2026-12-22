@@ -5,9 +5,8 @@
     'use strict';
     var doc = root.document;
     var FLAGS = [['teksher', 'Текшер'], ['vbarkod', 'ВБаркод']];
-    var FILTERS = [['all', 'Все'], ['todo', 'Не готово'], ['nog', 'Нет GTIN']];
     var COLS = 'id,gtin,brand,name,variant,size,wb_barcode,grp,sort,nm_id,wb_article,composition,tnved,teksher,vbarkod';
-    var S = { cab: '', rows: [], items: [], load: false, err: false, q: '', f: 'all', open: {}, tok: 0 };
+    var S = { cab: '', rows: [], items: [], load: false, err: false, q: '', open: {}, tok: 0 };
     var TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>';
     var CHEV = '<svg class="mk-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
 
@@ -29,19 +28,32 @@
     }
     function withGtin(it) { return it.s.filter(function (r) { return r.gtin; }); }
     function count(it, f) { return withGtin(it).filter(function (r) { return r[f]; }).length; }
-    function isDone(it) { return it.s.every(function (r) { return r.gtin && r.teksher && r.vbarkod; }); }
-    /** Поиск (Cmd+F) ищет по всему списку; без него действуют полоса артикулов и фильтр */
+    /** Поиск (Cmd+F) ищет по всему списку; без него действует полоса артикулов */
     function visible(it) {
         var q = S.q.trim().toLowerCase();
         if (q) return [it.g, it.r.name, it.r.variant, it.r.wb_article, it.r.nm_id].concat(it.s.map(function (r) { return r.gtin + ' ' + r.wb_barcode; })).join(' ').toLowerCase().indexOf(q) >= 0;
-        if (root.NrStrip && !root.NrStrip.has('marking', it.r.nm_id)) return false;
-        if (S.f === 'todo' && isDone(it)) return false;
-        return !(S.f === 'nog' && withGtin(it).length === it.s.length);
+        return !root.NrStrip || root.NrStrip.has('marking', it.r.nm_id);
+    }
+    /** Порядок списка: связки WB как в РНП, внутри порядок артикулов РНП; несвязанные с WB в конце по группам таблицы. → [{ name, idx }] */
+    function sections(items, groups) {
+        var by = {}, used = {}, out = [], rest = [];
+        items.forEach(function (it, i) { var n = it.r.nm_id; if (n) (by[n] = by[n] || []).push(i); });
+        groups.forEach(function (g) {
+            var idx = []; g.items.forEach(function (a) { (by[a.nm_id] || []).forEach(function (i) { idx.push(i); used[i] = 1; }); });
+            if (idx.length) out.push({ name: g.name, idx: idx });
+        });
+        items.forEach(function (it, i) {
+            if (used[i]) return;
+            var x = rest.filter(function (r) { return r.g === it.g; })[0];
+            if (!x) { x = { g: it.g, name: it.g + (groups.length ? ' · нет в РНП' : ''), idx: [] }; rest.push(x); }
+            x.idx.push(i);
+        });
+        return out.concat(rest.map(function (r) { return { name: r.name, idx: r.idx }; }));
     }
 
     /** Выбранные в полосе артикулы, для которых GTIN ещё не заводили */
     function missing() {
-        var sel = root.NrStrip && root.NrStrip.selected('marking'); if (!sel || S.q.trim() || S.f === 'todo') return [];
+        var sel = root.NrStrip && root.NrStrip.selected('marking'); if (!sel || S.q.trim()) return [];
         return root.NrStrip.items('marking').filter(function (a) { var n = String(a.nm_id); return sel.indexOf(n) >= 0 && !S.items.some(function (it) { return String(it.r.nm_id) === n; }); });
     }
 
@@ -81,11 +93,10 @@
             if (S.err) return root.NrUi.failHtml('gtin', open);
             return S.load ? skelHtml() : '<div class="rp-empty"><b>GTIN пока не загружены</b></div>';
         }
-        var g = null, h = '';
-        S.items.forEach(function (it, i) {
-            if (!visible(it)) return;
-            if (it.g !== g) { g = it.g; h += '<div class="mk-grp">' + esc(g) + '<i>' + S.items.filter(function (x) { return x.g === g && visible(x); }).length + '</i></div>'; }
-            h += '<div class="mk-it' + (S.open[it.k] ? ' open' : '') + '" data-i="' + i + '">' + rowHtml(it, i) + '</div>';
+        var h = '';
+        sections(S.items, root.NrStrip ? root.NrStrip.groups('marking') : []).forEach(function (g) {
+            var idx = g.idx.filter(function (i) { return visible(S.items[i]); }); if (!idx.length) return;
+            h += '<div class="mk-grp">' + esc(g.name) + '<i>' + idx.length + '</i></div>' + idx.map(function (i) { var it = S.items[i]; return '<div class="mk-it' + (S.open[it.k] ? ' open' : '') + '" data-i="' + i + '">' + rowHtml(it, i) + '</div>'; }).join('');
         });
         var no = missing();
         if (no.length) h += '<div class="mk-grp">GTIN не заведены<i>' + no.length + '</i></div>' + no.map(function (a) { return '<div class="mk-it mk-none"><div class="mk-row">' + photo(a.nm_id) + '<div class="mk-nm"><b>' + esc(a.name) + '</b><small>WB ' + esc(a.nm_id) + '</small></div></div></div>'; }).join('');
@@ -98,8 +109,7 @@
         if (p.querySelector('.mk-list')) return;
         p.innerHTML = '<div class="rps-row">' + root.NrRnpPrices.tabsHtml('gtin') + '</div>' +
             '<div class="mk-wrap"><div class="mk-hd"><span></span><span class="mk-h1"><i>Товар</i><input class="mk-q" id="mk-q" type="search" placeholder="Товар, GTIN или баркод" aria-label="Поиск"></span>' +
-            '<span class="mk-h2"><i>Размеры</i>' + FILTERS.map(function (f) { return '<button type="button" class="mk-f" data-flt="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</span>' +
-            '<span>Текшер</span><span>ВБаркод</span><span></span></div><div class="mk-list"></div></div>';
+            '<span></span><span>Текшер</span><span>ВБаркод</span><span></span></div><div class="mk-list"></div></div>';
         if (p.__mk) return;
         p.__mk = true;
         p.addEventListener('click', onClick);
@@ -118,8 +128,12 @@
     }
     function list() {
         var p = pane(), l = p && p.querySelector('.mk-list'); if (!l) return;
-        Array.prototype.forEach.call(p.querySelectorAll('.mk-f'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-flt') === S.f ? 'true' : 'false'); });
         var h = listHtml(); if (l.__h !== h || !l.firstChild) { l.innerHTML = h; l.__h = h; }
+    }
+    /** Выбрали связку или артикул: показываем список с начала */
+    function picked() {
+        list(); var sel = String((root.NrStrip.selected('marking') || []).join()), w = pane() && pane().querySelector('.mk-wrap');
+        if (w && sel !== S.sel) w.scrollTop = 0; S.sel = sel;
     }
     /** Перерисовать только один цвет: список не прыгает и не мигает */
     function patch(i) {
@@ -128,7 +142,7 @@
         n.classList.toggle('open', !!S.open[S.items[i].k]); n.innerHTML = rowHtml(S.items[i], i); p.querySelector('.mk-list').__h = '';
         if (sel) { var b = n.querySelector(sel); if (b) b.focus({ preventScroll: true }); }
     }
-    function remember() { lsSet('nr_mk_view_' + S.cab, { f: S.f, open: Object.keys(S.open).filter(function (k) { return S.open[k]; }) }); }
+    function remember() { lsSet('nr_mk_view_' + S.cab, { open: Object.keys(S.open).filter(function (k) { return S.open[k]; }) }); }
     function saveCache() { lsSet('nr_marking_' + S.cab, S.rows); }
     function setRows(rows) { S.rows = rows; S.items = group(rows); }
 
@@ -145,11 +159,11 @@
     function open() {
         var p = pane(), cab = String(root.NrRnpPrices.cabId() || ''); if (!p) return;
         if (cab !== S.cab) {
-            var v = lsGet('nr_mk_view_' + cab, {}); S.cab = cab; S.err = false; S.q = ''; S.f = v.f || 'all'; S.open = {}; (v.open || []).forEach(function (k) { S.open[k] = true; });
+            var v = lsGet('nr_mk_view_' + cab, {}); S.cab = cab; S.err = false; S.q = ''; S.open = {}; (v.open || []).forEach(function (k) { S.open[k] = true; });
             setRows(cab ? lsGet('nr_marking_' + cab, []) : []); var q = p.querySelector('.mk-q'); if (q) q.value = ''; p.classList.remove('mk-find');
         }
         S.load = true; frame(p);
-        if (root.NrStrip && cab && root.supabase) root.NrStrip.attach('marking', { bar: p.querySelector('.rps-row'), db: root.supabase, cabinetId: cab, onChange: list });
+        if (root.NrStrip && cab && root.supabase) root.NrStrip.attach('marking', { bar: p.querySelector('.rps-row'), db: root.supabase, cabinetId: cab, onChange: picked, phone: true });
         list();
         if (!cab || !root.supabase) return;
         var tok = ++S.tok;
@@ -170,15 +184,14 @@
         });
     }
     function onClick(e) {
-        var b = e.target.closest('[data-vw],[data-flt],[data-cp],[data-a],[data-s],[data-o]'); if (!b) return;
+        var b = e.target.closest('[data-vw],[data-cp],[data-a],[data-s],[data-o]'); if (!b) return;
         if (b.hasAttribute('data-vw')) { root.NrRnpPrices.setView(b.getAttribute('data-vw')); return; }
-        if (b.hasAttribute('data-flt')) { S.f = b.getAttribute('data-flt'); remember(); list(); return; }
         if (b.hasAttribute('data-cp')) { try { root.navigator.clipboard.writeText(b.getAttribute('data-cp')).then(function () { root.NrUi.toast('success', 'Скопировано'); }, function () { /* буфер закрыт */ }); } catch (_) { /* буфера нет */ } return; }
         var f = b.getAttribute('data-f'), i, it;
         if (b.hasAttribute('data-a')) { i = +b.getAttribute('data-a'); it = S.items[i]; mark(i, it.s, f, count(it, f) < withGtin(it).length); return; }
         if (b.hasAttribute('data-s')) { var x = b.getAttribute('data-s').split(','); i = +x[0]; var r = S.items[i].s[+x[1]]; mark(i, [r], f, !r[f]); return; }
         i = +b.getAttribute('data-o'); it = S.items[i]; S.open[it.k] = !S.open[it.k]; remember(); patch(i);
     }
-    root.NrMarking = { open: open, _group: group };
+    root.NrMarking = { open: open, _group: group, _sections: sections };
     if (typeof module !== 'undefined') module.exports = root.NrMarking;
 })(typeof window !== 'undefined' ? window : globalThis);
