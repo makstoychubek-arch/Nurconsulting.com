@@ -884,7 +884,7 @@ const RNP = (() => {
         if ((kind === 'loading' || kind === 'empty' || kind === 'error') && _rnpMainRendered()) return;
         if (kind === 'loading') return;
         if (kind === 'error') {
-            const msg = detail || 'Не удалось загрузить данные РНП.';
+            const msg = !detail || _isTempErr(detail) ? 'Не получилось загрузить РНП: сервер сейчас занят.' : detail;
             body.innerHTML = `<div class="p-10 text-center" style="color:var(--text-muted)">
               <p class="mb-4">${String(msg).replace(/</g, '&lt;')}</p>
               <button type="button" class="rnp-action-btn" onclick="RNP.openMain()">Повторить</button>
@@ -904,7 +904,7 @@ const RNP = (() => {
         if (!el) return;
         if (kind === 'error' && _rnpMainRendered()) return;
         if (kind === 'error') {
-            const msg = detail || 'Ошибка инициализации РНП.';
+            const msg = !detail || _isTempErr(detail) ? 'Не получилось открыть РНП: сервер сейчас занят.' : detail;
             el.innerHTML = `<div class="glass rounded-2xl p-14 text-center" style="color:var(--text-muted)">
               <p class="mb-4">${String(msg).replace(/</g, '&lt;')}</p>
               <button type="button" class="rnp-action-btn" onclick="RNP.openMain()">Повторить</button>
@@ -6658,6 +6658,20 @@ const RNP = (() => {
         return result;
     }
 
+    // Сбой связи или занятая база: человеку это не ошибка, пробуем ещё раз сами (каркас и прежние цифры остаются на экране).
+    const _isTempErr = (e) => /statement timeout|canceling statement|Load failed|Failed to fetch|NetworkError|fetch failed|Таймаут|connection|\b5\d\d\b/i.test(String((e && e.message) || e || ''));
+    async function _loadRnpRetry(opts) {
+        const snapReq = _loadRequestId(), snapCab = _cab;
+        for (let i = 0; ; i++) {
+            try { return await _loadRnpDataTimed(opts); } catch (e) {
+                if (i >= (/Таймаут/.test(e.message) ? 1 : 2) || !_isTempErr(e) || _isStaleLoad(snapReq, snapCab)) throw e;
+                console.warn('[RNP] повтор загрузки ' + (i + 1) + ':', e.message || e);
+                await new Promise((r) => setTimeout(r, i ? 5000 : 1500));
+                if (_isStaleLoad(snapReq, snapCab)) return false;
+            }
+        }
+    }
+
     function _updateRnpFreshness(opts) {
         const el = document.getElementById('rnp-freshness');
         if (el) el.textContent = '';
@@ -8754,7 +8768,7 @@ const RNP = (() => {
             // Первую отрисовку не держим до тяжёлых итогов (финансы/реклама/FBS): таблица появляется,
             // как только пришли заказы, планы и остатки, остальное подставляется следом без перерисовки всего экрана.
             let coreDone; const corePromise = new Promise((r) => { coreDone = r; });
-            const fullP = _loadRnpDataTimed({ onCore: () => coreDone('core') });
+            const fullP = _loadRnpRetry({ onCore: () => coreDone('core') });
             const first = await Promise.race([corePromise, fullP.then((v) => ({ v }), (e) => ({ e }))]);
             if (first === 'core') {
                 loadOk = true;
@@ -11624,7 +11638,7 @@ const RNP = (() => {
             const snapCab = _cab;
             let ok = false;
             try {
-                ok = await _loadRnpData();
+                ok = await _loadRnpRetry();
             } catch (e) {
                 console.error('[RNP] reload:', e);
                 if (!_isStaleLoad(snapReq, snapCab) && document.getElementById('rnp-sheet-body')) {

@@ -65,7 +65,7 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
     await page.fill('#tkb-ov [data-title]', 'Заказать бирки срочно'); await page.click('#tkb-ov .tkb-mb'); await page.waitForTimeout(100);
     assert.ok(/срочно/.test(await page.$eval('.tkb-card[data-id="k3"] .tkb-ct', (e) => e.textContent)), 'название сохранено');
     await page.screenshot({ path: out + '/tasks-modal-' + tag + '.png' });
-    await page.keyboard.press('Escape'); if (await page.$('#tkb-ov')) await page.click('#tkb-ov .tkb-close'); await page.waitForTimeout(100); assert.ok(!(await page.$('#tkb-ov')), 'модалка закрыта');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200); assert.ok(!(await page.$('#tkb-ov')), 'модалка закрыта');
     // авто-карточка: блок «Источник»
     await page.click('.tkb-card[data-id="k2"]'); await page.waitForTimeout(150); assert.ok(/ДРР/.test(await page.$eval('#tkb-ov .tkb-src', (e) => e.textContent)), 'источник'); await page.click('#tkb-ov .tkb-close');
     // фильтры
