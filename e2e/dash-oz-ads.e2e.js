@@ -1,4 +1,4 @@
-/** Дашборд: реклама Ozon берётся по выбранному кабинету (раньше была всегда 0). Запуск: node e2e/dash-oz-ads.e2e.js */
+/** Дашборд: реклама Ozon берётся по выбранному кабинету (раньше была 0, пока не открыли РНП). Запуск: node e2e/dash-oz-ads.e2e.js */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 (async () => {
