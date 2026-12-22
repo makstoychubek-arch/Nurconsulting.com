@@ -267,6 +267,11 @@
         var n = L.length, hasTot = sections.some(function (s) { return s.rows.some(function (r) { return r.tot || r.at; }); });
         var fnRows = []; DATA[id] = { L: L, rows: fnRows }; SEL[id] = SEL[id] || {};
         t.style.setProperty('--an-cols', n + 1); t.style.setProperty('--an-n', n); t.style.setProperty('--an-t', hasTot ? '96px' : '0px'); t.classList.add('an2-tr');
+        if (!n) { // без товаров строки разъезжались на два ряда: показываем только сообщение
+            t.innerHTML = '<div class="an2-empty">' + empty + '</div>';
+            var sh = pane.querySelector('.an2-sheet'); if (sh) sh.setAttribute('data-live', '1');
+            applySel(id); return;
+        }
         var o = '<div class="an2-r an2-h an2-ph"><span></span>' + L.map(function (x) {
             return '<span title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i class="an2-noph"></i>') + '</span>';
         }).join('') + (hasTot ? '<span class="an2-tot">ИТОГ<small>за период</small></span>' : '') + '</div>';
@@ -280,7 +285,6 @@
                 }).join('') + (hasTot ? '<span class="an2-tot"' + (m.tot ? ' data-t="' + m.tot + '"' : m.at ? ' data-t="fn" data-r="' + (fnRows.push(m) - 1) + '"' : '') + '>' + (m.tot || m.at ? '' : '—') + '</span>' : '') + '</div>';
             });
         });
-        if (!n) o += '<div class="an2-empty">' + empty + '</div>';
         t.innerHTML = o;
         var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');
         var keep = SEL[id]; Object.keys(keep).forEach(function (k) { if (+k >= n) delete keep[k]; });
@@ -361,10 +365,19 @@
         ST.busy[id] = c;
         var args = { p_cabinet: c }; Object.keys(cfg.args || {}).forEach(function (k) { args[k] = cfg.args[k]; });
         return Promise.resolve(cfg.fetch ? cfg.fetch(ST.sb, c).then(function (d) { return { data: d }; }) : ST.sb.rpc(cfg.rpc, args)).then(function (r) {
-            if (ST.cab !== c || !r || r.error || !Array.isArray(r.data)) return;
+            if (ST.cab !== c) return;
+            if (!r || r.error || !Array.isArray(r.data)) throw new Error('нет данных');
             ST.at[id] = Date.now(); cfg.paint(pane, r.data);
             try { root.localStorage.setItem('nr_an_' + id + '_' + c, JSON.stringify(r.data)); } catch (e) { /* без кэша */ }
-        }).catch(function () { /* остаётся прежнее */ }).then(function () { if (ST.busy[id] === c) ST.busy[id] = ''; });
+        }).catch(function () { if (ST.cab === c) failed(pane, id); }).then(function () { if (ST.busy[id] === c) ST.busy[id] = ''; });
+    }
+    /** Не загрузилось: готовые цифры остаются, а вместо вечных плашек говорим об этом и даём повторить. */
+    function failed(pane, id) {
+        var sheet = pane.querySelector('.an2-sheet'), t = pane.querySelector('.an2-t'); if (!sheet || !t || sheet.getAttribute('data-live')) return;
+        t.innerHTML = '<div class="an2-empty">Не удалось загрузить. <button type="button" class="an2-retry">Повторить</button></div>';
+        t.querySelector('.an2-retry').addEventListener('click', function () {
+            pane.innerHTML = frame(SECTIONS.filter(function (x) { return x.id === id; })[0]); loadSec(id, true);
+        });
     }
     function showLive(o) {
         o = o || {}; if (!o.cabinetId) return;

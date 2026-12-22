@@ -2259,13 +2259,13 @@ html[data-theme] body :is(.toast, .nr-toast, #space-pending-banner, .flash, .ale
 }
 
 /* 4. Карточки (контурные): заливка стеклом вместо пустого контура */
-html[data-theme] body :is(#tab-dashboard :is(#dash-pnl > .pnl-card, .pnl-mini-grid > .pnl-mini, .pnl-grid.ff-row > .pnl-card, .pnl-grid.ff-row > .nrdb, .dash-plan-card, .dash-plan-skus-col, .dash-cost-card, .chart-box, #dashboard-top-margin-card, #pnl-chart-card), .ggx-k, .ggx-grp, .nmd-card, .fbf, .fbs-card, .an-tile, .an-col, .beta-module-hero, .ffm-top > div, .ffl-tiles > div, .aoz-card, .nr-mp-dash, .nr-mp-k, .rnp-gh-hero, .nrs-cab, .nw-card) {
+html[data-theme] body :is(#tab-dashboard :is(#dash-pnl > .pnl-card, .pnl-mini-grid > .pnl-mini, .pnl-grid.ff-row > .pnl-card, .pnl-grid.ff-row > .nrdb, .dash-plan-card, .dash-plan-skus-col, .dash-cost-card, .chart-box, #dashboard-top-margin-card, #pnl-chart-card), .ggx-k, .ggx-grp, .nmd-card, .fbf, .fbs-card, .an-tile, .an-col, .beta-module-hero, .ffm-top > div, .ffl-tiles > div, .nr-mp-dash, .nr-mp-k, .rnp-gh-hero, .nw-card) {
   background: var(--g-bg) !important; border: 1px solid var(--g-line) !important;
   -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
   box-shadow: inset 0 1px 0 var(--g-hi), inset 0 -1px 0 var(--g-lo), 0 10px 28px var(--g-sh) !important;
 }
 /* Главные (раньше светлые, залитые цветом акцента) карточки: стекло ярче остальных, текст светлый */
-html[data-theme] body :is(#tab-dashboard #dash-pnl > .pnl-card:nth-child(1), .rnp-gh-balance, .rnp-gh-health, .rnp-gh-hero.rnp-gh-profit, .ffm-hero, .nrs-cab, .nmd-hero, .an-tile.an-dark, .nw-s0 .nw-dark, .nw-s0 > .nw-card:nth-child(2), .ffl-tiles .ffl-due) {
+html[data-theme] body :is(#tab-dashboard #dash-pnl > .pnl-card:nth-child(1), .rnp-gh-balance, .rnp-gh-health, .rnp-gh-hero.rnp-gh-profit, .ffm-hero, .nmd-hero, .an-tile.an-dark, .nw-s0 .nw-dark, .nw-s0 > .nw-card:nth-child(2), .ffl-tiles .ffl-due) {
   background: var(--g-bg-strong) !important; color: var(--text-primary) !important; border: 1px solid var(--g-line) !important;
   --on-accent: var(--text-primary);
 }
@@ -3937,7 +3937,6 @@ html body .nru-toast .nru-x { font-size: 16px; margin: 0; }
 /* ===== Телефон: страницы «Штрафы» и «Отзывы» (владелец, 5 декабря 2026, макет «Телефон: быстрые кнопки») ===== */
 .pp-host { display: grid; gap: 12px; align-content: start; padding: 4px 0 24px; }
 @media (max-width: 768px) { .pp-host { padding-bottom: 120px; } }
-.pp-big.pp-two { font-size: 17px; line-height: 1.3; }
 .pp-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sel, rgba(120,120,128,.14)); border-radius: 999px; padding: 3px; }
 .pp-seg span { text-align: center; padding: 9px 4px; border-radius: 999px; font-weight: 800; font-size: 13px; color: var(--text-muted, #777); cursor: pointer; white-space: nowrap; position: relative; }
 .pp-seg span.on { background: var(--accent, #000); color: var(--on-accent, #fff); }
@@ -5266,3 +5265,12 @@ html body .rnp-sheet-table td .rnp-hvs { display: block; width: fit-content; max
 }
 /* «Штрафы»: обе цифры одного размера, две валюты строками */
 html body .pp-big.pp-two { font-size: 20px; line-height: 1.2; }
+
+/* Настройки: подписи карточек стоят по краю (класс .nrs-k делят склады, их поля сюда не нужны), «Открытый кабинет» в контуре без тени */
+html body #tab-settings .nrs-k { padding: 0; }
+html[data-theme] body #tab-settings .nrs-cab { background: transparent; color: var(--text-primary); border: 1px solid var(--text-primary); }
+/* РНП: период над таблицей ждёт данные плашкой с бликом, а не размытием */
+html.nr-period-busy body .rnp-sheet-table thead .rnp-th-month-stick { text-shadow: none; border-radius: 6px; background: var(--nrs-bg) 100% 0 / 300% 100% !important; animation: nrs-sh 1.5s linear infinite; }
+html body .ss-sb { gap: 6px; }
+@media (max-width: 768px) { html body .rps-tabs > .rnp-pin { background: transparent; } }
+html body .an2-retry { margin-left: 8px; height: 32px; padding: 0 14px; border: 1px solid var(--text-primary); border-radius: 999px; background: transparent; color: var(--text-primary); font: inherit; font-weight: 800; cursor: pointer; }

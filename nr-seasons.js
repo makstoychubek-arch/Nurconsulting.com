@@ -37,6 +37,7 @@
         return String(a.card_title || a.name || 'Без названия').trim() || 'Без названия';
     }
     function seasonOfFam(f, ov) { return (ov && ov[f]) || FAM_SEASON[f] || 'Всесезонные'; }
+    function plural(n, one, few, many) { var a = n % 10, b = n % 100; return n + ' ' + (b > 10 && b < 15 ? many : a === 1 ? one : a > 1 && a < 5 ? few : many); }
     // Группы моделей: [{t, s, arts:[{nm,img}], o, st}]; ov — ручные переносы {семейство: сезон}
     function build(arts, stock, ord, ov) {
         var g = {}, order = [];
@@ -86,7 +87,7 @@
         }).join('');
         var list = gs ? gs.filter(function (x) { return x.s === S.cur; }) : [], orders = list.reduce(function (a, x) { return a + x.o; }, 0);
         var body = !gs ? skelCards() : (list.length ? list.map(cardHtml).join('') : '<div class="ss-empty">В этом сезоне пока нет моделей</div>');
-        p.innerHTML = '<div class="ss-wrap"><div class="ss-main"><div class="ss-sh"><h2>' + S.cur + '</h2><span>' + (gs ? list.length + ' моделей · ' + orders + ' заказов за 7 дней' : '') + '</span></div><div class="ss-grid">' + body + '</div></div>' +
+        p.innerHTML = '<div class="ss-wrap"><div class="ss-main"><div class="ss-sh"><h2>' + S.cur + '</h2><span>' + (gs ? plural(list.length, 'модель', 'модели', 'моделей') + ' · ' + plural(orders, 'заказ', 'заказа', 'заказов') + ' за 7 дней' : '') + '</span></div><div class="ss-grid">' + body + '</div></div>' +
             '<div class="ss-side">' + side + '<div class="ss-note"><b>Автоматически.</b> Модель попадает в сезон по названию и категории. Перенос вручную: «⇄» на плитке.</div></div></div>';
         fit();
     }
