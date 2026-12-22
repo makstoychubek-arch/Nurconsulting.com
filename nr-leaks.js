@@ -94,7 +94,7 @@
             var r = await sb.rpc('rnp_logistics_by_art', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null });
             (r.data || []).forEach(function (x) { out[x.nm_id] = (out[x.nm_id] || 0) + num(x.d_sale) + num(x.d_cancel) + num(x.d_back); });
         } else {
-            var f = await root.NrSnap.all(function () { return sb.rpc('rnp_fin_by_nm', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null }); }, ['d', 'nm_id']);
+            var f = await root.NrSnap.byDays(function (a, b) { return sb.rpc('rnp_fin_by_nm', { p_cabinet: c, p_from: a, p_to: b, p_nm_ids: null }); }, from, to, ['d', 'nm_id']);
             (f.data || []).forEach(function (x) {
                 var v = k === 'pen' ? num(x.pen_dims) + num(x.pen_accept) + num(x.pen_sub) + num(x.pen_cancel) + num(x.pen_pvz) + num(x.pen_supply) + num(x.pen_other) : num(x.acceptance);
                 out[x.nm_id] = (out[x.nm_id] || 0) + v;

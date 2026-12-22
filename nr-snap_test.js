@@ -85,5 +85,12 @@ const F = [
     assert.strictEqual((await S.all(mk(4321, 2000))).data, null);
     seen.length = 0; await S.all(mk(3), ['d', 'nm_id']); assert.deepStrictEqual(seen, ['d', 'nm_id']);
 
+    // 9) период кусками по 14 дней: без дыр и повторов, ошибка куска это ошибка всего
+    const wins = [], byD = (bad) => (a, b) => { wins.push(a + '..' + b); const q = { order: () => q, range: () => Promise.resolve(bad === a ? { error: { message: 'x' } } : { data: [a, b], error: null }) }; return q; };
+    assert.deepStrictEqual((await S.byDays(byD(), '2026-10-21', '2026-12-21', ['d'])).data.length, 10);
+    assert.deepStrictEqual(wins, ['2026-10-21..2026-11-03', '2026-11-04..2026-11-17', '2026-11-18..2026-12-01', '2026-12-02..2026-12-15', '2026-12-16..2026-12-21']);
+    wins.length = 0; await S.byDays(byD(), '2026-12-21', '2026-12-21', ['d']); assert.deepStrictEqual(wins, ['2026-12-21..2026-12-21']);
+    assert.ok((await S.byDays(byD('2026-12-15'), '2026-12-01', '2026-12-28', ['d'])).error);
+
     console.log('nr-snap_test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

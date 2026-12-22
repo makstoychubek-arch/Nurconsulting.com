@@ -10,7 +10,7 @@ const day = (n) => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().s
     const srv = await serve(), browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
         const { page } = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, {
-            userId: ADMIN_ID, email: ADMIN_EMAIL, rpcs: { is_super_admin: true }, functions: { 'wb-proxy': async () => ({}) },
+            userId: ADMIN_ID, email: ADMIN_EMAIL, rpcs: { is_super_admin: true }, functions: { 'wb-proxy': async () => ({ success: true, data: { cards: [] }, cards: [] }) },
             tables: {
                 spaces: [{ id: 's0', user_id: ADMIN_ID, email: ADMIN_EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'М' }],
                 cabinets: [{ id: CAB, name: 'К', wb_token_set: true, user_id: ADMIN_ID }],
@@ -22,14 +22,33 @@ const day = (n) => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().s
         const cut = (rows, asked) => (r) => { const u = new URL(r.request().url()), f = +(u.searchParams.get('offset') || 0), n = Math.min(1000, +(u.searchParams.get('limit') || 1e9)); asked.push(f); return r.fulfill({ json: rows.slice(f, f + n), headers: { 'content-range': '0-0/*' } }); };
         const a1 = [], a2 = [];
         await page.route(/\/rest\/v1\/wb_stocks\?/, cut(Array.from({ length: 2778 }, (_, i) => ({ id: i, nm_id: 1001, quantity: 1, stock_scheme: 'fbo', warehouse_name: 'Склад', tech_size: 'S' })), a1));
-        await page.route(/\/rpc\/rnp_fin_by_nm/, cut(Array.from({ length: 28 }, (_, d) => day(28 - d)).flatMap((d) => nms.map((nm) => ({ d, nm_id: nm, acquiring: 10, compensation: 0, comm_base: 100, comm_true: 20, acceptance: 0 }))), a2));
+const spans = [], nmCalls = []; void a2;
+        await page.route(/\/rpc\/rnp_fin_by_nm/, (r) => {
+            const b = JSON.parse(r.request().postData() || '{}'); spans.push([b.p_from, b.p_to]);
+            const rows = Array.from({ length: 90 }, (_, d) => day(90 - d)).filter((d) => d >= b.p_from && d <= b.p_to).flatMap((d) => nms.map((nm) => ({ d, nm_id: nm, acquiring: 10, compensation: 0, comm_base: 100, comm_true: 20, acceptance: 0 })));
+            return cut(rows, a2)(r);
+        });
+        await page.route(/\/rpc\/cabinet_wb_nm_ids/, (r) => { nmCalls.push(1); return r.fulfill({ json: nms }); });
         await page.evaluate(() => localStorage.clear()); await page.evaluate(() => NrNav.go('dashboard')); await page.evaluate(() => document.dispatchEvent(new CustomEvent('cabinet-changed', { detail: {} })));
         const total = await page.waitForFunction((k) => { const m = Object.keys(localStorage).map((x) => { try { const o = JSON.parse(localStorage.getItem(x)); return o && o.stock && o.stock.fbo; } catch (e) { return 0; } }).filter(Boolean); return m[0]; }, 0, { timeout: 12000 }).then((h) => h.jsonValue());
         assert.strictEqual(total, 2778, 'остатки дашборда считают все строки'); console.log('ok   дашборд: остатки по всем 2778 строкам, а не по первой тысяче');
 
+        await page.evaluate(() => NrMp.set('wb')); await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('nr_rnp_arts_next_')).forEach((k) => localStorage.removeItem(k)));
         await page.reload(); await page.waitForFunction(() => window.NrNav && window.RNP && typeof showTab === 'function'); await page.evaluate(() => showTab('rnp'));
-        for (let i = 0; i < 60 && !a2.includes(1000); i++) await page.waitForTimeout(200);
-        assert.ok(a2.includes(0) && a2.includes(1000), 'вторая страница расходов по артикулам прочитана: ' + a2); console.log('ok   РНП: эквайринг и комиссия по артикулам читаются за весь период');
+        const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5 + 1;
+        const total28 = () => [...new Set(spans.map(String))].map((x) => x.split(',')).reduce((n, w) => n + days(w[0], w[1]), 0);
+        for (let i = 0; i < 60 && total28() < 28; i++) await page.waitForTimeout(200);
+        assert.ok(total28() >= 28 && spans.every((w) => days(w[0], w[1]) <= 14), 'период прочитан целиком, кусками по 14 дней: ' + JSON.stringify(spans));
+        assert.ok(a2.every((f) => f === 0), 'лишних страниц нет: ' + a2); console.log('ok   РНП: эквайринг и комиссия по артикулам за весь период, без лишних пересчётов в базе');
+
+        const rowSum = (n) => page.evaluate((n) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => ((x.children[0] || {}).innerText || '').trim() === n); return r ? Number(r.querySelector('td:last-child').innerText.replace(/[^\d-]/g, '')) : null; }, n);
+        for (let i = 0; i < 40 && !(await rowSum('Продажи − возврат')); i++) await page.waitForTimeout(200);
+        const gross = await rowSum('Сумма Продаж'), net = await rowSum('Продажи − возврат');
+        assert.ok(gross > 0 && net === gross / 50, 'продажи минус возвраты: ' + net + ' при продажах ' + gross); console.log('ok   РНП: «Продажи − возврат» по финотчёту (' + net + ')');
+
+        for (let i = 0; i < 50 && !nmCalls.length; i++) await page.waitForTimeout(200);
+        const once = nmCalls.length; await page.waitForTimeout(500); await page.reload(); await page.waitForFunction(() => window.RNP && typeof showTab === 'function'); await page.evaluate(() => showTab('rnp')); await page.waitForTimeout(6000);
+        assert.strictEqual(once, 1, 'первый заход ищет новые артикулы'); assert.strictEqual(nmCalls.length, 1, 'повторный заход не перечитывает все заказы кабинета'); console.log('ok   РНП: все заказы кабинета перечитываются раз в 6 часов, а не на каждом заходе');
 
         const promo = await page.evaluate(async () => {
             const wait = (ms) => new Promise((r) => setTimeout(r, ms)), host = document.createElement('div'); document.body.appendChild(host);

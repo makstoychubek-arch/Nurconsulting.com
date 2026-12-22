@@ -179,6 +179,7 @@ const RNP = (() => {
         { id: 'cash', label: 'Касса', color: '#1a73e8', rows: [
             { key: 'orders_sum',         label: 'Сумма Заказов',                    type: 'som', src: 'auto' },
             { key: 'sales_sum',          label: 'Сумма Продаж',                     type: 'som', src: 'auto' },
+            { key: 'sales_net',          label: 'Продажи − возврат',                type: 'som', src: 'calc' }, // от владельца, 22 декабря 2026
         ]},
         { id: 'funnel', label: 'Воронка', color: '#f59e0b', rows: [
             { key: 'organic_imp_pct',    label: 'Органика переходов %',             type: 'pct',  src: 'calc' },
@@ -2003,14 +2004,20 @@ const RNP = (() => {
     }
 
     /** Фоновая догрузка новых артикулов из каталога WB и из заказов.
-     *  Добавляем как активные, ничего не удаляем. */
+     *  Добавляем как активные, ничего не удаляем.
+     *  Не чаще раза в 6 часов на кабинет: база перечитывает для этого все заказы (до 6 с), и на каждом заходе
+     *  это мешало загрузке самих цифр. Ночью новые артикулы добавляет сервер, кнопка «Обновить» работает всегда. */
     async function _syncNewArticles(cabId) {
-        if (!_db || _cab !== cabId) return 0;
+        if (!_db || _cab !== cabId || _mp() !== 'wb') return 0;
+        const key = 'nr_rnp_arts_next_' + cabId, next = (h) => { try { localStorage.setItem(key, String(Date.now() + h * 3600e3)); } catch (e) { /* без памяти */ } };
+        try { if (Number(localStorage.getItem(key)) > Date.now()) return 0; } catch (e) { /* без памяти */ }
+        next(0.5); // если не получится, повторим через полчаса, а не на каждом заходе
         const fromCards = await _syncFromContentCards({
             silent: true, activateNew: true, activateCatalog: true, force: true,
         });
         if (_cab !== cabId) return 0;
         const fromOrders = await _syncFromOrders({ silent: true, activateNew: true, prune: false });
+        if (fromOrders.ok) next(6);
         const added = (fromCards.added || 0) + (fromOrders.added || 0);
         if (_cab !== cabId || !added) return 0;
         if (document.getElementById('tab-rnp')?.classList.contains('active')) {
@@ -3386,6 +3393,7 @@ const RNP = (() => {
         spp_pct: ['СПП %', 'Скидка постоянного покупателя WB: средняя по заказам дня.'],
         sales_count: ['Продажи', 'Выкупы из финотчёта WB: штуки со строкой «Продажа». Компенсации за возврат не считаются. Нажми на название строки — снизу раскроются продажи FBS и FBO.'],
         sales_sum: ['Сумма продаж', 'Цена продажи с учётом скидок WB × штуки из финотчёта.'],
+        sales_net: ['Сумма продаж − возврат', 'Реальная реализация: сумма продаж минус сумма возвратов по той же цене продавца. WB из финотчёта, день возврата тот, в который WB его провёл. Строка «Реализация» ниже считается от цены, которую заплатил покупатель, поэтому она меньше.'],
         avg_check: ['Средний чек', 'Сумма заказов ÷ количество заказов.'],
         price_base: ['Цена до скидки', 'Цена продавца до скидки (зачёркнутая), из заказов WB. В дни без заказов — последняя известная.'],
         disc_pct: ['Скидка продавца', 'Скидка продавца в % из заказов WB. Зелёным отмечены дни, когда она менялась.'],
@@ -6097,11 +6105,11 @@ const RNP = (() => {
     }
 
     const PEN_KEYS = ['pen_dims', 'pen_accept', 'pen_sub', 'pen_cancel', 'pen_pvz', 'pen_supply', 'pen_other'];
-    // Функция базы со строками «артикул × день»: ответ обрезается на 1000 строк, поэтому читаем все страницы.
+    // Функция базы со строками «артикул × день»: ответ обрезается на 1000 строк, поэтому читаем период кусками.
     // Раньше за 28 дней у кабинета с 50+ артикулами последние дни оставались без эквайринга, комиссии и разбивки логистики.
     function _rpcAll(name, args) {
-        const make = () => _db.rpc(name, args);
-        return Promise.resolve(window.NrSnap && window.NrSnap.all ? window.NrSnap.all(make, ['d', 'nm_id']) : make()).catch(error => ({ data: null, error }));
+        const make = (a, b) => _db.rpc(name, { ...args, p_from: a, p_to: b });
+        return Promise.resolve(window.NrSnap && window.NrSnap.byDays ? window.NrSnap.byDays(make, args.p_from, args.p_to, ['d', 'nm_id']) : make(args.p_from, args.p_to)).catch(error => ({ data: null, error }));
     }
 
     // Логистика по причинам (финотчёт WB) по артикулам и дням: раскрытие строки «Логистика» у отдельного артикула.
@@ -7051,7 +7059,7 @@ const RNP = (() => {
     ] };
     const _finDef = (key) => (key === 'ad_charged' ? (_mp() === 'ozon' ? FIN_SPLITS_OZ_AD : null) : FIN_SPLITS[key]);
     const DERIVED_SUM_KEYS = [
-        'orders_count','orders_sum','sales_count','sales_sum','orders_fbs','sales_fbs','returns_count','cancels_count','transit_count',
+        'orders_count','orders_sum','sales_count','sales_sum','sales_net','orders_fbs','sales_fbs','returns_count','cancels_count','transit_count',
         'impressions','clicks','basket_count','ad_impressions','ad_clicks','ad_basket','ad_orders','ad_spend','ad_revenue','fbs_ship_missing',
         'to_transfer','profit','net_payout','tax_sum','cost_price_val','giveaways','storage_sum',
         'realization','penalty_sum','delivery_sum','deduction_sum','storage_raw',
@@ -7191,6 +7199,7 @@ const RNP = (() => {
         FIN_SPLIT_KEYS.forEach(k => { m[k] = n(t[k]); });
         _logDerived(m);
         m.comm_base = n(t.comm_base); m.comm_true = n(t.comm_true);
+        if (t.comm_base != null) m.sales_net = m.comm_base;
         if (_ffShow && _mp() !== 'ozon') {
             const ex = n(_ffExtra[date]);
             const er = _rateFor(date, { wb_rate: m.wb_rate });
@@ -7559,6 +7568,9 @@ const RNP = (() => {
             ? (d.plan_orders_pct + d.plan_sales_pct) / 2
             : (d.plan_orders_pct || d.plan_sales_pct || 0);
         d.avg_check_sales = d.sales_count > 0 ? (d.sales_sum || 0) / d.sales_count : 0;
+        // Продажи минус возвраты по цене продавца. WB: comm_base (продажи − возвраты из финотчёта); Ozon: реализация уже без возвратов.
+        // Отчёт по дню ещё не прочитан, а продажи есть: «—», а не ноль.
+        d.sales_net = _mp() !== 'wb' && !d.comm_base ? (Number(d.realization) || 0) : (d.comm_base == null && d.sales_sum > 0 ? null : Number(d.comm_base) || 0);
         d.to_transfer_unit = d.sales_count > 0 ? (d.to_transfer || 0) / d.sales_count : 0;
         // ДРР как у WB: расход на рекламу от суммы заказов. Расход РК уже в сомах, заказы в рублях — переводим по курсу дня.
         const ordersSom = (d.orders_sum || 0) * er;
@@ -9765,7 +9777,7 @@ const RNP = (() => {
     // Финансовый отчёт WB (продажи, возвраты, реализация, логистика…) приходит после закрытия дня.
     // Для сегодняшней колонки там ещё нет данных — показываем «—», а не 0, который выглядит как ошибка.
     const FINANCE_DAY_KEYS = new Set([
-        'sales_count', 'sales_sum', 'avg_check_sales', 'plan_sales_pct', 'return_pct', 'buyout_pct', 'returns_count', 'cancels_count', 'buyout_fin_pct',
+        'sales_count', 'sales_sum', 'sales_net', 'avg_check_sales', 'plan_sales_pct', 'return_pct', 'buyout_pct', 'returns_count', 'cancels_count', 'buyout_fin_pct',
         'logistics_per_unit', 'logistics_pct', 'storage_pct', 'realization', 'to_transfer', 'to_transfer_unit',
         'delivery_sum', 'penalty_sum', 'storage_sum', 'deduction_sum', 'log_to_pvz_avg',
         'acceptance_sum', 'to_withdraw', 'acquiring_sum', 'compensation_sum', 'additional_sum', 'wb_commission', 'other_net_sum', 'other_disp', 'cost_price_val', 'profit', 'profit_per_unit', 'margin_pct', 'roi_pct',
@@ -9876,7 +9888,7 @@ const RNP = (() => {
     //    чтобы один выброс (ROAS 1 273 при расходе 2 сома) не обесцвечивал остальные дни.
     // low — чем меньше, тем зеленее (стоимости, доли расходов), high — чем больше, тем зеленее.
     const SCALE_DIR = {
-        orders_sum: 'high', sales_sum: 'high', avg_check: 'high', avg_check_sales: 'high',
+        orders_sum: 'high', sales_sum: 'high', sales_net: 'high', avg_check: 'high', avg_check_sales: 'high',
         organic_imp_pct: 'high', clicks: 'high', basket_pct: 'high', basket_count: 'high', orders_conv_pct: 'high', cro_pct: 'high',
         ad_ctr: 'high', ad_cro: 'high',
         realization: 'high', to_transfer: 'high', to_transfer_unit: 'high', profit_per_unit: 'high', roi_pct: 'high',

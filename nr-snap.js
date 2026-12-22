@@ -179,7 +179,19 @@
         return { data: out, error: null };
     }
 
-    var api = { all: all, fetchRows: fetchRows, plan: plan, applyFilters: applyFilters, unpack: unpack, _reset: function () { mem.clear(); inflight.clear(); disabled = false; pausedUntil = 0; } };
+    /** Функция базы со строками по дням: читаем период кусками по 14 дней. Кусок помещается в один ответ (до 1000 строк),
+     *  и база не пересчитывает весь период заново ради каждой страницы. make(с, по) возвращает новый запрос. */
+    async function byDays(make, from, to, cols) {
+        var DAY = 864e5, list = [], out = [], end = Date.parse(to);
+        for (var t = Date.parse(from); t <= end; t += 14 * DAY) list.push([new Date(t).toISOString().slice(0, 10), new Date(Math.min(end, t + 13 * DAY)).toISOString().slice(0, 10)]);
+        for (var i = 0; i < list.length; i += 2) {
+            var res = await Promise.all(list.slice(i, i + 2).map(function (w) { return all(function () { return make(w[0], w[1]); }, cols); }));
+            for (var j = 0; j < res.length; j++) { if (res[j].error) return res[j]; out = out.concat(res[j].data); }
+        }
+        return { data: out, error: null };
+    }
+
+    var api = { all: all, byDays: byDays, fetchRows: fetchRows, plan: plan, applyFilters: applyFilters, unpack: unpack, _reset: function () { mem.clear(); inflight.clear(); disabled = false; pausedUntil = 0; } };
     root.NrSnap = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
