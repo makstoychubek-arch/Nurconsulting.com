@@ -55,7 +55,7 @@
     function outOf(v) { return v[2] - v[3] - v[4] - v[5] - v[6] - v[7]; }
     function columns(m, view, per) {
         if (view === 'd') return m.d.filter(function (c) { return c.a.slice(0, 7) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, h: String(+c.a.slice(8)), tax: outOf(c.v) * taxRate(c.a) }; });
-        var w = m.w.filter(function (c) { return per === 'all' || c.a.slice(0, 4) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, paid: c.paid, h: c.a.slice(8) + '–' + c.b.slice(8), tax: outOf(c.v) * taxRate(c.a) }; });
+        var w = m.w.filter(function (c) { return per === 'all' || c.a.slice(0, 4) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, paid: c.paid, h: c.a === c.b ? dm(c.a) : dm(c.a) + '–' + dm(c.b), tax: outOf(c.v) * taxRate(c.a) }; });
         if (view === 'w') return w;
         var o = {}, r = [];
         w.forEach(function (c) { var k = c.a.slice(0, 7), x = o[k]; if (!x) { x = o[k] = { a: k + '-01', b: monthEnd(k + '-01'), v: zero(), h: MN[+k.slice(5) - 1], tax: 0 }; r.push(x); } x.v = add(x.v, c.v); x.tax += c.tax; });
@@ -143,6 +143,7 @@
     function pc(x) { return isFinite(x) ? (x * 100).toFixed(1).replace('.', ',').replace('-', '−') + '%' : ''; }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt() + ';'; }); }
     function dm(s) { return s.slice(8) + '.' + s.slice(5, 7); }
+    function dmy(s) { return dm(s) + '.' + s.slice(0, 4); }
     function V(i) { return function (c) { return c.v[i]; }; }
     function share(f) { return function (c) { return f(c) / c.v[0]; }; }
     // [вид строки, раздел, название, формула, формат]: s раздел, k итог, n чистая прибыль, e расход (вводится)
@@ -164,7 +165,7 @@
     function tableHtml(cs, wait) {
         var g = '', i = 0, sk = '<i class="nr-skel frp-w"></i>', tot = total(cs), q = total(withQty(cs));
         while (i < cs.length) { var n = S.view === 'm' ? 4 : 7, k = cs[i].a.slice(0, n), j = i; while (j < cs.length && cs[j].a.slice(0, n) === k) j++; g += '<th class="m" colspan="' + (j - i) + '">' + (n === 4 ? k : MF[+k.slice(5) - 1] + ' ' + k.slice(0, 4)) + '</th>'; i = j; }
-        var h = '<thead><tr><th class="l"></th><th class="t"></th>' + g + '</tr><tr><th class="l">Показатель</th><th class="t">ИТОГ</th>' + cs.map(function (c) { return '<th>' + c.h + '</th>'; }).join('') + '</tr></thead><tbody>';
+        var h = '<thead><tr><th class="l"></th><th class="t"></th>' + g + '</tr><tr><th class="l">Показатель</th><th class="t">ИТОГ</th>' + cs.map(function (c) { return S.view === 'w' ? '<th title="Отчёт WB с ' + dmy(c.a) + ' по ' + dmy(c.b) + '">' + c.h + '</th>' : '<th>' + c.h + '</th>'; }).join('') + '</tr></thead><tbody>';
         if (S.view === 'w') h += '<tr><td class="l">Выплачено</td><td class="t"></td>' + cs.map(function (c) { return '<td><button type="button" class="frp-ok" data-pd="' + c.a + '" aria-pressed="' + !!c.paid + '" aria-label="Выплачено, неделя с ' + dm(c.a) + '">' + (c.paid ? '✓' : '') + '</button></td>'; }).join('') + '</tr>';
         ROWS.forEach(function (r) {
             var kind = r[0], sec = r[1], f = r[3], t = r[4];
@@ -194,7 +195,9 @@
         if (!box.querySelector('.frp-t')) box.innerHTML = '<table class="frp-t"></table>';
         cs.forEach(function (c) { c.op = exp(S.e, c.a, c.b); c.k = calc(c.v, c.op, c.tax); });
         host.querySelector('.frp-pills').innerHTML = pills(total(cs), wait);
-        box.querySelector('.frp-t').innerHTML = tableHtml(cs, wait);
+        var tb = box.querySelector('.frp-t'); tb.innerHTML = tableHtml(cs, wait);
+        // Граница между месяцами: линия слева у первой колонки месяца
+        if (S.view === 'w') Array.prototype.forEach.call(tb.rows, function (tr) { if (tr.cells.length === cs.length + 2) cs.forEach(function (c, i) { if (i && c.a.slice(0, 7) !== cs[i - 1].a.slice(0, 7)) tr.cells[i + 2].classList.add('mb'); }); });
         if (keep && !S.first) { box.scrollLeft = x; box.scrollTop = y; } else { box.scrollLeft = 1e6; if (!keep) box.scrollTop = 0; }
         if (!wait) S.first = false;
     }
