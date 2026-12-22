@@ -22,6 +22,23 @@ const tables = {
         await see('РНП – Общий', () => NrNav.go('rnp', 'rnp')); await page.waitForSelector('#rnp-sheet-tabs .rnp-vpill', { state: 'attached' });
         await see('РНП – Логистика', click, '#rnp-sheet-tabs .rnp-tab-logi');
         await see('РНП – Общий', click, '#rnp-sheet-tabs .rnp-tab-general');
+        if (!phone) {
+            // подсказка сайта забирает title у значка при наведении: название не должно стать «null»
+            await page.hover('#rnp-sheet-tabs .rnp-tab-general'); await page.waitForTimeout(400);
+            await see('РНП – Общий', () => NrNav.refresh());
+            await see('РНП – План/факт', click, '#rnp-sheet-tabs [onclick="RNP.openPlanFact()"]');
+            await page.screenshot({ path: '/tmp/ttl-pf.png' });
+            await see('РНП – Планирование', click, '#tab-rnp-planfact .nrp-b[title="Планирование"]');
+            await page.screenshot({ path: '/tmp/ttl-pl.png' });
+            await see('РНП – Логистика', click, '#tab-rnp-planning .nrp-b[title="Логистика"]');
+            await see('РНП – Общий', click, '#rnp-sheet-tabs .rnp-tab-general');
+            await page.screenshot({ path: '/tmp/ttl-g.png' });
+            await page.hover('.rail-btn[data-tab="rnp"]'); await page.waitForTimeout(700);
+            if (await page.evaluate(() => !!document.querySelector('#fly-rnp.visible') || document.body.classList.contains('flyout-expanded'))) bad.push('у РНП при наведении выходит список');
+            await see('Товары – Юнит-экономика', () => NrNav.go('rnp', 'prices'));
+            await page.click('.rail-btn[data-tab="rnp"]:not([data-go])');
+            await see('РНП – Общий', () => 0);
+        }
         await see('Товары – Юнит-экономика', () => NrNav.go('rnp', 'prices'));
         if (phone) await page.screenshot({ path: '/tmp/ttl-m.png' });
         await see('Товары – Маркировка', () => document.querySelector('#tab-rnp .rp-subtabs [data-vw="gtin"]').click());

@@ -5482,3 +5482,13 @@ html body #nr-hub { display: none; }
   html body #nr-hub .hub-dayc .hub-two { margin-top: 12px; }
   html body #nr-hub .hub-st { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; align-items: center; } html body #nr-hub .hub-st b { display: block; font-size: 19px; font-weight: 900; white-space: nowrap; } html body #nr-hub .hub-st span { font-size: 11px; line-height: 1.2; color: var(--text-muted); }
 }
+
+/* РНП: пять значков в переключателе той же ширины (Общий, По артикулам, Логистика, План/факт, Планирование), кнопка «‹ РНП» на ПК не нужна (владелец, 22 декабря 2026) */
+@media (min-width: 769px) {
+  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab, html body .nrp-rnp .nrp-pill .nrp-b { width: auto; min-width: 0; flex: 1 1 0; }
+  html body #rnp-sheet-tabs .rnp-vpill, html body .tab-content > .nrp-rnp > .nrp-pill { width: 182px; }
+  html body .rnp-pfp-host > .pf-bar { display: none !important; }
+  html body #tab-rnp-planning .ps-tabs .ps-back { display: none !important; }
+  html body #rnp-pfp-host { height: calc((100dvh - 178px) / var(--nr-zoom, 1)); }
+}
+@media (max-width: 768px) { html body .tab-content > .nrp-rnp { display: none; } }
