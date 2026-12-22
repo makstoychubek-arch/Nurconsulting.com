@@ -159,7 +159,27 @@
         }
     }
 
-    var api = { fetchRows: fetchRows, plan: plan, applyFilters: applyFilters, unpack: unpack, _reset: function () { mem.clear(); inflight.clear(); disabled = false; pausedUntil = 0; } };
+    /** База отдаёт не больше 1000 строк за запрос, какой бы limit ни стоял. Читаем до конца, страницами:
+     *  make() возвращает новый запрос, cols это порядок строк (уникальный). Ответ того же вида: { data, error }. */
+    async function all(make, cols) {
+        var STEP = 1000, out = [];
+        var page = function (i) {
+            var q = make(); (cols || ['id']).forEach(function (c) { q = q.order(c, { ascending: true }); });
+            return Promise.resolve(q.range(i * STEP, i * STEP + STEP - 1)).catch(function (e) { return { error: e }; });
+        };
+        for (var from = 0, width = 1; from < 60; from += width, width = 3) {
+            var idx = []; for (var k = 0; k < width; k++) idx.push(from + k);
+            var res = await Promise.all(idx.map(page));
+            for (var j = 0; j < res.length; j++) {
+                if (!res[j] || res[j].error) return { data: null, error: (res[j] && res[j].error) || new Error('нет ответа') };
+                var d = res[j].data || []; out = out.concat(d);
+                if (d.length < STEP) return { data: out, error: null };
+            }
+        }
+        return { data: out, error: null };
+    }
+
+    var api = { all: all, fetchRows: fetchRows, plan: plan, applyFilters: applyFilters, unpack: unpack, _reset: function () { mem.clear(); inflight.clear(); disabled = false; pausedUntil = 0; } };
     root.NrSnap = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

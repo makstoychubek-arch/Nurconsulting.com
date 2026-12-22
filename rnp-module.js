@@ -5861,7 +5861,7 @@ const RNP = (() => {
     function _populateDataCacheFromDaily(dailyRows, nmIds, cal, settings) {
         const dateSet = new Set(_calAllDates(cal));
         const idSet = new Set((nmIds || []).map(Number));
-        const today = new Date().toISOString().split('T')[0];
+        const today = _wbTodayStr();
 
         (nmIds || []).forEach(id => { _dataCache[id] = _dataCache[id] || {}; });
 
@@ -5912,7 +5912,7 @@ const RNP = (() => {
     function _populateDataCacheFromOrders(orders, nmIds, cal, settings) {
         const dateSet = new Set(_calAllDates(cal));
         const idSet = new Set((nmIds || []).map(Number));
-        const today = new Date().toISOString().split('T')[0];
+        const today = _wbTodayStr();
 
         (nmIds || []).forEach(id => { _dataCache[id] = _dataCache[id] || {}; });
 
@@ -5989,7 +5989,7 @@ const RNP = (() => {
             const FT = (typeof window !== 'undefined' && window.FfTerms) || null;
             const lastDate = allDates[allDates.length - 1];
             const [splitRes, setRes, rateRes, termRes, fbsStocks, fbsOrders] = await Promise.all([
-                _mp() === 'ozon' ? Promise.resolve({ data: [] }) : _db.rpc('rnp_fbs_split', { p_cabinet: _cab, p_from: allDates[0], p_to: lastDate }),
+                _mp() === 'ozon' ? Promise.resolve({ data: [] }) : _rpcAll('rnp_fbs_split', { p_cabinet: _cab, p_from: allDates[0], p_to: lastDate }),
                 Promise.resolve(_db.from('ff_settings').select('rnp_show_ff').eq('cabinet_id', _cab).maybeSingle()).catch(() => null),
                 Promise.resolve(_db.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).range(0, 120)).catch(() => null),
                 FT ? Promise.resolve(_db.from('ff_terms').select('ff_name,kind,value,daily_cap,fx_rate,date_from,date_to').eq('cabinet_id', _cab).range(0, 999)).catch(e => ({ error: e })) : null,
@@ -6097,6 +6097,13 @@ const RNP = (() => {
     }
 
     const PEN_KEYS = ['pen_dims', 'pen_accept', 'pen_sub', 'pen_cancel', 'pen_pvz', 'pen_supply', 'pen_other'];
+    // Функция базы со строками «артикул × день»: ответ обрезается на 1000 строк, поэтому читаем все страницы.
+    // Раньше за 28 дней у кабинета с 50+ артикулами последние дни оставались без эквайринга, комиссии и разбивки логистики.
+    function _rpcAll(name, args) {
+        const make = () => _db.rpc(name, args);
+        return Promise.resolve(window.NrSnap && window.NrSnap.all ? window.NrSnap.all(make, ['d', 'nm_id']) : make()).catch(error => ({ data: null, error }));
+    }
+
     // Логистика по причинам (финотчёт WB) по артикулам и дням: раскрытие строки «Логистика» у отдельного артикула.
     async function _mergeLogSplit(nmIds, cal) {
         if (_mp() === 'ozon' || !nmIds.length) return;
@@ -6104,14 +6111,14 @@ const RNP = (() => {
         if (!allDates.length) return;
         const cab0 = _cab, idSet = new Set(nmIds.map(Number));
         try {
-            const { data, error } = await _db.rpc('rnp_log_split_by_nm', {
-                p_cabinet: cab0, p_from: allDates[0], p_to: allDates[allDates.length - 1], p_nm_ids: nmIds.map(Number),
-            });
+            const args = { p_cabinet: cab0, p_from: allDates[0], p_to: allDates[allDates.length - 1], p_nm_ids: nmIds.map(Number) };
+            const finP = _rpcAll('rnp_fin_by_nm', args); // оба запроса сразу, а не по очереди
+            const { data, error } = await _rpcAll('rnp_log_split_by_nm', args);
             if (error) throw error;
             if (cab0 !== _cab) return;
             idSet.forEach(nm => allDates.forEach(d => { const row = _dataCache[nm] && _dataCache[nm][d]; if (row) { row.log_sale = 0; row.log_cancel_to = 0; row.log_cancel_from = 0; row.log_return = 0; row.log_other = 0; } }));
             try {
-                const { data: fz, error: fzErr } = await _db.rpc('rnp_fin_by_nm', { p_cabinet: cab0, p_from: allDates[0], p_to: allDates[allDates.length - 1], p_nm_ids: nmIds.map(Number) });
+                const { data: fz, error: fzErr } = await finP;
                 if (fzErr) throw fzErr;
                 if (cab0 !== _cab) return;
                 idSet.forEach(nm => allDates.forEach(d => { const row = _dataCache[nm] && _dataCache[nm][d]; if (row) { row.acquiring_sum = 0; row.compensation_sum = 0; row.comm_base = 0; row.comm_true = 0; row.acceptance_sum = 0; PEN_KEYS.forEach(k => { row[k] = 0; }); } }));
@@ -6486,7 +6493,7 @@ const RNP = (() => {
 
     async function _saveManualRate(rate) {
         if (!_db || !(rate > 0)) return;
-        const date = new Date().toISOString().split('T')[0];
+        const date = _wbTodayStr(); // ночью по UTC ещё вчера: курс не должен перезаписать вчерашний
         const { error } = await _db.from('exchange_rates')
             .upsert({ pair: 'RUB_KGS', date, rate, source: 'manual' }, { onConflict: 'pair,date' });
         if (error) { console.warn('[RNP] exchange_rates save:', error.message); return; }
@@ -6555,7 +6562,7 @@ const RNP = (() => {
         const nmIds = active.map(a => a.nm_id);
         const cal = _buildCalendar();
         const allDates = _calAllDates(cal);
-        const today = new Date().toISOString().split('T')[0];
+        const today = _wbTodayStr();
         const dateFrom = allDates[0] || '2026-01-01';
         const dateTo = allDates[allDates.length - 1] || today;
 
@@ -6695,11 +6702,6 @@ const RNP = (() => {
     }
 
     // ─── HISTORICAL ORDERS SYNC (from wb_orders table) ───────────────────────
-    function _ordersHistoryDateFrom() {
-        const now = new Date();
-        return new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split('T')[0];
-    }
-
     function _aggregateOrdersToDaily(orders, nmId) {
         const byDate = {};
         (orders || []).forEach(o => {
@@ -6743,8 +6745,8 @@ const RNP = (() => {
     // Fetch ONCE per cabinet (no nmId filter), filter client-side per article.
     async function _fetchFinanceAgg(nmId) {
         const now = new Date();
-        const dateFrom = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split('T')[0];
-        const dateTo   = now.toISOString().split('T')[0];
+        const dateTo   = _wbTodayStr(now);
+        const dateFrom = _wbTodayStr(new Date(Date.UTC(+dateTo.slice(0, 4), +dateTo.slice(5, 7) - 2, 1, 12)));
         const cacheKey = `${_cab}_${dateFrom}_${dateTo}`;
         const filterRows = rows => rows.filter(r => String(r.nm_id) === String(nmId));
 
@@ -7152,7 +7154,7 @@ const RNP = (() => {
     }
 
     function _cabinetDayDerived(active, date) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = _wbTodayStr();
         const parts = active.map(a => {
             const raw = _dataCache[a.nm_id]?.[date] || (date > today ? null : {
                 date, orders_count: 0, orders_sum: 0, sales_count: 0, sales_sum: 0,

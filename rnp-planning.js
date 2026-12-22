@@ -52,6 +52,8 @@
     }
     function metric() { return METRICS.filter(function (m) { return m.id === st.metric; })[0]; }
 
+    function todayMsk() { return new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); } // день WB, а не UTC
+
     async function loadPlans() {
         var cur = st, weeks = cur.weeks;
         var from = weeks[0].start, to = weeks[weeks.length - 1].end;
@@ -576,7 +578,7 @@
             var cur = st; if (!cur || !cur.factsFn || !cur.sheet) return;
             var nms = []; cur.sheet.blocks.forEach(function (b) { nms.push(b.nm); (b.colors || []).forEach(function (c) { nms.push(c.nm); }); }); nms = nms.filter(function (v, i) { return v && nms.indexOf(v) === i; });
             if (!nms.length) { cur.facts = {}; return; }
-            var weeks = sheetWeeks(cur.sheet.start, cur.sheet.count), today = new Date().toISOString().slice(0, 10);
+            var weeks = sheetWeeks(cur.sheet.start, cur.sheet.count), today = todayMsk();
             var to = weeks[weeks.length - 1].end < today ? weeks[weeks.length - 1].end : today;
             if (weeks[0].start > to) { cur.facts = {}; return; }
             try { cur.facts = await cur.factsFn(nms, weeks[0].start, to); } catch (e) { if (root.console) console.warn('[planning] facts', e && e.message); return; }
@@ -968,7 +970,7 @@
             document.body.appendChild(overlay);
         }
         var key = String(opts.monthKey || '').slice(0, 7);
-        if (!/^\d{4}-\d{2}$/.test(key)) key = new Date().toISOString().slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(key)) key = todayMsk().slice(0, 7);
         st = { factsFn: opts.facts || null, facts: {}, db: opts.db, cab: opts.cabinetId, articles: opts.articles || [], monthKey: key, weeks: weeksOf(key), metric: 'planned_orders', plans: {}, query: '', host: (overlay || ph).firstChild, pageHost: ph, view: ph ? savedView() : 'rnp', onSaved: opts.onSaved };
         var evHost = overlay || ph;
         st._h = onEvent;

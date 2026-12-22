@@ -78,5 +78,12 @@ const F = [
     assert.strictEqual(await S.fetchRows(db, 'rnp_daily_data', F, '*'), null);
     assert.deepStrictEqual(calls, []);
 
+    // 8) ответ базы обрезан на 1000 строк: all() дочитывает до конца в порядке cols, ошибка любой страницы это ошибка всего
+    const big = Array.from({ length: 4321 }, (_, i) => ({ id: i })), seen = [];
+    const mk = (n, bad) => () => { const q = { order: (c) => { seen.push(c); return q; }, range: (f, t) => Promise.resolve(bad === f ? { error: { message: 'x' } } : { data: big.slice(0, n).slice(f, Math.min(t, f + 999) + 1), error: null }) }; return q; };
+    for (const n of [0, 5, 999, 1000, 1001, 4000, 4321]) assert.deepStrictEqual((await S.all(mk(n))).data.map((x) => x.id), big.slice(0, n).map((x) => x.id), 'строк ' + n);
+    assert.strictEqual((await S.all(mk(4321, 2000))).data, null);
+    seen.length = 0; await S.all(mk(3), ['d', 'nm_id']); assert.deepStrictEqual(seen, ['d', 'nm_id']);
+
     console.log('nr-snap_test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

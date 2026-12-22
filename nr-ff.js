@@ -100,11 +100,16 @@
         return { used: used, left: (Number(amount) || 0) - used };
     }
     // Списания с депозита за окно [as_of + 1 день; сегодня] по одному ФФ — тем же расчётом, что и карточка.
+    // Разбивка по артикулам и дням за длинный период не помещается в 1000 строк одного ответа: читаем до конца
+    function fbsSplit(db, cab, from, to) {
+        var make = function () { return db.rpc('rnp_fbs_split', { p_cabinet: cab, p_from: from, p_to: to }); };
+        return typeof window !== 'undefined' && window.NrSnap ? window.NrSnap.all(make, ['d', 'nm_id']) : make();
+    }
     async function depositCalc(db, cab, dep, shares, snapshot) {
         var T = T0(), from = T.addDays(dep.as_of, 1), end = today();
         if (from > end) return depositLeft(dep.amount, null);
         var res = await Promise.all([
-            db.rpc('rnp_fbs_split', { p_cabinet: cab, p_from: from, p_to: end }),
+            fbsSplit(db, cab, from, end),
             db.from('ff_adjustments').select('*').eq('cabinet_id', cab).gte('adj_date', from).lte('adj_date', end).range(0, 999),
             termsData(db, cab, from, end).catch(function () { return { terms: [], daily: {} }; }),
             fbsOrders(db, cab, T.addDays(from, -1), end),
@@ -438,7 +443,7 @@
         var end = to > today() ? today() : to;
         await loadGroups(db, cab);
         var res = await Promise.all([
-            end >= from ? db.rpc('rnp_fbs_split', { p_cabinet: cab, p_from: from, p_to: end }) : Promise.resolve({ data: [] }),
+            end >= from ? fbsSplit(db, cab, from, end) : Promise.resolve({ data: [] }),
             db.from('ff_adjustments').select('*').eq('cabinet_id', cab).gte('adj_date', from).lte('adj_date', to).order('adj_date', { ascending: false }).range(0, 999),
             fbsStocks(db, cab),
             termsData(db, cab, from, end).catch(function () { return { terms: [], daily: {} }; }),

@@ -305,7 +305,8 @@
             rec.list.forEach(function (a) { rec.by[a.nm_id] = a; });
             rec.loaded = true; return rec;
         }).catch(function () { delete S.arts[cabId]; rec.loaded = true; return rec; }).then(function () {
-            return Promise.resolve(db().from('wb_stocks').select('nm_id,quantity').eq('cabinet_id', cabId).range(0, 4999)).then(function (r) {
+            return window.NrSnap.all(function () { return db().from('wb_stocks').select('nm_id,quantity').eq('cabinet_id', cabId); }).then(function (r) {
+                if (r.error) return;
                 var st = {}; (r.data || []).forEach(function (x) { st[x.nm_id] = (st[x.nm_id] || 0) + (Number(x.quantity) || 0); }); rec.stock = st;
             }).catch(function () { /* остатки не критичны */ }).then(function () { return rec; });
         });

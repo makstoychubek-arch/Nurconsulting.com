@@ -167,7 +167,7 @@
         var sb = db(), c = cab(); if (!sb || !c) return Promise.resolve();
         var key = 'f' + c; if (inflight[key]) return inflight[key];
         var to = today(), from = addDays(to, -(DAYS - 1));
-        var wbQ = Promise.resolve(sb.from('raw_finance_report').select('rrd_id,rr_dt,supplier_oper_name,bonus_type_name,penalty,deduction,storage_fee,acceptance,nm_id,sa_name').eq('cabinet_id', c).gte('rr_dt', from).lte('rr_dt', to).in('supplier_oper_name', ['Штраф', 'Удержание', 'Хранение', 'Услуга по обработке Товара']).limit(3000)).then(function (r) { return r.error ? null : (r.data || []); }).catch(function () { return null; });
+        var wbQ = root.NrSnap.all(function () { return sb.from('raw_finance_report').select('rrd_id,rr_dt,supplier_oper_name,bonus_type_name,penalty,deduction,storage_fee,acceptance,nm_id,sa_name').eq('cabinet_id', c).gte('rr_dt', from).lte('rr_dt', to).in('supplier_oper_name', ['Штраф', 'Удержание', 'Хранение', 'Услуга по обработке Товара']); }, ['rrd_id']).then(function (r) { return r.error ? null : (r.data || []); }).catch(function () { return null; });
         var ozQ = Promise.resolve(sb.from('ozon_operations_daily').select('d,op_type,op_name,amount,cnt').eq('cabinet_id', c).gte('d', from).lte('d', to).limit(2000)).then(function (r) { return r.error ? null : (r.data || []); }).catch(function () { return null; });
         inflight[key] = Promise.all([wbQ, ozQ]).then(function (a) {
             inflight[key] = null;
