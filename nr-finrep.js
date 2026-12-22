@@ -13,7 +13,8 @@
     function shift(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
     function days(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1; }
     function monthEnd(d) { return new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).toISOString().slice(0, 10); }
-    // Неделя отчёта: пн–вс, на стыке месяцев режется (так же WB делит отчёты)
+    function monday(d) { return shift(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7)); }
+    // Кусок недели внутри одного месяца: из кусков складываются и точные календарные месяцы, и целые недели
     function weekEnd(d) { var w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7, e = shift(d, 6 - w), m = monthEnd(d); return e < m ? e : m; }
     function add(a, b) { return a.map(function (x, i) { return x + b[i]; }); }
     function zero() { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
@@ -53,12 +54,19 @@
     function exp(list, a, b, cat) { return list.reduce(function (s, e) { return s + (!cat || catOf(e) === cat ? part(e, a, b) : 0); }, 0); }
     function calc(v, op, tax) { var out = v[2] - v[3] - v[4] - v[5] - v[6] - v[7], gr = out - v[8]; return { out: out, gr: gr, tax: tax, net: gr - tax - op }; }
     function outOf(v) { return v[2] - v[3] - v[4] - v[5] - v[6] - v[7]; }
-    function columns(m, view, per) {
-        if (view === 'd') return m.d.filter(function (c) { return c.a.slice(0, 7) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, h: String(+c.a.slice(8)), tax: outOf(c.v) * taxRate(c.a) }; });
-        var w = m.w.filter(function (c) { return per === 'all' || c.a.slice(0, 4) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, paid: c.paid, h: c.a.slice(8) + '–' + c.b.slice(8), tax: outOf(c.v) * taxRate(c.a) }; });
-        if (view === 'w') return w;
+    /** Недели на экране всегда целые, пн–вс, как еженедельный отчёт WB: куски со стыка месяцев склеены. Неделя стоит в месяце своего понедельника. */
+    function fullWeeks(w) {
         var o = {}, r = [];
-        w.forEach(function (c) { var k = c.a.slice(0, 7), x = o[k]; if (!x) { x = o[k] = { a: k + '-01', b: monthEnd(k + '-01'), v: zero(), h: MN[+k.slice(5) - 1], tax: 0 }; r.push(x); } x.v = add(x.v, c.v); x.tax += c.tax; });
+        w.forEach(function (c) { var k = monday(c.a), x = o[k]; if (!x) { x = o[k] = { a: k, b: shift(k, 6), v: zero(), h: k.slice(8) + '–' + shift(k, 6).slice(8), tax: 0, paid: true }; r.push(x); } x.v = add(x.v, c.v); x.tax += outOf(c.v) * taxRate(c.a); x.paid = x.paid && !!c.paid; });
+        return r;
+    }
+    function inYear(per) { return function (c) { return per === 'all' || c.a.slice(0, 4) === per; }; }
+    function columns(m, view, per) {
+        if (view === 'w') return fullWeeks(m.w).filter(inYear(per));
+        if (view === 'd') return m.d.filter(function (c) { return c.a.slice(0, 7) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, h: String(+c.a.slice(8)), tax: outOf(c.v) * taxRate(c.a) }; });
+        var w = m.w.filter(inYear(per));
+        var o = {}, r = [];
+        w.forEach(function (c) { var k = c.a.slice(0, 7), x = o[k]; if (!x) { x = o[k] = { a: k + '-01', b: monthEnd(k + '-01'), v: zero(), h: MN[+k.slice(5) - 1], tax: 0 }; r.push(x); } x.v = add(x.v, c.v); x.tax += outOf(c.v) * taxRate(c.a); });
         return r;
     }
     // Штук в перенесённых неделях 2025 года нет: средний чек и прибыль на штуку считаем только по неделям, где они есть
@@ -130,12 +138,12 @@
         Promise.resolve(sb().from('fin_expenses').delete().eq('id', id).select('id')).then(function (r) { if (r.error || !(r.data || []).length) throw new Error('no'); if (cab === S.cab) remember(); })
             .catch(function () { delete S.gone[id]; if (cab === S.cab) { S.e = S.e.concat(row); changed(); } toast('error', 'Расход не удалился', 'Попробуйте ещё раз.'); });
     }
-    function setPaid(a) {
-        var c = S.m && S.m.w.filter(function (x) { return x.a === a; })[0], cab = S.cab; if (!c) return;
-        c.paid = !c.paid; draw(true); var now = c.paid;
-        Promise.resolve(sb().from('fin_weeks').upsert({ cabinet_id: cab, a: c.a, b: c.b, paid: now }, { onConflict: 'cabinet_id,a' })).then(function (r) { if (r.error) throw r.error;
-            if (cab !== S.cab || !S.raw) return; var w = S.raw.w.filter(function (x) { return x.a === a; })[0]; if (w) w.paid = now; else S.raw.w.push({ a: c.a, b: c.b, paid: now, v: null }); remember(); })
-            .catch(function () { if (cab === S.cab) { c.paid = !now; draw(true); } toast('error', 'Отметка не сохранилась', 'Нажмите ещё раз.'); });
+    function setPaid(a) {   // отметка целой недели ставится всем её кускам
+        var l = S.m ? S.m.w.filter(function (x) { return monday(x.a) === a; }) : [], cab = S.cab; if (!l.length) return;
+        var was = l.map(function (c) { return c.paid; }), now = !was.every(Boolean); l.forEach(function (c) { c.paid = now; }); draw(true);
+        Promise.resolve(sb().from('fin_weeks').upsert(l.map(function (c) { return { cabinet_id: cab, a: c.a, b: c.b, paid: now }; }), { onConflict: 'cabinet_id,a' })).then(function (r) { if (r.error) throw r.error;
+            if (cab !== S.cab || !S.raw) return; l.forEach(function (c) { var w = S.raw.w.filter(function (x) { return x.a === c.a; })[0]; if (w) w.paid = now; else S.raw.w.push({ a: c.a, b: c.b, paid: now, v: null }); }); remember(); })
+            .catch(function () { if (cab === S.cab) { l.forEach(function (c, i) { c.paid = was[i]; }); draw(true); } toast('error', 'Отметка не сохранилась', 'Нажмите ещё раз.'); });
     }
 
     /* ───── ТАБЛИЦА ───── */
@@ -194,7 +202,9 @@
         if (!box.querySelector('.frp-t')) box.innerHTML = '<table class="frp-t"></table>';
         cs.forEach(function (c) { c.op = exp(S.e, c.a, c.b); c.k = calc(c.v, c.op, c.tax); });
         host.querySelector('.frp-pills').innerHTML = pills(total(cs), wait);
-        box.querySelector('.frp-t').innerHTML = tableHtml(cs, wait);
+        var tb = box.querySelector('.frp-t'); tb.innerHTML = tableHtml(cs, wait);
+        // Граница между месяцами: линия слева у первой колонки месяца
+        if (S.view === 'w') Array.prototype.forEach.call(tb.rows, function (tr) { if (tr.cells.length === cs.length + 2) cs.forEach(function (c, i) { if (i && c.a.slice(0, 7) !== cs[i - 1].a.slice(0, 7)) tr.cells[i + 2].classList.add('mb'); }); });
         if (keep && !S.first) { box.scrollLeft = x; box.scrollTop = y; } else { box.scrollLeft = 1e6; if (!keep) box.scrollTop = 0; }
         if (!wait) S.first = false;
     }
