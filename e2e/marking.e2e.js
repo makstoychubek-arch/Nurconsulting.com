@@ -49,8 +49,15 @@ async function run(browser, base, phone) {
         assert.deepStrictEqual(await page.$$eval('.mk-grp', (x) => x.map((e) => e.textContent)), ['Кимоно2', 'GTIN не заведены86'], tag + 'видна только выбранная связка'); await page.screenshot({ path: '/tmp/marking-strip.png' });
         await page.click('[data-strip="marking"] .rnp-all-btn');
     }
+    const grp = () => page.$$eval('.mk-grp', (x) => x.map((e) => e.textContent)), ss = (s) => page.click(`[data-ss="${s}"]`);
+    assert.deepStrictEqual(await page.$$eval('[data-ss]', (x) => x.map((e) => e.textContent)), ['Лето', 'Осень', 'Зима', 'Весна', 'Всесезонные'], tag + 'кнопки сезонов');
+    await ss('Зима'); assert.deepStrictEqual(await grp(), ['Свитер1'], tag + 'сезон показывает свои модели');
+    await ss('Лето'); assert.deepStrictEqual(await grp(), []); assert.ok(/пока нет/.test(await page.textContent('.mk-list')), tag + 'пустой сезон подписан');
+    await page.screenshot({ path: '/tmp/marking-season-' + (phone ? 'phone' : 'pc') + '.png' });
+    if (!phone) { await page.click('[data-strip="marking"] .rnp-all-btn'); assert.strictEqual(await page.$('[data-ss][aria-pressed="true"]'), null, tag + '«Общее» снимает сезон'); assert.strictEqual((await grp()).length, 2); await ss('Лето'); }
+    await ss('Лето'); assert.strictEqual((await grp()).length, 2, tag + 'повторное нажатие показывает всё'); await ss('Зима');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag + 'нет сдвига вбок');
-    await page.reload(); await page.waitForSelector('.mk-in', { timeout: 15000 });
+    await page.reload(); await page.waitForSelector('.mk-in', { timeout: 15000 }); assert.deepStrictEqual(await grp(), ['Свитер1'], tag + 'после F5 тот же сезон');
     assert.deepStrictEqual(errs, [], tag + errs.join('; ')); console.log('ok   ' + tag + 'маркировка');
 }
 (async () => {

@@ -60,7 +60,7 @@
             var full = add.every(function (n) { return s.sel.indexOf(n) >= 0; }), rest = s.sel.filter(function (n) { return add.indexOf(n) < 0; });
             s.sel = full ? rest : rest.concat(add);
         }
-        wr('nr_strip_' + s.id + '_' + s.cab, s.sel); paint(s); s.onChange();
+        wr('nr_strip_' + s.id + '_' + s.cab, s.sel); paint(s); s.onChange(true);
     }
     /** o: { bar, host, db, cabinetId, onChange, phone }. Полоса видна, пока виден host. phone: на телефоне полосы нет, но связки (groups) нужны странице. */
     function attach(id, o) {
@@ -88,7 +88,9 @@
     /** Выбранные артикулы или null, если показывать всё (в том числе на телефоне, где полосы нет). */
     function selected(id) { var s = ST[id]; return s && s.sel.length && s.el && root.innerWidth > 768 ? s.sel : null; }
     function has(id, nm) { var s = selected(id); return !s || s.indexOf(String(nm)) >= 0; }
+    /** Снять выбор без события (страница включила свой фильтр) */
+    function clear(id) { var s = ST[id]; if (!s || !s.sel.length) return; s.sel = []; wr('nr_strip_' + id + '_' + s.cab, []); paint(s); }
     /** Все артикулы полосы (для страниц, где у выбранного артикула может не быть своих данных) */
     function items(id) { return ST[id] ? ST[id].items : []; }
-    root.NrStrip = { attach: attach, selected: selected, has: has, items: items, groups: function (id) { return ST[id] ? groups(ST[id]) : []; } };
+    root.NrStrip = { attach: attach, selected: selected, has: has, clear: clear, items: items, groups: function (id) { return ST[id] ? groups(ST[id]) : []; } };
 })(typeof window !== 'undefined' ? window : globalThis);
