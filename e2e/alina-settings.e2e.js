@@ -3,7 +3,7 @@
  * Путь к Chromium можно задать через PW_CHROMIUM.
  */
 const assert = require('assert');
-const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const { ADMIN_EMAIL, serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const base = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'admin@example.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }],
@@ -19,7 +19,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
         // 1. Настройки по умолчанию, изменения, сохранение
         const tg = []; let alinaOn = false; const sbx = []; let sbxFail = false; let sbxLead = null;
         const env = await openApp(browser, url, {
-            userId: ADMIN_ID, email: 'admin@example.com', latencyMs: 30, tables: Object.assign({}, base, { alina_settings: [], alina_settings_log: [] }), rpcs: { is_super_admin: true },
+            userId: ADMIN_ID, email: ADMIN_EMAIL, latencyMs: 30, tables: Object.assign({}, base, { alina_settings: [], alina_settings_log: [] }), rpcs: { is_super_admin: true },
             functions: {
                 'wb-proxy': async () => ({}),
                 'alina-sandbox': async (b) => {
@@ -174,7 +174,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
         assert.deepStrictEqual(env.errors.filter((e) => !/404|favicon/.test(e)), [], 'в консоли нет ошибок');
 
         // 2. Значения из базы применяются; кэш показывается сразу
-        const env2 = await openApp(browser, url, { userId: ADMIN_ID, email: 'admin@example.com', latencyMs: 30, tables: Object.assign({}, base, { alina_settings: [{ key: 'typing', value: false }, { key: 'admitLimit', value: 50 }, { key: 'remindMin', value: 25 }, { key: 'phrases', value: ['Свяжусь с менеджером.'] }], alina_settings_log: [{ key: 'typing', changed_at: new Date().toISOString() }] }), rpcs: { is_super_admin: true } });
+        const env2 = await openApp(browser, url, { userId: ADMIN_ID, email: ADMIN_EMAIL, latencyMs: 30, tables: Object.assign({}, base, { alina_settings: [{ key: 'typing', value: false }, { key: 'admitLimit', value: 50 }, { key: 'remindMin', value: 25 }, { key: 'phrases', value: ['Свяжусь с менеджером.'] }], alina_settings_log: [{ key: 'typing', changed_at: new Date().toISOString() }] }), rpcs: { is_super_admin: true } });
         await env2.page.evaluate(() => showTab('advertising'));
         await env2.page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
         await env2.page.evaluate(() => NrNav.go('advertising', 'give'));

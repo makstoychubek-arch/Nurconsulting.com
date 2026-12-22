@@ -3,7 +3,7 @@
  * Запуск: npm run test:e2e. Путь к Chromium можно задать через PW_CHROMIUM.
  */
 const assert = require('assert');
-const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const { tapMs, serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
 const CAMPS = [[39497221, 'СРС Пиджаки оверсайз', 9], [39497232, 'СРС Костюм оверсайз', 9], [39497335, 'СРС Свитера', 9], [40489986, 'Поиск оверсайз черный', 11]];
@@ -56,7 +56,8 @@ test('жёсткое обновление: с первого кадра карк
 });
 
 test('блок «Реклама Ozon» и шапка телефона берут прошлый вид из памяти с первого кадра', async ({ page }) => {
-    await page.evaluate(() => { localStorage.setItem('nr_mp', 'all'); localStorage.setItem('nr_adoz_last', '<div class="aoz-h"><b>РЕКЛАМА OZON</b></div><div class="aoz-card aoz-empty">проверка</div>'); localStorage.setItem('nr_adoz_h', '129'); });
+    // память кладём до загрузки страницы: прежняя страница ещё жива и могла бы её переписать
+    await page.addInitScript(() => { localStorage.setItem('nr_mp', 'all'); localStorage.setItem('nr_adoz_last', '<div class="aoz-h"><b>РЕКЛАМА OZON</b></div><div class="aoz-card aoz-empty">проверка</div>'); localStorage.setItem('nr_adoz_h', '129'); });
     await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const el = document.getElementById('adv-view-ozon'); window.__oz0 = el ? { txt: /проверка/.test(el.textContent), mh: el.style.minHeight, mp: document.documentElement.getAttribute('data-mp') } : null; }); });
     await page.goto(new URL('/space', page.url()).href, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__oz0 !== undefined, null, { timeout: 5000 });
@@ -118,10 +119,8 @@ test('Пульт: обновление и фоновая подгрузка ст
 
 test('Окно кампании: открывается сразу, есть блоки макета, ESC закрывает, страница не уезжает вбок', async ({ page }) => {
     await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adm-r').length >= 3, null, { timeout: 5000 });
-    const t0 = Date.now();
-    await page.locator('#adv-pulse .adm-det [data-pact="open"]').first().click();
-    await page.waitForSelector('.adp2-body.cw .cw-hd', { timeout: 300 });
-    assert.ok(Date.now() - t0 < 300, 'окно открылось за ' + (Date.now() - t0) + ' мс');
+    const ms = await tapMs(page, '#adv-pulse .adm-det [data-pact="open"]', '.adp2-body.cw .cw-hd');
+    assert.ok(ms < 300, 'окно открылось за ' + ms + ' мс');
     const has = await page.evaluate(() => ['.cw-grid2', '.cw-zones', '.cw-prod', '.cw-x'].every((s) => document.querySelector('.adp2-body.cw ' + s)));
     assert.ok(has, 'в окне есть блоки бюджета, зон и товаров');
     const over = await page.evaluate(() => { const b = document.querySelector('.adp2-body.cw'); return b.scrollWidth - b.clientWidth; });
@@ -163,10 +162,8 @@ test('Пульт: у каждой РК виден баланс, по нажат�
     await page.waitForFunction(() => document.querySelectorAll('#adv-pulse .adp2-bal').length >= 1, null, { timeout: 5000 });
     const bals = await page.evaluate(() => [...document.querySelectorAll('#adv-pulse .adp2-bal b')].map((b) => b.textContent.trim()));
     assert.ok(bals.every((t) => /сом|—/.test(t)), 'в каждой строке есть баланс в сомах: ' + bals.join(', '));
-    const t0 = Date.now();
-    await page.locator('#adv-pulse .adp2-bal').first().click();
-    await page.locator('.adp2-md #adp2-dep').waitFor({ state: 'visible' });
-    assert.ok(Date.now() - t0 < 300, 'окно пополнения открылось за ' + (Date.now() - t0) + ' мс');
+    const ms = await tapMs(page, '#adv-pulse .adp2-bal', '.adp2-md #adp2-dep');
+    assert.ok(ms < 300, 'окно пополнения открылось за ' + ms + ' мс');
     await page.locator('.adp2-pre button[data-sum="2000"]').click();
     const before = await page.locator('#adv-pulse .adp2-bal b').first().textContent();
     await page.locator('#adp2-dep').click();
@@ -197,10 +194,8 @@ test('Дашборд на телефоне: число с барабанами �
 test('повторное открытие вкладки показывает прошлые цифры сразу', async ({ page }) => {
     await page.evaluate(() => showTab('dashboard'));
     await page.waitForTimeout(300);
-    const t0 = Date.now();
-    await page.evaluate(() => showTab('advertising'));
-    await page.waitForFunction(() => document.querySelectorAll('.ads-sl').length > 0, null, { timeout: 200 });
-    assert.ok(Date.now() - t0 < 200, 'список виден через ' + (Date.now() - t0) + ' мс');
+    const ms = await page.evaluate(() => new Promise((done) => { const t0 = performance.now(); showTab('advertising'); const look = () => (document.querySelectorAll('.ads-sl').length ? done(performance.now() - t0) : performance.now() - t0 > 2000 ? done(2000) : requestAnimationFrame(look)); look(); }));
+    assert.ok(ms < 200, 'список виден через ' + ms + ' мс');
 });
 
 test('после жёсткого обновления РК сразу показывает прошлые цифры из памяти браузера', async ({ page }) => {

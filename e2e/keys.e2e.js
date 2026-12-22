@@ -3,7 +3,7 @@
  * Путь к Chromium можно задать через PW_CHROMIUM.
  */
 const assert = require('assert');
-const { serve, openApp, chromium, ADMIN_ID, USER_ID, CAB } = require('./harness.js');
+const { ADMIN_EMAIL, serve, openApp, chromium, ADMIN_ID, USER_ID, CAB } = require('./harness.js');
 
 const SECRET_TOKEN = '999999:SECRET-TOKEN-VALUE-abcdef';
 const SECRET_KEY = 'sk-test-SECRETKEYVALUE0123456789';
@@ -24,7 +24,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
         let failOpenai = true, linked = false, failLink = true;
         const google = { configured: true, source: 'db', meta: { email: 'alina@proj.iam.gserviceaccount.com', project: 'proj' } };
         const env = await openApp(browser, url, {
-            userId: ADMIN_ID, email: 'admin@example.com', latencyMs: 20, tables: base(ADMIN_ID, 'admin@example.com'), rpcs: { is_super_admin: true },
+            userId: ADMIN_ID, email: ADMIN_EMAIL, latencyMs: 20, tables: base(ADMIN_ID, ADMIN_EMAIL), rpcs: { is_super_admin: true },
             functions: {
                 'wb-proxy': async () => ({}),
                 'telegram-admin': async (b) => {

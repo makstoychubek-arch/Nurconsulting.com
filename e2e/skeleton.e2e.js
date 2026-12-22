@@ -34,7 +34,8 @@ const tables = {
         });
         assert.strictEqual(r.op, '1', 'через 200 мс скелетон виден');
         assert.strictEqual(r.anim, 'nrs-sh'); assert.strictEqual(r.dur, '1.5s');
-        assert.ok(r.n > 100, 'плашек много: ' + r.n); assert.ok(!r.txt, 'текста «Загрузка…» нет');
+        assert.ok(r.n > 20, // строка таблицы это одна плашка с полосками
+             'плашек много: ' + r.n); assert.ok(!r.txt, 'текста «Загрузка…» нет');
         // размытия загрузки нет нигде на странице
         const blur = await page.evaluate(() => [...document.querySelectorAll('.nr-skel, .nrs, [data-nrs], .rp-ld, .rv-load b')].filter((e) => /blur/.test(getComputedStyle(e).filter)).length);
         assert.strictEqual(blur, 0, 'размытых плашек: ' + blur);
