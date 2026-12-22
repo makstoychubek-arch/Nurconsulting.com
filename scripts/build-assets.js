@@ -199,10 +199,24 @@ function extractInlineBig() {
     fs.writeFileSync(file, html);
 }
 
+// Общие файлы из корня (не в dist): к адресу добавляем ?v=<хэш содержимого>. Без этого браузер, восстановив вкладку, брал старую копию
+// к новой странице (22 декабря 2026: «NrSnap.all is not a function»). Хэши входят и в номер сборки.
+const ROOT_SCRIPTS = ['nr-monitor.js', 'nr-perf.js', 'nr-fox.js', 'nr-auth.js', 'nr-snap.js', 'login-px.js'];
+const ROOT_PAGES = ['dashboard.html', 'login.html', 'consulting.html', 'reset-password.html', 'gate.html'];
+const rootHashes = {};
+function versionRootScripts() {
+    for (const name of ROOT_SCRIPTS) rootHashes[name] = hashOf(fs.readFileSync(path.join(ROOT, name)));
+    for (const page of ROOT_PAGES) {
+        const file = path.join(ROOT, page), html = fs.readFileSync(file, 'utf8');
+        const next = html.replace(/src="\/([\w-]+\.js)(?:\?v=[0-9a-f]+)?"/g, (whole, name) => (rootHashes[name] ? `src="/${name}?v=${rootHashes[name]}"` : whole));
+        if (next !== html) fs.writeFileSync(file, next);
+    }
+}
+
 // Номер сборки: меняется при любом изменении файлов dist. Лежит в <meta name="nr-build"> страницы и в /version.json,
 // открытая вкладка сверяет их и обновляется сама (скрипт в <head> dashboard.html), если вышла новая версия или не загрузился файл из /dist/.
 function stampVersion() {
-    const id = hashOf(fs.readdirSync(DIST).sort().join('|'));
+    const id = hashOf(fs.readdirSync(DIST).sort().concat(Object.values(rootHashes)).join('|'));
     fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ id }) + '\n');
     const file = path.join(ROOT, 'dashboard.html');
     let html = fs.readFileSync(file, 'utf8');
@@ -219,6 +233,7 @@ function main() {
     cleanOldDist([cssFile, ...Object.values(scriptMap), ...Object.values(moduleCss)]);
     patchDashboardHtml(cssFile, scriptMap, moduleCss);
     extractInlineBig();
+    versionRootScripts();
     stampVersion();
     patchSimpleTailwindHtml('login.html', cssFile);
     patchSimpleTailwindHtml('consulting.html', cssFile);
