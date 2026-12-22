@@ -423,7 +423,7 @@
         var sb = admSub(camp, kind);
         return '<div class="adm-mo" popover="manual" data-key="mo:' + esc(key) + '"><div class="adm-mc" role="dialog" aria-modal="true">' +
             '<div class="adm-mh"><div class="adm-ph">' + mainPhotoHtml(cab, camp, kind) + '</div><div class="adm-mt"><b>' + esc(camp.name) + '</b><small><span class="adm-dot' + (live ? '' : ' off') + '"></span><span class="adm-cp" data-cp="' + esc(camp.wbId) + '" title="Копировать номер">' + esc(camp.wbId) + '</span> · ' + esc((kind === 'cpm' ? 'CPM' : 'CPC') + (sb && sb[1] ? ', ' + sb[1] : '')) + (live ? '' : ' · пауза') + '</small></div>' +
-            '<button type="button" class="adm-x" data-pact="mclose" data-key="' + esc(key) + '" aria-label="Закрыть">×</button></div>' +
+            '<button type="button" class="adm-cls" data-pact="mclose" data-key="' + esc(key) + '" aria-label="Закрыть">×</button></div>' +
             admDetHtml(key, cab, camp, kind, live) + '</div></div>';
     }
     function admDetHtml(key, cab, camp, kind, live) {

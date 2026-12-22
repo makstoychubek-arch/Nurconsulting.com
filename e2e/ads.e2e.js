@@ -135,7 +135,7 @@ test('Карточка кампании: окно по центру с разм�
     assert.ok(Math.abs(d.cx - d.vw / 2) <= 2, 'окно по центру: ' + JSON.stringify(d));
     assert.ok(/blur\(8px\)/.test(d.blur), 'фон за окном размыт: ' + d.blur);
     assert.ok(d.sw <= 1, 'окно не выпирает вбок');
-    await page.locator('.adm-mo .adm-x').click();
+    await page.locator('.adm-mo .adm-cls').click();
     await page.waitForFunction(() => !document.querySelector('.adm-mo'), null, { timeout: 300 });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => document.querySelector('.adm-row:not(.skel) .adm-r').click());

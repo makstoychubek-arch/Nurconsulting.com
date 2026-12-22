@@ -5222,8 +5222,8 @@ html body #adv-pulse .adm-mh .adm-ph { flex: none; }
 html body #adv-pulse .adm-mt { min-width: 0; }
 html body #adv-pulse .adm-mt b { display: block; font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body #adv-pulse .adm-mt small { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; margin-top: 3px; }
-html body #adv-pulse .adm-x { position: absolute; top: 14px; right: 16px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--text-muted); font-size: 26px; line-height: 1; cursor: pointer; border-radius: 50%; }
-html body #adv-pulse .adm-x:hover { background: var(--sel, rgba(127,127,127,.15)); color: var(--text-primary); }
+html body #adv-pulse .adm-cls { position: absolute; top: 14px; right: 16px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--text-muted); font-size: 26px; line-height: 1; cursor: pointer; border-radius: 50%; }
+html body #adv-pulse .adm-cls:hover { background: var(--sel, rgba(127,127,127,.15)); color: var(--text-primary); }
 html body #adv-pulse .adm-mo .adm-det { background: transparent; border: 0; padding: 14px 22px 22px; grid-template-columns: minmax(200px, 1fr) minmax(0, 1.6fr); }
 @media (max-width: 760px) {
   html body #adv-pulse .adm-row.exp > .adm-mo[popover] { width: min(360px, calc(100vw - 24px)); max-height: min(600px, calc(100dvh - env(safe-area-inset-top, 0px) - 60px)); border-radius: 28px; }
@@ -5255,3 +5255,25 @@ html body .an2-sheet[data-live] .an2-t.an2-tr .an2-ph { z-index: 4; }
   html[data-design="glass"] body .sidebar-rail .nr-rail-tog { display: none !important; }
   html[data-design="glass"] body .sidebar-rail .rail-btn[data-tab="analytics"]::after { position: static !important; margin: 0 0 0 6px !important; transform: none !important; }
 }
+
+/* Обход 22 декабря 2026 */
+/* «Куда уходит выручка»: убыток красной плиткой, а не зелёной */
+html body .gpl-tile.gpl-loss { background-color: rgba(220, 38, 38, .82) !important; color: #fff; }
+html body .gpl-tile.gpl-loss :is(.gpl-n, .gpl-v, .gpl-p) { color: #fff !important; }
+/* РНП: число с подсветкой и без неё стоят на одной высоте */
+html body .rnp-sheet-table td .rnp-hvs { display: block; width: fit-content; max-width: 100%; margin-inline: auto; box-sizing: border-box; }
+@media (max-width: 768px) {
+  /* «ИТОГ» шире колонки дня: последняя цифра не срезается; таблетка по ширине числа */
+  html body .rnp-sheet-table--swipe :is(td.rnp-cell-period, th.rnp-period-total-th) { width: 44px !important; min-width: 44px !important; max-width: 44px !important; }
+  html body .rnp-sheet-table--swipe th.rnp-period-total-th small { font-size: 7.5px; white-space: normal; line-height: 1.05; }
+  html body .rnp-sheet-table td[data-hr] .rnp-hvs { padding-left: 2px !important; padding-right: 2px !important; }
+  html body .rnp-sheet-table td[data-hr] .rnp-hvs { letter-spacing: -.06em; }
+  html body .rnp-sheet-table tbody tr.rnp-row-big :is(td.rnp-day-col, td.rnp-data-col), html body .rnp-sheet-table tbody tr.rnp-row-big :is(td.rnp-day-col, td.rnp-data-col) * { font-size: 11px !important; letter-spacing: -.07em; }
+  html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-hvs { padding-inline: 1px !important; margin-inline: auto; }
+  /* заголовок раздела («Показатели РК») в одну строку */
+  html body .rnp-sheet-table tbody tr[class*="section"] td, html body .rnp-sheet-table tbody tr[class*="cat"] td { white-space: nowrap; }
+  /* кнопка группы на одной линии с переключателем и «Общим» */
+  html body #rnp-sheet-tabs .rnp-cat-group { align-items: center; }
+}
+/* «Штрафы»: обе цифры одного размера, две валюты строками */
+html body .pp-big.pp-two { font-size: 20px; line-height: 1.2; }
