@@ -1072,70 +1072,6 @@
         U.ed = U.ed || {}; var k = String(U.nm); U.ed[k] = Object.assign({}, U.ed[k] || {}); U.ed[k][t.getAttribute('data-k')] = v; paintUnit();
     }
 
-    /* ───── GTIN (владелец, 22 декабря 2026): коды из таблицы «Логистика ZEVINA», лист «GTINкоды» ───── */
-    var G = { cab: '', rows: [], load: false, q: '', msg: '' };
-    function gtinPane() { return doc.getElementById('rnp-gtin-pane'); }
-    function parseGtinRows(text) {
-        var lines = String(text || '').replace(/\r/g, '').split('\n').filter(function (l) { return l.trim(); }); if (!lines.length) return [];
-        var delim = lines[0].indexOf('\t') >= 0 ? '\t' : (lines[0].split(';').length > lines[0].split(',').length ? ';' : ',');
-        function cells(l) { var out = [], cur = '', q = false; for (var i = 0; i < l.length; i++) { var ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === delim && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(function (x) { return x.trim(); }); }
-        var head = cells(lines[0]), ig = -1, ib = -1, inm = -1, iv = -1, iw = -1, isz = -1, start = 0;
-        head.forEach(function (h, i) { var u = h.toLowerCase(); if (ig < 0 && /gtin/.test(u)) ig = i; else if (ib < 0 && /бренд/.test(u) && !/суб/.test(u)) ib = i; else if (inm < 0 && /назван/.test(u) && !/^2|^3/.test(u)) inm = i; else if (iv < 0 && /разновид|^color$|цвет/.test(u) && !/^2|^3/.test(u)) iv = i; });
-        head.forEach(function (h, i) { var u = h.toLowerCase().trim(); if (iw < 0 && /^wb_barcode$|баркод|штрих/.test(u)) iw = i; else if (isz < 0 && /^size$|^размер$/.test(u)) isz = i; else if (inm < 0 && /^art$|^артикул$/.test(u)) inm = i; });
-        if (ig >= 0) start = 1;
-        var out = [], seen = {};
-        for (var r = start; r < lines.length; r++) {
-            var c = cells(lines[r]), g = ig >= 0 ? c[ig] : (c.filter(function (x) { return /^\d{13,14}$/.test(x.replace(/\s/g, '')); })[0] || '');
-            g = String(g || '').replace(/\s/g, ''); if (!/^\d{13,14}$/.test(g) || seen[g]) continue; seen[g] = 1;
-            out.push({ gtin: g.length === 13 ? '0' + g : g, brand: ib >= 0 ? c[ib] || '' : '', name: inm >= 0 ? c[inm] || '' : '', variant: iv >= 0 ? c[iv] || '' : '', wb_barcode: iw >= 0 ? String(c[iw] || '').replace(/\s/g, '') : '', size: isz >= 0 ? String(c[isz] || '').trim() : '' });
-        }
-        return out;
-    }
-    function codes(n) { var a = n % 10, b = n % 100; return n.toLocaleString('ru-RU') + (a === 1 && b !== 11 ? ' код' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? ' кода' : ' кодов'); }
-    function paintGtin() {
-        var pane = gtinPane(); if (!pane || S.view !== 'gtin') return;
-        var q = G.q.trim().toLowerCase(), list = q ? G.rows.filter(function (r) { return (r.gtin + ' ' + r.brand + ' ' + r.name + ' ' + r.variant + ' ' + (r.wb_barcode || '') + ' ' + (r.size || '')).toLowerCase().indexOf(q) >= 0; }) : G.rows;
-        var body = list.slice(0, 600).map(function (r) { return '<tr><td class="gt-c">' + esc(r.gtin) + '</td><td>' + esc(r.brand) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.variant) + '</td><td>' + esc(r.size || '') + '</td><td class="gt-c">' + esc(r.wb_barcode || '') + '</td></tr>'; }).join('');
-        var empty = !G.rows.length && !G.load && G.err ? root.NrUi.failHtml('gtin', openGtin) : !G.rows.length ? '<div class="rp-empty"><b>' + (G.load ? 'Загружаем GTIN' : 'GTIN пока не загружены') + '</b><p>Скопируйте лист «GTINкоды» из таблицы «Логистика ZEVINA» (все ячейки с шапкой) и нажмите «Вставить из таблицы», либо загрузите CSV.</p></div>' : '';
-        pane.innerHTML = '<div class="rps-row">' + subTabs('gtin') + '</div>' +
-            '<div class="gt-bar"><input class="gt-q" type="search" placeholder="Поиск по GTIN, названию, цвету" value="' + esc(G.q) + '" aria-label="Поиск"><span class="gt-n">' + (list.length === G.rows.length ? codes(G.rows.length) : list.length + ' из ' + G.rows.length) + '</span><span class="rp-sp"></span>' +
-            '<button type="button" class="rp-btn" data-gt="paste">Вставить из таблицы</button><label class="rp-btn gt-file">Загрузить CSV<input type="file" accept=".csv,.tsv,.txt" hidden></label>' + (G.msg ? '<span class="gt-msg">' + esc(G.msg) + '</span>' : '') + '</div>' +
-            (G.rows.length ? '<div class="gt-wrap"><table class="gt-t"><thead><tr><th>GTIN</th><th>Бренд</th><th>Название</th><th>Цвет, разновидность</th><th>Размер</th><th>Баркод WB</th></tr></thead><tbody>' + body + '</tbody></table>' + (list.length > 600 ? '<p class="rp-hint">Показаны первые 600, уточните поиск.</p>' : '') + '</div>' : empty);
-        var qi = pane.querySelector('.gt-q'); if (qi && G.focusQ) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} }
-    }
-    function openGtin() {
-        var cab = cabId(); if (!cab || !sb()) { paintGtin(); return; }
-        if (cab !== G.cab) { G.cab = cab; G.rows = []; G.msg = ''; G.err = false; try { G.rows = JSON.parse(root.localStorage.getItem('nr_gtin_' + cab) || '[]'); } catch (_) {} }
-        G.load = true; paintGtin();
-        pageAll(function () { return sb().from('gtin_codes').select('gtin,brand,name,variant,wb_barcode,size').eq('cabinet_id', cab); }, ['name', 'variant']).then(function (rows) {
-            if (cab !== G.cab) return; G.rows = rows; G.load = false; G.err = false; try { root.localStorage.setItem('nr_gtin_' + cab, JSON.stringify(rows.slice(0, 3000))); } catch (_) {} paintGtin();
-        }, function () { if (cab !== G.cab) return; G.load = false; G.err = true; paintGtin(); });
-    }
-    function gtinSave(text) {
-        var cab = cabId(), rows = parseGtinRows(text);
-        if (!rows.length) { G.msg = 'GTIN в данных не найдены'; paintGtin(); return; }
-        // сразу показываем, в базу пишем в фоне
-        var have = {}; G.rows.forEach(function (r) { have[r.gtin] = r; }); rows.forEach(function (r) { have[r.gtin] = r; });
-        G.rows = Object.keys(have).map(function (k) { return have[k]; }); G.msg = 'Добавлено ' + rows.length + ', сохраняем…'; paintGtin();
-        var recs = rows.map(function (r) { return { cabinet_id: cab, gtin: r.gtin, brand: r.brand, name: r.name, variant: r.variant, wb_barcode: r.wb_barcode || '', size: r.size || '' }; }), chunks = [];
-        for (var i = 0; i < recs.length; i += 500) chunks.push(recs.slice(i, i + 500));
-        chunks.reduce(function (p, ch) { return p.then(function () { return Promise.resolve(sb().from('gtin_codes').upsert(ch, { onConflict: 'cabinet_id,gtin' })).then(function (r) { if (r && r.error) throw r.error; }); }); }, Promise.resolve())
-            .then(function () { G.msg = 'Сохранено: ' + rows.length; paintGtin(); }, function () { G.msg = 'Не удалось сохранить, повторите'; paintGtin(); });
-    }
-    function gtinClick(e) {
-        var b;
-        if ((b = e.target.closest('[data-vw]'))) { setView(b.getAttribute('data-vw')); return; }
-        if ((b = e.target.closest('[data-gt="paste"]'))) {
-            var read = root.navigator && root.navigator.clipboard && root.navigator.clipboard.readText;
-            if (read) { root.navigator.clipboard.readText().then(gtinSave, function () { G.msg = 'Разрешите доступ к буферу обмена'; paintGtin(); }); } else { G.msg = 'Буфер обмена недоступен, загрузите CSV'; paintGtin(); }
-        }
-    }
-    function gtinChange(e) {
-        var t = e.target;
-        if (t && t.type === 'file' && t.files && t.files[0]) { var fr = new root.FileReader(); fr.onload = function () { gtinSave(String(fr.result || '')); }; fr.readAsText(t.files[0]); return; }
-        if (t && t.classList && t.classList.contains('gt-q')) { G.q = t.value; G.focusQ = true; paintGtin(); }
-    }
-
     /* ───── страница внутри вкладки РНП ───── */
     function setView(v) {
         try { if (v === 'prices' || v === 'unit' || v === 'seasons' || v === 'orders' || v === 'gtin') doc.documentElement.setAttribute('data-nr-rv', v); else doc.documentElement.removeAttribute('data-nr-rv'); } catch (_) {}
@@ -1150,7 +1086,7 @@
         else if (v === 'unit') openUnit();
         else if (v === 'seasons') { try { root.NrSeasons.open(); } catch (_) {} }
         else if (v === 'orders') { try { root.NrProdOrders.open(); } catch (_) {} }
-        else if (v === 'gtin') openGtin();
+        else if (v === 'gtin') { try { root.NrMarking.open(); } catch (_) {} }
         else if (root.RNP && typeof root.RNP.refreshLayout === 'function') { try { root.RNP.refreshLayout(); } catch (_) {} }
     }
     function goRnp(nm) {
@@ -1172,7 +1108,6 @@
         var upane = doc.createElement('div'); upane.id = 'rnp-unit-pane'; upane.className = 'rp-pane';
         var gpane = doc.createElement('div'); gpane.id = 'rnp-gtin-pane'; gpane.className = 'rp-pane';
         tab.insertBefore(bar, tab.firstChild); tab.appendChild(pane); tab.appendChild(upane); tab.appendChild(gpane);
-        gpane.addEventListener('click', gtinClick); gpane.addEventListener('change', gtinChange);
         upane.addEventListener('click', unitClick); upane.addEventListener('input', unitInput);
         // после обновления страницы остаёмся на «Ценах», если были на них (открываем, когда вкладка РНП действительно показана)
         try { var sv = root.localStorage.getItem('nr_rnp_view'); if (sv === 'gtin') { S.view = 'gtin'; tab.classList.add('gt-on'); } else if (sv === 'prices') { S.view = 'prices'; tab.classList.add('rp-on'); } else if (sv === 'unit') { S.view = 'unit'; tab.classList.add('ru-on'); } else if (sv === 'seasons') { S.view = 'seasons'; tab.classList.add('ss-on'); } else if (sv === 'orders') { S.view = 'orders'; tab.classList.add('po-on'); } } catch (_) {}
@@ -1205,12 +1140,12 @@
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }
     // Сайт сообщает о смене кабинета событием document «cabinet-changed» (кабинет к этому моменту уже выбран): сбрасываем чужие данные и грузим новые
-    function onCabinetChanged() { S.pick = { nms: [] }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); else if (S.view === 'gtin') openGtin(); }
+    function onCabinetChanged() { S.pick = { nms: [] }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); else if (S.view === 'gtin') { try { root.NrMarking.open(); } catch (_) {} } }
     doc.addEventListener('cabinet-changed', onCabinetChanged);
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') uPop(null); });
     doc.addEventListener('nr-mp-change', function () { if (S.view === 'prices') { if (mpMode() !== 'wb') loadOz(); else paint(); } });
     doc.addEventListener('nr-mp-change', function () { if (S.view === 'unit' && doc.getElementById('tab-rnp') && doc.getElementById('tab-rnp').classList.contains('active')) openUnit(); });
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
 
-    root.NrRnpPrices = { open: open, setView: setView, tabsHtml: subTabs, _parseGtin: parseGtinRows, _catOf: catOf, _build: build, _nextPrice: nextPrice, _beforeDiscount: beforeDiscount, _ratioPct: ratioPct, _unitOf: unitOf };
+    root.NrRnpPrices = { open: open, setView: setView, tabsHtml: subTabs, cabId: cabId, _catOf: catOf, _build: build, _nextPrice: nextPrice, _beforeDiscount: beforeDiscount, _ratioPct: ratioPct, _unitOf: unitOf };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,5 +1,5 @@
 /**
- * Обход страниц: шапка GTIN на телефоне в одну строку, рамка первого фото не срезана, окончательный прочерк в рекламе не мигает загрузкой,
+ * Обход страниц: размеры одного цвета в «Маркировке» одной строкой, рамка первого фото не срезана, окончательный прочерк в рекламе не мигает загрузкой,
  * плашки и «ИТОГ» в ABC одного тона, в таблицах нет зелёной заливки таблицы Google.
  * Запуск: node e2e/tone-pages.e2e.js (после npm run build)
  */
@@ -23,9 +23,8 @@ const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 864e5).toISOString().s
                 },
             });
             const go = async (t, s, sel) => { await page.evaluate(([a, b]) => NrNav.go(a, b), [t, s]); await page.waitForSelector(sel, { timeout: 12000 }); await page.waitForTimeout(400); };
-            await go('rnp', 'gtin', '.gt-t td');
-            const g = await page.evaluate(() => ({ h: Math.max(...[...document.querySelectorAll('.gt-t th')].map((x) => x.getBoundingClientRect().height)), n: document.querySelector('.gt-n').textContent }));
-            assert.ok(g.h < 40, tag + 'шапка GTIN в одну строку: ' + g.h); assert.strictEqual(g.n, '3 кода');
+            await go('rnp', 'gtin', '.mk-it .mk-nm b');
+            assert.strictEqual(await page.$$eval('.mk-it', (x) => x.length), 1, tag + 'три размера одного цвета одной строкой');
             await go('rnp', 'prices', '.rp-shelf .rp-it .rp-ph');
             const cut = await page.evaluate(() => { const s = document.querySelector('.rp-shelf'); return s.querySelector('.rp-ph').getBoundingClientRect().left - s.getBoundingClientRect().left; });
             assert.ok(cut >= 2, tag + 'рамка первого фото видна слева: ' + cut);
@@ -35,7 +34,7 @@ const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 864e5).toISOString().s
             await go('advertising', 'ads', '#ads-hq-kpi-drr[data-nr-ready]');
             const k = await page.evaluate(() => { const e = document.getElementById('ads-hq-kpi-drr'); return e.textContent.trim() + '|' + e.classList.contains('nr-skel'); });
             assert.strictEqual(k, '—|false', tag + '«нет данных» не выглядит как загрузка');
-            console.log('ok   ' + tag + 'GTIN, полка фото, ABC, показатели рекламы');
+            console.log('ok   ' + tag + 'Маркировка, полка фото, ABC, показатели рекламы');
         }));
         const fs = require('fs'), css = ['dashboard.html', 'rnp-extra.css', 'nr-mono.css'].map((f) => fs.readFileSync(__dirname + '/../' + f, 'utf8')).join('');
         assert.ok(!/#(d9ead3|93c47d|b6d7a8|c4dcb9|274e13)|rgba\((147, 196, 125|217, 234, 211)/i.test(css), 'зелёной палитры таблицы Google в стилях нет');

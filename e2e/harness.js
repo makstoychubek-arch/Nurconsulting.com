@@ -75,6 +75,7 @@ async function openApp(browser, base, opts = {}) {
         }
         if (u.pathname.startsWith('/rest/v1/rpc/')) {
             const n = u.pathname.split('/').pop();
+            if (typeof rpcs[n] === 'function') { try { return r.fulfill({ json: await rpcs[n](JSON.parse(r.request().postData() || '{}')) }); } catch (e) { return r.fulfill({ status: 400, json: { message: String(e.message) } }); } }
             return r.fulfill({ json: n in rpcs ? rpcs[n] : (n === 'viewer_cabinets' || n.startsWith('rnp_') ? [] : null) });
         }
         if (u.pathname.startsWith('/rest/v1/')) {
