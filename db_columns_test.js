@@ -39,4 +39,15 @@ function pages(name, s) {
 assert.strictEqual(pages('x', "db.from('a').select('b').range(f, f + 999);").length, 1);
 assert.strictEqual(pages('x', "db.from('rnp_daily_data').select('b').order('id').range(f, f + 999);").length, 1);
 assert.deepStrictEqual(files.flatMap((f) => pages(f, fs.readFileSync(path.join(__dirname, f), 'utf8'))), [], 'чтение страницами без порядка');
+// Общие загрузчики сами ставят порядок: у каждой таблицы, которую через них читают, такие столбцы должны быть (22 декабря 2026 «Реклама» падала на id)
+function orders(f, name) { const m = fs.readFileSync(path.join(__dirname, f), 'utf8').match(new RegExp('const ' + name + ' = (\\{.*?\\});')); return Function('return ' + m[1])(); }
+const D = orders('dashboard.html', 'PAGE_ORDER'), RN = orders('rnp-module.js', '_PAGE_ORDER'), badOrd = [];
+let seen = 0;
+files.forEach((f) => { for (const m of fs.readFileSync(path.join(__dirname, f), 'utf8').matchAll(/(?:fetchAllRows|safeRows)\(\s*['"](\w+)['"]/g)) {
+    const t = m[1], ord = f === 'rnp-module.js' ? RN[t] : D[t] || ['id']; seen++;
+    if (!cols[t] && !inFresh(t)) badOrd.push(f + ' нет таблицы ' + t); else if (!ord) badOrd.push(f + ' нет порядка для ' + t);
+    else ord.forEach((c) => { if (cols[t] && !cols[t].includes(c)) badOrd.push(f + ' ' + t + '.' + c); });
+} });
+assert.ok(seen > 20, 'вызовы загрузчиков найдены: ' + seen);
+assert.deepStrictEqual(badOrd, [], 'порядок страниц по столбцам, которых нет');
 console.log('db_columns: запросы сайта сходятся со столбцами базы (' + files.length + ' файлов)');
