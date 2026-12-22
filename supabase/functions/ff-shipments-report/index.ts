@@ -6,6 +6,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
+import { pageAll } from '../_shared/page-all.ts';
 import { getTelegramChatId, getTelegramToken } from '../_shared/telegram-routing.ts';
 import { shouldSendTelegram } from '../_shared/telegram-gates.ts';
 import { cabinetLegalName } from '../_shared/wb-restock-reply.ts';
@@ -72,8 +73,8 @@ Deno.serve(async (req) => {
             const ship = shipForDay(terms as FfTerm[], cabId, (ord || []) as { ff_name: string | null }[], date);
 
             // Хранение: остаток FBS на дату (нет снимка: ближайший прошлый)
-            const { data: stRows } = await admin.from('goods_daily_stocks').select('date, fbs').eq('cabinet_id', cabId)
-                .lte('date', date).gte('date', new Date(new Date(date + 'T00:00:00Z').getTime() - 7 * 86400000).toISOString().slice(0, 10)).limit(20000);
+            const { data: stRows } = await pageAll(() => admin.from('goods_daily_stocks').select('date, fbs').eq('cabinet_id', cabId)
+                .lte('date', date).gte('date', new Date(new Date(date + 'T00:00:00Z').getTime() - 7 * 86400000).toISOString().slice(0, 10)));
             const byDay = new Map<string, number>();
             for (const s of (stRows || []) as { date: string; fbs: number | null }[]) byDay.set(String(s.date).slice(0, 10), (byDay.get(String(s.date).slice(0, 10)) || 0) + (Number(s.fbs) || 0));
             const lastDay = [...byDay.keys()].sort().pop();
