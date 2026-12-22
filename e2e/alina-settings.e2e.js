@@ -41,7 +41,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
         await page.evaluate(() => showTab('advertising'));
         await page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
         assert.ok(await page.evaluate(() => !document.querySelector('#nr-ads-tabs [data-av="alina"]') && !/Алина/.test(document.querySelector('#nr-ads-tabs').textContent)), 'отдельной вкладки «Алина» нет');
-        await page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        await page.evaluate(() => NrNav.go('advertising', 'give'));
         // карточку прежней таблицы (с шестерёнкой) убрали, окно настроек открываем напрямую
         await page.evaluate(() => window.NrAlinaSettings.openWindow({ supabase: window.sb || window.supabase }));
         // шестерёнка в «Раздачах» открывает окно настроек Алины; каркас виден сразу, без ожидания базы
@@ -177,7 +177,7 @@ const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now()
         const env2 = await openApp(browser, url, { userId: ADMIN_ID, email: 'admin@example.com', latencyMs: 30, tables: Object.assign({}, base, { alina_settings: [{ key: 'typing', value: false }, { key: 'admitLimit', value: 50 }, { key: 'remindMin', value: 25 }, { key: 'phrases', value: ['Свяжусь с менеджером.'] }], alina_settings_log: [{ key: 'typing', changed_at: new Date().toISOString() }] }), rpcs: { is_super_admin: true } });
         await env2.page.evaluate(() => showTab('advertising'));
         await env2.page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
-        await env2.page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        await env2.page.evaluate(() => NrNav.go('advertising', 'give'));
         await env2.page.evaluate(() => window.NrAlinaSettings.openWindow({ supabase: window.sb || window.supabase }));
         assert.ok(await until(() => env2.page.evaluate(() => document.querySelector('input[data-k="remindMin"]') && document.querySelector('input[data-k="remindMin"]').value === '25')), 'значение из базы: напоминание 25 минут');
         assert.ok(await env2.page.evaluate(() => !document.querySelector('input[data-k="typing"]').checked), 'из базы: «печатает» выключено');

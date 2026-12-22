@@ -121,7 +121,7 @@ const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
 test('РНП открывается: две группы с кнопкой «Σ Общее», в «Общем» все 4 артикула', async ({ page, errors }) => {
-    assert.strictEqual(await page.locator('.rnp-cat-sigma').count(), 2, 'у каждой группы есть кнопка');
+    assert.strictEqual(await page.locator('#tab-rnp .rnp-cat-sigma').count(), 2, 'у каждой группы есть кнопка');
     assert.strictEqual(await heroOrders(page), DAYS * ORDERS_PER_DAY.reduce((a, b) => a + b, 0));
     assert.deepStrictEqual(errors, [], 'ошибок скриптов нет: ' + errors.join('; '));
 });
@@ -231,7 +231,7 @@ test('«Настройки РНП»: группу можно переимено�
     await page.evaluate((k) => { RNP.toggleGroupVisible(decodeURIComponent(k)); RNP.toggleGroupVisible(decodeURIComponent(k)); }, g);
     await page.evaluate(() => RNP.closeSettings());
     await page.waitForTimeout(500);
-    const tabs = await page.evaluate(() => [...document.querySelectorAll('.rnp-sheet-tab:not(.rnp-tab-general):not(.rnp-tab-byart)')].map((e) => e.title));
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp .rnp-sheet-tab:not(.rnp-tab-general):not(.rnp-tab-byart)')].map((e) => e.title));
     assert.ok(!tabs.some((t) => t.includes('WB ' + nm)), 'выключенный артикул не вернулся вместе с группой: ' + tabs.join(' | '));
     void tabGroups;
 });
