@@ -5495,3 +5495,25 @@ html body #frp-ov .frp-it span { flex: 1; min-width: 0; overflow-wrap: anywhere;
   html body #frp-host .frp-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html body #frp-host .frp-pills span { flex: none; }
   html body #frp-host .frp-sw button { padding: 0 11px; } html body #frp-host .frp-sw[data-g="per"] { order: 2; }
 }
+
+/* ── Одна верхняя строка на всех страницах (22 декабря 2026) ───────────────── */
+/* РНП: пока цифры ждут, подсветка «лучшее / худшее» не просвечивает сквозь плашки */
+:is(html.nr-period-busy #rnp-sheet-body, #rnp-sheet-body[data-rnp-wait]) .rnp-sheet-table td .rnp-hvs, :is(html.nr-period-busy #rnp-sheet-body, #rnp-sheet-body[data-rnp-wait]) .rnp-sheet-table td .rnp-hvs::before { background: none !important; border-color: transparent !important; box-shadow: none !important; }
+/* Название раздела уже стоит в шапке страницы, второй раз не пишем */
+html body #nr-ads-give .gs-title h2:only-child, html body .tkb-bar .fz-t, html body .pm-hd .pm-t { display: none; }
+/* Кнопки, оставшиеся без заголовка, встают в строку рядом с переключателем или фильтрами, а не занимают свою */
+html body #nr-ads-promo { position: relative; }
+html body .pm-hd { position: absolute; right: 0; z-index: 2; margin: 0; }
+html body #nr-ads-give .gs-top:has(> .gs-title > h2:only-child) { justify-content: flex-end; margin-top: -48px; padding: 0 0 10px; pointer-events: none; }
+html body #nr-ads-give .gs-top:has(> .gs-title > h2:only-child) > button { pointer-events: auto; position: relative; z-index: 2; }
+@media (min-width: 769px) {
+  html body .an2-top > .an2-per { align-self: center; }
+}
+/* Телефон: переключатель на каждой странице в одной точке (12 px слева, 91 px сверху) */
+@media (max-width: 768px) {
+  html body #tab-rnp :is(#rnp-prices-pane, #rnp-gtin-pane, #rnp-orders-pane, #rnp-seasons-pane) { padding-top: 0 !important; padding-left: 6px !important; padding-right: 6px !important; }
+  html body #rnp-prices-pane .rps-tabs { padding-top: 8px !important; }
+  html body #rnp-sheet-tabs { padding: 7px 5px 2px !important; }
+  html body .an2-top { padding: 12px 0 0; margin-left: 0; }
+  html body .pm-hd { top: -44px; }
+}
