@@ -53,8 +53,8 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
         await run('выпадающий список подразделов целиком поверх шапки страницы (не прячется под ней)', async () => {
             await page.evaluate(() => showTab('rnp')); await page.waitForTimeout(1500);
             await page.mouse.move(700, 600); await page.waitForTimeout(500);
-            await page.hover('.rail-btn[data-tab="goods-groups"]'); await page.waitForSelector('#fly-logi.visible', { timeout: 4000 }); await page.waitForTimeout(500);
-            const r = await page.evaluate(() => { const items = [...document.querySelectorAll('#fly-logi [data-nrn]')].filter((e) => e.offsetParent); return { n: items.length, top: items.map((e) => { const b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!hit && !!hit.closest('#fly-logi'); }) }; });
+            await page.hover('.rail-btn[data-tab="advertising"]'); await page.waitForSelector('#fly-promo.visible', { timeout: 4000 }); await page.waitForTimeout(500);
+            const r = await page.evaluate(() => { const items = [...document.querySelectorAll('#fly-promo [data-nrn]')].filter((e) => e.offsetParent); return { n: items.length, top: items.map((e) => { const b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!hit && !!hit.closest('#fly-promo'); }) }; });
             assert.ok(r.n >= 2 && r.top.every(Boolean), 'пункты закрыты другим слоем: ' + JSON.stringify(r));
         });
         await run('телефон остаётся прежним (на узком экране вид «Стекло» не применяется)', async () => {

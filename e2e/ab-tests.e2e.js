@@ -4,7 +4,7 @@
  * Запуск: npm run test:e2e. Путь к Chromium можно задать через PW_CHROMIUM.
  */
 const assert = require('assert');
-const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const { tapMs, serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const TESTS = [
     { id: 'ab1', cabinet_id: CAB, product_name: 'Свитер-айвори', nm_id: 1218782505, status: 'active', created_at: '2026-09-01T00:00:00Z', started_at: '2026-09-01T00:00:00Z', rotation_interval_min: 30, settings: {} },
@@ -31,7 +31,7 @@ const tables = {
 
 async function open(browser, base, latencyMs) {
     const env = await openApp(browser, base, {
-        userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latencyMs || 150, tables, rpcs: { is_super_admin: true }, functions: { 'wb-proxy': async (b) => (b && b.action === 'advert_campaigns' ? { campaigns: [{ id: 111, name: 'Первая', status: 9 }, { id: 222, name: 'Вторая', status: 9 }, { id: 333, name: 'Третья', status: 11 }] } : {}) },
+        userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latencyMs || 150, tables, rpcs: { is_super_admin: true }, functions: { 'wb-proxy': async (b) => (b && b.action === 'advert_campaigns' ? { campaigns: [{ id: 39497232, name: 'СРС Костюм оверсайз', status: 11 }, { id: 111, name: 'Первая', status: 9 }, { id: 222, name: 'Вторая', status: 9 }, { id: 333, name: 'Третья', status: 11 }] } : {}) },
     });
     await env.page.evaluate(() => showTab('ab-testing'));
     await env.page.locator('.abtest-card').first().waitFor({ state: 'attached' });
@@ -208,12 +208,13 @@ test('завершённый тест перезапускается: окно �
         if (rq.method() === 'POST') { const b = JSON.parse(rq.postData()); (Array.isArray(b) ? b : [b]).forEach((v) => sent.variants.push(v)); return r.fulfill({ status: 201, json: b }); }
         return r.fallback();
     });
-    const t0 = Date.now();
-    await page.click('#abtest-card-ab3 button:has-text("Перезапустить")');
-    await page.waitForSelector('.nru-win input[data-id="39497232"]:checked', { timeout: 300 });
-    assert.ok(Date.now() - t0 < 300, 'окно с прежней РК открылось сразу');
+    await page.evaluate(() => { [...document.querySelectorAll('#abtest-card-ab3 button')].find((b) => /Перезапустить/.test(b.textContent)).id = 'e2e-again'; });
+    const ms = await tapMs(page, '#e2e-again', '.nru-win input[data-id="39497232"]:checked');
+    assert.ok(ms < 300, 'окно с прежней РК открылось сразу: ' + ms + ' мс');
+    // новый тест виден сразу; потом список перечитывается с заглушки, где новой строки нет, поэтому ловим первый показ
+    await page.evaluate(() => { const i = setInterval(() => { if (allABTests.some((t) => t.nm_id == 296556347 && t.status === 'active')) { window.__sawNew = true; clearInterval(i); } }, 10); });
     await page.click('.nru-win .nru-b.p');
-    await page.waitForFunction(() => allABTests.some((t) => t.nm_id == 296556347 && t.status === 'active'), null, { timeout: 2000 });
+    await page.waitForFunction(() => window.__sawNew === true, null, { timeout: 2000 });
     await page.waitForTimeout(1500);
     assert.strictEqual(sent.tests.length, 1, 'создан один новый тест');
     assert.strictEqual(sent.tests[0].status, 'active');

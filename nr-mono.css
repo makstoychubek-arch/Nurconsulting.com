@@ -5249,3 +5249,9 @@ html body .an2-sheet[data-live] .an2-t.an2-tr .an2-ph { z-index: 4; }
   html body .an2-top { padding-top: 14px; }
   html body .an2-t.an2-tr .an2-tot { position: static; }
 }
+
+/* Вид «Стекло» (меню строкой сверху): булавка столбика здесь не нужна и закрывала кнопку выхода; «BETA» с отступом от названия (22 декабря 2026) */
+@media (min-width: 769px) {
+  html[data-design="glass"] body .sidebar-rail .nr-rail-tog { display: none !important; }
+  html[data-design="glass"] body .sidebar-rail .rail-btn[data-tab="analytics"]::after { position: static !important; margin: 0 0 0 6px !important; transform: none !important; }
+}

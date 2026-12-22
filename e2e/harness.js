@@ -99,4 +99,17 @@ async function openApp(browser, base, opts = {}) {
     return { ctx, page, errors, calls };
 }
 
-module.exports = { serve, openApp, chromium, USER_ID, ADMIN_ID, CAB };
+/** Отклик экрана, измеренный внутри страницы: нажатие → первый кадр, где виден нужный элемент (без задержек самого Playwright). */
+function tapMs(page, tapSel, waitSel, limit = 3000) {
+    return page.evaluate(([a, b, max]) => new Promise((done) => {
+        const el = document.querySelector(a); if (!el) return done('нет кнопки ' + a);
+        const t0 = performance.now();
+        const look = () => { const w = document.querySelector(b); if (w && w.getClientRects().length) return done(Math.round(performance.now() - t0)); if (performance.now() - t0 > max) return done('не появилось ' + b); requestAnimationFrame(look); };
+        el.click(); look();
+    }), [tapSel, waitSel, limit]);
+}
+
+/** Почта администратора: берём ту же, что в dashboard.html (права на сайте проверяются по ней). */
+const ADMIN_EMAIL = (fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8').match(/SUPER_ADMIN_EMAIL = '([^']+)'/) || [])[1];
+
+module.exports = { tapMs, ADMIN_EMAIL, serve, openApp, chromium, USER_ID, ADMIN_ID, CAB };

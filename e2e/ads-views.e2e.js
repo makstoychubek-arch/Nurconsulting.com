@@ -19,11 +19,11 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         const shown = () => page.evaluate(() => getComputedStyle(document.getElementById('adv-view-ads')).display !== 'none');
         assert.ok(await shown(), 'на «Кампании» кампании видны');
         for (const view of ['give', 'content']) {
-            await page.evaluate((v) => document.querySelector('#nr-ads-tabs [data-av="' + v + '"]').click(), view);
+            await page.evaluate((v) => NrNav.go('advertising', v), view);
             await page.waitForTimeout(700); // дольше, чем перерисовка рекламных модулей
             assert.ok(!(await shown()), 'открыто «' + view + '»: кампании выше не видны');
         }
-        await page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="ads"]').click());
+        await page.evaluate(() => NrNav.go('advertising', 'ads'));
         assert.ok(await shown(), 'обратно на «Кампании»: они снова видны');
         console.log('ok   «Раздачи» и «Контент» открываются отдельно, кампании над ними не видны');
         assert.deepStrictEqual(env.errors.filter((e) => !/404|favicon/.test(e)), [], 'в консоли нет ошибок');

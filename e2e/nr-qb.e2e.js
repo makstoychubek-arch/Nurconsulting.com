@@ -3,7 +3,7 @@
  * Запуск: node e2e/glass-pl.e2e.js (после npm run build). Скриншоты: SHOTS=папка
  */
 const assert = require('assert');
-const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const { tapMs, serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 const tables={spaces:[{id:'s0',user_id:ADMIN_ID,email:'makstoychubek@gmail.com',status:'active',tariff_plan:'vip',is_super_admin:true,first_name:'M',last_name:'T',full_name:'M T'}],cabinets:[{id:CAB,name:'T',wb_token_set:true,user_id:ADMIN_ID,adv_token_valid:true}],rnp_articles:[],rnp_daily_data:[],wb_stocks:[],advertising_campaigns:[],advertising_daily_stats:[]};
 const D0={wb:{real:7432177,comm:1900000,logi:1200000,pen:60000,other:300000,ad:976079,tax:0,net:2400000,cost:1500000,profit:900000},oz:{real:3000000,comm:700000,logi:400000,pen:10000,other:50000,ad:200000,tax:0,net:900000,cost:500000,profit:400000},hasOz:true};const D=D0;
 (async()=>{
@@ -29,10 +29,10 @@ const D0={wb:{real:7432177,comm:1900000,logi:1200000,pen:60000,other:300000,ad:9
       if(tag==='pc-light'){
         for(const [k,exp] of [['phone-fines','tab-phone-fines'],['ab-testing','tab-ab-testing'],['phone-reviews','tab-phone-reviews'],['ads','tab-advertising'],['now','tab-goods-groups'],['rnp','tab-rnp']]){
           await page.evaluate(()=>showTab('dashboard'));await page.waitForTimeout(250);
-          const t0=Date.now();await page.click('#nr-qb [data-go="'+k+'"]');console.log('click',k,await page.evaluate(()=>[typeof window.NrQb,typeof window.showTab,document.querySelector('.tab-content.active').id,location.hash].join()));
+          const ms=await tapMs(page,'#nr-qb [data-go="'+k+'"]','#'+exp+'.active');console.log('click',k,await page.evaluate(()=>[typeof window.NrQb,typeof window.showTab,document.querySelector('.tab-content.active').id,location.hash].join()));
           await page.waitForTimeout(150);const act=await page.evaluate(()=>{const a=document.querySelector('.tab-content.active');return a&&a.id});
           assert.strictEqual(act,exp,'кнопка '+k+' открыла '+exp+', а открыто '+act);
-          assert.ok(Date.now()-t0<400,'отклик '+k);
+          assert.ok(ms<300,'отклик '+k+': '+ms);console.log('отклик',k,ms);
         }
         await page.evaluate(()=>showTab('dashboard'));await page.waitForTimeout(300);
       }

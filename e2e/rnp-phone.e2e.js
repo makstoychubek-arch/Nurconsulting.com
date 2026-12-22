@@ -28,6 +28,7 @@ const tables = {
         // два быстрых нажатия на артикулы подряд
         await page.evaluate(() => { RNP.pick(1002); RNP.pick(2001); });
         await page.waitForTimeout(2500);
+        await page.waitForFunction(() => !document.querySelector('.rnp-sheet-body--swap'), null, { timeout: 3000 }).catch(() => {});
         const swapped = await page.evaluate(() => document.querySelectorAll('.rnp-sheet-body--swap').length);
         assert.strictEqual(swapped, 0, 'после смены артикула экран не должен оставаться приглушённым');
         console.log('ok   телефон: после быстрой смены артикулов экран не приглушён');

@@ -8685,6 +8685,8 @@ const RNP = (() => {
               </div>
             </div>`;
             }
+            // Товаров нет: плашки на месте фото больше не «грузятся», полоса пустеет, высота остаётся
+            document.querySelectorAll('#rnp-sheet-tabs .nrs-wrap, #rnp-sheet-tabs .nrs').forEach((x) => x.remove());
             return;
         }
 

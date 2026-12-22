@@ -243,10 +243,9 @@ test('«Настройки РНП»: стрелки меняют порядок 
     const groups = () => page.evaluate(() => [...document.querySelectorAll('.rnp-st-name')].map((i) => i.value));
     const before = await groups();
     assert.ok(before.length >= 2, 'есть минимум две группы: ' + before.join(', '));
-    const t0 = Date.now();
-    await page.locator('.rnp-st-group').first().locator('.rnp-st-mv button').nth(1).click();
+    const ms = await page.evaluate(() => { const t0 = performance.now(); document.querySelector('.rnp-st-group .rnp-st-mv button:nth-child(2)').click(); return performance.now() - t0; });
     const after = await groups();
-    assert.ok(Date.now() - t0 < 1000, 'группа сдвинулась сразу');
+    assert.ok(ms < 300, 'группа сдвинулась сразу: ' + ms);
     assert.strictEqual(after[1], before[0], 'первая группа ушла вниз: ' + after.join(', '));
     const saved = await page.evaluate(() => RNP && JSON.stringify(Object.keys(localStorage).filter((k) => k.indexOf('rnp_local_opts:') === 0).map((k) => localStorage.getItem(k))));
     assert.ok(saved.includes('groupOrder') && saved.includes(before[0]), 'порядок записан: ' + saved.slice(0, 160));
