@@ -9,6 +9,7 @@ import {
   parseRuDayToken,
   yesterdayBishkek,
 } from './agent-ru-text.ts';
+import { CABINET_TOKEN_SELECT, isValidWbToken, pickCabinetToken, type CabinetTokenRow } from './wb-cabinet-tokens.ts';
 
 export function abTestsHelpText(): string {
   return [
@@ -60,32 +61,41 @@ function hasAdsDayIntent(t: string): boolean {
   return /(вчера|позавчера|сегодня)/.test(t) || /\d{1,2}[./]\d{1,2}/.test(t);
 }
 
-export async function fetchAllBalances(
-  admin: SupabaseClient,
-): Promise<Array<{ name: string; balance: number }>> {
-  const { data: cabs } = await admin.from('cabinets').select('id, name').order('name');
-  const out: Array<{ name: string; balance: number }> = [];
-  for (const c of cabs || []) {
-    const { data } = await admin
-      .from('cabinet_advert_balance')
-      .select('balance')
-      .eq('cabinet_id', c.id)
-      .maybeSingle();
-    out.push({ name: c.name, balance: Number(data?.balance) || 0 });
-  }
-  return out;
+export type BalanceRow = { name: string; account: number; net: number; bonus: number; error?: string };
+
+/** Баланс рекламы прямо из WB (только чтение): счёт, баланс взаиморасчётов и бонусы. Кабинеты спрашиваем одновременно. */
+export async function fetchAllBalances(admin: SupabaseClient): Promise<BalanceRow[]> {
+  const { data: cabs, error } = await admin.from('cabinets').select(CABINET_TOKEN_SELECT).order('name');
+  if (error) throw new Error(error.message);
+  return await Promise.all(((cabs || []) as Array<CabinetTokenRow & { name: string }>).map(async (c) => {
+    const row: BalanceRow = { name: c.name, account: 0, net: 0, bonus: 0 };
+    const token = pickCabinetToken(c, 'promotion');
+    if (!isValidWbToken(token)) return { ...row, error: 'нет ключа WB' };
+    try {
+      const res = await fetch('https://advert-api.wildberries.ru/adv/v1/balance', {
+        headers: { Authorization: token },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!res.ok) return { ...row, error: res.status === 401 || res.status === 403 ? 'ключ WB без доступа к рекламе' : 'WB не ответил' };
+      const d = await res.json();
+      return { ...row, account: Number(d?.balance) || 0, net: Number(d?.net) || 0, bonus: Number(d?.bonus) || 0 };
+    } catch {
+      return { ...row, error: 'WB не ответил' };
+    }
+  }));
 }
 
-export function formatBalanceReply(
-  rows: Array<{ name: string; balance: number }>,
-): string {
+export function formatBalanceReply(rows: BalanceRow[]): string {
   if (!rows.length) return '📣 Балансы РК: нет данных';
+  const m = (v: number) => `${Math.round(v).toLocaleString('ru-RU')} ₽`;
   return [
     '📣 <b>Баланс РК</b>',
     '',
-    ...rows.map(
-      (r) => `• ${r.name}: ${Math.round(r.balance).toLocaleString('ru-RU')} ₽`,
-    ),
+    ...rows.map((r) => {
+      if (r.error) return `• ${r.name}: ${r.error}`;
+      const extra = [r.net ? `баланс ${m(r.net)}` : '', r.bonus ? `бонусы ${m(r.bonus)}` : ''].filter(Boolean);
+      return `• ${r.name}: счёт ${m(r.account)}${extra.length ? ' · ' + extra.join(' · ') : ''}`;
+    }),
   ].join('\n');
 }
 
