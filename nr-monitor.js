@@ -9,6 +9,7 @@
     function report(message, source, line, col, stack) {
         try {
             message = String(message || '');
+            if (window.NrUi) return; // дальше ошибки собирает nr-ui.js, дважды не пишем
             if (!message || sent >= MAX || IGNORE.test(message) || IGNORE.test(String(source || ''))) return;
             sent++;
             var body = JSON.stringify({ page: location.pathname, message: message, source: source || '', line: line || 0, col: col || 0, stack: stack || '' });

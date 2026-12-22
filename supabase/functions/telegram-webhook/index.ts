@@ -271,8 +271,9 @@ async function handleUpdate(token: string, update: Record<string, unknown>): Pro
         }
         if (query.mode === 'balance') {
             await sendReply(token, chatId, withContact(contactAck('баланс РК'), '⏳ Смотрю…'), message.message_id);
-            const balances = await fetchAllBalances(admin);
-            await sendReply(token, chatId, formatBalanceReply(balances), message.message_id);
+            let reply = '<b>НЕ ПОЛУЧИЛОСЬ</b>\nПопробуйте ещё раз чуть позже. Если повторится, напишите команде.';
+            try { reply = formatBalanceReply(await fetchAllBalances(admin)); } catch (e) { console.error('[telegram-webhook] баланс РК:', String(e)); }
+            await sendReply(token, chatId, reply, message.message_id);
             return;
         }
         await sendReply(token, chatId, withContact(contactAck(`реклама за ${query.date}`), '⏳ Статистика…'), message.message_id);
