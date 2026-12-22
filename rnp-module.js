@@ -10762,7 +10762,7 @@ const RNP = (() => {
             articles,
             daily: _planFactDaily(articles),
             plans: _planCache,
-            monthKey: _viewMonthKey(),
+            monthKey: _viewMonthKey(), from: _extRange?.from, to: _extRange?.to, // недели берём из даты в шапке
             host: document.getElementById('rnp-pfp-host'),
             loading: !!loading,
         });
@@ -10829,7 +10829,7 @@ const RNP = (() => {
     async function _refreshPlanFactPage() {
         if (!window.RnpPlanFact) return;
         const monthKey = _viewMonthKey();
-        const weeks = window.RnpPlanFact.weeksForMonth(monthKey);
+        const weeks = _extRange ? window.RnpPlanFact.weeksForRange(_extRange.from, _extRange.to) : window.RnpPlanFact.weeksForMonth(monthKey);
         const from = weeks[0] && weeks[0].start;
         const to = weeks.length ? weeks[weeks.length - 1].end : '';
         _paintPlanFact(!!from && !!to && !_planFactHasCache(from, to));
@@ -11470,6 +11470,14 @@ const RNP = (() => {
             if (cached && _articlesCab === _cab && _articles.length) { openMain(true); fresh.then(() => { if (_mp() === now) _refreshActiveFromFresh(); }); }
             else fresh.then(() => openMain(true)).catch(() => openMain(true));
             void shown;
+        } else if (document.querySelector('#tab-rnp-planfact.active, #tab-rnp-planning.active')) {
+            // Листы плана рисуются по тем же артикулам: без этой загрузки после смены площадки оставался пустой лист
+            const cab = _cab;
+            _loadArticles(cab).catch(() => {}).then(() => {
+                if (_cab !== cab || _mp() !== now) return;
+                if (document.querySelector('#tab-rnp-planfact.active')) _refreshPlanFactPage();
+                else if (document.querySelector('#tab-rnp-planning.active')) openPlanning();
+            });
         }
     }
     // После того как артикулы пришли свежими: если список изменился, перерисовываем вкладку один раз

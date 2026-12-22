@@ -80,6 +80,17 @@
         return weeks;
     }
 
+    /** Недели пн–вс, которые задевает выбранный в шапке период (не больше десяти: период РНП до 62 дней). */
+    function weeksForRange(from, to) {
+        var weeks = [], cur = mondayOnOrBefore(from);
+        while (cur <= to && weeks.length < 10) {
+            var dates = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return addDays(cur, n); });
+            weeks.push({ start: dates[0], end: dates[6], dates: dates });
+            cur = addDays(cur, 7);
+        }
+        return weeks;
+    }
+
     function ddmm(ymd) {
         var p = String(ymd || '').split('-');
         if (p.length < 3) return '';
@@ -147,20 +158,28 @@
         return Math.round(Number(part || 0) / Number(whole) * 100) + '%';
     }
 
-    /* ── Условное форматирование: серая шкала, зелёный и красный только у итога дня ── */
-    function tint(color, pct, base) { return 'background:color-mix(in srgb, var(' + color + ') ' + pct.toFixed(1) + '%, ' + base + ');'; }
-
-    /** Тепловая карта дня: чем больше заказов, тем темнее серый (min..max недели). */
-    function heatStyle(v, min, max) {
-        if (!v) return '';
-        return tint('--text-primary', max <= min ? 0 : 26 * Math.max(0, Math.min(1, (v - min) / (max - min))), 'transparent');
+    /* ── Цвет по величине, один на сайт (владелец, 22 декабря 2026): много зелёное, мало красное, середина без заливки ── */
+    /** Шкала набора чисел: минимум, медиана, максимум. zero: середина это ноль (прибыль, сдвиги), минус всегда красный. */
+    function heatScale(vals, zero) {
+        var a = (vals || []).filter(function (v) { return v != null && Number.isFinite(v); });
+        if (!a.length) return null;
+        var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a);
+        return zero ? { min: Math.min(mn, 0), mid: 0, max: Math.max(mx, 0) } : { min: mn, mid: median(a), max: mx };
     }
-
-    /** Итог дня «мин — середина — макс»: красный → без заливки → зелёный. */
-    function scale3Style(v, min, mid, max) {
-        if (v == null || !isFinite(v) || max <= min) return '';
-        return v <= mid ? tint('--red', mid > min ? 34 * (mid - v) / (mid - min) : 0, 'var(--surface-solid)') : tint('--green', max > mid ? 34 * (v - mid) / (max - mid) : 0, 'var(--surface-solid)');
+    /** inv: меньше значит лучше (ДРР, цена клика, возвраты). */
+    function heatBg(v, s, inv) {
+        if (!s || v == null || !Number.isFinite(v) || s.max <= s.min) return '';
+        var t = v >= s.mid ? (s.max > s.mid ? (v - s.mid) / (s.max - s.mid) : 0) : (s.mid > s.min ? -(s.mid - v) / (s.mid - s.min) : 0);
+        t = Math.max(-1, Math.min(1, t)); if (inv) t = -t;
+        if (Math.abs(t) < 0.04) return '';
+        return 'color-mix(in srgb, var(' + (t > 0 ? '--green' : '--red') + ') ' + (6 + 34 * Math.abs(t)).toFixed(1) + '%, transparent)';
     }
+    root.NrHeat = { scale: heatScale, bg: heatBg };
+    /** Ячейка листа: заливка поверх цвета страницы (шапка закреплена, сквозь неё ничего не видно). */
+    function heatCss(v, s) { var b = heatBg(v, s); return b ? 'background:' + b.replace('transparent)', 'var(--surface-solid));') : ''; }
+    var PLAN_SCALE = { min: 0.4, mid: 0.85, max: 1.1 }; // выполнение плана: ниже 40% самый красный, от 110% самый зелёный
+    /** Какая доля недели прошла целыми днями: незаконченную неделю сравниваем с частью плана. */
+    function weekPassed(w, today) { return w.dates.filter(function (d) { return d < today; }).length / 7; }
 
     /** Строка коэффициентов (A4:BL4): ≥90% — зелёный, 5–89% — красный. */
     function coeffClass(pct) {
@@ -187,7 +206,7 @@
 
     function build(opts) {
         var monthKey = (opts && opts.monthKey) || '';
-        var weeks = weeksForMonth(monthKey);
+        var weeks = opts && opts.from && opts.to ? weeksForRange(opts.from, opts.to) : weeksForMonth(monthKey);
         var meta = sheetMeta();
         var articles = applyCatalog((opts && opts.articles) || []);
         var daily = (opts && opts.daily) || {};
@@ -297,18 +316,17 @@
             var s1 = h1.length, s2 = h2.length, s3 = h3.length, s4 = h4.length, s5 = h5.length;
             var week = model.weeks[w];
             var tot = model.totals[w] || {};
-            // E5:K5 в Excel: шкала «мин — медиана — макс» по семи дням недели.
-            var past = (tot.daySums || []).filter(function (n, k) { return week.dates[k] <= model.today; });
-            var sMin = past.length ? Math.min.apply(null, past) : 0, sMax = past.length ? Math.max.apply(null, past) : 0;
-            var sMid = past.length ? median(past) : 0;
+            // Итог дня: шкала по целым дням недели (сегодня ещё не закончилось, его не красим)
+            var dayScale = heatScale((tot.daySums || []).filter(function (n, k) { return week.dates[k] < model.today; }));
+            var passed = weekPassed(week, model.today);
             for (i = 0; i < 7; i++) {
                 h1 += th('pf-day', '', '');
                 var future = week.dates[i] > model.today;
                 // сегодняшняя дата — фиолетовая (правило «Сегодня» в Excel)
                 h2 += th('pf-day pf-date' + (week.dates[i] === model.today ? ' pf-today' : ''), '', ddmm(week.dates[i]));
                 h3 += '<th class="pf-day pf-dow" data-s="' + DOW_S[i] + '">' + DOW[i] + '</th>';
-                h4 += th('pf-day pf-coeff' + (future ? '' : coeffClass(tot.coeffNums && tot.coeffNums[i])), '', future ? '' : (tot.coeffs ? tot.coeffs[i] : ''));
-                h5 += th('pf-day pf-total', future ? '' : scale3Style(tot.daySums && tot.daySums[i], sMin, sMid, sMax), future ? '' : showInt(tot.daySums && tot.daySums[i], true));
+                h4 += th('pf-day pf-coeff' + (future ? '' : coeffClass(tot.coeffNums && tot.coeffNums[i])), week.dates[i] >= model.today ? '' : heatCss(tot.coeffNums && tot.coeffNums[i], PLAN_SCALE), future ? '' : (tot.coeffs ? tot.coeffs[i] : ''));
+                h5 += th('pf-day pf-total', week.dates[i] >= model.today ? '' : heatCss(tot.daySums && tot.daySums[i], dayScale), future ? '' : showInt(tot.daySums && tot.daySums[i], true));
             }
             h1 += th('pf-plan', '', 'ПЛАН Заказов, по дням');
             h1 += '<th class="pf-fact-h" colspan="3">ФАКТ Заказов за неделю</th>';
@@ -323,7 +341,7 @@
             h3 += th('pf-fact-h', '', '');
             h3 += th('pf-fact-h', '', '');
             h3 += th('pf-plan', '', '');
-            h4 += th('pf-plan pf-coeff' + coeffClass(tot.planPct), '', tot.planPct == null ? '' : tot.planCoeff);
+            h4 += th('pf-plan pf-coeff' + coeffClass(tot.planPct), passed && tot.planPct != null ? heatCss(tot.planPct / passed, PLAN_SCALE) : '', tot.planPct == null ? '' : tot.planCoeff);
             h4 += th('pf-dark', '', '');
             h4 += th('pf-dark', '', '');
             h4 += th('pf-dark', '', '');
@@ -361,15 +379,15 @@
 
     function bodyHtml(model) {
         if (!model.rows.length) return skeletonBodyHtml(model);
-        // Диапазон тепловой карты — по каждой неделе (как диапазон F7:L1002 в Excel).
-        var ranges = model.weeks.map(function (w, wi) {
-            var min = Infinity, max = 0;
+        // Шкала своя у каждой недели: день и сумма недели против остальных артикулов
+        var scales = model.weeks.map(function (w, wi) {
+            var days = [], sums = [];
             model.rows.forEach(function (r) {
-                r.weeks[wi].facts.forEach(function (n, i) {
-                    if (n > 0 && w.dates[i] <= model.today) { if (n < min) min = n; if (n > max) max = n; }
-                });
+                var b = r.weeks[wi];
+                b.facts.forEach(function (n, i) { if (n > 0 && w.dates[i] < model.today) days.push(n); });
+                if (b.factSum > 0) sums.push(b.factSum);
             });
-            return { min: min === Infinity ? 0 : min, max: max };
+            return { day: heatScale(days), sum: heatScale(sums), passed: weekPassed(w, model.today) };
         });
         return model.rows.map(function (row) {
             var html = td('pf-a', '', '')
@@ -380,12 +398,12 @@
                 var i, from = html.length;
                 for (i = 0; i < 7; i++) {
                     var d = b.dates[i];
-                    html += td('pf-day', d > model.today ? '' : heatStyle(b.facts[i], ranges[wi].min, ranges[wi].max), blankInt(b.facts[i]));
+                    html += td('pf-day', d < model.today && b.facts[i] > 0 ? heatCss(b.facts[i], scales[wi].day) : '', blankInt(b.facts[i]));
                 }
                 html += td('pf-plan', '', blankInt(b.dailyPlan));
                 html += td('pf-fact', '', '');
-                html += td('pf-fact pf-ratio', '', pctText(b.ratioPct));
-                html += td('pf-fact pf-sum', '', blankInt(b.factSum));
+                html += td('pf-fact pf-ratio', b.ratioPct != null && scales[wi].passed ? heatCss(b.ratioPct / scales[wi].passed, PLAN_SCALE) : '', pctText(b.ratioPct));
+                html += td('pf-fact pf-sum', b.factSum > 0 ? heatCss(b.factSum, scales[wi].sum) : '', blankInt(b.factSum));
                 html += td('pf-plan', '', blankInt(b.planSales));
                 html = tagWeek(html, from, wi);
             });
@@ -397,13 +415,14 @@
 
     /** Неделя, показанная на телефоне: выбранная, иначе та, где сегодня. */
     function activeWeek(model) {
-        if (curMonth !== model.monthKey) { curMonth = model.monthKey; curWeek = null; }
+        var key = model.weeks.length ? model.weeks[0].start + model.weeks[model.weeks.length - 1].end : '';
+        if (curMonth !== key) { curMonth = key; curWeek = null; }
         if (curWeek != null && curWeek < model.weeks.length) return curWeek;
         var i;
         for (i = 0; i < model.weeks.length; i++) {
             if (model.today >= model.weeks[i].start && model.today <= model.weeks[i].end) return i;
         }
-        return 0;
+        return Math.max(0, model.weeks.length && model.weeks[model.weeks.length - 1].end < model.today ? model.weeks.length - 1 : 0);
     }
 
     function pagerHtml(model) {
@@ -505,6 +524,14 @@
         if (e.key === 'Escape') close();
     }
 
+    /** ПК: все недели периода стоят рядом, как дни в РНП; открываем на текущей неделе (прошлые слева). */
+    var shownKey = '';
+    function showWeek(sc, i) {
+        if (isPhone()) return;
+        var last = sc.querySelector('thead .pf-r1 .pf-w' + i + '.pf-plan:last-child') || [].slice.call(sc.querySelectorAll('thead .pf-r1 .pf-w' + i)).pop();
+        if (last) sc.scrollLeft = Math.max(0, last.offsetLeft + last.offsetWidth - sc.clientWidth);
+    }
+
     var pageHost = null;
     function open(opts) {
         if (typeof document === 'undefined') return build(opts);
@@ -516,7 +543,9 @@
             var px = pg ? pg.scrollLeft : 0, py = pg ? pg.scrollTop : 0;
             pageHost.innerHTML = shellHtml(model);
             var pc = pageHost.querySelector('.pf-scroll');
-            if (pc && (px || py)) { pc.scrollLeft = px; pc.scrollTop = py; }
+            var shown = curMonth + '|' + isPhone(); // activeWeek уже запомнила период
+            if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model)); }
+            else if (pc && (px || py)) { pc.scrollLeft = px; pc.scrollTop = py; }
             bindAxisLock(pc);
             return model;
         }
@@ -548,7 +577,7 @@
     }
 
     var api = {
-        num: num, factOrders: factOrders, weeksForMonth: weeksForMonth,
+        num: num, factOrders: factOrders, weeksForMonth: weeksForMonth, weeksForRange: weeksForRange,
         mondayOnOrBefore: mondayOnOrBefore, addDays: addDays, ddmm: ddmm,
         planDay: planDay, planSalesWeek: planSalesWeek, ratioSku: ratioSku,
         sheetMeta: sheetMeta, applyCatalog: applyCatalog,

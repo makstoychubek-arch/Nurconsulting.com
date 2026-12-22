@@ -53,11 +53,22 @@ const tables = {
                 assert.ok(r.gap >= 8 && r.gap < 90, 'расстояние до низа окна ' + Math.round(r.gap) + ' px');
             });
         }
-        await run('горизонтальной прокрутки нет: одна неделя на экране, всё помещается по ширине', async () => {
-            const r = await page.evaluate(() => { const el = document.querySelector('#tab-rnp-planfact .pf-scroll'); return { sw: el.scrollWidth, cw: el.clientWidth, pager: document.querySelectorAll('#tab-rnp-planfact .pf-pg').length, vis: [...document.querySelectorAll('#tab-rnp-planfact .pf-sheet thead .pf-r2 .pf-date')].filter((e) => e.getBoundingClientRect().width > 0).length }; });
-            assert.ok(r.sw <= r.cw + 1, 'прокрутка по горизонтали есть: ' + r.sw + ' > ' + r.cw);
-            assert.ok(r.pager >= 4, 'переключатель недель не показан');
-            assert.strictEqual(r.vis, 7, 'в таблице должна быть одна неделя (7 дней), а видно ' + r.vis);
+        await run('недели периода из шапки стоят рядом, кнопок недель нет, вбок едет только таблица', async () => {
+            const r = await page.evaluate(() => {
+                const el = document.querySelector('#tab-rnp-planfact .pf-scroll'), box = el.getBoundingClientRect(), t = document.querySelector('#tab-rnp-planfact .pf-today');
+                const pg = document.querySelector('#tab-rnp-planfact .pf-pager'), tr = t && t.getBoundingClientRect();
+                return { page: document.documentElement.scrollWidth - innerWidth, pager: !!pg && pg.getBoundingClientRect().height > 0, days: [...document.querySelectorAll('#tab-rnp-planfact .pf-date')].filter((e) => e.getBoundingClientRect().width > 0).length, today: !tr || (tr.left >= box.left && tr.right <= box.right + 1) };
+            });
+            assert.ok(r.page <= 1, 'вбок едет вся страница');
+            assert.ok(!r.pager, 'кнопки недель снова видны');
+            assert.ok(r.days >= 28, 'видны не все недели периода: дней ' + r.days);
+            assert.ok(r.today, 'текущая неделя за краем');
+        });
+        await run('смена площадки на План/факте не оставляет пустой лист', async () => {
+            await page.evaluate(() => { const g = NrMp.get; NrMp.get = () => 'all'; document.dispatchEvent(new CustomEvent('nr-mp-change')); NrMp.get = g; });
+            await page.waitForTimeout(300);
+            await page.evaluate(() => document.dispatchEvent(new CustomEvent('nr-mp-change')));
+            await page.waitForFunction(() => document.querySelectorAll('#tab-rnp-planfact .pf-sheet:not(.is-skel) tbody tr').length >= 40, null, { timeout: 10000 });
         });
         await run('дубля заголовка «ПЛАН/ФАКТ» внутри таблицы нет', async () => {
             const fs = await page.evaluate(() => getComputedStyle(document.querySelector('#tab-rnp-planfact .pf-sheet .pf-title')).fontSize);

@@ -121,7 +121,19 @@ assert.strictEqual(P.factOrders({ funnel_orders: 12, orders_count: 40 }), 12);
         plans: { [nmA]: { [wk[0]]: { planned_orders: 10, planned_sales: 20 } }, [nmB]: { [wk[0]]: { planned_orders: 10, planned_sales: 100 } } },
     });
     const h = P.tableHtml(m);
-    assert.ok(/background:color-mix\(in srgb, var\(--text-primary\) [\d.]+%, transparent\);">50</.test(h), 'день: серая шкала');
+    assert.ok(/background:color-mix\(in srgb, var\(--green\) 40\.0%, var\(--surface-solid\)\);">50</.test(h), 'день: больше всех, самый зелёный');
+    assert.ok(/background:color-mix\(in srgb, var\(--red\) 40\.0%, var\(--surface-solid\)\);">2</.test(h), 'день: меньше всех, самый красный');
+    const H = global.NrHeat || (typeof window !== 'undefined' && window.NrHeat);
+    if (H) {
+        const s = H.scale([1, 5, 9]);
+        assert.ok(H.bg(9, s).includes('--green') && H.bg(1, s).includes('--red') && H.bg(5, s) === '');
+        assert.ok(H.bg(9, s, true).includes('--red'), 'ДРР: меньше лучше');
+        assert.ok(H.bg(3, H.scale([3, 9], true)).includes('--green') && H.bg(-1, H.scale([-1, -9], true)).includes('--red'), 'прибыль: знак решает цвет');
+        assert.strictEqual(H.bg(5, H.scale([5, 5])), '', 'все равны: без заливки');
+    }
+    const rg = P.weeksForRange('2026-11-24', '2026-12-22');
+    assert.deepStrictEqual([rg.length, rg[0].start, rg[4].end], [5, '2026-11-23', '2026-12-27'], 'недели берутся из даты в шапке');
+    assert.strictEqual(P.weeksForRange('2026-12-10', '2026-12-10').length, 1);
     assert.ok(h.includes('pf-cf-ok'), 'coefficient row: >=90% is green');
     assert.strictEqual(P.sheetMeta().skuHeader, 'SKU');
     assert.ok(/pf-date pf-today[^>]*>11\.09</.test(h), 'сегодняшняя дата отмечена');
