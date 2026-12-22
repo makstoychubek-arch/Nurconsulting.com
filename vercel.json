@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm install --include=dev && npm run build && rm -rf node_modules frontend/node_modules",
+  "buildCommand": "npm install --include=dev && npm run build && rm -rf node_modules frontend/node_modules && node scripts/prune-deploy.js",
   "outputDirectory": ".",
   "headers": [
     {
