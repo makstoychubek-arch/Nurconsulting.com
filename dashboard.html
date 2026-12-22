@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <script src="/dist/nr-store.76dffa140a.min.js"></script>
-    <script src="/dist/nr-frame.c973296a57.min.js"></script>
+    <script src="/dist/nr-frame.6514d6b61c.min.js"></script>
     <script id="nr-splash-js">
 (function(){try{if(document.getElementById('nr-splash')||document.getElementById('nr-frame'))return;
 /* Каркас страницы вместо логотипа (nr-frame.js): уходит вместе со своим корнем #nr-frame */
@@ -27,7 +27,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="bae70c1189">
+    <meta name="nr-build" content="ad2dd2cf62">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -6021,7 +6021,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             var __nrAliases = { abtests: 'ab-testing', ads: 'advertising', positions: 'seo', goods: 'goods-groups' };
             // Держать в синхроне с PUBLIC_TABS ниже (проверяет public_modules_test.js).
             var __nrPublic = ['dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'tg-owner', 'akylai', 'summary', 'tariffs'];
-            var __nrLive = { 'cabinets-hub': 1, dashboard: 1, settings: 1, rnp: 1, 'rnp-settings': 1, 'rnp-planfact': 1, 'rnp-planning': 1, advertising: 1, 'ab-testing': 1, 'goods-groups': 1, 'content-factory': 1, analytics: 1, agents: 1, 'tg-owner': 1, akylai: 1, summary: 1, tariffs: 1 };
+            var __nrLive = { 'cabinets-hub': 1, dashboard: 1, settings: 1, rnp: 1, 'rnp-settings': 1, 'rnp-planfact': 1, 'rnp-planning': 1, 'rnp-finrep': 1, advertising: 1, 'ab-testing': 1, 'goods-groups': 1, 'content-factory': 1, analytics: 1, agents: 1, 'tg-owner': 1, akylai: 1, summary: 1, tariffs: 1 };
             var __nrTab = __nrPathMap[__nrPath] || null;
             if (!__nrTab) {
                 var __nrQ = new URLSearchParams(location.search).get('tab');
@@ -6080,7 +6080,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                         }
                     } catch (e) { /* без памяти покажем РНП */ }
                 }
-                if (__nrPane !== 'rnp' && __nrPane !== 'rnp-settings' && __nrPane !== 'rnp-planfact' && __nrPane !== 'rnp-planning') {
+                if (__nrPane !== 'rnp' && __nrPane !== 'rnp-settings' && __nrPane !== 'rnp-planfact' && __nrPane !== 'rnp-planning' && __nrPane !== 'rnp-finrep') {
                     // Те же поля, что у страницы после загрузки (см. «Единые поля страниц»), иначе контент «перепрыгивает».
                     __nrCss += '.main-content{padding:4px 6px 12px}';
                 }
@@ -6120,7 +6120,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.33018f5575.css">
+<link rel="stylesheet" href="/dist/nr-mono.6f1f4d7afc.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -7292,8 +7292,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             })();
         </script>
 
-        <div id="tab-rnp-planfact" class="tab-content"><div class="nrp-bar nrp-rnp" role="tablist" aria-label="Разделы РНП"><div class="nrp-pill"><button type="button" class="nrp-b" onclick="NrNav.rnpView('general')" title="Общий" aria-label="Общий"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Общий</span></button><button type="button" class="nrp-b" onclick="NrNav.rnpView('byart')" title="По артикулам" aria-label="По артикулам"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>По артикулам</span></button><button type="button" class="nrp-b" onclick="NrNav.rnpView('logi')" title="Логистика" aria-label="Логистика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Логистика</span></button><button type="button" class="nrp-b on" onclick="RNP.openPlanFact()" title="План/факт" aria-label="План/факт"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></svg><span>План/факт</span></button><button type="button" class="nrp-b" onclick="RNP.openPlanning()" title="Планирование" aria-label="Планирование"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 12h6M4 18h5"/><path d="M13 18.5l.6-3 6-6 2.4 2.4-6 6z"/></svg><span>Планирование</span></button></div></div><div id="rnp-pfp-host" class="rnp-pfp-host"></div></div>
-        <div id="tab-rnp-planning" class="tab-content"><div class="nrp-bar nrp-rnp" role="tablist" aria-label="Разделы РНП"></div><script>(function(b){b[1].innerHTML=b[0].innerHTML;b[1].querySelectorAll('.nrp-b').forEach(function(x,i){x.classList.toggle('on',i===4);});})(document.querySelectorAll('.nrp-rnp'));</script><div id="rnp-plp-host" class="rnp-pfp-host"></div></div>
+        <div id="tab-rnp-planfact" class="tab-content"><div class="nrp-bar nrp-rnp" role="tablist" aria-label="Разделы РНП"><div class="nrp-pill"><button type="button" class="nrp-b" onclick="NrNav.rnpView('general')" title="Общий" aria-label="Общий"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Общий</span></button><button type="button" class="nrp-b" onclick="NrNav.rnpView('byart')" title="По артикулам" aria-label="По артикулам"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>По артикулам</span></button><button type="button" class="nrp-b" onclick="NrNav.rnpView('logi')" title="Логистика" aria-label="Логистика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Логистика</span></button><button type="button" class="nrp-b on" onclick="RNP.openPlanFact()" title="План/факт" aria-label="План/факт"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></svg><span>План/факт</span></button><button type="button" class="nrp-b" onclick="RNP.openPlanning()" title="Планирование" aria-label="Планирование"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 12h6M4 18h5"/><path d="M13 18.5l.6-3 6-6 2.4 2.4-6 6z"/></svg><span>Планирование</span></button><button type="button" class="nrp-b nrp-fr" onclick="showTab('rnp-finrep')" title="Финансовый отчёт" aria-label="Финансовый отчёт"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8.5h6M9 12.5h6"/></svg><span>Финансовый отчёт</span></button></div></div><div id="rnp-pfp-host" class="rnp-pfp-host"></div></div>
+        <div id="tab-rnp-planning" class="tab-content"><div class="nrp-bar nrp-rnp" role="tablist" aria-label="Разделы РНП"></div><div id="rnp-plp-host" class="rnp-pfp-host"></div></div>
+        <div id="tab-rnp-finrep" class="tab-content"><div class="nrp-bar nrp-rnp" role="tablist" aria-label="Разделы РНП"></div><div id="frp-host"></div></div><script>(function(b){[1,2].forEach(function(n){b[n].innerHTML=b[0].innerHTML;b[n].querySelectorAll('.nrp-b').forEach(function(x,i){x.classList.toggle('on',i===n+3);});});})(document.querySelectorAll('.nrp-rnp'));</script>
 
         <div id="tab-phone-fines" class="tab-content"><div id="pp-fines" class="pp-host"></div></div>
         <div id="tab-phone-reviews" class="tab-content"><div id="pp-reviews" class="pp-host"></div></div>
@@ -7936,7 +7937,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                             // Прошлое полное название «Раздел – Подраздел» сразу в первом кадре (пишет nr-nav.js)
                             try { var __tm = JSON.parse(localStorage.getItem('nr_ttl_v1') || '{}')[tab]; if (t && __tm) { t.textContent = __tm; t.setAttribute('data-len', __tm.length > 24 ? 'l' : __tm.length > 14 ? 'm' : ''); } } catch (e) { /* без памяти */ }
                             var main = document.querySelector('.main-content');
-                            if (main && (tab === 'rnp' || tab === 'rnp-settings' || tab === 'rnp-planfact' || tab === 'rnp-planning')) main.classList.add('rnp-compact');
+                            if (main && (tab === 'rnp' || tab === 'rnp-settings' || tab === 'rnp-planfact' || tab === 'rnp-planning' || tab === 'rnp-finrep')) main.classList.add('rnp-compact');
                             if (main && (tab === 'advertising' || tab === 'goods-groups' || tab === 'ab-testing')) main.classList.add('goods-compact');
                         })();
                     </script>
@@ -8077,7 +8078,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js?v=447e2b3ed4"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.f20a644204.min.js"></script>
+<script src="/dist/rnp-module.81f36d7374.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8228,12 +8229,12 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-motion.6bf7f4dc08.min.js"></script>
 <script src="/dist/nr-ui.485a0fcefa.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
-<script src="/dist/nr-analytics.9256d75263.min.js"></script><script src="/dist/nr-seasons.5630059a7b.min.js"></script><script src="/dist/nr-strip.8118dd556d.min.js"></script><script src="/dist/nr-prodorders.7506964471.min.js"></script><script src="/dist/nr-marking.af13859729.min.js"></script>
+<script src="/dist/nr-analytics.9256d75263.min.js"></script><script src="/dist/nr-seasons.5630059a7b.min.js"></script><script src="/dist/nr-strip.8118dd556d.min.js"></script><script src="/dist/nr-prodorders.7506964471.min.js"></script><script src="/dist/nr-finrep.f0af257da0.min.js"></script><script src="/dist/nr-marking.af13859729.min.js"></script>
 <script src="/dist/rnp-prices.0590cfd0ba.min.js"></script>
 <script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
-<script src="/dist/nr-nav.abe1908a8d.min.js"></script>
+<script src="/dist/nr-nav.1bd6e7fe55.min.js"></script>
 <script src="/dist/nr-tariffs.cbf5cb0255.min.js"></script>
 <script src="/dist/nr-dash-blocks.253d422624.min.js"></script><script src="/dist/nr-ob.e87df287f0.min.js"></script><script src="/dist/nr-fin.3a727fb03b.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.bc5ce9ed1d.min.js"></script>
 <script src="/dist/nr-foot.37771b34d0.min.js"></script>
@@ -8331,7 +8332,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             if (any && !anyPublic) sec.setAttribute('data-staff-only', '1');
         });
     }
-    const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs']);
+    const LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'rnp-finrep', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs']);
     let hasUserCabinets = false;
     // До загрузки кабинетов из БД не показываем экран «подключите кабинет» (иначе мигает у активных).
     let cabinetsLoaded = false;
@@ -9494,7 +9495,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         dashboard:'Дашборд', 'phone-fines':'Штрафы', 'phone-reviews':'Отзывы', summary:'Сводный отчёт', 'summary-biz':'Сводный по бизнесу', deductions:'Прочие удержания', 'plan-fact':'План-факт',
         dds:'ДДС', operations:'Операции', obligations:'Обязательства', 'finance-extra':'Дополнительно',
         cost:'Себестоимость', 'goods-groups':'Логистика', 'tg-owner':'Настройки', warehouse:'Склады',
-        rnp:'Модуль РНП', 'rnp-settings':'Настройки РНП', 'rnp-planfact':'План/факт', 'rnp-planning':'Планирование', planning:'Планирование',
+        rnp:'Модуль РНП', 'rnp-settings':'Настройки РНП', 'rnp-planfact':'План/факт', 'rnp-planning':'Планирование', 'rnp-finrep':'Финансовый отчёт', planning:'Планирование',
         'ab-testing':'А/Б Тесты', advertising:'Продвижение', seo:'SEO-Позиции', marking:'Маркировка & ШК', logistics:'Логистика & Поставки',
         settings:'Настройки', tariffs:'Тарифы', calculator:'Калькулятор юнит-экономики',
         'telegram-bots':'Телеграм боты', ozon:'Ozon токен', agents:'Агенты', akylai:'Агенты',
@@ -9507,7 +9508,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         'cabinets-hub':'cabinets',
         settings:'settings',
         summary:'beta', 'summary-biz':'beta', deductions:'beta', 'plan-fact':'beta',
-        rnp:'rnp', 'rnp-settings':'rnp', 'rnp-planfact':'rnp', 'rnp-planning':'rnp', planning:'beta',
+        rnp:'rnp', 'rnp-settings':'rnp', 'rnp-planfact':'rnp', 'rnp-planning':'rnp', 'rnp-finrep':'rnp', planning:'beta',
         advertising:'ads', 'ab-testing':'ads',
         seo:'beta', marking:'beta', logistics:'beta', calculator:'beta',
         'telegram-bots':'agents', ozon:'beta', agents:'agents',
@@ -9558,7 +9559,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 b.classList.toggle('active', tabName === 'ab-testing' || tabName === 'agents' || tabName === 'akylai');
             } else if (b.dataset.tab) {
                 const match = live && (b.dataset.tab === tabName
-                    || (b.dataset.tab === 'rnp' && (tabName === 'rnp-settings' || tabName === 'rnp-planfact' || tabName === 'rnp-planning'))
+                    || (b.dataset.tab === 'rnp' && (tabName === 'rnp-settings' || tabName === 'rnp-planfact' || tabName === 'rnp-planning' || tabName === 'rnp-finrep'))
                     || (b.dataset.tab === 'agents' && tabName === 'akylai'));
                 b.classList.toggle('active', !!match);
             }
@@ -9568,7 +9569,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     function syncBottomNav(tabName) {
-        const map = { rnp: 'bn-rnp', 'rnp-settings': 'bn-rnp', 'rnp-planfact': 'bn-rnp', 'rnp-planning': 'bn-rnp', dashboard: 'bn-dash', 'goods-groups': 'bn-goods', advertising: 'bn-rk' };
+        const map = { rnp: 'bn-rnp', 'rnp-settings': 'bn-rnp', 'rnp-planfact': 'bn-rnp', 'rnp-planning': 'bn-rnp', 'rnp-finrep': 'bn-rnp', dashboard: 'bn-dash', 'goods-groups': 'bn-goods', advertising: 'bn-rk' };
         document.querySelectorAll('#nr-bottom-nav .bottom-nav-btn[data-tab], #bn-beta').forEach(b => b.classList.remove('active'));
         if (map[tabName]) {
             document.getElementById(map[tabName])?.classList.add('active');
@@ -9911,7 +9912,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             if (name === 'cabinets-hub' || name === 'dashboard' || name === 'settings' || name === 'rnp' || name === 'rnp-settings' || name === 'advertising' || name === 'ab-testing' || name === 'goods-groups' || name === 'content-factory' || name === 'agents') {
                 window.closeSidebarMenus?.(true);
             }
-            document.querySelector('.main-content')?.classList.toggle('rnp-compact', name === 'rnp' || name === 'rnp-settings' || name === 'rnp-planfact' || name === 'rnp-planning');
+            document.querySelector('.main-content')?.classList.toggle('rnp-compact', name === 'rnp' || name === 'rnp-settings' || name === 'rnp-planfact' || name === 'rnp-planning' || name === 'rnp-finrep');
             document.querySelector('.main-content')?.classList.toggle('logistics-compact', name === 'logistics');
             document.querySelector('.main-content')?.classList.toggle('goods-compact', name === 'goods-groups' || name === 'advertising' || name === 'ab-testing' || name === 'content-factory');
             if (name === 'ab-testing') loadABTests();
@@ -9948,6 +9949,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             syncModuleUrl(name);
             try { localStorage.setItem('nr_active_tab', name); } catch(e) {}
             if (name === 'rnp-planfact' || name === 'rnp-planning') bootRnpSubPage(name);
+            if (name === 'rnp-finrep') window.NrFinRep?.open();
             updateEmptyCabinetState();
         };
         // При первой отрисовке вкладку ставим сразу: анимация перехода откладывала её на несколько сотен миллисекунд,

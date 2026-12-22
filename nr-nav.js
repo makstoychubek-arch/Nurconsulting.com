@@ -104,7 +104,8 @@
                 { id: 'gtin', label: 'Маркировка', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="gtin"]', on: '#rnp-views [data-rv="gtin"].is-on' },
                 { id: 'planning', label: 'Планирование', ico: 'calc', act: 'openPlanning', always: true },
                 { id: 'rnp', label: 'РНП', ico: 'tbl', sel: '#rnp-views [data-rv="rnp"]', on: '#rnp-views [data-rv="rnp"].is-on', dflt: true },
-                { id: 'planfact', label: 'План/факт', ico: 'tbl', act: 'openPlanFact', always: true }
+                { id: 'planfact', label: 'План/факт', ico: 'tbl', act: 'openPlanFact', always: true },
+                { id: 'finrep', label: 'Финансовый отчёт', ico: 'tbl', act: 'openFinRep', always: true, staff: true }
             ]
         },
         analytics: {
@@ -118,6 +119,7 @@
     };
 
     function isStaffUser() { try { return typeof isStaff !== 'undefined' && !!isStaff; } catch (e) { return false; } }
+    function currentUserKnown() { try { return typeof hasUserCabinets !== 'undefined' && !!hasUserCabinets; } catch (e) { return false; } }
     function curTab() { try { return typeof getCurrentActiveTab === 'function' ? getCurrentActiveTab() : ''; } catch (e) { return ''; } }
     function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -207,6 +209,7 @@
     function go(tab, id) {
         var s = SECTIONS[tab]; if (!s) return;
         var it = s.items.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+        if (it.act && curTab() === tab + '-' + id) { refresh(); return; }   // страница уже открыта: повторный вызов из меню телефона её не перерисовывает
         if (!it.act) { try { localStorage.setItem('nr_sub_' + tab, id); } catch (_) { /* без памяти */ } }
         try { if (tab === 'advertising' && root._advView === 'detail' && typeof headerGoBack === 'function') headerGoBack(); } catch (e) {}
         var already = curTab() === tab;
@@ -295,8 +298,12 @@
         g.classList.toggle('active', on);
         if (tab === 'rnp') r.classList.toggle('active', !on);
     }
+    // «Финансовый отчёт» и расходы в РНП пока видит только команда: класс nr-fr на <html>, помнится, чтобы значок стоял с первого кадра
+    function staffFlag(on) { doc.documentElement.classList.toggle('nr-fr', on); try { if (on) localStorage.setItem('nr_fr_on', '1'); else localStorage.removeItem('nr_fr_on'); } catch (_) { /* без памяти */ } }
+    try { if (localStorage.getItem('nr_fr_on')) doc.documentElement.classList.add('nr-fr'); } catch (_) { /* без памяти */ }
     function refresh() {
         var tab = curTab(), staff = isStaffUser();
+        if (staff !== doc.documentElement.classList.contains('nr-fr') && (staff || currentUserKnown())) staffFlag(staff);
         restore(tab);
         syncBars(tab, staff);
         syncGoods(tab);
@@ -334,7 +341,7 @@
     }
     // Название страницы = «Раздел – Подраздел» (владелец, 22 декабря 2026): часть после тире меняется вместе с выбранным значком на всех вкладках.
     var GOODS_T = { prices: 'Юнит-экономика', unit: 'Юнит-экономика', orders: 'Заказ на производство', gtin: 'Маркировка', seasons: 'Сезоны' };
-    var FIXED_T = { 'rnp-settings': ['РНП', 'Настройки'], 'rnp-planfact': ['РНП', 'План/факт'], 'rnp-planning': ['РНП', 'Планирование'],
+    var FIXED_T = { 'rnp-settings': ['РНП', 'Настройки'], 'rnp-planfact': ['РНП', 'План/факт'], 'rnp-planning': ['РНП', 'Планирование'], 'rnp-finrep': ['РНП', 'Финансовый отчёт'],
         'ab-testing': ['Инструменты', 'А/Б тесты'], agents: ['Инструменты', 'Агенты'], akylai: ['Инструменты', 'Агенты'], tariffs: ['Настройки', 'Тарифы'] };
     function titleMem() { try { return JSON.parse(localStorage.getItem('nr_ttl_v1') || '{}') || {}; } catch (_) { return {}; } }
     function compose(tab) {
