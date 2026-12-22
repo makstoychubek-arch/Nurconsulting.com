@@ -56,7 +56,7 @@ const tables = {
         await page.click('.rp-subtabs button[data-vw="orders"]');
         await page.waitForSelector('#rnp-orders-pane .rp-subtabs');
         await page.click('#rnp-orders-pane .rp-subtabs button[data-vw="gtin"]');
-        await page.waitForSelector('#rnp-gtin-pane .mk-bar');
+        await page.waitForSelector('#rnp-gtin-pane .mk-hd');
         assert.ok(await page.$('#rnp-gtin-pane .rp-subtabs button.on[data-vw="gtin"]'), 'GTIN открыт');
         await page.click('#rnp-gtin-pane .rp-subtabs button[data-vw="seasons"]');
         await page.waitForSelector('#rnp-seasons-pane .rp-subtabs button.on[data-vw="seasons"]');
