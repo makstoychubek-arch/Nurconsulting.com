@@ -36,7 +36,7 @@ const tables = {
         }
         await page.evaluate(() => { try { localStorage.setItem('rnp_notes_visible', '1'); } catch (e) {} });
         await page.evaluate(() => showTab('rnp'));
-        await page.waitForFunction(() => window.RNP && document.querySelector('.rnp-sheet-tab'), null, { timeout: 15000 });
+        await page.waitForFunction(() => window.RNP && document.querySelector('#tab-rnp .rnp-sheet-tab[title*="1001"]'), null, { timeout: 15000 });
         const notes = () => page.evaluate(() => [...document.querySelectorAll('.rnp-note-input.has-note')].map((b) => b.dataset.date + ':' + (b.closest('th').getAttribute('title') || b.title || '')));
         await page.evaluate(() => RNP.pick(1001));
         await page.waitForTimeout(1500);

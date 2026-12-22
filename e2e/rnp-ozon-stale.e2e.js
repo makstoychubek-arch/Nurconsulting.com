@@ -19,7 +19,7 @@ const RPCS = { is_super_admin: true, ozon_rnp_articles: [art], ozon_finance_dail
         const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 20, tables, rpcs: RPCS, functions: { 'wb-proxy': async () => ({}) } });
         const { page } = env;
         await page.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); NrMp.set('ozon'); showTab('rnp'); });
-        await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('nr_oz_ozon_finance_daily_')), null, { timeout: 20000 }); // кэш заполнен
+        await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('nr_rng_v1_ozon_finance_daily_')), null, { timeout: 20000 }); // кэш заполнен
         // база перестаёт отвечать, паузы повторов сокращены
         await page.route(/rpc\/ozon_finance_daily/, (r) => r.fulfill({ status: 500, json: { message: 'canceling statement due to statement timeout' } }));
         await page.addInitScript(() => { window.__ozRetryMs = [60, 60, 60]; window.__sawStale = false; new MutationObserver(() => { if (/свежие данные не загрузились/.test(document.body.textContent)) window.__sawStale = true; }).observe(document, { childList: true, subtree: true, characterData: true }); });
@@ -32,6 +32,21 @@ const RPCS = { is_super_admin: true, ozon_rnp_articles: [art], ozon_finance_dail
             console.log('ok   фон не получился: после повторов сайт сказал, что показаны прежние цифры');
         } catch (e) { failed++; console.log('FAIL тост о неудачном обновлении не появился'); }
         try { const shown = await page.evaluate(() => /ЗАКАЗЫ/.test(document.body.textContent)); assert.ok(shown); console.log('ok   прежние цифры остались на экране'); } catch (e) { failed++; console.log('FAIL экран пустой'); }
+        // памяти за период нет (новый день), база первые разы не ответила: цифры всё равно подставятся сами, без обновления страницы
+        await env.ctx.close();
+        const env2 = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'a@b.c', latencyMs: 20, tables, rpcs: RPCS, functions: { 'wb-proxy': async () => ({}) } });
+        const p2 = env2.page;
+        await p2.evaluate(() => { window.__ozRetryMs = [300, 1500, 1500]; Object.keys(localStorage).filter((k) => /ozon_finance_daily/.test(k)).forEach((k) => localStorage.removeItem(k)); });
+        let bad = true, refused = 0;
+        await p2.route(/rpc\/ozon_finance_daily/, (r) => { if (bad) { refused++; return r.fulfill({ status: 500, json: { message: 'canceling statement due to statement timeout' } }); } return r.fallback(); });
+        await p2.evaluate(() => { const s = document.getElementById('nr-splash'); if (s) s.remove(); NrMp.set('ozon'); showTab('rnp'); });
+        for (let i = 0; i < 100 && !refused; i++) await p2.waitForTimeout(50);
+        await p2.waitForTimeout(600); bad = false;
+        try {
+            assert.ok(refused > 0, 'запрос был');
+            await p2.waitForFunction(() => /10\s?000/.test(document.getElementById('tab-rnp').innerText), null, { timeout: 15000 });
+            console.log('ok   нет памяти и сбой базы: цифры Ozon подставились сами после повтора');
+        } catch (e) { failed++; console.log('FAIL цифры Ozon не подставились после сбоя: ' + e.message.slice(0, 120)); }
     } finally { await browser.close(); srv.close(); }
     if (failed) { console.log('e2e устаревших данных Ozon: провалено ' + failed); process.exit(1); }
     console.log('e2e устаревших данных Ozon: все проверки прошли');

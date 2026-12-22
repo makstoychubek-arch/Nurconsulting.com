@@ -4,7 +4,7 @@
  * Запуск: npm run test:e2e. Путь к Chromium можно задать через PW_CHROMIUM.
  */
 const assert = require('assert');
-const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
+const { tapMs, serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const OVERVIEW = {
     db_bytes: 412 * 1024 * 1024,
@@ -44,10 +44,8 @@ const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
 test('плашка «Space» открывает страницу сразу, «Требует внимания» собирается из данных', async ({ page }) => {
-    const t0 = Date.now();
-    await page.locator('.rail-logo-name').click();
-    await page.locator('#nr-admin.open .nra-h').waitFor({ state: 'visible' });
-    assert.ok(Date.now() - t0 < 1000, 'страница открылась за ' + (Date.now() - t0) + ' мс');
+    const ms = await tapMs(page, '.rail-logo-name', '#nr-admin.open .nra-h');
+    assert.ok(ms < 1000, 'страница открылась за ' + ms + ' мс');
     await page.waitForFunction(() => /Амина/.test(document.querySelector('.nra-main').innerText) && /Штрафы за день/.test(document.querySelector('.nra-main').innerText), null, { timeout: 5000 });
     const text = await page.locator('.nra-card').first().innerText();
     assert.ok(/ИП Марс: токен рекламы не принят/.test(text), 'токен рекламы: ' + text);

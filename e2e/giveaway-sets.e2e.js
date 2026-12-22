@@ -23,7 +23,7 @@ const baseTables = (sets) => ({
         const { page } = env;
         await page.evaluate(() => showTab('advertising'));
         await page.waitForSelector('#nr-ads-tabs [data-av="give"]', { state: 'attached', timeout: 10000 });
-        await page.evaluate(() => document.querySelector('#nr-ads-tabs [data-av="give"]').click());
+        await page.evaluate(() => NrNav.go('advertising', 'give'));
         await page.waitForSelector('#nr-ads-give .gs-empty', { timeout: 6000 });
         assert.ok(/Раздач пока нет/.test(await page.textContent('#nr-ads-give .gs-empty')));
         console.log('ok   кабинет без раздач: «Раздач пока нет» и кнопка создания');

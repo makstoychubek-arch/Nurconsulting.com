@@ -1,5 +1,5 @@
 /**
- * Дашборд на телефоне: готовые цифры с сервера (таблица dash_snapshots) показываются сразу, пока тяжёлые запросы ещё идут.
+ * Дашборд на телефоне: готовые цифры с сервера (заказы dash_snapshots, финансы dash_fin_daily) показываются сразу, пока тяжёлые запросы ещё идут.
  * Запуск: node e2e/dash-snapshot.e2e.js (после npm run build)
  */
 const assert = require('assert');
@@ -13,8 +13,10 @@ const tables = {
     dash_snapshots: [
         { cabinet_id: CAB, kind: 'ob3', d_from: iso(75), d_to: iso(1), updated_at: new Date().toISOString(), payload: { wb: [{ order_date: iso(40), orders_count: 7, sales_count: 3 }, { order_date: iso(2), orders_count: 40, sales_count: 10 }], oz: [] } },
         { cabinet_id: CAB, kind: 'ob', d_from: iso(28), d_to: iso(1), updated_at: new Date().toISOString(), payload: { wb: [{ order_date: iso(2), orders_count: 40, sales_count: 10 }, { order_date: iso(1), orders_count: 60, sales_count: 20 }], oz: [{ order_date: iso(1), orders_count: 25, sales_count: 5 }] } },
-        { cabinet_id: CAB, kind: 'fin', d_from: iso(28), d_to: iso(1), updated_at: new Date().toISOString(), payload: { taxPct: 0, tot: [{ d: iso(1), realization: 3000, to_transfer: 2100, delivery: 300, storage: 15, penalty: 0, deduction: 150, acceptance: 0, compensation: 0, additional: 0 }], split: [{ d: iso(1), ded_adv: 60 }], arts: [{ nm_id: 1001, cost_price: 100, other_costs: 0, other_costs_unit: 0 }], sales: [{ nm_id: 1001, sales_count: 50, returns_count: 0 }], ozfin: [{ realization: 1500, to_transfer: 1170, delivery_sum: 180, storage_sum: 6, penalty_sum: 0, deduction_sum: 90, ad_charged: 60 }], ozsales: [{ nm_id: 77, sales_count: 12, returns_count: 0 }], ozarts: [{ nm_id: 77, cost_price: 50 }] } },
     ],
+    dash_fin_daily: Array.from({ length: 28 }, (_, i) => ({ cabinet_id: CAB, d: iso(28 - i), cost_wb: i === 27 ? 5000 : 0, cost_oz: i === 27 ? 600 : 0,
+        wb: { adv: i === 27 ? 60 : 0, tot: i === 27 ? { realization: 3000, to_transfer: 2100, delivery: 300, storage: 15, penalty: 0, deduction: 150, acceptance: 0, compensation: 0, additional: 0 } : {} },
+        oz: i === 27 ? { realization: 1500, to_transfer: 1170, delivery_sum: 180, storage_sum: 6, penalty_sum: 0, deduction_sum: 90, ad_charged: 60 } : {} })),
 };
 (async () => {
     const srv = await serve();
@@ -36,7 +38,7 @@ const tables = {
         await page.waitForSelector('#nr-fin .nrfc', { timeout: 4500 });
         const tFin = Date.now() - t0;
         const fin = await page.evaluate(() => document.getElementById('nr-fin').textContent.replace(/\s+/g, ' '));
-        assert.ok(/3 000/.test(fin) && /1 500/.test(fin), 'реализация WB 3 000 и Ozon 1 500 из снимка: ' + fin);
+        assert.ok(/3 000/.test(fin) && /1 500/.test(fin), 'реализация WB 3 000 и Ozon 1 500 из готовых цифр по дням: ' + fin);
         assert.ok(tOb < 4500 && tFin < 4500, 'снимок показан раньше тяжёлых запросов: ' + tOb + ' и ' + tFin + ' мс');
         // прогрев: дни трёх месяцев из снимка ob3 лежат в памяти устройства, любой период внутри открывается сразу
         await page.waitForFunction((d) => { try { const o = JSON.parse(localStorage.getItem('nr_ob_d2_' + currentCabinetId) || '{}'); const v = o.v || o.d || o; return !!(JSON.stringify(o).includes(d)); } catch (_) { return false; } }, iso(40), { timeout: 4000 });
