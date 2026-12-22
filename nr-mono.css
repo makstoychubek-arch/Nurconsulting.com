@@ -4971,7 +4971,7 @@ html body .an2-t.an2-tr .an2-sc { min-height: 22px; }
 html body .an2-t.an2-tr .an2-r { min-height: 20px; }
 html body .an2-sheet .an2-scroll { max-height: calc(100vh - 220px); }
 
-/* РНП → Сезоны (19 декабря 2026, макет «Сезоны товаров», вариант А) */
+/* Товары → Сезоны (19 декабря 2026, макет «Сезоны товаров», вариант А) */
 html body #tab-rnp.ss-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-seasons-pane) { display: none !important; }
 html body #rnp-seasons-pane { display: none; }
 html body #tab-rnp.ss-on #rnp-seasons-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
@@ -5154,10 +5154,6 @@ html body :is(.nrp-pill, .an2-pill) { overflow: visible; }
 html body :is(.nrp-b, .an2-b) { position: relative; }
 html body .nrp-b.on span, html body .an2-b.on span { display: block !important; position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; font-weight: 800; line-height: 1; text-transform: none; letter-spacing: 0; color: var(--text-primary, #0b0b0b); pointer-events: none; }
 html body .nrp-b.on:first-child span, html body .an2-b.on:first-child span { left: 6px; transform: none; }
-/* переключатель разделов РНП виден только в «Сезонах»: в РНП и в «Товарах» первая строка это значки с фото */
-@media (min-width: 769px) {
-  html body #tab-rnp:not(.ss-on) > .nrp-bar[data-nrp-bar="rnp"] { display: none !important; }
-}
 @media (max-width: 768px) {
   html body .rps-row { flex-wrap: wrap; }
   html body .rps-tabs .rnp-pin { position: static; }
@@ -5204,15 +5200,14 @@ html body .rnp-sheet-tabs .rnp-tab-photoonly.active .rnp-tab-img { outline: 2px 
   html body #rnp-sheet-tabs .rnp-tab-photoonly, html body .rps-tabs .rnp-tab-photoonly { height: 38px; min-height: 38px; padding-top: 0; padding-bottom: 0; align-items: center; }
   html body #rnp-sheet-tabs .rnp-tab-photoonly .rnp-tab-img, html body .rps-tabs .rnp-tab-photoonly .rnp-tab-img { height: 36px; width: 27px; }
   html body .rps-row > .rp-gear { height: 38px; width: 38px; margin-top: 10px; }
-  html body #tab-rnp.gt-on #rnp-gtin-pane, html body #tab-rnp.po-on #rnp-orders-pane { padding-top: 8px; }
+  html body #tab-rnp.gt-on #rnp-gtin-pane, html body #tab-rnp.po-on #rnp-orders-pane, html body #tab-rnp.ss-on #rnp-seasons-pane { padding-top: 8px; }
   html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active .rnp-vt-sr, html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active:first-child .rnp-vt-sr,
   html body .nrp-pill .nrp-b.on span, html body .nrp-pill .nrp-b.on:first-child span, html body .an2-pill .an2-b.on span, html body .an2-pill .an2-b.on:first-child span { left: 50%; transform: translateX(-50%); bottom: calc(100% + 4px); }
   html body .tab-content select.tkb-fs.tkb-fs { padding-top: 0 !important; padding-bottom: 0 !important; line-height: normal; }
 }
 @media (min-width: 769px) { html body .rnp-workspace > #rnp-action-bar-wrap { margin-top: 4px; } html body #adv-view-ozon .aoz-h { margin-left: 0; margin-right: 0; } }
-/* Телефон: один переключатель на странице (полоса разделов РНП только в «Сезонах»), подпись выбранного значка не уезжает под шапку */
+/* Телефон: один переключатель на странице, подпись выбранного значка не уезжает под шапку */
 @media (max-width: 768px) {
-  html body #tab-rnp:not(.ss-on) > .nrp-bar[data-nrp-bar="rnp"] { display: none !important; }
   html body .tab-content.active > .nrp-bar { padding-top: 12px; }
 }
 

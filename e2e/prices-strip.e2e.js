@@ -52,7 +52,7 @@ const tables = {
         await page.screenshot({ path: '/tmp/prices-multi.png' });
         assert.ok(await page.$('.rail-btn[data-go="goods"].active'), '«Товары» в меню отдельным пунктом');
         const tabs = await page.$$eval('.rp-subtabs button', (b) => b.map((x) => x.textContent));
-        assert.deepStrictEqual(tabs, ['Юнит', 'Заказ на производство', 'GTIN'], 'вкладки: ' + tabs);
+        assert.deepStrictEqual(tabs, ['Юнит', 'Заказ на производство', 'GTIN', 'Сезоны'], 'вкладки: ' + tabs);
         const pg = await page.evaluate(() => window.NrRnpPrices._parseGtin('GTIN\tБРЕНД\tФУНКЦИОНАЛЬНОЕ НАЗВАНИЕ\tРАЗНОВИДНОСТЬ\n04707278370014\tAiLIN\tПиджак\tПиджак_серый, р 40\n4707278370021\tAiLIN\tПиджак\tПиджак_серый, р 42\n'));
         assert.strictEqual(pg.length, 2); assert.strictEqual(pg[1].gtin, '04707278370021'); assert.strictEqual(pg[0].variant, 'Пиджак_серый, р 40');
         const km = await page.evaluate(() => window.NrRnpPrices._parseGtin('art,color,size,gtin,wb_barcode\nРубашкаТеплаяКарамель-01,Терракотовый,42,04700269261667,2059213914183\nРубашкаТеплаяКарамель-01,Терракотовый,44,04700269261674,2059213914190'));
@@ -62,6 +62,11 @@ const tables = {
         await page.click('#rnp-orders-pane .rp-subtabs button[data-vw="gtin"]');
         await page.waitForSelector('#rnp-gtin-pane .gt-bar');
         assert.ok(await page.$('#rnp-gtin-pane .rp-subtabs button.on[data-vw="gtin"]'), 'GTIN открыт');
+        await page.click('#rnp-gtin-pane .rp-subtabs button[data-vw="seasons"]');
+        await page.waitForSelector('#rnp-seasons-pane .rp-subtabs button.on[data-vw="seasons"]');
+        assert.ok(await page.$('.rail-btn[data-go="goods"].active'), 'в «Сезонах» в меню выбраны «Товары»');
+        assert.ok(!(await page.$('.rnp-tab-seasons')), 'в РНП значка «Сезоны» нет');
+        await page.waitForTimeout(400);
         await page.screenshot({ path: '/tmp/prices-strip.png' });
         assert.deepStrictEqual(errs, [], 'ошибки: ' + errs.join('; '));
         console.log('e2e Товары: полоса как в РНП, все проверки прошли (высота ' + bh + ')');

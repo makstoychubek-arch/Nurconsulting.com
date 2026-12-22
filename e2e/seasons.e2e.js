@@ -1,4 +1,4 @@
-/** РНП → Сезоны: плитки по сезонам, одна строка названия, переход в РНП и «← Сезоны» назад. Запуск: node e2e/seasons.e2e.js (RP_PHONE=1 телефон). */
+/** Товары → Сезоны: плитки по сезонам, одна строка названия, переход в РНП и «← Сезоны» назад. Запуск: node e2e/seasons.e2e.js (RP_PHONE=1 телефон). */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 const ARTS = [[1, 'свитер а', 'Свитер оверсайз вязаный'], [2, 'свитер б', 'Свитер оверсайз вязаный'], [3, 'кимоно принт бежка короткий', 'Костюм кимоно'], [4, 'бомбер бежевый', 'Бомбер куртка'], [5, 'костюм_оверсайз_серый', 'Костюм брючный классический оверсайз']];
@@ -31,6 +31,10 @@ const tables = {
         await page.click('#ss-back');
         await page.waitForSelector('.ss-sb.on[data-s="Лето"]');
         assert.ok(await page.evaluate(() => !document.querySelector('#ss-back')), 'кнопка назад убрана');
+        await page.reload(); await page.waitForSelector('#rnp-seasons-pane .rp-subtabs button.on[data-vw="seasons"]', { timeout: 15000 });
+        await page.waitForTimeout(1500);
+        assert.ok(await page.evaluate(() => { const p = document.querySelector('#rnp-seasons-pane'); return p.offsetParent && document.querySelector('.ss-sb.on[data-s="Лето"]'); }), 'после обновления остались на «Сезонах»');
+        await page.screenshot({ path: '/tmp/seasons-f5.png' });
         assert.strictEqual(errs.length, 0, 'ошибки страницы: ' + errs.join('; '));
         console.log('seasons e2e: ok');
     } finally { await browser.close(); srv.close(); }

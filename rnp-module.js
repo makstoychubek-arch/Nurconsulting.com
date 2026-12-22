@@ -4981,10 +4981,9 @@ const RNP = (() => {
             logi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
         };
         const vt = (key, cls, on, title) => `<div class="rnp-sheet-tab ${cls}${on ? ' active' : ''}" role="button" tabindex="0" onclick="RNP.pick('${key}')" title="${title}" aria-label="${title}">${ICO[key]}<span class="rnp-vt-sr">${title}</span></div>`;
-        const seasonsBtn = `<div class="rnp-sheet-tab rnp-tab-seasons" role="button" tabindex="0" onclick="NrNav.go('rnp','seasons')" title="Сезоны" aria-label="Сезоны"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span class="rnp-vt-sr">Сезоны</span></div>`;
         const allBtn = !_editMode ? `<button type="button" class="rnp-all-btn${(_activeNm === LOGI_TAB ? !_logiGroup : (_activeNm === GENERAL_TAB && !_activeGroup)) ? ' active' : ''}" onclick="RNP.allBtn()" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>${active.length}</span></button>` : '';
-        if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}${seasonsBtn}</div>` + allBtn + groupsHtml;
-        return `<div class="rnp-pin"><div class="rnp-vpill">${vt('general', 'rnp-tab-general', _activeNm === GENERAL_TAB, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}${seasonsBtn}</div>
+        if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + allBtn + groupsHtml;
+        return `<div class="rnp-pin"><div class="rnp-vpill">${vt('general', 'rnp-tab-general', _activeNm === GENERAL_TAB, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>
           ${allBtn}</div>${groupsHtml}`;
     }
 
