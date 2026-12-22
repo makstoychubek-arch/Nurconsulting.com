@@ -3,6 +3,7 @@
 // и НЕ отправляет цены в WB. Отправка включится отдельно (price_auto_config.live) только по слову владельца. Только сервис.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
+import { pageAll } from '../_shared/page-all.ts';
 import { decide, type DownRule, type UpRule } from '../_shared/price-auto.ts';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -22,8 +23,8 @@ Deno.serve(async (req) => {
         if (!nms.length) continue;
         const maxDays = Math.max(r.down?.days || 7, 3);
         const [oRes, sRes, pcRes, lgRes] = await Promise.all([
-            admin.from('wb_orders').select('nm_id, order_date').eq('cabinet_id', r.cabinet_id).in('nm_id', nms).eq('is_return', false).gte('order_date', new Date(now - maxDays * DAY).toISOString()).limit(20000),
-            admin.from('wb_stocks').select('nm_id, quantity, synced_at').eq('cabinet_id', r.cabinet_id).in('nm_id', nms).gte('synced_at', new Date(now - 2 * DAY).toISOString()).order('synced_at', { ascending: false }).limit(20000),
+            pageAll(() => admin.from('wb_orders').select('nm_id, order_date').eq('cabinet_id', r.cabinet_id).in('nm_id', nms).eq('is_return', false).gte('order_date', new Date(now - maxDays * DAY).toISOString())),
+            pageAll(() => admin.from('wb_stocks').select('nm_id, quantity, synced_at').eq('cabinet_id', r.cabinet_id).in('nm_id', nms).gte('synced_at', new Date(now - 2 * DAY).toISOString())),
             admin.from('price_changes').select('nm_id, new_price, new_discount, created_at').eq('cabinet_id', r.cabinet_id).in('nm_id', nms).order('created_at', { ascending: false }).limit(2000),
             admin.from('price_auto_log').select('nm_id, kind, new_price, created_at').eq('cabinet_id', r.cabinet_id).in('nm_id', nms).order('created_at', { ascending: false }).limit(2000),
         ]);

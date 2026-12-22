@@ -4,6 +4,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
+import { pageAll } from '../_shared/page-all.ts';
 import { buildAdsRows, chunk as adsChunk } from '../_shared/ozon-ads.ts';
 import { buildReturnRows } from '../_shared/ozon-returns.ts';
 import { buildAccrualRows, postingBatches } from '../_shared/ozon-accruals.ts';
@@ -79,7 +80,7 @@ async function syncProducts(admin: Admin, cabinetId: string, c: OzonCreds): Prom
     const n = await upsert(admin, 'ozon_products', rows as unknown as Record<string, unknown>[], 'cabinet_id,product_id');
 
     // связь с WB по штрихкоду
-    const { data: wb } = await admin.from('wb_stocks').select('nm_id, barcode').eq('cabinet_id', cabinetId);
+    const { data: wb } = await pageAll(() => admin.from('wb_stocks').select('nm_id, barcode').eq('cabinet_id', cabinetId));
     const maps = matchByBarcode(cabinetId, rows, (wb || []) as { nm_id: number; barcode: string }[]);
     if (maps.length) await upsert(admin, 'mp_article_map', maps as unknown as Record<string, unknown>[], 'cabinet_id,nm_id,offer_id');
     return n;

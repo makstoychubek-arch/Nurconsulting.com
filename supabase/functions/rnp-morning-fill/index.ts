@@ -26,6 +26,7 @@ import '../_shared/wb-user-agent.ts';
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
+import { pageAll } from '../_shared/page-all.ts';
 import { filterFeatureActive, recordFeatureRun } from '../_shared/cabinet-features.ts';
 import { orderPriceWithDisc, slimOrder } from '../_shared/wb-order-price.ts';
 import { getTelegramChatId, getTelegramToken } from '../_shared/telegram-routing.ts';
@@ -397,11 +398,11 @@ async function writeOrderRows(
 }
 
 async function rebuildRnpDaily(admin: Admin, cabinetId: string, days: string[]): Promise<number> {
-    const { data: orders, error } = await admin
+    const { data: orders, error } = await pageAll(() => admin
         .from('wb_orders')
-        .select('nm_id, order_date, price, is_return, data')
+        .select('nm_id, order_date, price, is_return, spp:data->spp, spp_old:data->Spp')
         .eq('cabinet_id', cabinetId)
-        .in('order_date', days);
+        .in('order_date', days));
     if (error) throw error;
     const byKey = new Map<string, { count: number; sum: number; sppSum: number; sppCnt: number }>();
     for (const o of orders || []) {
@@ -416,8 +417,7 @@ async function rebuildRnpDaily(admin: Admin, cabinetId: string, days: string[]):
         }
         d.count++;
         d.sum += Number(o.price || 0);
-        const raw = o.data as Record<string, unknown> | null;
-        const spp = raw?.spp ?? raw?.Spp;
+        const spp = o.spp ?? o.spp_old;
         if (spp != null && Number(spp) > 0) {
             d.sppSum += Number(spp);
             d.sppCnt++;
@@ -458,11 +458,10 @@ async function syncFunnelLast7Days(admin: Admin, cabinetId: string, token: strin
     const dateFrom = addDaysStr(today, -6);
     // Самые ходовые артикулы — первыми: воронка WB отдаёт 20 артикулов раз в ~20 с, и если функция упрётся во время,
     // недолитым останется хвост списка, а не лидеры продаж (так у Zevina 1 за 12.10 не хватало самых ходовых).
-    const { data: recent } = await admin.from('rnp_daily_data')
+    const { data: recent } = await pageAll(() => admin.from('rnp_daily_data')
         .select('nm_id, orders_count')
         .eq('cabinet_id', cabinetId)
-        .gte('date', dateFrom)
-        .range(0, 4999);
+        .gte('date', dateFrom));
     const weight = new Map<number, number>();
     for (const r of (recent || []) as Array<{ nm_id: number; orders_count: number }>) {
         weight.set(Number(r.nm_id), (weight.get(Number(r.nm_id)) || 0) + (Number(r.orders_count) || 0));
@@ -550,22 +549,14 @@ async function preserveFunnelOrders(
     if (!upserts.length) return;
     const { to } = wbFunnelWindow();
     const from = upserts.map((u) => u.date).sort()[0] || wbFunnelWindow().from;
-    const existing: Record<string, unknown>[] = [];
-    let offset = 0;
-    for (;;) {
-        const { data, error } = await admin.from('rnp_daily_data')
-            .select('nm_id, date, basket_count, funnel_order_conv, funnel_orders, funnel_orders_sum')
-            .eq('cabinet_id', cabinetId)
-            .gte('date', from)
-            .lte('date', to)
-            .range(offset, offset + 999);
-        if (error) return;
-        const chunk = (data || []) as Record<string, unknown>[];
-        existing.push(...chunk);
-        if (chunk.length < 1000) break;
-        offset += 1000;
-    }
-    applyKeepFunnelOrders(existing, upserts, to);
+    const { data: existing, error } = await pageAll<Record<string, unknown>>(() => admin.from('rnp_daily_data')
+        .select('nm_id, date, basket_count, funnel_order_conv, funnel_orders, funnel_orders_sum')
+        .eq('cabinet_id', cabinetId)
+        .gte('date', from)
+        .lte('date', to), ['date', 'nm_id']);
+    // Без прежней воронки писать нельзя: заказы statistics-api затёрли бы точные цифры воронки.
+    if (error) throw error;
+    applyKeepFunnelOrders(existing || [], upserts, to);
 }
 
 function json(body: unknown, status = 200) {
