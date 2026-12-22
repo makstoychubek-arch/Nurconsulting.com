@@ -5089,7 +5089,6 @@ html body .po-chip img { width: 22px; height: 30px; object-fit: cover; border-ra
 html body .po-chip span { margin-left: 5px; }
 html body .po-chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 @media (min-width: 769px) { html body .rps-row > .po-chips { margin-top: 10px; } }
-@media (max-width: 768px) { html body .rp-subtabs.nrp-pill .nrp-b.on span { bottom: calc(100% + 6px); } }
 html body .po-dl { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 html body .po-card { border: 1px solid var(--border); border-radius: 26px; padding: 18px 20px 14px; overflow: hidden; }
 html body .po-hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 12px; border-bottom: 1.5px solid var(--text-primary); }
@@ -5139,21 +5138,11 @@ html body .rps-row > .rp-subtabs { margin-top: 12px; }
 html body .rp-subtabs.nrp-pill { display: inline-flex; gap: 2px; flex: none; }
 html body .rp-subtabs.nrp-pill button { background: transparent; color: var(--text-muted, #8a8a8a); padding: 0; }
 html body .rp-subtabs.nrp-pill button.on { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
-/* подпись выбранного значка стоит над ним, ширина переключателя не меняется */
 html body :is(.nrp-pill, .an2-pill) { overflow: visible; }
 html body :is(.nrp-b, .an2-b) { position: relative; }
-html body .nrp-b.on span, html body .an2-b.on span { display: block !important; position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; font-weight: 800; line-height: 1; text-transform: none; letter-spacing: 0; color: var(--text-primary, #0b0b0b); pointer-events: none; }
-html body .nrp-b.on:first-child span, html body .an2-b.on:first-child span { left: 6px; transform: none; }
 @media (max-width: 768px) {
   html body .rps-row { flex-wrap: wrap; }
   html body .rps-tabs .rnp-pin { position: static; }
-}
-/* РНП: значки видов на том же месте, что переключатели на других страницах, подпись выбранного над значком */
-html body #rnp-sheet-tabs .rnp-vpill { overflow: visible; }
-html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab { position: relative; overflow: visible; }
-@media (min-width: 769px) {
-  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active .rnp-vt-sr { position: absolute; width: auto; height: auto; margin: 0; padding: 0; clip: auto; clip-path: none; overflow: visible; opacity: 1; white-space: nowrap; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); font-size: 9.5px; font-weight: 800; line-height: 1; text-transform: none; letter-spacing: 0; color: var(--text-primary, #0b0b0b); pointer-events: none; }
-  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active:first-child .rnp-vt-sr { left: 4px; transform: none; }
 }
 /* один угол и одна ширина переключателя на всех страницах; сверху 10px под подпись выбранного значка */
 @media (min-width: 769px) {
@@ -5193,8 +5182,6 @@ html body .rnp-sheet-tabs .rnp-tab-photoonly.active .rnp-tab-img { outline: 2px 
   html body #rnp-sheet-tabs .rnp-tab-photoonly .rnp-tab-img, html body .rps-tabs .rnp-tab-photoonly .rnp-tab-img { height: 36px; width: 27px; }
   html body .rps-row > .rp-gear { height: 38px; width: 38px; margin-top: 10px; }
   html body #tab-rnp.gt-on #rnp-gtin-pane, html body #tab-rnp.po-on #rnp-orders-pane, html body #tab-rnp.ss-on #rnp-seasons-pane { padding-top: 8px; }
-  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active .rnp-vt-sr, html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab.active:first-child .rnp-vt-sr,
-  html body .nrp-pill .nrp-b.on span, html body .nrp-pill .nrp-b.on:first-child span, html body .an2-pill .an2-b.on span, html body .an2-pill .an2-b.on:first-child span { left: 50%; transform: translateX(-50%); bottom: calc(100% + 5.5px); }
   html body .tab-content select.tkb-fs.tkb-fs { padding-top: 0 !important; padding-bottom: 0 !important; line-height: normal; }
 }
 @media (min-width: 769px) { html body .rnp-workspace > #rnp-action-bar-wrap { margin-top: 4px; } html body #adv-view-ozon .aoz-h { margin-left: 0; margin-right: 0; } }
@@ -5394,4 +5381,12 @@ html body .mk-no { font-weight: 700; color: var(--red); }
   html:not(.nr-dash-full) body #tab-dashboard > .ff-row > :not(#nrdb-stock), html:not(.nr-dash-full) body #tab-dashboard #dashboard-top-margin-card { display: none !important; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts > .chart-box { min-height: 236px; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Название страницы «Раздел – Подраздел» (владелец, 22 декабря 2026): подписи над значками нет, выбранный подраздел стоит в названии.
+   На телефоне длинное название мельче, строка пути над ним пустая (место сохраняется). */
+@media (max-width: 768px) {
+  html body header.glass.app-header #page-title[data-len="m"] { font-size: 18px !important; line-height: 25px !important; }
+  html body header.glass.app-header #page-title[data-len="l"] { font-size: 15px !important; line-height: 25px !important; }
+  html body header.glass.app-header .header-page-title .nr-crumbs { visibility: hidden; }
 }
