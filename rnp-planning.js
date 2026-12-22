@@ -921,6 +921,13 @@
         st = null;
         if (wasPage && typeof root.showTab === 'function') root.showTab('rnp');
     }
+    /** Кабинет сменили: последнюю правку дописываем в прежний кабинет и убираем его лист с экрана. */
+    function drop() {
+        if (!pageMode || !st) return;
+        var ph = st.pageHost, go = root.showTab;
+        root.showTab = null; try { close(); } finally { root.showTab = go; }
+        if (ph) ph.innerHTML = '';
+    }
     function onKey(e) { if (e.key === 'Escape') close(); }
 
     async function open(opts) {
@@ -955,5 +962,5 @@
         render();
     }
 
-    root.NrPlanning = { open: open, close: close, weeksOf: weeksOf, calcBlock: calcBlock, calcParams: calcParams, sheetWeeks: sheetWeeks, moneyPlan: moneyPlan, sumPlan: sumPlan };
+    root.NrPlanning = { open: open, close: close, drop: drop, weeksOf: weeksOf, calcBlock: calcBlock, calcParams: calcParams, sheetWeeks: sheetWeeks, moneyPlan: moneyPlan, sumPlan: sumPlan };
 })(typeof window !== 'undefined' ? window : globalThis);

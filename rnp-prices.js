@@ -1103,7 +1103,7 @@
     }
     function openGtin() {
         var cab = cabId(); if (!cab || !sb()) { paintGtin(); return; }
-        if (cab !== G.cab) { G.cab = cab; G.rows = []; try { G.rows = JSON.parse(root.localStorage.getItem('nr_gtin_' + cab) || '[]'); } catch (_) {} }
+        if (cab !== G.cab) { G.cab = cab; G.rows = []; G.msg = ''; G.err = false; try { G.rows = JSON.parse(root.localStorage.getItem('nr_gtin_' + cab) || '[]'); } catch (_) {} }
         G.load = true; paintGtin();
         pageAll(function () { return sb().from('gtin_codes').select('gtin,brand,name,variant,wb_barcode,size').eq('cabinet_id', cab); }, ['name', 'variant']).then(function (rows) {
             if (cab !== G.cab) return; G.rows = rows; G.load = false; G.err = false; try { root.localStorage.setItem('nr_gtin_' + cab, JSON.stringify(rows.slice(0, 3000))); } catch (_) {} paintGtin();
@@ -1203,7 +1203,7 @@
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }
     // Сайт сообщает о смене кабинета событием document «cabinet-changed» (кабинет к этому моменту уже выбран): сбрасываем чужие данные и грузим новые
-    function onCabinetChanged() { S.pick = { nms: [] }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); }
+    function onCabinetChanged() { S.pick = { nms: [] }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); else if (S.view === 'gtin') openGtin(); }
     doc.addEventListener('cabinet-changed', onCabinetChanged);
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') uPop(null); });
     doc.addEventListener('nr-mp-change', function () { if (S.view === 'prices') { if (mpMode() !== 'wb') loadOz(); else paint(); } });
