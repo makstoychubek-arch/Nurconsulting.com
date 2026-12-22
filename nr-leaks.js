@@ -121,7 +121,7 @@
 
     async function refresh() {
         var host = $('#nr-leaks'), c = cab(), r = range();
-        if (!host || !c || !r[0] || !r[1] || viewer() || !root.NrFin || !root.NrFin.load) return;
+        if (!host || !c || !r[0] || !r[1] || viewer() || !root.NrFin || !root.NrFin.load || root.getComputedStyle(host).display === 'none') return; // блок скрыт: лишних запросов не делаем
         var m = mode(); if (m === 'all' && !bothOn()) m = 'wb';
         var pr = prevRange(r[0], r[1]), key = 'nr_leaks_v1_' + c + '_' + r[0] + '_' + r[1] + '_' + m, seq = ++S.seq;
         if (S.key !== key) { S.key = key; S.data = rd(key); paint(); }

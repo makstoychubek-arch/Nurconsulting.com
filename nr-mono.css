@@ -5370,3 +5370,11 @@ html body .mk-no { font-weight: 700; color: var(--red); }
   html body .mk-ln .gt { grid-column: 2; grid-row: 1; align-self: end; }
   html body .mk-ln .bc { grid-column: 2; grid-row: 2; align-self: start; color: var(--text-muted); }
 }
+
+/* ПК, дашборд: пока только график, «Быстрые разделы» и остатки (владелец, 23 декабря 2026). Вернуть остальные блоки: класс nr-dash-full на <html> или удалить этот блок */
+@media (min-width: 769px) {
+  html:not(.nr-dash-full) body #tab-dashboard > :not(.nr-obrow):not(.dash-charts):not(.ff-row), html:not(.nr-dash-full):not(.nr-pin-stock) body #tab-dashboard > .ff-row,
+  html:not(.nr-dash-full) body #tab-dashboard > .ff-row > :not(#nrdb-stock), html:not(.nr-dash-full) body #tab-dashboard #dashboard-top-margin-card { display: none !important; }
+  html:not(.nr-dash-full) body #tab-dashboard > .dash-charts > .chart-box { min-height: 236px; }
+  html:not(.nr-dash-full) body #tab-dashboard > .dash-charts { grid-template-columns: minmax(0, 1fr) !important; }
+}

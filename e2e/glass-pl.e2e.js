@@ -12,7 +12,7 @@ const D0={wb:{real:7432177,comm:1900000,logi:1200000,pen:60000,other:300000,ad:9
     const env=await openApp(br,'http://127.0.0.1:'+srv.address().port,{userId:ADMIN_ID,email:'makstoychubek@gmail.com',latencyMs:20,tables,rpcs:{is_super_admin:true},functions:{'wb-proxy':async()=>({})}});
     const {page}=env;const errs=[];page.on('pageerror',e=>errs.push(String(e)));
     await page.setViewportSize({width:w,height:h});
-    await page.evaluate(t=>{const s=document.getElementById('nr-splash');if(s)s.remove();document.documentElement.setAttribute('data-theme',t)},theme);await page.waitForTimeout(1200);
+    await page.evaluate(t=>{const s=document.getElementById('nr-splash');if(s)s.remove();document.documentElement.classList.add('nr-dash-full');document.documentElement.setAttribute('data-theme',t)},theme);await page.waitForTimeout(1200);
     const box0=await page.evaluate(()=>{const r=document.getElementById('nr-gpl').getBoundingClientRect();return [r.top,r.height].map(Math.round).join()});
     await page.evaluate(d=>{window.activeDateTo='2026-12-14';NrFin.load=async()=>d;NrGlassPl._S.data=d;NrGlassPl.paint()},D);await page.waitForTimeout(900);
     const box1=await page.evaluate(()=>{const r=document.getElementById('nr-gpl').getBoundingClientRect();return [r.top,r.height].map(Math.round).join()});

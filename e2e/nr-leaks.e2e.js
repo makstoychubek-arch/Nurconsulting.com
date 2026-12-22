@@ -14,7 +14,7 @@ const PRV = { wb: mk(1000000, 250000, 80000, 50000, 30000, 50000), oz: mk(0, 0, 
         const env = await openApp(br, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 20, tables, rpcs: { is_super_admin: true, rnp_logistics_by_art: [{ nm_id: 101, d_sale: 90000, d_cancel: 0, d_back: 0 }, { nm_id: 102, d_sale: 10000, d_cancel: 0, d_back: 0 }], rnp_fin_by_nm: [] }, functions: { 'wb-proxy': async () => ({}) } });
         const { page } = env; const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: w, height: h });
-        await page.evaluate((t) => { document.getElementById('nr-splash')?.remove(); document.getElementById('nr-snow')?.remove(); document.documentElement.setAttribute('data-theme', t); }, theme);
+        await page.evaluate((t) => { document.getElementById('nr-splash')?.remove(); document.getElementById('nr-snow')?.remove(); document.documentElement.classList.add('nr-dash-full'); document.documentElement.setAttribute('data-theme', t); }, theme);
         await page.waitForTimeout(800);
         const geo = () => page.evaluate(() => { const r = document.getElementById('nr-leaks').getBoundingClientRect(); const n = document.getElementById('dash-pnl').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(n.top)].join(); });
         const g0 = await geo();

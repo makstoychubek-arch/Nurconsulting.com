@@ -4,7 +4,7 @@
  */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
-const iso = (n) => new Date(Date.now() - n * 86400e3).toISOString().slice(0, 10);
+const iso = (n) => new Date(Date.now() + 6 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const yIso = () => { const d = new Date(Date.now() + 0); return iso(1); };
 const tables = {
@@ -41,7 +41,7 @@ const tables = {
         assert.ok(/3 000/.test(fin) && /1 500/.test(fin), 'реализация WB 3 000 и Ozon 1 500 из готовых цифр по дням: ' + fin);
         assert.ok(tOb < 4500 && tFin < 4500, 'снимок показан раньше тяжёлых запросов: ' + tOb + ' и ' + tFin + ' мс');
         // прогрев: дни трёх месяцев из снимка ob3 лежат в памяти устройства, любой период внутри открывается сразу
-        await page.waitForFunction((d) => { try { const o = JSON.parse(localStorage.getItem('nr_ob_d2_' + currentCabinetId) || '{}'); const v = o.v || o.d || o; return !!(JSON.stringify(o).includes(d)); } catch (_) { return false; } }, iso(40), { timeout: 4000 });
+        await page.waitForFunction((d) => { try { const o = JSON.parse(localStorage.getItem('nr_ob_d3_' + currentCabinetId) || '{}'); const v = o.v || o.d || o; return !!(JSON.stringify(o).includes(d)); } catch (_) { return false; } }, iso(40), { timeout: 4000 });
         // «Прошлый месяц» из меню периода: день из снимка ob3 (40 дней назад) виден сразу, без ожидания тяжёлых запросов
         await page.click('#nrob-chip'); assert.strictEqual(await page.$$eval('#nrob-menu [data-mo]', (a) => a.length), 3, 'три кнопки месяцев');
         await page.click('#nrob-menu [data-mo="1"]'); await page.waitForTimeout(300);
