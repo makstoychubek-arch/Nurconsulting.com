@@ -506,8 +506,14 @@
         st.draftBatches = st.draftBatches.map(function (b) { return b === oldName ? name : b; });
         var ids = [];
         st.rows.ship.forEach(function (r) { if ((r.batch || '') === oldName) { r.batch = name; if (r.id) ids.push(r.id); } });
-        if (ids.length) { try { await sb().from('goods_shipments').update({ batch: name }).in('id', ids); } catch (e) {} }
         renderShip();
+        if (!ids.length) return;
+        var res; try { res = await sb().from('goods_shipments').update({ batch: name }).in('id', ids); } catch (e) { res = { error: e }; }
+        if (!res || !res.error) return;
+        // База не приняла новое имя: возвращаем прежнее и говорим об этом (раньше имя молча слетало после обновления страницы)
+        st.draftBatches = st.draftBatches.map(function (b) { return b === name ? oldName : b; });
+        st.rows.ship.forEach(function (r) { if (r.id && ids.indexOf(r.id) >= 0) r.batch = oldName; });
+        renderShip(); say('Не удалось переименовать партию. Попробуйте ещё раз.');
     }
 
     async function delShip(tr) {

@@ -67,11 +67,23 @@
 
     /* ───── Уведомление ───── */
     // Технические ошибки (таймаут, нет соединения, 5xx, обрыв) красным не показываем: пишем в консоль, экран остаётся чистым (владелец, 5 декабря 2026).
-    var TECH = /дольше обычного|проверьте соединение|таймаут|тайм-аут|timeout|time out|ошибка соединения|failed to fetch|load failed|networkerror|network request|abort|econn|время ожидания|нет соединения|превышен|\b5\d\d\b|bad gateway|service unavailable|gateway/i;
+    var TECH = /дольше обычного|проверьте соединение|таймаут|тайм-аут|timeout|time out|ошибка соединения|failed to fetch|load failed|networkerror|network request|abort|econn|время ожидания|нет соединения|превышен|\b5\d\d\b|bad gateway|service unavailable|gateway|canceling statement/i;
+    // Не прошло то, что человек сделал сам (сохранить, удалить, создать): молчать нельзя, даже если причина техническая,
+    // иначе он уверен, что всё записалось. Английский текст базы заменяем понятным.
+    var ACT = /не\s+(сохран|запис|созда|добав|удалил|удален|удалён|отправ|примен|перенес|переключ|перезапуст|сменил|установил)|не (удалось|получилось) (сохран|запис|созда|добав|удал|отправ|примен|перенес|измен|переключ|верн|перезапуст|заверш|заблок|разблок|выда|пополн)/i;
+    var ENG = /[A-Za-z_]{2,}(?:[ :"]+[A-Za-z_-]{2,}){2,}|failed|timeout|networkerror|abort/i;
+    function human(s) {
+        s = String(s == null ? '' : s); if (!ENG.test(s)) return s;
+        var why = /row-level security|permission denied/i.test(s) ? 'Нет прав на это изменение' : TECH.test(s) ? 'Связь прервалась, повторите' : 'Сервер не принял, попробуйте ещё раз';
+        var head = s.split(ENG)[0].replace(/[\s:.,(«"]+$/, '');
+        return (/[а-яё]{3}/i.test(head) ? head + '. ' : '') + why;
+    }
+    function hushed(type, title, text, o) { var all = String(title || '') + ' ' + String(text || ''); return type === 'error' && TECH.test(all) && !ACT.test(all) && !(o && o.action); }
     function toast(type, title, text, opts) {
         opts = opts || {};
         type = COLOR[type] ? type : 'info';
-        if (type === 'error' && TECH.test(String(title || '') + ' ' + String(text || ''))) { try { console.warn('[nr-ui] скрыто:', title, text); } catch (e) { /* без консоли */ } return { el: null, timer: null, left: 0, started: 0, update: function () {}, close: function () {}, hidden: true }; }
+        if (hushed(type, title, text, opts)) { try { console.warn('[nr-ui] скрыто:', title, text); } catch (e) { /* без консоли */ } return { el: null, timer: null, left: 0, started: 0, update: function () {}, close: function () {}, hidden: true }; }
+        if (type === 'error') { title = human(title); text = human(text); }
         var t = el('div', 'nru-toast'); t.setAttribute('role', type === 'error' ? 'alert' : 'status');
         var h = { el: t, timer: null, left: 0, started: 0 };
         function paint(ty, ti, tx) {
@@ -113,7 +125,7 @@
         t.addEventListener('mouseenter', function () { if (h.timer) { clearTimeout(h.timer); h.left = Math.max(800, h.left - (Date.now() - h.started)); } });
         t.addEventListener('mouseleave', function () { if (!t.classList.contains('sticky') && h.left) { h.started = Date.now(); h.timer = setTimeout(function () { h.close(); }, h.left); } });
         h.close = function () { clearTimeout(h.timer); t.classList.remove('on'); setTimeout(function () { t.remove(); }, 260); };
-        h.update = function (ty, ti, tx, o2) { if (ty === 'error' && TECH.test(String(ti || '') + ' ' + String(tx || ''))) { try { console.warn('[nr-ui] скрыто:', ti, tx); } catch (e) { /* без консоли */ } h.close(); return; } opts.loading = false; if (o2) { for (var k in o2) opts[k] = o2[k]; } paint(ty, ti, tx); schedule(); };
+        h.update = function (ty, ti, tx, o2) { if (hushed(ty, ti, tx, o2)) { try { console.warn('[nr-ui] скрыто:', ti, tx); } catch (e) { /* без консоли */ } h.close(); return; } if (ty === 'error') { ti = human(ti); tx = human(tx); } opts.loading = false; if (o2) { for (var k in o2) opts[k] = o2[k]; } paint(ty, ti, tx); schedule(); };
         schedule();
         if (type === 'error' && root.NrMotion) root.NrMotion.shake(t);
         (function swipe() {

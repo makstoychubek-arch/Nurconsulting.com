@@ -5107,8 +5107,8 @@ const RNP = (() => {
         try {
             const { error } = await _db.from('rnp_plans')
                 .upsert(rows, { onConflict: 'cabinet_id,nm_id,plan_date' });
-            if (error) { console.error('[RNP] copyPlanFromPrevWeek:', error.message); return; }
-        } catch (e) { console.error('[RNP] copyPlanFromPrevWeek:', e.message); return; }
+            if (error) throw error;
+        } catch (e) { console.warn('[RNP] copyPlanFromPrevWeek:', e.message); _failToast('План за прошлую неделю не скопирован, попробуйте ещё раз.'); return; }
 
         rows.forEach(r => {
             if (!_planCache[art.nm_id]) _planCache[art.nm_id] = {};
@@ -10786,7 +10786,15 @@ const RNP = (() => {
         } catch (e) {
             console.warn('[RNP] plan-fact range:', e && e.message);
         }
+        const pfHost = document.getElementById('rnp-pfp-host'), pfCab = _cab;
+        const pfFail = !!window.NrUi && !_planFactHasCache(from, to) && (_partialFetch.has('rnp_daily_data') || _articlesErr === _cab);
         _paintPlanFact(false);
+        if (pfFail) NrUi.failOver(pfHost, 'planfact', async () => {
+            if (_cab !== pfCab || !document.querySelector('#tab-rnp-planfact.active')) return;
+            if (_articlesErr === _cab) await _loadArticles(_cab);
+            await _refreshPlanFactPage();
+        });
+        else if (window.NrUi) NrUi.failOff(pfHost, 'planfact');
     }
 
     async function openSettings(opts) {
@@ -11215,6 +11223,7 @@ const RNP = (() => {
         const num = val === '' ? null : (parseFloat(val) || 0);
 
         if (!_planCache[nmId]) _planCache[nmId] = {};
+        const was = (_planCache[nmId][colKey] || {})[column], cache = _planCache;
         _planCache[nmId][colKey] = { ...(_planCache[nmId][colKey] || {}), [column]: num };
 
         try {
@@ -11222,8 +11231,14 @@ const RNP = (() => {
                 cabinet_id: _cab, nm_id: nmId, plan_date: colKey,
                 [column]: num, updated_at: new Date().toISOString(),
             }, { onConflict: 'cabinet_id,nm_id,plan_date' });
-            if (error) console.error('[RNP] savePlan:', error.message);
-        } catch (e) { console.error('[RNP] savePlan:', e.message); }
+            if (error) throw error;
+        } catch (e) {
+            // База не приняла: возвращаем прежнее число (если его не успели поправить ещё раз) и говорим об этом
+            console.warn('[RNP] savePlan:', e.message);
+            const day = cache === _planCache && _planCache[nmId] && _planCache[nmId][colKey];
+            if (day && day[column] === num) day[column] = was === undefined ? null : was;
+            _failToast('План не записан, введите ещё раз.');
+        }
 
         if (_activeNm == nmId) await _renderActiveTable();
     }

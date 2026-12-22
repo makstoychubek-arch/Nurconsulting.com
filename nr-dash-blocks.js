@@ -340,7 +340,7 @@
         });
         m.addEventListener('click', function (e) {
             var del = e.target.closest('[data-del]'), add = e.target.closest('[data-add]');
-            if (del) { var id = del.getAttribute('data-del'); S.ledger = S.ledger.filter(function (r) { return r.id !== id; }); S.data.ledger = S.ledger; persist(); ffModal(); paint(); db().from('ff_ledger').delete().eq('id', id).then(function (r) { if (r && r.error) load(cab()); }); }
+            if (del) { var id = del.getAttribute('data-del'); S.ledger = S.ledger.filter(function (r) { return r.id !== id; }); S.data.ledger = S.ledger; persist(); ffModal(); paint(); db().from('ff_ledger').delete().eq('id', id).then(function (r) { if (r && r.error) { load(cab()); say('Не получилось удалить запись. Попробуйте ещё раз.'); } }); }
             if (add) {
                 var num = function (id) { return parseFloat(String(m.querySelector(id).value).replace(/\s/g, '').replace(',', '.')); };
                 var kind0 = m.querySelector('#nrdb-kind').value, title = (m.querySelector('#nrdb-title').value || '').trim(), boxes = null, amt, kind = kind0 === 'payment' ? 'payment' : 'charge';
