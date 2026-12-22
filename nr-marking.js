@@ -1,4 +1,5 @@
 /* Товары → Маркировка (владелец, 23 декабря 2026, макет «Маркировка», «делай на сайте»).
+ * Вид «с составом» (владелец, 23 декабря 2026): артикул продавца и артикул WB, наш артикул, состав, ТН-ВЭД в строке, копируются нажатием; размеры одной цифрой.
  * Один цвет = одна строка одной высоты, хоть 2 размера, хоть 12; по нажатию под ней открываются размеры с GTIN и баркодом.
  * Менеджер меняет только «Текшер» и «ВБаркод» (по размеру или на весь цвет), остальное с сайта не правится (база: функция marking_set). */
 (function (root) {
@@ -38,7 +39,7 @@
     /** Поиск (Cmd+F) ищет по всему списку; без него действует полоса артикулов */
     function visible(it) {
         var q = S.q.trim().toLowerCase();
-        if (q) return [it.g, it.r.name, it.r.variant, it.r.wb_article, it.r.nm_id].concat(it.s.map(function (r) { return r.gtin + ' ' + r.wb_barcode; })).join(' ').toLowerCase().indexOf(q) >= 0;
+        if (q) return [it.g, it.r.name, it.r.variant, first(it, 'wb_article'), it.r.nm_id, compose(first(it, 'composition')), first(it, 'tnved')].concat(it.s.map(function (r) { return r.gtin + ' ' + r.wb_barcode; })).join(' ').toLowerCase().indexOf(q) >= 0;
         if (S.season) return seasonOf(it) === S.season;
         return !root.NrStrip || root.NrStrip.has('marking', it.r.nm_id);
     }
@@ -74,26 +75,34 @@
         var st = m && n === m ? 'true' : n ? 'mixed' : 'false';
         return '<button type="button" class="mk-ck" role="checkbox" aria-checked="' + st + '" aria-label="' + esc(label) + '" ' + attr + (m ? '' : ' disabled') + '><u>' + TICK + '</u>' + (text ? '<em>' + text + '</em>' : '') + '</button>';
     }
-    function code(v, cls, none) { return v ? '<button type="button" class="mk-cp ' + cls + '" data-cp="' + esc(v) + '" title="Скопировать">' + esc(v) + '</button>' : '<span class="mk-no ' + cls + '">' + none + '</span>'; }
+    function code(v, cls, none) { return v ? cp(v, cls) : '<span class="mk-no ' + cls + '">' + none + '</span>'; }
+    /** Копируемое значение: нажатие кладёт в буфер v, показываем text */
+    function cp(v, cls, text) { return '<button type="button" class="mk-cp ' + cls + '" data-cp="' + esc(v) + '" title="Скопировать">' + esc(text || v) + '</button>'; }
+    /** Первое непустое значение по размерам цвета */
+    function first(it, f) { var x = it.s.filter(function (r) { return r[f]; })[0]; return x ? x[f] : ''; }
+    /** «хлопок 30%полиэстер 70%» → «хлопок 30%, полиэстер 70%» */
+    function compose(v) { return String(v || '').replace(/\s*,\s*/g, ', ').replace(/%\s*(?=[а-яёa-z])/gi, '%, ').trim().toLowerCase(); }
+    function lb(t) { return '<i class="mk-lb">' + t + '</i>'; }
     function rowHtml(it, i) {
-        var o = !!S.open[it.k], r = it.r, m = withGtin(it).length;
+        var o = !!S.open[it.k], r = it.r, m = withGtin(it).length, all = it.s.length, art = first(it, 'wb_article'), comp = compose(first(it, 'composition')), tn = first(it, 'tnved');
         return '<div class="mk-row" data-o="' + i + '" role="button" tabindex="0" aria-expanded="' + o + '">' + photo(r.nm_id) +
-            '<div class="mk-nm"><b>' + esc(r.name) + (r.variant ? ', ' + esc(r.variant.toLowerCase()) : '') + '</b><small>' + (r.wb_article ? esc(r.wb_article) : 'с WB ещё не связан') + '</small></div>' +
-            '<div class="mk-sz">' + it.s.map(function (x) { return '<span' + (!x.gtin ? ' class="e"' : x.teksher && x.vbarkod ? ' class="d"' : '') + '>' + esc(x.size) + '</span>'; }).join('') + '</div>' +
-            '<div class="mk-chs">' + FLAGS.map(function (f) { var n = count(it, f[0]); return '<div class="mk-ch"><i>' + f[1] + '</i>' + box(n, m, 'data-a="' + i + '" data-f="' + f[0] + '"', f[1] + ', все размеры', n + '/' + it.s.length) + '</div>'; }).join('') + '</div>' + CHEV + '</div>' + (o ? sizesHtml(it, i) : '');
+            '<div class="mk-nm">' + (art ? cp(art, 'mk-art') : '<span class="mk-no">нет артикула продавца</span>') + (r.nm_id ? cp(r.nm_id, 'mk-wb', 'WB ' + r.nm_id) : '<small>с WB не связан</small>') + '</div>' +
+            '<div class="mk-our">' + cp(r.name, 'mk-own') + '<small>' + esc([String(r.variant || '').toLowerCase(), String(r.brand || '').toUpperCase()].filter(Boolean).join(' · ')) + '</small></div>' +
+            '<div class="mk-cmp">' + lb('Состав') + (comp ? cp(comp, '') : '<span class="mk-no">нет</span>') + '</div>' +
+            '<div class="mk-tn">' + lb('ТН-ВЭД') + (tn ? cp(tn, '') : '<span class="mk-no">нет</span>') + '</div>' +
+            '<div class="mk-sz">' + lb('Размеров') + '<b>' + all + '</b>' + (m < all ? '<small class="mk-no">' + (all - m) + ' без GTIN</small>' : '') + '</div>' +
+            '<div class="mk-chs">' + FLAGS.map(function (f) { var n = count(it, f[0]); return '<div class="mk-ch"><i>' + f[1] + '</i>' + box(n, m, 'data-a="' + i + '" data-f="' + f[0] + '"', f[1] + ', все размеры', n + '/' + all) + '</div>'; }).join('') + '</div>' + CHEV + '</div>' + (o ? sizesHtml(it, i) : '');
     }
     function sizesHtml(it, i) {
-        var r = it.r;
-        return '<div class="mk-in"><div class="mk-meta">' + [['Артикул WB', r.nm_id || 'нет'], ['Состав', r.composition], ['ТН-ВЭД', r.tnved], ['Бренд', r.brand]].map(function (x) { return x[1] ? '<span>' + x[0] + ' <b>' + esc(x[1]) + '</b></span>' : ''; }).join('') + '</div>' +
-            '<div class="mk-ln h"><span>Размер</span><span>GTIN</span><span>Баркод</span></div>' +
+        return '<div class="mk-in"><div class="mk-ln h"><span>Размер</span><span>GTIN</span><span>Баркод WB</span>' + FLAGS.map(function (f) { return '<span>' + f[1] + '</span>'; }).join('') + '</div>' +
             it.s.map(function (x, j) {
-                return '<div class="mk-ln"><b>' + esc(x.size) + '</b>' + code(x.gtin, 'gt', 'нет GTIN') + code(x.wb_barcode, 'bc', r.nm_id ? 'нет на WB' : 'нет') +
+                return '<div class="mk-ln"><b>' + esc(x.size) + '</b>' + code(x.gtin, 'gt', 'нет GTIN') + code(x.wb_barcode, 'bc', it.r.nm_id ? 'нет на WB' : 'нет') +
                     FLAGS.map(function (f) { return box(x[f[0]] ? 1 : 0, x.gtin ? 1 : 0, 'data-s="' + i + ',' + j + '" data-f="' + f[0] + '"', f[1] + ', размер ' + x.size); }).join('') + '</div>';
             }).join('') + '</div>';
     }
     function skelHtml() {
         var sk = function (w, h) { return root.NrSk ? root.NrSk.Skeleton(w, h, 6) : ''; }, o = '';
-        for (var i = 0; i < 9; i++) o += '<div class="mk-it"><div class="mk-row"><span class="mk-ph"></span><div class="mk-nm">' + sk('62%', 13) + '</div><div class="mk-sz">' + sk('80%', 16) + '</div><div class="mk-chs"><div class="mk-ch">' + sk(56, 18) + '</div><div class="mk-ch">' + sk(56, 18) + '</div></div></div></div>';
+        for (var i = 0; i < 9; i++) o += '<div class="mk-it"><div class="mk-row"><span class="mk-ph"></span><div class="mk-nm">' + sk('72%', 13) + '</div><div class="mk-our">' + sk('64%', 13) + '</div><div class="mk-cmp">' + sk('70%', 13) + '</div><div class="mk-tn">' + sk(72, 13) + '</div><div class="mk-sz">' + sk(18, 16) + '</div><div class="mk-chs"><div class="mk-ch">' + sk(30, 30) + '</div><div class="mk-ch">' + sk(30, 30) + '</div></div></div></div>';
         return root.NrSk ? root.NrSk.wrap(o) : o;
     }
     function listHtml() {
@@ -116,8 +125,8 @@
     function frame(p) {
         if (p.querySelector('.mk-list')) return;
         p.innerHTML = '<div class="rps-row">' + root.NrRnpPrices.tabsHtml('gtin') + '</div>' +
-            '<div class="mk-wrap"><div class="mk-hd"><span class="mk-h1"><span class="mk-ss" role="group" aria-label="Сезон">' + SEASONS.map(function (s) { return '<button type="button" data-ss="' + s + '">' + s + '</button>'; }).join('') + '</span><input class="mk-q" id="mk-q" type="search" placeholder="Товар, GTIN или баркод" aria-label="Поиск"></span>' +
-            '<span>Текшер</span><span>ВБаркод</span><span></span></div><div class="mk-list"></div></div>';
+            '<div class="mk-wrap"><div class="mk-top"><span class="mk-ss" role="group" aria-label="Сезон">' + SEASONS.map(function (s) { return '<button type="button" data-ss="' + s + '">' + s + '</button>'; }).join('') + '</span><input class="mk-q" id="mk-q" type="search" placeholder="Товар, GTIN или баркод" aria-label="Поиск"></div>' +
+            '<div class="mk-hd"><span></span><span>Артикул</span><span>Наш арт. и цвет</span><span>Состав</span><span>ТН-ВЭД</span><span>Размеры</span><span>Текшер</span><span>ВБаркод</span><span></span></div><div class="mk-list"></div></div>';
         if (p.__mk) return;
         p.__mk = true;
         p.addEventListener('click', onClick);
@@ -210,6 +219,6 @@
         if (b.hasAttribute('data-s')) { var x = b.getAttribute('data-s').split(','); i = +x[0]; var r = S.items[i].s[+x[1]]; mark(i, [r], f, !r[f]); return; }
         i = +b.getAttribute('data-o'); it = S.items[i]; S.open[it.k] = !S.open[it.k]; remember(); patch(i);
     }
-    root.NrMarking = { open: open, _group: group, _sections: sections, _seasonOf: seasonOf };
+    root.NrMarking = { open: open, _group: group, _sections: sections, _seasonOf: seasonOf, _compose: compose };
     if (typeof module !== 'undefined') module.exports = root.NrMarking;
 })(typeof window !== 'undefined' ? window : globalThis);
