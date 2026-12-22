@@ -9,7 +9,7 @@ async function run(browser, base, phone) {
     const { page } = await openApp(browser, base, {
         phone, userId: ADMIN_ID, email: EMAIL, latencyMs: 30,
         rpcs: { is_super_admin: true, marking_set: (b) => { if (fail) throw new Error('x'); calls.push(b); return b.p_ids.length; } },
-        tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: [], rnp_daily_data: [], gtin_codes: rows() },
+        tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: Array.from({ length: 174 }, (_, i) => i + 5).map((nm) => ({ id: 'a' + nm, cabinet_id: CAB, nm_id: nm, name: 'арт_' + nm, subject_name: 'Костюмы', is_active: true })), rnp_daily_data: [], gtin_codes: rows() },
     });
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
     await page.evaluate(() => NrNav.go('rnp', 'gtin'));
@@ -29,7 +29,16 @@ async function run(browser, base, phone) {
     else { const c = await page.evaluate(() => { const g = (e) => { while (e && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor)) e = e.parentElement; return getComputedStyle(e).backgroundColor; }; return [g(document.querySelector('.mk-hd')), g(document.querySelector('.mk-wrap'))]; }); assert.strictEqual(c[0], c[1], tag + 'шапка таблицы того же тона, что страница'); }
     await page.screenshot({ path: '/tmp/marking-' + (phone ? 'phone' : 'pc') + '.png' });
     assert.strictEqual(await page.$('#rnp-gtin-pane input:not(.mk-q)'), null, tag + 'править больше нечего');
-    await page.fill('.mk-q', '20200'); assert.strictEqual((await hs()).length, 1, tag + 'поиск по баркоду'); await page.fill('.mk-q', '');
+    if (!phone) {
+        assert.strictEqual(await page.textContent('[data-strip="marking"] .rnp-all-btn span'), '174', tag + 'полоса: «Общее» по всем артикулам');
+        assert.ok(await page.evaluate(() => document.querySelector('[data-strip="marking"] .rps-tabs').getBoundingClientRect().right <= document.querySelector('.mk-wrap').getBoundingClientRect().right + 1), tag + 'полоса прокручивается внутри страницы');
+        await page.screenshot({ path: '/tmp/marking-strip.png' });
+        assert.ok(await page.$('[data-strip="marking"] .rnp-all-btn.active'), tag + 'по умолчанию «Общее»');
+        await page.click('[data-strip="marking"] [data-v="6"]'); assert.deepStrictEqual(await page.$$eval('.mk-it .mk-nm b', (x) => x.map((e) => e.textContent)), ['арт_6'], tag + 'у артикула без GTIN так и сказано');
+        await page.click('[data-strip="marking"] .rnp-all-btn'); assert.strictEqual((await hs()).length, 3);
+        assert.ok(!(await page.isVisible('.mk-q')), tag + 'поиск спрятан'); await page.keyboard.press('Control+f'); assert.ok(await page.isVisible('.mk-q'), tag + 'Ctrl+F открывает поиск');
+    }
+    await page.fill('.mk-q', '20200'); assert.strictEqual((await hs()).length, 1, tag + 'поиск по баркоду'); if (phone) await page.fill('.mk-q', ''); else { await page.keyboard.press('Escape'); assert.ok(!(await page.isVisible('.mk-q')), tag + 'Esc закрывает'); }
     await page.click('[data-flt="nog"]'); assert.deepStrictEqual(await page.$$eval('.mk-nm b', (x) => x.map((e) => e.textContent)), ['пиджак квад10, айвори']);
     await page.click('[data-flt="all"]');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag + 'нет сдвига вбок');

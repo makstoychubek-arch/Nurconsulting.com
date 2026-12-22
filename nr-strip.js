@@ -1,5 +1,5 @@
 /* Полоса артикулов в одной строке со значками подраздела (владелец, 21 декабря 2026): «Общее», группа, один или несколько артикулов.
-   Используют «Акции» и «А/Б тесты»; РНП и «Товары» рисуют свою такую же полосу сами. */
+   Используют «Акции», «А/Б тесты» и «Маркировка»; РНП и «Товары» рисуют свою такую же полосу сами. */
 (function (root) {
     'use strict';
     var doc = root.document;
@@ -67,5 +67,7 @@
     /** Выбранные артикулы или null, если показывать всё (в том числе на телефоне, где полосы нет). */
     function selected(id) { var s = ST[id]; return s && s.sel.length && s.el && root.innerWidth > 768 ? s.sel : null; }
     function has(id, nm) { var s = selected(id); return !s || s.indexOf(String(nm)) >= 0; }
-    root.NrStrip = { attach: attach, selected: selected, has: has };
+    /** Все артикулы полосы (для страниц, где у выбранного артикула может не быть своих данных) */
+    function items(id) { return ST[id] ? ST[id].items : []; }
+    root.NrStrip = { attach: attach, selected: selected, has: has, items: items };
 })(typeof window !== 'undefined' ? window : globalThis);
