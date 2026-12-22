@@ -140,12 +140,12 @@
         if (initial && S.meCab !== cab && cab === S.cab) { S.meCab = cab; loadMembers(); loadMe(); }
     }
     async function loadMembers() {
-        try { var r = await S.sb.rpc('task_members', { p_cabinet: S.cab }); if (!r.error && r.data) { S.members = (r.data || []).map(function (x) { return { email: String(x.email || '').toLowerCase(), name: x.name || String(x.email || '').split('@')[0] }; }); var sel = S.host && S.host.querySelector('.tkb-fs[data-f="m"]'); if (sel) { var cur = S.f.m; sel.innerHTML = '<option value="">Все участники</option>' + S.members.map(function (m) { return '<option value="' + esc(m.email) + '"' + (cur === m.email ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join(''); } } } catch (e) { /* без участников */ }
+        var cab = S.cab; try { var r = await S.sb.rpc('task_members', { p_cabinet: cab }); if (cab !== S.cab) return; if (!r.error && r.data) { S.members = (r.data || []).map(function (x) { return { email: String(x.email || '').toLowerCase(), name: x.name || String(x.email || '').split('@')[0] }; }); var sel = S.host && S.host.querySelector('.tkb-fs[data-f="m"]'); if (sel) { var cur = S.f.m; sel.innerHTML = '<option value="">Все участники</option>' + S.members.map(function (m) { return '<option value="' + esc(m.email) + '"' + (cur === m.email ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join(''); } } } catch (e) { /* без участников */ }
     }
     async function loadMe() {
         try {
             var u = await S.sb.auth.getUser(); var me = u && u.data && u.data.user; if (!me) return; S.me = String(me.email || '').toLowerCase();
-            var r = await S.sb.from('cabinets').select('user_id').eq('id', S.cab).maybeSingle(); S.owner = !!(r && r.data && r.data.user_id === me.id);
+            var cab = S.cab, r = await S.sb.from('cabinets').select('user_id').eq('id', cab).maybeSingle(); if (cab !== S.cab) return; S.owner = !!(r && r.data && r.data.user_id === me.id);
         } catch (e) { /* не владелец */ }
     }
     /** Запись в базу в фоне; при ошибке откат состояния и короткое сообщение. */

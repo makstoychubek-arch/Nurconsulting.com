@@ -53,11 +53,11 @@
     function metric() { return METRICS.filter(function (m) { return m.id === st.metric; })[0]; }
 
     async function loadPlans() {
-        var weeks = st.weeks;
+        var cur = st, weeks = cur.weeks;
         var from = weeks[0].start, to = weeks[weeks.length - 1].end;
         var out = {};
         for (var off = 0; ; off += 1000) {
-            var res = await st.db.from('rnp_plans').select('*').eq('cabinet_id', st.cab)
+            var res = await cur.db.from('rnp_plans').select('*').eq('cabinet_id', cur.cab)
                 .gte('plan_date', from).lte('plan_date', to).order('id').range(off, off + 999);
             if (res.error) throw res.error;
             (res.data || []).forEach(function (r) {
@@ -65,7 +65,7 @@
             });
             if (!res.data || res.data.length < 1000) break;
         }
-        st.plans = out;
+        cur.plans = out;
     }
 
     // Значение недели: если на все 7 дней одинаково — оно; пусто — ''; если дни разные — null (покажем «разн.»).
@@ -290,28 +290,44 @@
         var el = st && st.host && st.host.querySelector('.ps-save');
         if (el) { el.textContent = v === 'saved' ? 'Сохранено' : v === 'saving' ? 'Сохраняю…' : 'Не сохранилось, повторю'; el.setAttribute('data-s', v); }
     }
+    // Метка «есть несохранённое» живёт в памяти браузера: F5, закрытие или смена кабинета в эти 0,7 с правку не теряют.
+    function dirtyKey(cab) { return 'nr_plansheet_dirty_' + cab; }
+    function dirtyAt(cab) { try { return Number(localStorage.getItem(dirtyKey(cab))) || 0; } catch (e) { return 0; } }
     // сразу в память браузера (экран не ждёт), в базу уходит через долю секунды одним запросом
-    function saveSheet() {
-        try { localStorage.setItem(sheetKey(), JSON.stringify({ blocks: st.sheet.blocks, start: st.sheet.start })); } catch (e) { /* без памяти */ }
+    function saveSheet(own) {
+        var cur = own || st;
+        try {
+            localStorage.setItem('nr_plansheet_' + cur.cab, JSON.stringify({ blocks: cur.sheet.blocks, start: cur.sheet.start }));
+            localStorage.setItem(dirtyKey(cur.cab), String(Math.max(Date.now(), dirtyAt(cur.cab) + 1)));
+        } catch (e) { /* без памяти */ }
+        if (cur !== st) { flushSheet(cur); return; }
         setSaveState('saving');
         clearTimeout(saveTimer);
-        saveTimer = setTimeout(flushSheet, 700);
+        saveTimer = setTimeout(function () { flushSheet(); }, 700);
     }
-    async function flushSheet() {
-        clearTimeout(saveTimer); saveTimer = null;
-        var cur = st; if (!cur || !cur.sheet || !cur.db) return;
-        var res = await cur.db.from('rnp_plan_sheet').upsert({ cabinet_id: cur.cab, data: { blocks: cur.sheet.blocks }, start_week: cur.sheet.start, updated_at: new Date().toISOString() }, { onConflict: 'cabinet_id' });
-        if (res && res.error) { if (root.console) console.warn('[planning] sheet save', res.error.message); if (st === cur) { setSaveState('error'); saveTimer = setTimeout(flushSheet, 5000); } return; }
+    async function flushSheet(own) {
+        var cur = own || st;
+        if (cur === st) { clearTimeout(saveTimer); saveTimer = null; }
+        if (!cur || !cur.sheet || !cur.db) return;
+        var mark = dirtyAt(cur.cab), res;
+        try { res = await cur.db.from('rnp_plan_sheet').upsert({ cabinet_id: cur.cab, data: { blocks: cur.sheet.blocks }, start_week: cur.sheet.start, updated_at: new Date().toISOString() }, { onConflict: 'cabinet_id' }); } catch (e) { res = { error: e }; }
+        if (res && res.error) { if (root.console) console.warn('[planning] sheet save', res.error.message); if (st === cur) { setSaveState('error'); clearTimeout(saveTimer); saveTimer = setTimeout(function () { flushSheet(); }, 5000); } return; }
+        if (dirtyAt(cur.cab) === mark) { try { localStorage.removeItem(dirtyKey(cur.cab)); } catch (e) { /* без памяти */ } }
         if (st === cur && !saveTimer) setSaveState('saved');
     }
+    // уходим со страницы или меняем кабинет: всё, что ждало таймера, отправляем сейчас от имени прежнего кабинета
+    function flushAll() { if (!st || !st.sheet) return; if (syncTimer) flushSync(); if (saveTimer) flushSheet(); }
     // с сервера: показываем то, что в памяти браузера, и тихо подменяем свежим из базы (если не печатают)
     async function pullSheet() {
         var cur = st; if (!cur || !cur.db) return;
-        var res = await cur.db.from('rnp_plan_sheet').select('data,start_week').eq('cabinet_id', cur.cab).maybeSingle();
+        var res = await cur.db.from('rnp_plan_sheet').select('data,start_week,updated_at').eq('cabinet_id', cur.cab).maybeSingle();
         if (st !== cur || (res && res.error)) return;
         var row = res && res.data;
         if (row && row.data && Array.isArray(row.data.blocks) && row.data.blocks.length) {
             if (saveTimer) return; // свои правки ещё не ушли, они главнее
+            var mine = dirtyAt(cur.cab);
+            if (mine && !(Date.parse(row.updated_at) > mine)) { flushSheet(); return; } // правка прошлого захода не дошла до базы: досылаем
+            if (mine) { try { localStorage.removeItem(dirtyKey(cur.cab)); } catch (e) { /* без памяти */ } }
             cur.sheet.blocks = row.data.blocks.map(normBlock); if (row.start_week) cur.sheet.start = row.start_week;
             try { localStorage.setItem(sheetKey(), JSON.stringify({ blocks: cur.sheet.blocks, start: cur.sheet.start })); } catch (e) { /* без памяти */ }
             var typing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('ps-in');
@@ -659,6 +675,7 @@
         } else if (b.nm) t.push({ obj: b, nm: b.nm, calc: calcBlock(b, weeks), data: b.data || {} });
         return t;
     }
+    async function sendPlans(cur, rows) { try { return await cur.db.from('rnp_plans').upsert(rows, { onConflict: 'cabinet_id,nm_id,plan_date' }); } catch (e) { return { error: e }; } }
     async function flushSync() {
         clearTimeout(syncTimer); syncTimer = null;
         var cur = st, q = syncQueue; syncQueue = {};
@@ -684,9 +701,14 @@
             });
         });
         if (!rows.length) return;
-        var res = await cur.db.from('rnp_plans').upsert(rows, { onConflict: 'cabinet_id,nm_id,plan_date' });
-        if (res && res.error) { if (root.console) console.warn('[planning] sync to RNP', res.error.message); Object.keys(q).forEach(function (id) { syncQueue[id] = q[id]; }); syncTimer = setTimeout(flushSync, 5000); return; }
-        if (changed) saveSheet();
+        var res = await sendPlans(cur, rows);
+        if (res && res.error) {
+            if (root.console) console.warn('[planning] sync to RNP', res.error.message);
+            // Кабинет уже другой: его очередь не трогаем, повторяем ровно эти строки прежнего кабинета
+            if (st !== cur) { setTimeout(function () { sendPlans(cur, rows); }, 5000); return; }
+            Object.keys(q).forEach(function (id) { if (!syncQueue[id]) syncQueue[id] = q[id]; }); clearTimeout(syncTimer); syncTimer = setTimeout(flushSync, 5000); return;
+        }
+        if (changed) saveSheet(cur);
         if (cur.onSaved) cur.onSaved();
     }
     function weekDaysOf(ymd) { var o = []; for (var i = 0; i < 7; i++) o.push(addDays(ymd, i)); return o; }
@@ -917,7 +939,7 @@
         document.removeEventListener('keydown', onKey, true);
         if (st && st.pageHost && st._h) { ['click', 'change', 'input'].forEach(function (t) { st.pageHost.removeEventListener(t, st._h); }); st.pageHost.removeEventListener('keydown', onCellKey); st.pageHost.removeEventListener('paste', onCellPaste); }
         var wasPage = pageMode; pageMode = false;
-        if (saveTimer && st && st.sheet) flushSheet();
+        flushAll();
         st = null;
         if (wasPage && typeof root.showTab === 'function') root.showTab('rnp');
     }
@@ -932,6 +954,7 @@
 
     async function open(opts) {
         var ph = opts.host || null;
+        flushAll();
         if (pageMode && st && st.pageHost) { pageMode = false; ['click', 'change', 'input'].forEach(function (t) { st.pageHost.removeEventListener(t, st._h); }); st.pageHost.removeEventListener('keydown', onCellKey); st.pageHost.removeEventListener('paste', onCellPaste); st = null; } else { pageMode = false; close(); }
         var overlay = null;
         if (ph) {
@@ -958,8 +981,9 @@
         document.addEventListener('keydown', onKey, true);
         if (ph) { render(); pullSheet().then(loadFacts).catch(function () { /* останется память браузера */ }); loadFacts(); loadPlans().then(function () { if (st && st.view === 'rnp') render(); }).catch(function () { /* планы РНП подгрузятся при открытии вкладки */ }); return; }
         st.host.innerHTML = '<div class="rnp-plan-loading"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:8"></i></div></div>';
-        try { await loadPlans(); } catch (e) { st.host.innerHTML = '<div class="rnp-plan-loading">Не удалось загрузить планы: ' + esc(e && e.message) + '</div>'; return; }
-        render();
+        var own = st;
+        try { await loadPlans(); } catch (e) { if (st !== own) return; st.host.innerHTML = '<div class="rnp-plan-loading">Не удалось загрузить планы: ' + esc(e && e.message) + '</div>'; return; }
+        if (st === own) render();
     }
 
     root.NrPlanning = { open: open, close: close, drop: drop, weeksOf: weeksOf, calcBlock: calcBlock, calcParams: calcParams, sheetWeeks: sheetWeeks, moneyPlan: moneyPlan, sumPlan: sumPlan };

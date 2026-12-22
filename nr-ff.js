@@ -447,6 +447,8 @@
             shipmentBoxes(db, cab, from, to),
             db.rpc('dashboard_ff_penalties', { p_cabinet_id: cab, p_from: from, p_to: to }).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }),
         ]);
+        // пока грузилось, выбрали другой кабинет или период: чужие цифры не показываем
+        if (S.cab !== cab || S.from !== from || S.to !== to) return null;
         if (res[0].error) throw res[0].error;
         if (res[1].error) throw res[1].error;
         S.orders = res[0].data || [];
@@ -528,7 +530,9 @@
                 if (a === 'add') {
                     var amt = parseFloat(String($('ff-amt').value).replace(/\s/g, '').replace(',', '.'));
                     if (!(amt > 0)) { $('ff-amt').style.outline = '2px solid #ef4444'; return; }
+                    if (S.adding) return; S.adding = true; // двойное нажатие не пишет сумму дважды
                     var r = await S.db.from('ff_adjustments').insert({ cabinet_id: S.cab, ff_name: $('ff-who').value || null, kind: $('ff-kind').value, amount: amt, adj_date: $('ff-date').value || today(), note: String($('ff-note').value || '').trim() });
+                    S.adding = false;
                     if (r.error) throw r.error;
                     S.changed = true; await refresh();
                 } else if (a === 'del') {
@@ -537,7 +541,7 @@
                     if (d.error) throw d.error;
                     S.changed = true; await refresh();
                 }
-            } catch (err) { say('Не удалось сохранить: ' + String((err && err.message) || err)); }
+            } catch (err) { S.adding = false; say('Не удалось сохранить: ' + String((err && err.message) || err)); }
         });
     }
     function bindLedgerType() {
