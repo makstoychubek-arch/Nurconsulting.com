@@ -9324,7 +9324,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     window._rnpLoadedForCabinet = window._rnpLoadedForCabinet || null;
 
     // Загружает ВСЕ строки таблицы страницами по 1000. Порядок обязателен: без него страницы пересекаются и теряют строки
-    const PAGE_ORDER = { rnp_daily_data: ['date', 'nm_id'], advertising_daily_stats: ['stat_date', 'campaign_id'] };
+    const PAGE_ORDER = { rnp_daily_data: ['date', 'nm_id'], advertising_daily_stats: ['stat_date', 'campaign_id'], ad_autopilot_campaigns: ['cabinet_id', 'campaign_id'], adv_daily_stats: ['date', 'campaign_id', 'cluster_key'] }; // остальные по id
     async function fetchAllRows(table, filters, columns = '*') {
         const pk = window.NrSnap && await window.NrSnap.fetchRows(supabase, table, filters, columns); if (pk) return pk;
         const PAGE = 1000;
