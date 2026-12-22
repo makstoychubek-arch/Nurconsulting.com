@@ -1372,7 +1372,10 @@
             Object.keys(values).forEach((id) => {
                 const node = document.getElementById(id);
                 const next = values[id];
-                if (!node || node.textContent === next) return;
+                if (!node) return;
+                // ответ пришёл: прочерк здесь окончательный («нет данных»), а не загрузка
+                if (!pending) { node.setAttribute('data-nr-ready', ''); node.classList.remove('nr-skel'); } else node.removeAttribute('data-nr-ready');
+                if (node.textContent === next) return;
                 if (window.NrWow) window.NrWow.tickText(node, next);
                 else node.textContent = next;
             });

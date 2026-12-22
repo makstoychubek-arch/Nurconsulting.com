@@ -1090,13 +1090,14 @@
         }
         return out;
     }
+    function codes(n) { var a = n % 10, b = n % 100; return n.toLocaleString('ru-RU') + (a === 1 && b !== 11 ? ' код' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? ' кода' : ' кодов'); }
     function paintGtin() {
         var pane = gtinPane(); if (!pane || S.view !== 'gtin') return;
         var q = G.q.trim().toLowerCase(), list = q ? G.rows.filter(function (r) { return (r.gtin + ' ' + r.brand + ' ' + r.name + ' ' + r.variant + ' ' + (r.wb_barcode || '') + ' ' + (r.size || '')).toLowerCase().indexOf(q) >= 0; }) : G.rows;
         var body = list.slice(0, 600).map(function (r) { return '<tr><td class="gt-c">' + esc(r.gtin) + '</td><td>' + esc(r.brand) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.variant) + '</td><td>' + esc(r.size || '') + '</td><td class="gt-c">' + esc(r.wb_barcode || '') + '</td></tr>'; }).join('');
         var empty = !G.rows.length && !G.load && G.err ? root.NrUi.failHtml('gtin', openGtin) : !G.rows.length ? '<div class="rp-empty"><b>' + (G.load ? 'Загружаем GTIN' : 'GTIN пока не загружены') + '</b><p>Скопируйте лист «GTINкоды» из таблицы «Логистика ZEVINA» (все ячейки с шапкой) и нажмите «Вставить из таблицы», либо загрузите CSV.</p></div>' : '';
         pane.innerHTML = '<div class="rps-row">' + subTabs('gtin') + '</div>' +
-            '<div class="gt-bar"><input class="gt-q" type="search" placeholder="Поиск по GTIN, названию, цвету" value="' + esc(G.q) + '" aria-label="Поиск"><span class="gt-n">' + (list.length === G.rows.length ? G.rows.length + ' кодов' : list.length + ' из ' + G.rows.length) + '</span><span class="rp-sp"></span>' +
+            '<div class="gt-bar"><input class="gt-q" type="search" placeholder="Поиск по GTIN, названию, цвету" value="' + esc(G.q) + '" aria-label="Поиск"><span class="gt-n">' + (list.length === G.rows.length ? codes(G.rows.length) : list.length + ' из ' + G.rows.length) + '</span><span class="rp-sp"></span>' +
             '<button type="button" class="rp-btn" data-gt="paste">Вставить из таблицы</button><label class="rp-btn gt-file">Загрузить CSV<input type="file" accept=".csv,.tsv,.txt" hidden></label>' + (G.msg ? '<span class="gt-msg">' + esc(G.msg) + '</span>' : '') + '</div>' +
             (G.rows.length ? '<div class="gt-wrap"><table class="gt-t"><thead><tr><th>GTIN</th><th>Бренд</th><th>Название</th><th>Цвет, разновидность</th><th>Размер</th><th>Баркод WB</th></tr></thead><tbody>' + body + '</tbody></table>' + (list.length > 600 ? '<p class="rp-hint">Показаны первые 600, уточните поиск.</p>' : '') + '</div>' : empty);
         var qi = pane.querySelector('.gt-q'); if (qi && G.focusQ) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} }

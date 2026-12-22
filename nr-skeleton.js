@@ -5,7 +5,7 @@
     // Стили .nr-skel лежат в dashboard.html, чтобы полоски были видны с первого кадра.
     var SEL = '[class*="kpi-value"],[class*="tile-value"],[class*="metric-card-value"],[class*="money-val"],.pnl-big,[id^="pnl-"],[id^="m-"],[id^="sum-"],[id^="wh-"],[id^="adv-kpi-"],[id^="ads-hq-kpi-"]:not([id*="-d-"]),[id^="rv-"],[id^="gg-sum-"],[id^="ab-kpi-"],.ads-hq-kpi-value > span:first-child';
     function mark(el) {
-        if (el.__nrSkel || el.children.length) return;
+        if (el.__nrSkel || el.children.length || el.hasAttribute('data-nr-ready')) return;
         var t = (el.textContent || '').trim();
         if (t !== '—' && t !== '-') return;
         el.__nrSkel = true;

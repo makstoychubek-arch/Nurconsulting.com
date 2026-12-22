@@ -497,7 +497,7 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
 .gs-ship td.gs-szc { padding: 2px; }
 .gs-ship .gs-sz { width: 50px; min-width: 50px; text-align: center; padding: 3px 2px; }
 .gs-ship .gs-sz:not(:placeholder-shown) { font-weight: 700; }
-.gs-ship td.gs-tot { text-align: right; font-weight: 800; background: rgba(147, 196, 125, .22); padding: 3px 10px; min-width: 62px; }
+.gs-ship td.gs-tot { text-align: right; font-weight: 800; background: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); padding: 3px 10px; min-width: 62px; }
 .gs-ship tr.gs-grp td { background: #9a9a9a; border-bottom: 0; padding: 5px 8px; position: sticky; left: 0; }
 .gs-ship .gs-batch { width: 360px; background: transparent !important; color: #fff; font-weight: 800; border-color: transparent; }
 .gs-ship .gs-batch::placeholder { color: rgba(255,255,255,.7); font-weight: 600; }
@@ -555,14 +555,14 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
 .gp-table td.gp-photo { width: 128px; padding: 6px; }
 .gp-photo img { width: 84px; height: 112px; object-fit: cover; border-radius: 8px; display: block; margin: 0 auto; background: var(--bg-secondary, #f2f2f2); }
 .gp-nophoto { color: var(--text-muted); font-size: 11px; }
-.gp-art { width: 210px; } .gp-art .gs-in { text-align: left; font-weight: 700; color: #1d4ed8; }
+.gp-art { width: 210px; } .gp-art .gs-in { text-align: left; font-weight: 700; color: var(--text-primary); }
 .gp-nm { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
 .gp-color { width: 120px; } .gp-date, .gp-due { width: 128px; } .gp-date .gs-in, .gp-due .gs-in { min-width: 108px; }
 .gp-size { width: 78px; } .gp-size .gs-in { width: 56px; font-weight: 600; }
 .gp-qty { width: 76px; font-weight: 800; }
-.gp-table td.gp-total { width: 140px; background: #93c47d; border-color: #7aab63; }
-.gp-total .gp-tin { width: 110px; text-align: center; font-size: 24px; font-weight: 900; height: 40px; color: #111; background: transparent; }
-.gp-total span { display: block; font-size: 11px; font-weight: 700; color: #264d16; }
+.gp-table td.gp-total { width: 140px; background: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); }
+.gp-total .gp-tin { width: 110px; text-align: center; font-size: 24px; font-weight: 900; height: 40px; color: var(--text-primary); background: transparent; }
+.gp-total span { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); }
 .gp-pct { width: 120px; white-space: nowrap; }
 .gp-pct .gs-in { width: 54px; } .gp-pct i { font-style: normal; color: var(--text-muted); margin: 0 2px 0 3px; }
 .gp-x { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 14px; }
@@ -1532,7 +1532,7 @@ html.rnp-xdrag, html.rnp-xdrag * { user-select: none !important; cursor: cell !i
 .gs-ship .gs-clctl { display: inline-flex; gap: 4px; align-items: center; }
 .gs-ship .gs-clw { font-size: 11px; max-width: 96px; }
 .gs-ship .gs-clp { font-size: 11px; width: 44px; }
-.gs-ship .gs-xls { cursor: pointer; border: 0; background: #1d6f42; color: #fff; border-radius: 4px; font-size: 10px; font-weight: 800; padding: 2px 5px; }
+.gs-ship .gs-xls { cursor: pointer; border: 0; background: var(--text-primary); color: var(--surface-solid, #fff); border-radius: 999px; font-size: 10px; font-weight: 800; padding: 2px 5px; }
 .gs-ship .gs-warn { color: #b45309; font-weight: 700; }
 
 /* РНП, телефон: поля плана и ячейки дней без внутренних отступов и рамки, цифры по центру и целиком (до 5-6 знаков) */
