@@ -43,6 +43,9 @@ const LADDER = ['Реализация', 'Комиссия', 'Эквайринг'
         assert.strictEqual(adRow, 1500, 'реклама в расходах = удержание «WB Продвижение» (300 × 5 дней): ' + adRow);
         assert.strictEqual(othRow, 250, 'в «Прочих удержаниях» нет рекламы, только «Джем» (50 × 5 дней): ' + othRow);
         assert.strictEqual(payRow, 5 * (7000 - 1000 - 100 - 50 - 350), '«К выводу» сходится с формулой WB: ' + payRow);
+        const lb = await labels(), iSum = lb.indexOf('Сумма Продаж');
+        assert.strictEqual(lb[iSum + 1], 'Продажи − возврат', 'строка стоит сразу под «Суммой продаж»: ' + lb.slice(iSum, iSum + 3).join(' | '));
+console.log('ok   «Продажи − возврат» под «Суммой продаж»');
         // налог: по умолчанию тумблер выключен и строки нет; включили, ставка 10% от реализации, строка встаёт перед себестоимостью
         const read = (name) => page.evaluate((n) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => ((x.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*[▸▾]$/, '') === n); if (!r) return null; const c = r.querySelector('td:last-child, th:last-child'); return Number(String(c.innerText).replace(/[^0-9,.-]/g, '').replace(',', '.')); }, name);
         const profit0 = await read('Прибыль');
