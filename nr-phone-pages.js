@@ -81,7 +81,7 @@
     function finesHtml() {
         var mp = S.mp, items = S.items;
         var tabs = '<div class="pp-seg"><span data-pp="ftab:fine" class="' + (S.ftab === 'fine' ? 'on' : '') + '">Штрафы' + (S.ftab !== 'fine' && hasNewFines() ? '<i class="pp-dt"></i>' : '') + '</span><span data-pp="ftab:other" class="' + (S.ftab === 'other' ? 'on' : '') + '">Прочие удержания</span></div>';
-        if (!items) return tabs + '<div class="pp-sum"><div class="pp-card"><div class="pp-lbl">За ' + DAYS + ' дней</div><div class="pp-big">—</div></div><div class="pp-card"><div class="pp-lbl">Новых</div><div class="pp-big">—</div></div></div>' + skeleton(4);
+        if (!items) return tabs + '<div class="pp-sum"><div class="pp-card"><div class="pp-lbl">За ' + DAYS + ' дней</div><div class="pp-big">—</div></div><div class="pp-card"><div class="pp-lbl">Новых</div><div class="pp-big">—</div></div></div>' + (S.errF ? root.NrUi.failHtml('fines', loadFines) : skeleton(4));
         var to = today(), from = addDays(to, -(DAYS - 1));
         var list = pick(items, mp, S.ftab), days = byDay(list, from, to);
         var nNew = S.ftab === 'fine' ? list.filter(function (i) { return S.newSet[i.key]; }).length : 0;
@@ -121,7 +121,7 @@
         var h = '<div class="pp-seg"><span data-pp="rtab:rev" class="' + (S.rtab === 'rev' ? 'on' : '') + '">Отзывы' + (rev && wb ? ' · ' + nR : '') + '</span><span data-pp="rtab:que" class="' + (S.rtab === 'que' ? 'on' : '') + '">Вопросы' + (que && wb ? ' · ' + nQ : '') + '</span></div>';
         if (mp === 'ozon') return h + '<div class="pp-note">Отзывы и вопросы Ozon пока не подключены. Здесь покажем, когда появятся данные.</div>';
         var list = S.rtab === 'rev' ? rev : que;
-        if (!list) return h + skeleton(3);
+        if (!list) return h + (S.errR ? root.NrUi.failHtml('reviews', loadReviews) : skeleton(3));
         if (!list.length) return h + '<div class="pp-note">Пока ничего нет.</div>';
         h += '<div class="pp-note">' + (S.rtab === 'rev' ? 'Последние отзывы и ответы Акылай.' : 'Последние вопросы покупателей и ответы.') + '</div>';
         list.forEach(function (r) {
@@ -173,6 +173,8 @@
             inflight[key] = null;
             if (cab() !== c) return;
             // Оба запроса не дошли (сеть, база): оставляем то, что уже на экране, а не рисуем «штрафов нет» и не затираем кэш
+            if (a[0] === null && a[1] === null && !S.items) { S.errF = true; return paint(); }
+            S.errF = false;
             if ((a[0] === null && a[1] === null) || ((a[0] === null || a[1] === null) && S.items)) return;
             var items = build(a[0] || [], a[1] || []);
             S.items = items; S.loaded.f = true;
@@ -206,8 +208,8 @@
         inflight[key] = Promise.all([rq, qq]).then(function (a) {
             inflight[key] = null;
             if (cab() !== c) return;
-            if (a[0]) S.rev = a[0]; if (a[1]) S.que = a[1]; S.loaded.r = true;
-            wr('nr_pp_r_' + c, { rev: S.rev, que: S.que, t: Date.now() });
+            if (a[0]) S.rev = a[0]; if (a[1]) S.que = a[1]; S.loaded.r = true; S.errR = !a[0] || !a[1];
+            if (S.rev || S.que) wr('nr_pp_r_' + c, { rev: S.rev, que: S.que, t: Date.now() });
             badgeRev(); paint();
         }, function () { inflight[key] = null; });
         return inflight[key];

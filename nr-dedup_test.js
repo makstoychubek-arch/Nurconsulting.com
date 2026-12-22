@@ -6,6 +6,7 @@ const w = { location: { search: '', pathname: '/' }, localStorage: st, sessionSt
 global.window = w;
 eval(fs.readFileSync(path.join(__dirname, 'nr-auth.js'), 'utf8'));
 let f = null;
+w.setTimeout = setTimeout;
 w.NrAuth.createClient({ createClient: (u, k, o) => { f = o.global.fetch; return {}; } }, 'https://x', 'k');
 const B = 'https://x/rest/v1/', H = { headers: { authorization: 'a' } };
 const rpc = (n, body, h) => f(B + 'rpc/' + n, Object.assign({ method: 'POST', body: JSON.stringify(body || {}) }, h || H));
@@ -30,6 +31,10 @@ const real = Date.now;
     // пишущие функции и ошибки не склеиваем и не помним
     assert.strictEqual(await took(() => Promise.all([rpc('leak_scan'), rpc('leak_scan')])), 2, 'leak_scan пишет');
     reply = () => new Response('{}', { status: 500 });
-    assert.strictEqual(await took(async () => { await rpc('dashboard_summary', { c: 5 }); await rpc('dashboard_summary', { c: 5 }); }), 2, 'ошибку не запоминаем');
+    assert.strictEqual(await took(async () => { await rpc('dashboard_summary', { c: 5 }); await rpc('dashboard_summary', { c: 5 }); }), 4, 'ошибку не запоминаем, каждое чтение пробуем дважды');
+    let n = 0; reply = () => (n++ ? new Response('[7]', { status: 200 }) : new Response('{}', { status: 500 }));
+    assert.deepStrictEqual(await (await rpc('dashboard_summary', { c: 6 })).json(), [7], 'секундный сбой не виден');
+    reply = () => new Response('{}', { status: 500 }); assert.strictEqual(await took(() => f(B + 'rnp_articles', { method: 'PATCH', body: '{}' })), 1, 'запись сами не повторяем');
+    reply = () => new Response('{}', { status: 400 }); assert.strictEqual(await took(() => rpc('dashboard_summary', { c: 7 })), 1, 'отказ по правам не повторяем');
     console.log('nr-dedup: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -216,6 +216,7 @@
         try {
             var map = await load(c, r[0], r[1]);
             if (seq !== S.seq) return;
+            if (root.NrUi && root.NrUi.failOff) root.NrUi.failOff($('nr-ob'), 'ob');
             var st = readCache(dayKey(c)) || {}, ks;
             Object.keys(map).forEach(function (d) { st[d] = map[d]; });
             ks = Object.keys(st).sort(); if (ks.length > 420) ks.slice(0, ks.length - 420).forEach(function (d) { delete st[d]; });
@@ -223,7 +224,7 @@
             var rows = rowsFromMap(map, r[0], r[1]).rows;
             if (S.stale) { S.stale = false; S.rows = rows; paint(); return; }
             if (JSON.stringify(rows) !== JSON.stringify(S.rows)) { S.rows = rows; paint(); }
-        } catch (e) { if (root.console) console.warn('[nr-ob]', e && e.message); }
+        } catch (e) { if (root.console) console.warn('[nr-ob]', e && e.message); if (seq === S.seq && !S.rows && root.NrUi && root.NrUi.failOver) root.NrUi.failOver($('nr-ob'), 'ob', refresh); }
     }
 
     function setPeriod(from, to) {

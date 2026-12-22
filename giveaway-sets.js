@@ -198,6 +198,7 @@
                 + '<div class="gs-foot"><span>' + (s.settings && s.settings.google_url ? 'Копия в Google: настроена' : 'Копия в Google не настроена') + '</span><span>' + (s.last_backup_at ? 'копия ' + new Date(s.last_backup_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '') + '</span></div></div>';
         }).join('');
         var legacy = ''; // карточку «Таблица раздач (прежняя)» убрали по слову владельца (1 декабря 2026)
+        if (!state.sets.length && !state.loading && state.err) return head + root.NrUi.failHtml('gives', state.reload);
         if (!state.sets.length && !state.loading) {
             return head + '<div class="gs-empty"><div class="gs-empty-t">Раздач пока нет</div><div class="gs-empty-s">Создайте первую: выберите артикулы, укажите количество раздач по дням, и строки для блогеров появятся сами. График и калькулятор считаются автоматически.</div><button type="button" class="gs-btn" data-act="new">+ Создать раздачу</button></div>';
         }
@@ -544,7 +545,8 @@
         // После обновления страницы (F5) остаёмся в той же раздаче, на том же листе и дне (владелец, 30 ноября 2026)
         var v = changed || !state.cur ? readView() : null;
         if (v && v.id && !state.cur && setOf(v.id)) { state.tab = v.tab || 'graph'; state.day = v.day || ''; paint(); openSet(v.id, true); } else paint();
-        try { await loadSets(); } catch (e) { state.loading = false; paint(); toast('error', 'Раздачи', 'Не удалось загрузить: ' + e.message + '. Откройте раздел ещё раз.'); return; }
+        try { await loadSets(); } catch (e) { if (state.cab !== opts.cabinetId) return; state.loading = false; state.err = true; state.reload = function () { show(opts); }; paint(); return; }
+        state.err = false;
         state.loading = false;
         if (state.cab !== opts.cabinetId || !state.active) return;
         if (!state.cur) { var v2 = readView(); if (v2 && v2.id && setOf(v2.id)) { state.tab = v2.tab || 'graph'; state.day = v2.day || ''; openSet(v2.id, true); return; } }

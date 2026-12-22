@@ -896,7 +896,7 @@
             if (S.rows.length > 1 && cab.campaigns.length) html += '<h3 class="adp2-cab" data-key="cab:' + esc(cab.id) + '"><b>' + esc(cab.name) + '</b><span>' + cab.campaigns.length + ' ' + campWord(cab.campaigns.length) +'</span></h3>';
             cab.campaigns.forEach(function (camp) { total++; html += admRowHtml(cab, camp); });
         });
-        if (!root.AdsHQ || !root.AdsHQ.getModelReady || !root.AdsHQ.getModelReady()) html = [0, 1, 2, 3, 4, 5].map(admSkelRow).join('');
+        if (!root.AdsHQ || !root.AdsHQ.getModelReady || !root.AdsHQ.getModelReady()) html = root.AdsHQ && root.AdsHQ.loadFailed && root.AdsHQ.loadFailed() ? '<div data-key="fail">' + root.NrUi.failHtml('ads', root.AdsHQ.reload) + '</div>' : [0, 1, 2, 3, 4, 5].map(admSkelRow).join('');
         else if (!total && !S.virtual.length) html = '<div class="adp2-empty" data-key="empty">Кампаний по выбранному фильтру нет. Нажмите «Новая РК», чтобы создать.</div>';
         var full = admSwHtml() + admHeadHtml() + virtualHtml() + html;
         // Полная перерисовка списка на каждое обновление данных роняла фокус и сбрасывала ползунки

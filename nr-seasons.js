@@ -86,7 +86,7 @@
             return '<button type="button" class="ss-sb' + (s === S.cur ? ' on' : '') + '" data-s="' + s + '">' + s + ' <b>' + (gs ? n : '') + '</b></button>';
         }).join('');
         var list = gs ? gs.filter(function (x) { return x.s === S.cur; }) : [], orders = list.reduce(function (a, x) { return a + x.o; }, 0);
-        var body = !gs ? skelCards() : (list.length ? list.map(cardHtml).join('') : '<div class="ss-empty">В этом сезоне пока нет моделей</div>');
+        var body = !gs ? (S.err ? root.NrUi.failHtml('seasons', function () { S.err = false; load(); }) : skelCards()) : (list.length ? list.map(cardHtml).join('') : '<div class="ss-empty">В этом сезоне пока нет моделей</div>');
         p.innerHTML = '<div class="ss-wrap"><div class="ss-main"><div class="ss-sh"><h2>' + S.cur + '</h2><span>' + (gs ? plural(list.length, 'модель', 'модели', 'моделей') + ' · ' + plural(orders, 'заказ', 'заказа', 'заказов') + ' за 7 дней' : '') + '</span></div><div class="ss-grid">' + body + '</div></div>' +
             '<div class="ss-side">' + side + '<div class="ss-note"><b>Автоматически.</b> Модель попадает в сезон по названию и категории. Перенос вручную: «⇄» на плитке.</div></div></div>';
         fit();
@@ -144,8 +144,8 @@
             var st = {}, o = {}; r[1].forEach(function (x) { st[x.nm_id] = (st[x.nm_id] || 0) + (Number(x.quantity) || 0); });
             r[2].forEach(function (x) { o[x.nm_id] = (o[x.nm_id] || 0) + (Number(x.funnel_orders) || Number(x.orders_count) || 0); });
             RAW = { arts: r[0], stock: st, ord: o }; lsSet('nr_season_raw_' + cab, { arts: r[0].map(function (a) { return { nm_id: a.nm_id, name: a.name, photo_url: a.photo_url, card_title: a.card_title }; }), stock: st, ord: o });
-            S.groups = build(RAW.arts, st, o, S.ov); paint();
-        }, function () { if (my === S.token && !S.groups) { S.groups = []; paint(); } });
+            S.err = false; S.groups = build(RAW.arts, st, o, S.ov); paint();
+        }, function () { if (my === S.token && !S.groups) { S.err = true; paint(); } });
     }
     function open() { var s = lsGet('nr_season_cur'); if (s && SEASONS.indexOf(s) >= 0) S.cur = s; load(); }
     if (doc) doc.addEventListener('cabinet-changed', function () { S.cab = ''; var t = doc.getElementById('tab-rnp'); if (t && t.classList.contains('ss-on')) open(); });

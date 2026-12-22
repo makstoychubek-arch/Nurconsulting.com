@@ -2338,7 +2338,7 @@
             ]);
             if (rows == null) {
                 console.warn('[ads-hq] timeout', table);
-                return [];
+                return Object.assign([], { failed: true });
             }
             return rows || [];
         } catch (e) {
@@ -2431,6 +2431,8 @@
         if (!core) core = ids.length ? await fetchCore(ids) : [[], [], [], [], [], [], []];
         const [legacyCampaigns, legacyStats, v2Campaigns, articles, stocks, schedules, autoRows] = core;
         if (cab !== state.filterCabinetId) return null;
+        // Кампании или их цифры не прочитались: прошлая картина остаётся, а не превращается в «кампаний нет»
+        if ((legacyCampaigns && legacyCampaigns.failed) || (legacyStats && legacyStats.failed) || (v2Campaigns && v2Campaigns.failed)) throw new Error('не прочитались кампании');
         const v2Ids = (v2Campaigns || []).map((c) => c.id);
         // Ключи (adv_clusters) нужны модели только у кампаний с правилами автоставок: у остальных диапазон позиции не считается.
         // Раньше читались все ключи всех кампаний (десятки тысяч строк на каждую загрузку), список ключей открытой кампании грузит Пульт РК.
@@ -2486,8 +2488,9 @@
         } else if (!cabinetRows().length) paintPending();
         state.loading = true;
         try {
-            await fetchAndRender();
+            await fetchAndRender(); state.loadErr = false;
         } catch (e) {
+            if (gen === state.loadGen) { state.loadErr = true; renderListeners.forEach((fn) => { try { fn(); } catch (_) { /* без перерисовки */ } }); }
             const note = document.getElementById('ads-hq-freshness');
             if (note && gen === state.loadGen) note.textContent = 'не удалось обновить';
             if (typeof console !== 'undefined') console.warn('ads load failed', e);
@@ -2578,6 +2581,8 @@
         onRendered: (fn) => { renderListeners.push(fn); },
         getDeps: () => state.deps,
         getModelReady: () => !!state.model,
+        loadFailed: () => !state.model && !!state.loadErr,
+        reload: () => { state.loadErr = false; return load(); },
         getFilterCabinetId: () => state.filterCabinetId,
         getCampFilter: () => state.campFilter,
         getStatusCounts: statusCounts,

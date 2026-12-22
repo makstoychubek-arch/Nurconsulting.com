@@ -1908,6 +1908,7 @@ const RNP = (() => {
     }
 
     // ─── ARTICLES ─────────────────────────────────────────────────────────────
+    let _articlesErr = ''; // кабинет, у которого список артикулов не удалось прочитать
     async function _loadArticles(cab, gen) {
         try {
             const data = await _fetchAllRows('rnp_articles', [
@@ -1917,9 +1918,12 @@ const RNP = (() => {
             if (cab !== _cab) return;
             // Неполная загрузка (страница не прошла) не заменяет уже показанный список: иначе часть артикулов пропадала с экрана
             if (_partialFetch.has('rnp_articles') && _articlesCab === cab && _articles.length > (data || []).length) return;
+            // Список не загрузился совсем: это сбой, а не «артикулов нет»; следующий заход прочитает заново
+            _articlesErr = (_partialFetch.has('rnp_articles') && !(data || []).length) ? cab : '';
+            if (_articlesErr) return;
             _articles = (data || []).sort((a, b) => Number(a.nm_id) - Number(b.nm_id));
             _articlesCab = cab;
-        } catch(e) { console.warn('[RNP] articles load:', e.message); }
+        } catch(e) { _articlesErr = cab; console.warn('[RNP] articles load:', e.message); }
     }
 
     /**
@@ -8683,6 +8687,12 @@ const RNP = (() => {
         if (!active.length) {
             const domCab = _rnpDomCab(el);
             if (el.querySelector('.rnp-workspace') && _rnpMainRendered() && (!domCab || domCab === _cab)) return;
+            if (_articlesErr === _cab && !_cabArticles().length) {
+                const eb = document.getElementById('rnp-sheet-body');
+                if (eb) eb.innerHTML = window.NrUi ? NrUi.failHtml('rnp-arts', () => openMain(true)) : 'Не удалось загрузить';
+                document.querySelectorAll('#rnp-sheet-tabs .nrs-wrap, #rnp-sheet-tabs .nrs').forEach((x) => x.remove());
+                return;
+            }
             const total = _cabArticles().length;
             const hint = total === 0
                 ? 'Артикулы ещё не подтянуты. Нажмите «Из заказов» или дождитесь автозагрузки после обновления дашборда.'

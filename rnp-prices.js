@@ -127,9 +127,9 @@
         loadRatio(cab, my);
         function done(k) { if (my === S.token) { S.load[k] = false; schedule(); } }
         pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price').eq('cabinet_id', cab).eq('is_active', true); }, ['id']).then(function (rows) {
-            if (my !== S.token) return; S.arts = rows;
+            if (my !== S.token) return; S.arts = rows; S.err = false;
             done('arts'); loadPrices(cab, rows, my);
-        }, function () { done('arts'); done('prices'); });
+        }, function () { if (my === S.token) S.err = true; done('arts'); done('prices'); });
         pageAll(function () { return sb().from('wb_stocks').select('nm_id,quantity,stock_scheme').eq('cabinet_id', cab); }, ['nm_id', 'warehouse_name', 'tech_size', 'stock_scheme']).then(function (rows) {
             if (my !== S.token) return; var st = {}, fo = {}, fs = {};
             rows.forEach(function (x) { var q = Number(x.quantity) || 0; st[x.nm_id] = (st[x.nm_id] || 0) + q; if (String(x.stock_scheme || '').toLowerCase() === 'fbs') fs[x.nm_id] = (fs[x.nm_id] || 0) + q; else fo[x.nm_id] = (fo[x.nm_id] || 0) + q; });
@@ -420,7 +420,7 @@
         var pane = doc.getElementById('rnp-prices-pane'); if (!pane || S.view !== 'prices') return;
         var legend = '<div class="rps-row">' + subTabs('prices') + GEAR_BTN + '</div>';
         if (!S.arts.length) {
-            pane.innerHTML = legend + '<div class="rp-stage">' + (S.load.arts ? skeleton() : '<div class="rp-empty"><b>В этом кабинете пока нет артикулов в РНП</b><p>Добавьте артикулы в РНП, и они появятся здесь по склейкам.</p></div>') + '</div>';
+            pane.innerHTML = legend + '<div class="rp-stage">' + (S.load.arts ? skeleton() : S.err ? root.NrUi.failHtml('goods', open) : '<div class="rp-empty"><b>В этом кабинете пока нет артикулов в РНП</b><p>Добавьте артикулы в РНП, и они появятся здесь по склейкам.</p></div>') + '</div>';
             return;
         }
         S.gmap = {}; S.gb = {};
@@ -1094,7 +1094,7 @@
         var pane = gtinPane(); if (!pane || S.view !== 'gtin') return;
         var q = G.q.trim().toLowerCase(), list = q ? G.rows.filter(function (r) { return (r.gtin + ' ' + r.brand + ' ' + r.name + ' ' + r.variant + ' ' + (r.wb_barcode || '') + ' ' + (r.size || '')).toLowerCase().indexOf(q) >= 0; }) : G.rows;
         var body = list.slice(0, 600).map(function (r) { return '<tr><td class="gt-c">' + esc(r.gtin) + '</td><td>' + esc(r.brand) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.variant) + '</td><td>' + esc(r.size || '') + '</td><td class="gt-c">' + esc(r.wb_barcode || '') + '</td></tr>'; }).join('');
-        var empty = !G.rows.length ? '<div class="rp-empty"><b>' + (G.load ? 'Загружаем GTIN' : 'GTIN пока не загружены') + '</b><p>Скопируйте лист «GTINкоды» из таблицы «Логистика ZEVINA» (все ячейки с шапкой) и нажмите «Вставить из таблицы», либо загрузите CSV.</p></div>' : '';
+        var empty = !G.rows.length && !G.load && G.err ? root.NrUi.failHtml('gtin', openGtin) : !G.rows.length ? '<div class="rp-empty"><b>' + (G.load ? 'Загружаем GTIN' : 'GTIN пока не загружены') + '</b><p>Скопируйте лист «GTINкоды» из таблицы «Логистика ZEVINA» (все ячейки с шапкой) и нажмите «Вставить из таблицы», либо загрузите CSV.</p></div>' : '';
         pane.innerHTML = '<div class="rps-row">' + subTabs('gtin') + '</div>' +
             '<div class="gt-bar"><input class="gt-q" type="search" placeholder="Поиск по GTIN, названию, цвету" value="' + esc(G.q) + '" aria-label="Поиск"><span class="gt-n">' + (list.length === G.rows.length ? G.rows.length + ' кодов' : list.length + ' из ' + G.rows.length) + '</span><span class="rp-sp"></span>' +
             '<button type="button" class="rp-btn" data-gt="paste">Вставить из таблицы</button><label class="rp-btn gt-file">Загрузить CSV<input type="file" accept=".csv,.tsv,.txt" hidden></label>' + (G.msg ? '<span class="gt-msg">' + esc(G.msg) + '</span>' : '') + '</div>' +
@@ -1106,8 +1106,8 @@
         if (cab !== G.cab) { G.cab = cab; G.rows = []; try { G.rows = JSON.parse(root.localStorage.getItem('nr_gtin_' + cab) || '[]'); } catch (_) {} }
         G.load = true; paintGtin();
         pageAll(function () { return sb().from('gtin_codes').select('gtin,brand,name,variant,wb_barcode,size').eq('cabinet_id', cab); }, ['name', 'variant']).then(function (rows) {
-            if (cab !== G.cab) return; G.rows = rows; G.load = false; try { root.localStorage.setItem('nr_gtin_' + cab, JSON.stringify(rows.slice(0, 3000))); } catch (_) {} paintGtin();
-        }, function () { G.load = false; paintGtin(); });
+            if (cab !== G.cab) return; G.rows = rows; G.load = false; G.err = false; try { root.localStorage.setItem('nr_gtin_' + cab, JSON.stringify(rows.slice(0, 3000))); } catch (_) {} paintGtin();
+        }, function () { if (cab !== G.cab) return; G.load = false; G.err = true; paintGtin(); });
     }
     function gtinSave(text) {
         var cab = cabId(), rows = parseGtinRows(text);
