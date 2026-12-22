@@ -33,7 +33,7 @@ const tables = {
                 const hdrs = [...document.querySelectorAll('.rnp-sheet-table tr.rnp-section-hdr')];
                 const probe = document.createElement('div'); probe.style.background = 'var(--surface-solid)'; document.body.appendChild(probe);
                 const surf = lum(getComputedStyle(probe).backgroundColor); probe.remove();
-                return hdrs.slice(0, 6).map((h) => [...h.children].slice(0, 3).map((c) => { const s = getComputedStyle(c); return { bg: s.backgroundColor, rgb: rgbOf(s.backgroundColor), lum: lum(s.backgroundColor), top: s.borderTopWidth, topc: s.borderTopColor, text: s.color }; })).concat([{ surf }]);
+                return hdrs.slice(0, 6).map((h) => [...h.children].slice(0, 3).map((c) => { const s = getComputedStyle(c), b = getComputedStyle(c, '::before').backgroundColor; return { bg: b, rgb: rgbOf(b), lum: lum(b), top: s.borderTopWidth, topc: s.borderTopColor, text: s.color }; })).concat([{ surf }]);
             });
             try {
                 const surf = r.pop().surf; assert.ok(r.length >= 3, 'блоков мало: ' + r.length);
@@ -42,6 +42,19 @@ const tables = {
                     assert.ok(Math.abs(c.lum - surf) > 0.03 && Math.abs(c.lum - surf) < 0.3, 'плашка серая, отличается от фона слегка: ' + JSON.stringify(c) + ' фон ' + surf);
                     const m = c.rgb; assert.ok(Math.abs(m[0] - m[1]) < 6 && Math.abs(m[1] - m[2]) < 8, 'плашка без розового оттенка: ' + c.bg);
                 }));
+                // при загрузке «ИТОГ» и плашки стоят там же, где после неё
+                const stay = await page.evaluate(() => { const B = document.getElementById('rnp-sheet-body'), H = document.documentElement, at = () => [...B.querySelectorAll('td.rnp-cell-period, td.rnp-section-end, td.rnp-spark-col')].slice(0, 30).map((x) => Math.round(x.getBoundingClientRect().left)).join(); const w = B.hasAttribute('data-rnp-wait'), b = H.classList.contains('nr-period-busy'); B.removeAttribute('data-rnp-wait'); H.classList.remove('nr-period-busy'); const ready = at(); B.setAttribute('data-rnp-wait', '1'); H.classList.add('nr-period-busy'); const load = at(); if (!w) B.removeAttribute('data-rnp-wait'); if (!b) H.classList.remove('nr-period-busy'); return { ready, load }; });
+                assert.strictEqual(stay.load, stay.ready, 'при загрузке закреплённые столбцы не сдвигаются');
+                const look = await page.evaluate(() => {
+                    const T = document.querySelector('.rnp-sheet-table'), row = (t) => [...T.querySelectorAll('tbody tr')].find((x) => x.innerText.trim().startsWith(t));
+                    const bar = (e) => getComputedStyle(e, '::before'), h = T.querySelector('tr.rnp-section-hdr');
+                    const off = [...T.querySelectorAll('tbody td.rnp-day-col .rnp-hvs')].slice(0, 400).map((x) => { const a = x.getBoundingClientRect(), c = x.parentElement.getBoundingClientRect(); return Math.abs(a.left + a.width / 2 - c.left - c.width / 2); });
+                    const inp = T.querySelector('input.rnp-plan-input');
+                    return { off: Math.max(0, ...off), n: off.length, l: bar(h.firstElementChild).borderTopLeftRadius, r: bar(h.lastElementChild).borderTopRightRadius, end: Math.round(h.lastElementChild.getBoundingClientRect().right), itog: Math.round(T.querySelector('td.rnp-cell-period').getBoundingClientRect().right), same: bar(T.querySelector('td.rnp-cell-period')).backgroundColor === bar(h.firstElementChild).backgroundColor, inp: inp && getComputedStyle(inp).fontSize === getComputedStyle(inp.closest('td')).fontSize };
+                });
+                assert.ok(look.off <= 1, 'цифры по центру колонки: ' + JSON.stringify(look));
+                assert.ok(look.l === '8px' && look.r === '8px' && Math.abs(look.end - look.itog) <= 1, 'плашка круглая с обеих сторон и кончается вместе с «ИТОГ»: ' + JSON.stringify(look));
+                assert.ok(look.same, 'плашки и «ИТОГ» одного тона'); assert.notStrictEqual(look.inp, false, 'цифра в поле плана того же размера, что в ячейке');
                 console.log('ok   тема ' + theme + ': ' + r.length + ' блоков, плашка серая с отступом сверху, без чёрной полосы');
             } catch (e) { failed++; console.log('FAIL тема ' + theme + ': ' + e.message.slice(0, 400)); }
         }

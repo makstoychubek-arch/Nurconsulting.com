@@ -2256,10 +2256,10 @@ assert.ok(
     assert.strictEqual(fns._planHitKind(10, 0), '');
     assert.strictEqual(fns._planHitKind(10, null), '');
     assert.strictEqual(fns._planHitKind(10, undefined), '');
-    assert.ok(html.includes('box-shadow: inset 0 -3px 0 #38761d') && html.includes('rnp-cell-plan-hit--miss'),
-        'dashboard CSS paints a bar under ЗАКАЗЫ without extra DOM');
-    assert.ok(html.includes('rnp-cell-plan--set') && html.includes('background: #93c47d !important'),
-        'filled plan cells (План заказ) get the Excel-green highlight');
+    assert.ok(html.includes('rnp-cell-plan-hit--hit') && html.includes('rnp-cell-plan-hit--miss') && !html.includes('inset 0 -3px 0 #38761d'),
+        'ЗАКАЗЫ к плану: цвет цифры, без зелёной заливки');
+    assert.ok(html.includes('rnp-cell-plan--set') && !html.includes('background: #93c47d'),
+        'заполненный план серый, без зелёной заливки');
     assert.ok(html.includes('overflow: hidden') && html.includes('.rnp-article-panel--wide'),
         'wide RNP head clips so photos cannot cover the sheet');
     assert.ok(rnpSrc.includes("m.key === 'orders_count' || m.key === 'sales_count'"),
