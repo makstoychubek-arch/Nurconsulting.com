@@ -276,6 +276,33 @@
         }).observe(d.body, { childList: true });
     })();
 
+    // Правило сайта: любое окно закрывается по Esc. Если окно само не обработало клавишу, закрываем верхнее так же, как нажатием мимо него.
+    (function escClosesTop() {
+        var d = root.document, LAYERS = '[data-nr-blur], .rnp-settings-overlay, #ab-edit-modal, #ab-report-modal';
+        if (!d || !d.addEventListener) return;
+        function layers() {
+            return [].filter.call(d.querySelectorAll(LAYERS), function (e) {
+                var c = root.getComputedStyle(e); return c.position === 'fixed' && c.display !== 'none' && c.visibility !== 'hidden' && c.pointerEvents !== 'none' && e.offsetWidth > 0;
+            });
+        }
+        function z(e) { return parseInt(root.getComputedStyle(e).zIndex, 10) || 0; }
+        d.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            var was = layers(); if (!was.length) return;
+            root.setTimeout(function () {
+                var now = layers();
+                // окно закрылось само, открылось подтверждение или Esc только отменил правку поля: больше ничего не делаем
+                if (e.defaultPrevented || now.length !== was.length || (e.target && e.target.isConnected === false)) return;
+                var top = now.reduce(function (a, b) { return z(b) >= z(a) ? b : a; });
+                // правка поля сохраняется по уходу с него, как и при нажатии мимо окна
+                if (d.activeElement && top.contains(d.activeElement)) d.activeElement.blur();
+                top.click();
+                if (layers().indexOf(top) < 0) return;
+                var x = top.querySelector('[aria-label="Закрыть"], [data-x]'); if (x) x.click();
+            }, 0);
+        }, true);
+    })();
+
     // Ошибки консоли (красные и ошибки API) уходят в базу пачкой раз в минуту, без адресов с параметрами (по просьбе владельца): чиним до скрина.
     (function () {
         var buf = {}, timer = 0, sent = 0;

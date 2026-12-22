@@ -22,6 +22,7 @@ const tables = {
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });
+        await page.route(/\/rpc\/analytics_/, () => {}); // данные ещё в пути: проверяем именно каркас
         await page.evaluate(() => { try { localStorage.setItem('nr_sub_analytics', 'content'); } catch (e) {} showTab('analytics'); });
         await page.waitForSelector('#an2-tabs .an2-b', { state: 'attached', timeout: 15000 });
         await page.evaluate(() => NrNav.go('analytics', 'abc'));
