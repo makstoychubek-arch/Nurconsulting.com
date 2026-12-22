@@ -1346,6 +1346,7 @@
             ], 'campaign_id,date,spend,revenue,impressions,clicks', 25000) : [],
         ]);
         if (gen !== state.dynGen || cab !== state.filterCabinetId) return;
+        if (pl.failed || pv.failed) return; // без прошлого периода динамики нет, а не «рост с нуля»
         const cur = kpiMetrics(sumStatRows(legacyStats, v2Stats, range.from, range.to));
         const prev = kpiMetrics(sumStatRows(pl, pv, pFrom, pTo));
         const dyn = {};
@@ -2346,7 +2347,7 @@
             return rows || [];
         } catch (e) {
             console.warn('[ads-hq]', table, e);
-            return [];
+            return Object.assign([], { failed: true }); // сбой это не «пусто»
         } finally {
             if (timer) clearTimeout(timer);
         }
@@ -2399,13 +2400,14 @@
         const rank = extendRangeForRanking(range, now);
         const cabCols = 'id, name, adv_token_valid, adv_token_secret_id, adv_daily_budget_cap';
         const fetchCore = (ids) => Promise.all([
-            safeRows('advertising_campaigns', [{ op: 'in', column: 'cabinet_id', value: ids }]),
+            // Без кампаний и их цифр экран не собрать: ждём до 25 с (при занятой базе 5 с не хватало, и готовый ответ пропадал)
+            safeRows('advertising_campaigns', [{ op: 'in', column: 'cabinet_id', value: ids }], undefined, 25000),
             safeRows('advertising_daily_stats', [
                 { op: 'in', column: 'cabinet_id', value: ids },
                 { op: 'gte', column: 'stat_date', value: rank.from },
                 { op: 'lte', column: 'stat_date', value: rank.to },
-            ]),
-            safeRows('adv_campaigns', [{ op: 'in', column: 'cabinet_id', value: ids }], undefined, 12000),
+            ], undefined, 25000),
+            safeRows('adv_campaigns', [{ op: 'in', column: 'cabinet_id', value: ids }], undefined, 25000),
             safeRows('rnp_articles', [{ op: 'in', column: 'cabinet_id', value: ids }], 'cabinet_id,nm_id,photo_url,name,manual_data'),
             safeRows('wb_stocks', [{ op: 'in', column: 'cabinet_id', value: ids }], 'cabinet_id,nm_id,quantity'),
             safeRows('adv_start_schedule', [
@@ -2446,8 +2448,9 @@
                 { op: 'in', column: 'campaign_id', value: v2Ids },
                 { op: 'gte', column: 'date', value: rank.from },
                 { op: 'lte', column: 'date', value: rank.to },
-            ]),
+            ], undefined, 25000),
         ]) : [[], [], []];
+        if (v2Stats && v2Stats.failed) throw new Error('не прочиталась статистика кампаний');
         const ruleCampIds = [...new Set((rules || []).map((r) => r.campaign_id).filter(Boolean))];
         const clusters = ruleCampIds.length ? await safeRows('adv_clusters', [{ op: 'in', column: 'campaign_id', value: ruleCampIds }]) : [];
         if (cab !== state.filterCabinetId) return null;

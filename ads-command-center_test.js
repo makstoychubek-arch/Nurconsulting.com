@@ -470,6 +470,15 @@ global.document = {
     AdsHQ.setCabinet('cab-a');
     await AdsHQ.load();
     assert.match(els['ads-hq-tbody'].innerHTML, /Пиджак/);
+    // сбой чтения не превращается в «кампаний нет»: прошлые строки остаются
+    for (const bad of ['advertising_campaigns', 'advertising_daily_stats', 'adv_campaigns']) {
+        const keep = rowsByTable[bad];
+        Object.defineProperty(rowsByTable, bad, { configurable: true, enumerable: true, get() { throw new Error('сбой ' + bad); } });
+        await AdsHQ.load();
+        assert.match(els['ads-hq-tbody'].innerHTML, /Пиджак/, 'после сбоя ' + bad + ' кампании на месте');
+        Object.defineProperty(rowsByTable, bad, { configurable: true, enumerable: true, writable: true, value: keep });
+    }
+    await AdsHQ.load();
     assert.match(els['ads-hq-tbody'].innerHTML, /ads-hq-thumb/);
     assert.match(els['ads-hq-tbody'].innerHTML, /img\.example\/jacket\.webp/);
     assert.match(els['ads-hq-tbody'].innerHTML, /ads-hq-camp-name/);
