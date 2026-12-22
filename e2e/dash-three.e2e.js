@@ -1,4 +1,4 @@
-/** ПК, дашборд: общий экран (nr-hub), «Заказы и выкупы», «Быстрые разделы» и «Остатки по складам»; ничего не прыгает; на телефоне прежние блоки. Запуск: node e2e/dash-three.e2e.js */
+/** ПК, дашборд: только «Заказы и выкупы», «Быстрые разделы» и «Остатки по складам»; ничего не прыгает; на телефоне прежние блоки. Запуск: node e2e/dash-three.e2e.js */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 const EMAIL = 'makstoychubek@gmail.com';
@@ -16,7 +16,7 @@ async function run(br, base, phone) {
     if (!phone) { await page.evaluate(() => { document.documentElement.classList.add('nr-dash-full'); window.NrPins.set('plan', true); }); await page.waitForTimeout(800); assert.ok(rpc.dashboard_plan_skus, 'виджет плана добавили: данные запрошены'); await page.evaluate(() => { document.documentElement.classList.remove('nr-dash-full'); window.NrPins.set('plan', false); }); }
     if (phone) assert.ok(names.includes('nr-fin'), 'телефон: блоки на месте ' + names);
     else {
-        assert.deepStrictEqual(names, ['nr-hub', 'nr-obrow', 'nr-ob', 'nr-qb', 'dash-charts', 'chart-box'], 'ПК: общий экран и три блока');
+        assert.deepStrictEqual(names, ['nr-obrow', 'nr-ob', 'nr-qb', 'dash-charts', 'chart-box'], 'ПК: только три блока');
         assert.deepStrictEqual(a, b, 'ПК: каркас не прыгает');
     }
     await page.screenshot({ path: '/tmp/dash-three-' + (phone ? 'phone' : 'pc') + '.png' });
