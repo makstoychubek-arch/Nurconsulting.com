@@ -224,14 +224,17 @@
         });
         return { shelf: h, sub: sub };
     }
-    // Кружок себестоимости: нажал на цифру и правишь (одно значение на склейку)
-    function costRing(key, g) {
-        var c = gcost(g);
-        return '<label class="rp-ring cs"><input class="rp-cost-in" data-gc="' + key + '" inputmode="decimal" autocomplete="off" aria-label="Себестоимость" placeholder="' + (c < 0 ? '…' : '0') + '" value="' + (c > 0 ? c : '') + '"><span>себест.</span></label>';
+    // Кружок себестоимости: нажал на цифру и правишь. Несколько моделей в склейке (оверсайз и укороч) — у каждой свой кружок
+    function costRings(key, g) {
+        var ms = costModels(g.items);
+        return ms.map(function (m) {
+            var c = gcost(m), many = ms.length > 1, cap = many ? m.t : 'себест.';
+            return '<label class="rp-ring cs' + (many ? ' md' : '') + '"' + (many ? ' title="Себестоимость: ' + m.t + ', ' + m.items.length + ' арт."' : '') + '><input class="rp-cost-in" data-gc="' + key + '"' + (many ? ' data-cm="' + m.t + '"' : '') + ' inputmode="decimal" autocomplete="off" aria-label="Себестоимость' + (many ? ': ' + m.t : '') + '" placeholder="' + (c < 0 ? '…' : '0') + '" value="' + (c > 0 ? c : '') + '"><span>' + cap + '</span></label>';
+        }).join('');
     }
     function rings(g, key) {
         var ld = function (k) { return S.load[k] ? ' rp-ld' : ''; };
-        return '<div class="rp-rings"><div class="rp-ring' + ld('prices') + '"><b>' + (g.avg ? fmt(g.avg) : '—') + '</b><span>ср. цена</span></div>' + costRing(key, g) + '</div>';
+        return '<div class="rp-rings"><div class="rp-ring' + ld('prices') + '"><b>' + (g.avg ? fmt(g.avg) : '—') + '</b><span>ср. цена</span></div>' + costRings(key, g) + '</div>';
     }
     function skeleton() {
         var row = function () { var t = ''; for (var i = 0; i < 12; i++) t += '<span class="rp-it rp-sk"><span class="rp-ph"></span><i class="rp-ld">0000</i><s class="rp-ld">000</s></span>'; return t; };
@@ -539,22 +542,36 @@
         if (fill) fill.addEventListener('click', function () { var t = d.el.querySelector('#rp-ci'); if (t) t.value = COST_TABLE_1114.split(',').map(function (p) { var q = p.split(':'); return q[0] + '\t' + q[1]; }).join('\n'); });
     }
 
-    /* Себестоимость одна на склейку: у всех артикулов склейки одно значение (вводится здесь, раньше было в «Остатках»). */
+    /* Себестоимость по моделям внутри склейки (владелец, 22 декабря 2026): модель узнаём по артикулу продавца, у её артикулов одно значение.
+       Одна модель в склейке — одно поле на всех. Новая модель: слово и подпись в COST_MODELS. */
+    var COST_MODELS = [['овер', 'оверсайз'], ['укор', 'укороч'], ['длин', 'длинный'], ['корот', 'короткий']];
+    function costModelOf(a) {
+        var n = String(a.name || '').toLowerCase();
+        for (var i = 0; i < COST_MODELS.length; i++) if (n.indexOf(COST_MODELS[i][0]) >= 0) return COST_MODELS[i][1];
+        return 'остальные';
+    }
+    function costModels(items) {
+        var by = {}, out = [];
+        items.forEach(function (a) { var t = costModelOf(a); if (!by[t]) out.push(by[t] = { t: t, items: [] }); by[t].items.push(a); });
+        return out;
+    }
     function gcost(g) {
         var v = g.items.map(function (a) { return Number(a.cost_price) || 0; }), first = v[0];
         return v.every(function (x) { return x === first; }) ? first : -1;
     }
-    function saveGroupCost(key, raw) {
+    function saveGroupCost(key, raw, model) {
         var g = S.gmap[key], cab = S.cab; if (!g || !cab) return;
+        var nms = model ? g.nms.filter(function (nm) { var a = artOf(nm); return a && costModelOf(a) === model; }) : g.nms;
+        if (!nms.length) return;
         var val = Math.max(0, Math.round((Number(String(raw).replace(',', '.').replace(/\s/g, '')) || 0) * 100) / 100);
-        var prev = {}; g.nms.forEach(function (nm) { var a = artOf(nm); if (a) { prev[nm] = a.cost_price; a.cost_price = val; } });
+        var prev = {}; nms.forEach(function (nm) { var a = artOf(nm); if (a) { prev[nm] = a.cost_price; a.cost_price = val; } });
         writeCache(); paint();
-        Promise.resolve(sb().from('rnp_articles').update({ cost_price: val }).eq('cabinet_id', cab).in('nm_id', g.nms)).then(function (r) {
+        Promise.resolve(sb().from('rnp_articles').update({ cost_price: val }).eq('cabinet_id', cab).in('nm_id', nms)).then(function (r) {
             if (r && r.error) throw new Error(r.error.message);
-            toast('success', 'Себестоимость сохранена', g.title + ': ' + (val ? fmt(val) + ' сом на все артикулы склейки' : 'сброшена'));
+            toast('success', 'Себестоимость сохранена', g.title + (model ? ', ' + model : '') + ': ' + (val ? fmt(val) + ' сом на ' + nms.length + ' арт.' : 'сброшена'));
             try { doc.dispatchEvent(new root.Event('nr-articles-changed')); } catch (_) {}
         }).catch(function (e) {
-            g.nms.forEach(function (nm) { var a = artOf(nm); if (a) a.cost_price = prev[nm]; }); writeCache(); paint();
+            nms.forEach(function (nm) { var a = artOf(nm); if (a) a.cost_price = prev[nm]; }); writeCache(); paint();
             toast('error', 'Себестоимость не сохранилась', String(e && e.message || e).slice(0, 120));
         });
     }
@@ -1156,7 +1173,7 @@
             if ((b = e.target.closest('[data-nm]'))) goRnp(b.getAttribute('data-nm'));
         });
         pane.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#rp-unit-inline')) unitInput(e); });
-        pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) saveGroupCost(i.getAttribute('data-gc'), i.value); });
+        pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) saveGroupCost(i.getAttribute('data-gc'), i.value, i.getAttribute('data-cm')); });
         pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('rp-it')) { e.preventDefault(); goRnp(e.target.getAttribute('data-nm')); } });
         // с кнопки РНП на левой панели всегда открывается сам РНП
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
