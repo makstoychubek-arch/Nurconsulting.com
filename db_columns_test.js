@@ -25,4 +25,18 @@ assert.deepStrictEqual(check('x', "db.from('rnp_articles').select('nm_id,sort_or
 const files = fs.readdirSync(__dirname).filter((f) => f === 'dashboard.html' || (/\.js$/.test(f) && !/_test\.js$/.test(f)));
 const bad = files.flatMap((f) => check(f, fs.readFileSync(path.join(__dirname, f), 'utf8')));
 assert.deepStrictEqual(bad, [], 'запросы к столбцам, которых нет в базе');
+// Чтение страницами: без порядка страницы пересекаются и теряют строки, а rnp_daily_data по id база перебирает целиком
+function pages(name, s) {
+    const out = [], at = (i) => name + ':' + s.slice(0, i).split('\n').length; let m;
+    const re = /\.range\(\s*(?!0\b)/g;
+    while ((m = re.exec(s))) { const q = s.slice(Math.max(0, m.index - 600), m.index).split(/;|\{\s*\n/).slice(-2).join(';'); if (/\.from\(/.test(q) && !/\.order\(/.test(q)) out.push(at(m.index) + ' страницы без порядка'); }
+    const by = /from\('(?:rnp_daily_data|advertising_daily_stats)'\)[^;\n]*?(?:\.order\('id'|\}, \['id'\]\))/g;
+    while ((m = by.exec(s))) out.push(at(m.index) + ' порядок по id: медленно, нужны дата и артикул');
+    const pa = /\bpageAll\(function \(\) \{ return [^\n]*?; \}\)/g;
+    while ((m = pa.exec(s))) if (!/\.order\(/.test(m[0])) out.push(at(m.index) + ' pageAll без порядка');
+    return out;
+}
+assert.strictEqual(pages('x', "db.from('a').select('b').range(f, f + 999);").length, 1);
+assert.strictEqual(pages('x', "db.from('rnp_daily_data').select('b').order('id').range(f, f + 999);").length, 1);
+assert.deepStrictEqual(files.flatMap((f) => pages(f, fs.readFileSync(path.join(__dirname, f), 'utf8'))), [], 'чтение страницами без порядка');
 console.log('db_columns: запросы сайта сходятся со столбцами базы (' + files.length + ' файлов)');

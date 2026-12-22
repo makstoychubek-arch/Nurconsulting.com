@@ -135,7 +135,7 @@
             rows.forEach(function (x) { var q = Number(x.quantity) || 0; st[x.nm_id] = (st[x.nm_id] || 0) + q; if (String(x.stock_scheme || '').toLowerCase() === 'fbs') fs[x.nm_id] = (fs[x.nm_id] || 0) + q; else fo[x.nm_id] = (fo[x.nm_id] || 0) + q; });
             S.stock = st; S.fbo = fo; S.fbs = fs; done('stock');
         }, function () { done('stock'); });
-        pageAll(function () { return sb().from('rnp_daily_data').select('nm_id,funnel_orders,orders_count,sales_count').eq('cabinet_id', cab).gte('date', per.from).lte('date', per.to); }, ['id']).then(function (rows) {
+        pageAll(function () { return sb().from('rnp_daily_data').select('nm_id,funnel_orders,orders_count,sales_count').eq('cabinet_id', cab).gte('date', per.from).lte('date', per.to); }, ['date', 'nm_id']).then(function (rows) {
             if (my !== S.token) return; var o = {}, s = {};
             rows.forEach(function (r) { o[r.nm_id] = (o[r.nm_id] || 0) + (Number(r.funnel_orders) || Number(r.orders_count) || 0); s[r.nm_id] = (s[r.nm_id] || 0) + (Number(r.sales_count) || 0); });
             S.ord = o; S.sal = s; done('sales');
@@ -144,7 +144,7 @@
     // Цена для покупателя после скидки WB: отношение «итоговая цена / цена со скидкой продавца» по самому свежему заказу артикула
     function loadRatio(cab, my) {
         var from = ymd(new Date(Date.now() + 6 * 3600e3 - 5 * 86400e3));
-        pageAll(function () { return sb().from('wb_orders').select('nm_id,order_date,pw:data->>priceWithDisc,fp:data->>finishedPrice').eq('cabinet_id', cab).gte('order_date', from); }).then(function (rows) {
+        pageAll(function () { return sb().from('wb_orders').select('nm_id,order_date,pw:data->>priceWithDisc,fp:data->>finishedPrice').eq('cabinet_id', cab).gte('order_date', from); }, ['order_date', 'id']).then(function (rows) {
             if (my !== S.token) return; var best = {}, all = [];
             rows.forEach(function (x) {
                 var pw = Number(x.pw), fp = Number(x.fp); if (!(pw > 0) || !(fp > 0) || fp > pw) return;
@@ -254,8 +254,8 @@
         if (OZ.cab !== cab) { OZ.cab = cab; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; try { var c = JSON.parse(root.localStorage.getItem(ozKey()) || 'null'); if (c) { OZ.rows = c.rows || []; OZ.stock = c.stock || {}; } } catch (_) {} }
         OZ.load = true; paint();
         Promise.all([
-            pageAll(function () { return sb().from('ozon_products').select('offer_id,name,price,old_price,min_price,image_url,archived').eq('cabinet_id', cab).eq('archived', false); }),
-            pageAll(function () { return sb().from('ozon_stocks').select('offer_id,present').eq('cabinet_id', cab); })
+            pageAll(function () { return sb().from('ozon_products').select('offer_id,name,price,old_price,min_price,image_url,archived').eq('cabinet_id', cab).eq('archived', false); }, ['product_id']),
+            pageAll(function () { return sb().from('ozon_stocks').select('offer_id,present').eq('cabinet_id', cab); }, ['product_id', 'scheme'])
         ]).then(function (a) {
             if (my !== OZ.token) return;
             var st = {}; a[1].forEach(function (x) { st[x.offer_id] = (st[x.offer_id] || 0) + (Number(x.present) || 0); });
@@ -862,8 +862,8 @@
         U.load = true; paintUnit();
         var per = period();
         var wbP = mode === 'ozon' ? Promise.resolve([[], []]) : Promise.all([
-            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price,logistics_unit,other_costs_unit').eq('cabinet_id', cab).eq('is_active', true); }),
-            pageAll(function () { return sb().from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,to_transfer,delivery_sum,storage_sum,penalty_sum,deduction_sum,commission_pct').eq('cabinet_id', cab).gte('date', per.from).lte('date', per.to); })
+            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price,logistics_unit,other_costs_unit').eq('cabinet_id', cab).eq('is_active', true); }, ['id']),
+            pageAll(function () { return sb().from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,to_transfer,delivery_sum,storage_sum,penalty_sum,deduction_sum,commission_pct').eq('cabinet_id', cab).gte('date', per.from).lte('date', per.to); }, ['date', 'nm_id'])
         ]);
         // Ozon: артикулы без размера и их расходы из финотчёта Ozon (ozon_unit_rows считает на сервере)
         var ozP = mode === 'wb' ? Promise.resolve([[], []]) : Promise.all([
@@ -871,7 +871,7 @@
             Promise.resolve(sb().rpc('ozon_unit_rows', { p_cabinet: cab, p_from: per.from, p_to: per.to })).then(function (r) { if (r && r.error) throw r.error; return (r && r.data) || []; }, function (e) { throw e; })
         ]);
         // Реклама по артикулам: РК пишутся по кампаниям, разбивка по артикулам лежит в data (как читает РНП)
-        var adP = mode === 'ozon' ? Promise.resolve({}) : Promise.resolve(pageAll(function () { return sb().from('advertising_daily_stats').select('stat_date,data').eq('cabinet_id', cab).gte('stat_date', per.from).lte('stat_date', per.to); })).then(function (rows) {
+        var adP = mode === 'ozon' ? Promise.resolve({}) : Promise.resolve(pageAll(function () { return sb().from('advertising_daily_stats').select('stat_date,data').eq('cabinet_id', cab).gte('stat_date', per.from).lte('stat_date', per.to); }, ['stat_date', 'campaign_id'])).then(function (rows) {
             var out = {}, list = function (v) { return Array.isArray(v) ? v : (v && typeof v === 'object' ? [v] : []); };
             (rows || []).forEach(function (r) {
                 var d = r.data || {}, nms = [].concat(list(d.nm), list(d.nms), list(d.nmIds));

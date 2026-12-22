@@ -298,7 +298,8 @@
         var out = [];
         for (var p = 0; p < 20; p++) {
             var q = sb.from(table).select(cols).eq('cabinet_id', c); if (from) q = q.gte(dcol, from).lte(dcol, to);
-            var a = await q.order('id', { ascending: true }).range(p * 1000, p * 1000 + 999); if (a.error) throw a.error;
+            (table === 'rnp_daily_data' ? ['date', 'nm_id'] : ['id']).forEach(function (o) { q = q.order(o, { ascending: true }); });
+            var a = await q.range(p * 1000, p * 1000 + 999); if (a.error) throw a.error;
             out = out.concat(a.data || []); if ((a.data || []).length < 1000) break;
         }
         return out;
