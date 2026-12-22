@@ -101,7 +101,7 @@
 
   /* ───────── ВЫБОР: какая вкладка какой каркас получает ───────── */
   var KIND = {
-    dashboard: 'dashboard', rnp: 'rnp', 'rnp-settings': 'rnp', 'rnp-planfact': 'rnp', 'rnp-planning': 'rnp',
+    dashboard: 'dashboard', rnp: 'rnp', 'rnp-settings': 'rnp', 'rnp-planfact': 'rnp', 'rnp-planning': 'rnp', 'rnp-finrep': 'rnp',
     advertising: 'advertising', 'ab-testing': 'abtests', 'goods-groups': 'tasks', logistics: 'tasks',
     analytics: 'analytics', settings: 'settings', 'content-factory': 'generic', agents: 'generic', tariffs: 'settings'
   };

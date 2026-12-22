@@ -5433,7 +5433,65 @@ html body .ps-note[hidden] { display: none; }
 @media (min-width: 1200px) {
   html body #tab-rnp-planning { position: relative; }
   html body #tab-rnp-planning :is(.rnp-pfp-host, .rnp-plan-page) { position: static !important; }
-  html body #tab-rnp-planning .ps-tabs { position: absolute; z-index: 2; top: 10px; left: 194px; right: 0; height: 38px; align-items: center; margin: 0; padding: 0; gap: 2px; flex-wrap: nowrap; }
+  html body #tab-rnp-planning .ps-tabs { position: absolute; z-index: 2; top: 13px; left: 194px; right: 0; height: 38px; align-items: center; margin: 0; padding: 0; gap: 2px; flex-wrap: nowrap; }
   html body #tab-rnp-planning .ps-tabs .ps-help { margin-left: 6px; }
 }
 html body .an2-tr [data-hc] > span, html body .an2-t [data-hc] > span { color: inherit !important; }
+/* РНП → «Финансовый отчёт» (владелец, 23 декабря 2026, макет утверждён): плотная таблица прибыли, прокрутка внутри, шапка, названия и «ИТОГ» закреплены */
+html:not(.nr-fr) body .nrp-fr { display: none; }
+html body #frp-host { --frp-l: 200px; display: flex; flex-direction: column; gap: 10px; height: calc((100dvh - 118px) / var(--nr-zoom, 1)); min-height: 360px; color: var(--text-primary); }
+html body #frp-host button { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+html body #frp-host .frp-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 38px; }
+@media (min-width: 769px) { html body #frp-host { margin-top: -50px; } html body #frp-host .frp-top { padding-left: 194px; pointer-events: none; } html body #frp-host .frp-top > * { pointer-events: auto; } }
+html body .frp-t tr.s .l { overflow: visible; z-index: 2; }
+html body #frp-host .frp-sw { display: flex; height: 38px; padding: 2px; border: 1px solid var(--border); border-radius: 19px; box-sizing: border-box; }
+html body #frp-host .frp-sw button { padding: 0 13px; border-radius: 17px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+html body #frp-host .frp-sw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); }
+html body #frp-host .frp-add { margin-left: auto; height: 38px; padding: 0 18px; border-radius: 19px; background: var(--accent); color: var(--on-accent, #fff); font-size: 13px; font-weight: 700; }
+html body #frp-host .frp-pills { display: flex; flex-wrap: wrap; gap: 6px; min-height: 29px; }
+html body #frp-host .frp-pills span { border: 1px solid var(--border); border-radius: 15px; padding: 4px 12px; font-size: 13px; line-height: 19px; color: var(--text-muted); white-space: nowrap; }
+html body #frp-host .frp-pills b { margin-left: 5px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+html body #frp-host .g, html body #frp-host .frp-pills b.g { color: var(--green, #16a34a); } html body #frp-host .r, html body #frp-host .frp-pills b.r { color: var(--red, #dc2626); }
+html body #frp-host .frp-box { flex: 1 1 0; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-solid); overscroll-behavior-x: contain; }
+html body #frp-host .frp-err { padding: 40px 20px; text-align: center; color: var(--text-muted); } html body #frp-host .frp-err button { color: var(--text-primary); font-weight: 700; text-decoration: underline; }
+html body #frp-host .frp-w { display: inline-block; width: 44px; height: 9px; border-radius: 5px; vertical-align: middle; }
+html body .frp-t { border-collapse: separate; border-spacing: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+html body .frp-t th, html body .frp-t td { height: 21px; padding: 0 7px; text-align: right; white-space: nowrap; background: var(--surface-solid); font-weight: 500; }
+html body .frp-t tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary) 2.5%, var(--surface-solid)); }
+html body .frp-t thead th { position: sticky; top: 0; z-index: 2; height: 22px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+html body .frp-t thead tr + tr th { top: 22px; border-bottom: 1px solid var(--border); }
+html body .frp-t thead .m { text-align: left; color: var(--text-primary); font-size: 12px; font-weight: 800; }
+html body .frp-t .l { position: sticky; left: 0; z-index: 1; width: var(--frp-l); min-width: var(--frp-l); max-width: var(--frp-l); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+html body .frp-t .t { position: sticky; left: var(--frp-l); z-index: 1; min-width: 92px; border-right: 1px solid var(--border); font-weight: 800; }
+html body .frp-t thead .l, html body .frp-t thead .t { z-index: 4; } html body .frp-t thead .t { color: var(--text-primary); }
+html body .frp-t tr.s td { height: 23px; background: var(--rnp-bar, color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid))) !important; }
+html body #frp-host .frp-t tr.s button { width: 100%; text-align: left; font-weight: 800; }
+html body .frp-t tr.k td { font-weight: 800; border-top: 1px solid var(--border); }
+html body .frp-t tr.n td { height: 30px; font-size: 13px; font-weight: 900; border-top: 2px solid var(--text-primary); border-bottom: 2px solid var(--text-primary); }
+html body #frp-host .frp-t tr.n td.t { background: var(--accent) !important; color: var(--on-accent, #fff); }
+html body .frp-t tr.e td.c { padding: 0; }
+html body #frp-host .frp-t tr.e td.c button { width: 100%; height: 21px; padding: 0 7px; text-align: right; font-weight: 600; }
+html body #frp-host .frp-t tr.e td.c button.z { color: var(--text-muted); opacity: .5; }
+html body #frp-host .frp-t tr.e td.c button:hover { background: color-mix(in srgb, var(--text-primary) 10%, transparent); opacity: 1; }
+html body #frp-host .frp-ok { display: inline-grid; place-items: center; width: 15px; height: 15px; border: 1px solid var(--text-muted); border-radius: 5px; font-size: 10px; line-height: 1; vertical-align: middle; }
+html body #frp-host .frp-ok[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); border-color: var(--accent); }
+html body .rnp-opx { width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: center; } html body .rnp-opx.z { color: var(--text-muted); opacity: .5; } html body .rnp-opx:hover { opacity: 1; text-decoration: underline; }
+/* окно расхода: слой и стекло общие с «Задачами» (.tkb-ov, .tkb-md) */
+html body #frp-ov { align-items: center; background: rgba(10,10,12,.28) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; color: var(--text-primary); }
+html body #frp-ov .frp-md { width: min(380px, 100%); margin: auto; padding: 20px; }
+html body #frp-ov h3 { margin: 0 0 8px; font-size: 20px; font-weight: 800; }
+html body #frp-ov label { display: block; margin: 11px 0 5px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+html body #frp-ov input, html body #frp-ov select { width: 100%; height: 42px; box-sizing: border-box; padding: 0 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-solid); color: var(--text-primary); font-size: 16px; }
+html body #frp-ov #frp-sum { height: 52px; font-size: 24px; font-weight: 800; }
+html body #frp-ov button { cursor: pointer; font: inherit; color: inherit; background: none; border: 0; }
+html body #frp-ov .frp-ch { display: flex; flex-wrap: wrap; gap: 6px; } html body #frp-ov .frp-ch button { min-height: 34px; padding: 0 13px; border: 1px solid var(--border); border-radius: 17px; font-size: 13px; font-weight: 600; }
+html body #frp-ov .frp-ch button[aria-pressed="true"], html body #frp-ov .frp-go .p { background: var(--accent); color: var(--on-accent, #fff); border-color: var(--accent); }
+html body #frp-ov .frp-go { display: flex; gap: 8px; margin-top: 16px; } html body #frp-ov .frp-go button { flex: 1; height: 44px; border: 1px solid var(--border); border-radius: 22px; font-weight: 700; }
+html body #frp-ov .frp-its { max-height: 150px; overflow-y: auto; } html body #frp-ov .frp-it { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+html body #frp-ov .frp-it span { flex: 1; min-width: 0; overflow-wrap: anywhere; } html body #frp-ov .frp-it button { width: 30px; height: 30px; color: var(--text-muted); font-size: 18px; }
+@media (max-width: 768px) {
+  html body #frp-host { --frp-l: 132px; height: auto; } html body #frp-host .frp-t .t { min-width: 80px; }
+  html body #frp-host .frp-box { flex: none; height: calc(100dvh - 330px); min-height: 380px; }
+  html body #frp-host .frp-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html body #frp-host .frp-pills span { flex: none; }
+  html body #frp-host .frp-sw button { padding: 0 11px; } html body #frp-host .frp-sw[data-g="per"] { order: 2; }
+}

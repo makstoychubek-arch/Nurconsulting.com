@@ -244,6 +244,9 @@ const RNP = (() => {
             { key: 'profit_per_unit',    label: 'Прибыль на единицу',               type: 'som',  src: 'calc',  bold: true, articleOnly: true },
             { key: 'margin_pct',         label: 'Маржинальность %',                 type: 'pct',  src: 'calc',  bold: true, hm: 'margin' },
             { key: 'roi_pct',            label: 'Рентабельность %',                 type: 'pct',  src: 'calc',  bold: true },
+            // Расходы вносятся здесь (нажатием на день) или в «Финансовом отчёте», хранятся в fin_expenses (владелец, 23 декабря 2026)
+            { key: 'op_expense',         label: 'Операционные расходы',             type: 'som',  src: 'calc',  expense: true },
+            { key: 'net_profit',         label: 'Чистая прибыль',                   type: 'som',  src: 'calc',  expense: true, bold: true, big: true },
         ]},
         { id: 'balance', label: 'Баланс WB', color: '#0ea5e9', rows: [
             { key: 'wb_balance',         label: 'Баланс WB (итого)',                type: 'som',  src: 'auto',  bold: true, cabinetOnly: true },
@@ -1625,6 +1628,22 @@ const RNP = (() => {
     let _ffExtra = {};        // доп. услуги ФФ по дням (₽)
     /** Название блока: «Баланс WB» в режиме Ozon читается как «Баланс Ozon». */
     function _secLabel(sec) { return sec.id === 'balance' && _mp() === 'ozon' ? 'Баланс Ozon' : sec.label; }
+    const _opxOn = () => !!window.NrFinRep && document.documentElement.classList.contains('nr-fr');
+    /** Расходы за столбец: артикул, выбранная группа или весь кабинет. В «По артикулам» у каждого столбца свой артикул. */
+    function _opxSum(art, col) {
+        const ds = col.byArt || col.type !== 'day' ? (col.dates || []) : [col.colKey];
+        if (!ds.length) return 0;
+        const nm = col.byArt && !col.isTotalCol ? col.art.nm_id : art.nm_id > 0 ? art.nm_id : (art.nm_id === -2 || _activeGroup) ? _rnpVisibleArticles().map(a => a.nm_id) : null;
+        return window.NrFinRep.sum(ds[0], ds[ds.length - 1], nm);
+    }
+    function openExpense(nm, d) {
+        const a = nm > 0 ? _articles.find(x => x.nm_id == nm) : null;
+        window.NrFinRep.dialog(a ? { cat: 'art', nm: a.nm_id, name: a.name, a: d, b: d } : { a: d, b: d });
+    }
+    function openFinRep() { if (typeof showTab === 'function') showTab('rnp-finrep'); }
+    let _opxCab = null;
+    function _opxLoad() { if (_opxOn() && _cab && _opxCab !== _cab) { _opxCab = _cab; window.NrFinRep.load(_cab).catch(() => { _opxCab = null; }); } }
+    document.addEventListener('nr-expenses', () => { if (document.querySelector('#tab-rnp.active') && _mp() !== 'ozon') _renderActiveTable().catch(() => {}); });
     const _PER_UNIT_KEYS = new Set(['net_payout_unit', 'log_per_unit', 'storage_per_unit', 'ad_per_unit', 'ff_per_unit']);
     function _sectionRows(sec, art) {
         return sec.rows.filter(m => {
@@ -1632,6 +1651,7 @@ const RNP = (() => {
             if (m.cabinetOnly && art && art.nm_id !== -1) return false;
             if (m.key === 'acceptance_sum' && (!art || art.nm_id === -1)) return false; // в «Общем» приёмка внутри «Прочих удержаний»
             if (m.articleOnly && art && art.nm_id === -1) return false;
+            if (m.expense && !(_mp() !== 'ozon' && _opxOn())) return false;
             if (m.ozonOnly && _mp() === 'wb') return false;
             if (m.ozOnly && _mp() !== 'ozon') return false;
             if (m.key === 'comm_after' && !(_mp() === 'ozon' && _ozHasComp)) return false;
@@ -3460,6 +3480,8 @@ const RNP = (() => {
         wb_balance: ['Баланс WB (итого)', 'Баланс продавца WB на конец дня (виджет «Баланс» на главной странице кабинета). Снимок записывается раз в сутки и дальше не меняется; история копится с первого дня записи.'],
         wb_for_withdraw: ['Доступно к выводу', 'Сколько из баланса можно вывести на конец дня.'],
         comm_after: ['Комиссия после баллов', 'Комиссия Ozon за вычетом баллов за скидки и корректировки вознаграждения: Ozon сначала зачитывает их в комиссию. Если баллов больше комиссии, остаток идёт в доставку и услуги (строка «Остаток баллов»). «К выводу» от этого не меняется. Баллы появляются в отчёте Ozon после закрытия периода, поэтому за свежие дни пока 0.'],
+        op_expense: ['Операционные расходы', 'Нажмите на день и внесите сумму: раздачи, реклама, зарплата, аренда, прочее. У артикула это его собственный расход, в «Общем» все расходы кабинета. Те же суммы стоят в «Финансовом отчёте».'],
+        net_profit: ['Чистая прибыль', 'Прибыль минус операционные расходы.'],
         ozon_payout: ['Выплата Ozon, с', 'Выплаты вносятся вручную: дата отправки выплаты и сумма в сомах из кабинета Ozon (Финансы → Выплаты). Впишите сумму в ячейку нужного дня. Баланс в этой же таблице пересчитан в сомы по курсу дня.'],
         ozon_balance: ['Баланс Ozon, ₽', 'Баланс продавца Ozon на конец дня в рублях, как «Текущий баланс» в кабинете Ozon Seller (без пересчёта в сомы). Это снимок, он записывается раз в сутки (около 03:20 по Бишкеку) и дальше не меняется, а в кабинете Ozon баланс живой, поэтому днём цифры могут отличаться. История копится с первого дня записи, дни без снимка показаны прочерком.'],
         ozon_opening: ['На начало месяца, ₽', 'Баланс Ozon на начало месяца в рублях по данным Ozon. Ozon не отдаёт сумму «Доступно к выводу», поэтому здесь, как и на дашборде, показан баланс на начало месяца.'],
@@ -4990,7 +5012,7 @@ const RNP = (() => {
         const vt = (key, cls, on, title) => `<div class="rnp-sheet-tab ${cls}${on ? ' active' : ''}" role="button" tabindex="0" onclick="RNP.pick('${key}')" title="${title}" aria-label="${title}">${ICO[key]}<span class="rnp-vt-sr">${title}</span></div>`;
         // План/факт и Планирование это отдельные страницы, значки в том же переключателе (владелец, 22 декабря 2026)
         const pg = (fn, title, ico) => `<div class="rnp-sheet-tab" role="button" tabindex="0" onclick="RNP.${fn}()" title="${title}" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg><span class="rnp-vt-sr">${title}</span></div>`;
-        const pages = pg('openPlanFact', 'План/факт', '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>') + pg('openPlanning', 'Планирование', '<path d="M4 6h9M4 12h6M4 18h5"/><path d="M13 18.5l.6-3 6-6 2.4 2.4-6 6z"/>');
+        const pages = pg('openPlanFact', 'План/факт', '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>') + pg('openPlanning', 'Планирование', '<path d="M4 6h9M4 12h6M4 18h5"/><path d="M13 18.5l.6-3 6-6 2.4 2.4-6 6z"/>') + (_opxOn() ? pg('openFinRep', 'Финансовый отчёт', '<path d="M5 3.5h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8.5h6M9 12.5h6"/>') : '');
         const allBtn = !_editMode ? `<button type="button" class="rnp-all-btn${(_activeNm === LOGI_TAB ? !_logiGroup : (_activeNm === GENERAL_TAB && !_activeGroup)) ? ' active' : ''}" onclick="RNP.allBtn()" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>${active.length}</span></button>` : '';
         if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + allBtn + groupsHtml;
         return `<div class="rnp-pin"><div class="rnp-vpill">${vt('general', 'rnp-tab-general', _activeNm === GENERAL_TAB, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}${pages}</div>
@@ -9014,6 +9036,7 @@ const RNP = (() => {
     }
 
     async function _renderActiveTable() {
+        _opxLoad();
         const body = document.getElementById('rnp-sheet-body');
         if (!body) return;
         _bindScrollBusy();
@@ -9815,7 +9838,7 @@ const RNP = (() => {
         'sales_count', 'sales_sum', 'sales_net', 'avg_check_sales', 'plan_sales_pct', 'return_pct', 'buyout_pct', 'returns_count', 'cancels_count', 'buyout_fin_pct',
         'logistics_per_unit', 'logistics_pct', 'storage_pct', 'realization', 'to_transfer', 'to_transfer_unit',
         'delivery_sum', 'penalty_sum', 'storage_sum', 'deduction_sum', 'log_to_pvz_avg',
-        'acceptance_sum', 'to_withdraw', 'acquiring_sum', 'compensation_sum', 'additional_sum', 'wb_commission', 'other_net_sum', 'other_disp', 'cost_price_val', 'profit', 'profit_per_unit', 'margin_pct', 'roi_pct',
+        'acceptance_sum', 'to_withdraw', 'acquiring_sum', 'compensation_sum', 'additional_sum', 'wb_commission', 'other_net_sum', 'other_disp', 'cost_price_val', 'profit', 'net_profit', 'profit_per_unit', 'margin_pct', 'roi_pct',
     ]);
 
     // Раскрытие «Заказы»/«Продажи» на две строки: склад продавца (FBS) и склад WB (FBO).
@@ -10260,7 +10283,12 @@ const RNP = (() => {
                         onchange="RNP.saveOzPayout('${col.colKey}',this.value)">
                     </td>`;
                 }
+                if (m.key === 'op_expense' && isDay && !col.byArt && !_activeGroup) {
+                    const ev = _opxSum(art, col);
+                    return `<td class="${cls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}><button type="button" class="rnp-opx${ev ? '' : ' z'}" onclick="RNP.openExpense(${art.nm_id},'${col.colKey}')" aria-label="Внести расход ${col.colKey}">${ev ? _fmt(ev, 'som') : '+'}</button></td>`;
+                }
                 let val = d ? d[m.key] : null;
+                if (m.expense) { const ev = _opxSum(art, col); val = m.key === 'op_expense' ? ev : (d ? (Number(d.profit) || 0) - ev : null); }
                 let priceChanged = false;
                 if (m.carry && !isFuture && !col.byArt) {
                     if (isDay) {
@@ -11839,7 +11867,7 @@ const RNP = (() => {
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
     return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, logiAll, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
-             syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder };
+             syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder, openExpense, openFinRep };
 })();
 
 // Билд минифицирует этот файл в IIFE (esbuild format: 'iife'), из-за чего
