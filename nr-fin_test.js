@@ -22,8 +22,8 @@ const o = F.calcOz(oz, 500, 0);
 near(o.comm, 440, 'комиссия Ozon');
 near(o.real - (o.comm + o.logi + o.pen + o.other + o.ad + o.tax), o.net, 'лестница Ozon сходится');
 near(o.profit, o.net - 500, 'прибыль Ozon');
-// себестоимость: (продажи − возвраты) × (себестоимость + прочие)
-near(F.calcCost([{ nm_id: 1, sales_count: 10, returns_count: 3 }, { nm_id: 2, sales_count: 2, returns_count: 5 }], [{ nm_id: 1, cost_price: 100, other_costs_unit: 20 }, { nm_id: 2, cost_price: 50 }]), 7 * 120, 'себестоимость');
+// себестоимость: (продажи − возвраты) × (себестоимость + прочие), со знаком
+near(F.calcCost([{ nm_id: 1, sales_count: 10, returns_count: 3 }, { nm_id: 2, sales_count: 2, returns_count: 5 }], [{ nm_id: 1, cost_price: 100, other_costs_unit: 20 }, { nm_id: 2, cost_price: 50 }]), 7 * 120 - 3 * 50, 'себестоимость: возврат сверх продаж вычитается, как в таблице владельца');
 // порядок строк как в РНП, налог только когда он есть
 const keys = F.rows(w, o).map((r) => r[0]).join(',');
 assert.strictEqual(keys, 'real,comm,logi,pen,other,ad,tax,net,cost,profit');
