@@ -52,7 +52,7 @@ const tables = {
         await page.screenshot({ path: '/tmp/prices-multi.png' });
         assert.ok(await page.$('.rail-btn[data-go="goods"].active'), '«Товары» в меню отдельным пунктом');
         const tabs = await page.$$eval('.rp-subtabs button', (b) => b.map((x) => x.textContent));
-        assert.deepStrictEqual(tabs, ['Юнит', 'Заказ на производство', 'GTIN', 'Сезоны'], 'вкладки: ' + tabs);
+        assert.deepStrictEqual(tabs, ['Юнит', 'Заказ на производство', 'Маркировка', 'Сезоны'], 'вкладки: ' + tabs);
         const pg = await page.evaluate(() => window.NrRnpPrices._parseGtin('GTIN\tБРЕНД\tФУНКЦИОНАЛЬНОЕ НАЗВАНИЕ\tРАЗНОВИДНОСТЬ\n04707278370014\tAiLIN\tПиджак\tПиджак_серый, р 40\n4707278370021\tAiLIN\tПиджак\tПиджак_серый, р 42\n'));
         assert.strictEqual(pg.length, 2); assert.strictEqual(pg[1].gtin, '04707278370021'); assert.strictEqual(pg[0].variant, 'Пиджак_серый, р 40');
         const km = await page.evaluate(() => window.NrRnpPrices._parseGtin('art,color,size,gtin,wb_barcode\nРубашкаТеплаяКарамель-01,Терракотовый,42,04700269261667,2059213914183\nРубашкаТеплаяКарамель-01,Терракотовый,44,04700269261674,2059213914190'));
