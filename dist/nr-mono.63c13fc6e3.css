@@ -452,7 +452,7 @@ html[data-theme] body .rnp-gh-hero.rnp-gh-balance .rnp-gh-row { border-top-color
 html[data-theme] body .rnp-gh-hero.rnp-gh-profit { background: var(--accent) !important; color: var(--on-accent, #fff) !important; border: 0 !important; }
 html[data-theme="neon"] body .rnp-gh-hero.rnp-gh-profit .rnp-gh-big { color: #16a34a; }
 html[data-theme="neon"] body .rnp-gh-hero.rnp-gh-profit .rnp-gh-big.neg { color: #dc2626; }
-html body .rnp-sheet-table td.rnp-cell-period.rnp-data-col, html body .rnp-sheet-table th.rnp-th-total { background: var(--sel) !important; }
+html body .rnp-sheet-table th.rnp-th-total { background: var(--sel) !important; }
 /* Продвижение: автоставки и метки без фиолетового; аватары и заглушки контент-завода в сером */
 html body #adv-view-ads .ads-sl.p2 .ads-sl-b.on, html body .adp2-sl.p2 button.on { background: var(--accent); color: var(--on-accent, #fff); }
 html body #adv-view-ads .ads-auto-tag, html body .adp2-auto { background: transparent; border: 1px solid var(--border); color: var(--text-primary); }
@@ -3065,11 +3065,24 @@ html body .rnp-sheet-table td[data-hr] .rnp-hvs { padding-left: 5px !important; 
 /* РНП: блоки таблицы (Касса, Воронка, Выкупы, Реклама, Все расходы…) разделены серой плашкой с названием и отступом сверху, без чёрных полос
    (владелец, 23 ноября 2026: «добавь разделители», затем «в макете не было чёрных полос»). Цвет плашки от темы, поэтому в светлой и тёмной одинаково читается;
    розовые и красные полосы на заголовках блоков (подсветка строки) перекрываются серым. */
-html body .rnp-sheet-table tr.rnp-section-hdr > td,
-html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-stick,
-html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-fill { background: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)) !important; color: var(--text-primary) !important; height: 24px; border-top: 10px solid var(--surface-solid) !important; border-bottom: 0 !important; box-shadow: none !important; }
-html body .rnp-sheet-table tr.rnp-section-hdr > td:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
-html body .rnp-sheet-table tr.rnp-section-hdr > td:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+html body .rnp-sheet-table tr.rnp-section-hdr > td { background: var(--surface-solid) !important; color: var(--text-primary) !important; height: 26px; border-top: 10px solid var(--surface-solid) !important; border-bottom: 0 !important; box-shadow: none !important; }
+/* плашка рисуется внутри ячеек, поэтому края круглые с обеих сторон и при прокрутке вбок */
+html body .rnp-sheet-table tr.rnp-section-hdr > td::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rnp-bar); }
+html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-fill { position: relative; z-index: 0; }
+html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-end { position: sticky; right: 0; z-index: 12; padding: 0 !important; }
+html body .rnp-sheet-table tr.rnp-section-hdr > td:first-child::before { border-radius: 8px 0 0 8px; }
+html body .rnp-sheet-table tr.rnp-section-hdr > td:last-child::before { border-radius: 0 8px 8px 0; }
+/* Один тон: плашки блоков и столбец «ИТОГ»; углы у каждого куска «ИТОГ» круглые */
+html body .rnp-sheet-table { --rnp-bar: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); }
+html body .rnp-sheet-table tr :is(td.rnp-cell-period.rnp-data-col, th.rnp-period-total-th) { background: var(--surface-solid) !important; box-shadow: none; }
+html body .rnp-sheet-table :is(td.rnp-cell-period, th.rnp-period-total-th)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rnp-bar); }
+html body .rnp-sheet-table th.rnp-period-total-th::before { border-radius: 10px 10px 0 0; }
+html body .rnp-sheet-table tr.rnp-section-hdr + tr > td.rnp-cell-period::before { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+html body .rnp-sheet-table tr:has(+ tr.rnp-section-hdr) > td.rnp-cell-period::before, html body .rnp-sheet-table tbody tr:last-child > td.rnp-cell-period::before { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+html body .rnp-workspace .rnp-head-meta .rnp-meta-input::placeholder { font-size: 10px; letter-spacing: -.03em; }
+/* Ввод плана: тонкая круглая рамка, цифра того же размера, что соседние */
+html body .rnp-sheet-table tr.rnp-row-plan .rnp-cell-plan:focus-within { background: var(--surface-solid) !important; outline: 1.5px solid var(--text-primary); outline-offset: -1px; border-radius: 6px; }
+html body .rnp-workspace .rnp-head-meta :is(.rnp-meta-input, .rnp-meta-select, .rnp-head-notes-btn) { font-size: 11px !important; font-weight: 600 !important; border-radius: 999px !important; border: 1px solid var(--border) !important; padding: 2px 6px !important; letter-spacing: -.02em; }
 html body .rnp-sheet-table tr.rnp-section-hdr .rnp-gs-section-title { font-weight: 900; letter-spacing: .06em; font-size: 11px; }
 
 /* Кнопка «Скрыть» в РНП (владелец, 24 ноября 2026): пока зажата, фото, названия и артикулы размыты, цифры остаются. Отклик без задержки. */
@@ -3136,7 +3149,7 @@ html body header.glass.app-header .nr-mp button svg, html body .nr-mp button svg
 /* РНП: «ДРР %», «К выводу», «Прибыль» чуть крупнее соседних, но помещаются в ячейку (от владельца, 30 ноября 2026) */
 html body .rnp-sheet-table tbody tr.rnp-row-big td, html body .rnp-sheet-table tbody tr.rnp-row-big td * { font-size: 12px !important; font-weight: 800 !important; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-metric-col, html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-metric-col * { font-size: 12.5px !important; font-weight: 900 !important; letter-spacing: 0; }
-html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-hvs { padding-inline: 3px !important; margin-inline: -2px; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-hvs { padding-inline: 3px !important; }
 html body .rnp-sheet-table tbody tr.rnp-row-big .rnp-spark-col { font-size: inherit !important; }
 html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-data-col { padding-inline: 0 !important; text-overflow: clip; }
 /* РНП: подпись строки в одну строку, стрелка раскрытия не переносится (от владельца, 30 ноября 2026) */
@@ -4428,7 +4441,8 @@ html body .nrs-sp { display: flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) { html body .nrs, html body .nrs-ch .nrs { animation: none; } html body .nrs-in { animation: none; } html body .nrs-wrap { animation: none; opacity: 1; } }
 html body .nrs-rnp-pills { display: flex; gap: 10px; align-items: center; padding: 2px 0 8px; }
 /* РНП: при смене периода и первой догрузке в ячейках не размытые цифры, а плашки с бликом (ТЗ про скелетоны, 16 декабря 2026) */
-html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col) { filter: none !important; opacity: 1 !important; position: relative; }
+html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col) { filter: none !important; opacity: 1 !important; }
+html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col):not(.rnp-cell-period) { position: relative; }
 html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col), html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col) * { color: transparent !important; text-shadow: none !important; }
 html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 70%; max-width: 44px; height: 11px; margin: -5px 0 0 -22px; border-radius: 6px; pointer-events: none; background: linear-gradient(90deg, var(--nrs-b) 0, var(--nrs-b) 38%, var(--nrs-h) 50%, var(--nrs-b) 62%, var(--nrs-b) 100%) 100% 0 / 300% 100%; animation: nrs-sh 1.5s linear infinite; animation-delay: var(--nrs-d, 0ms); }
 @media (prefers-reduced-motion: reduce) { html.nr-period-busy body .rnp-sheet-table td::after { animation: none; } }
@@ -4436,7 +4450,9 @@ html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, t
 /* Общий класс «значение ещё грузится»: плашка с бликом вместо цифр (заменил размытие, 16 декабря 2026) */
 html body .nsk-ph, html body [data-nrs] { color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; pointer-events: none; user-select: none; }
 html.nr-period-busy body .rnp-sheet-table :is(td.rnp-day-col, td.rnp-data-col, td.rnp-month-col), #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { background: none !important; animation: none !important; }
-#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { position: relative; color: transparent !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { color: transparent !important; }
+/* закреплённые столбцы (график и «ИТОГ») при загрузке остаются закреплёнными, иначе «ИТОГ» уезжал за край и прыгал обратно */
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col, .rnp-spark-col, .rnp-cell-period, .rnp-section-stick, .rnp-section-end) { position: relative; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 70%; max-width: 44px; height: 11px; margin: -5px 0 0 -22px; border-radius: 6px; pointer-events: none; background: var(--nrs-bg) 100% 0 / 300% 100%; animation: nrs-sh 1.5s linear infinite; }
 @media (prefers-reduced-motion: reduce) { html body .nsk-ph, html body .nr-skel, html body .rv-load *, html body .gs-load * { animation: none !important; } }
 html body .nrs-list { display: grid; gap: 10px; }
@@ -5001,8 +5017,9 @@ html body #ss-back { position: fixed; z-index: 10100; left: 50%; transform: tran
 /* РНП: пока грузится новый период или площадка, в ячейке ровно одна плашка с бликом, без обрывков прежнего вида
    (цветные таблетки подсветки, мини-графики, чипы). Владелец, 20 декабря 2026, «при смене такая фигня, исправь». */
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) > * { visibility: hidden !important; }
-#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col)::before { display: none !important; content: none !important; }
+#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col, .rnp-cell-period, .rnp-section-stick, .rnp-section-fill, .rnp-section-end)::before { display: none !important; content: none !important; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { background-color: transparent !important; background-image: none !important; box-shadow: none !important; border-color: transparent !important; }
+html body #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr > td.rnp-cell-period, tr.rnp-section-hdr > td), html.nr-period-busy body #rnp-sheet-body .rnp-sheet-table tbody tr > td.rnp-cell-period { background-color: var(--surface-solid) !important; border-color: var(--surface-solid) !important; border-radius: 0; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) svg, #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) canvas { display: none !important; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(td.rnp-section-fill, td.rnp-spark-col, tr.rnp-section-hdr td)::after { display: none !important; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td.rnp-spark-col > * { display: none !important; }

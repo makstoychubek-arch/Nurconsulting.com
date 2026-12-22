@@ -409,7 +409,7 @@ const RNP = (() => {
     }
 
     const _PHOTO_PLACEHOLDER = 'data:image/svg+xml,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 80 100"><rect fill="#2a2a35" width="80" height="100"/><text x="40" y="52" text-anchor="middle" fill="#777" font-size="10" font-family="sans-serif">WB</text></svg>'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 80 100"><rect fill="#8e8e93" fill-opacity=".22" width="80" height="100"/><text x="40" y="52" text-anchor="middle" fill="#777" font-size="10" font-family="sans-serif">WB</text></svg>'
     );
 
     function _normalizePhotoUrl(url) {
@@ -494,7 +494,7 @@ const RNP = (() => {
         const label = _sellerArticle(art || {});
         const ch = (label || '?').trim().charAt(0).toUpperCase() || '?';
         return 'data:image/svg+xml,' + encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 80 100"><rect fill="#2a2a35" width="80" height="100"/><text x="40" y="58" text-anchor="middle" fill="#aaa" font-size="22" font-family="sans-serif">${ch}</text></svg>`
+            `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 80 100"><rect fill="#8e8e93" fill-opacity=".22" width="80" height="100"/><text x="40" y="58" text-anchor="middle" fill="#aaa" font-size="22" font-family="sans-serif">${ch}</text></svg>`
         );
     }
 
@@ -3474,17 +3474,19 @@ const RNP = (() => {
         document.documentElement.dataset.rnpMetricHelp = '1';
         let tip = null, timer = null;
         const hide = () => { clearTimeout(timer); if (tip) tip.classList.remove('is-on'); };
+        document.addEventListener('pointerdown', hide, true); // нажали или вводим план: подсказка не закрывает цифры
         document.addEventListener('mouseover', (e) => {
             // Родные чёрные подсказки браузера в РНП заменяем на одну общую: title → data-rnp-tip.
             const t = e.target && e.target.closest && e.target.closest('#tab-rnp [title]');
             if (t) { t.setAttribute('data-rnp-tip', t.getAttribute('title')); t.removeAttribute('title'); }
             const cell = e.target && e.target.closest && e.target.closest('[data-rnp-help],[data-rnp-tip]');
-            if (!cell) return;
+            if (!cell) { hide(); return; } // строку перерисовали под курсором: mouseout не приходит
             const h = cell.hasAttribute('data-rnp-help') ? METRIC_HELP[cell.getAttribute('data-rnp-help')]
                 : ['', cell.getAttribute('data-rnp-tip') || ''];
             if (!h || !h[1]) return;
             clearTimeout(timer);
             timer = setTimeout(() => {
+                if (!cell.isConnected) return;
                 if (!tip) {
                     tip = document.createElement('div');
                     tip.className = 'rnp-help-tip';
@@ -10140,7 +10142,7 @@ const RNP = (() => {
         const hdr = sec.noHeader ? '' : `<tr class="rnp-section-hdr" data-sec="${sec.id}" onclick="RNP.toggleSection(${art.nm_id},'${sec.id}')">
           <td class="rnp-metric-col rnp-section-stick rnp-gs-section-title">${arrow} ${_secLabel(sec)}</td>
           <td class="rnp-spark-col rnp-section-stick"></td>
-          <td class="rnp-section-fill" colspan="${cols.length}"></td>
+          <td class="rnp-section-fill" colspan="${Math.max(1, cols.length - 1)}"></td>${cols.length > 1 ? '<td class="rnp-section-end"></td>' : ''}
         </tr>`;
         if (collapsed && !sec.noHeader) return hdr;
         if (collapsed && sec.noHeader) return '';
