@@ -121,14 +121,14 @@ assert.strictEqual(P.factOrders({ funnel_orders: 12, orders_count: 40 }), 12);
         plans: { [nmA]: { [wk[0]]: { planned_orders: 10, planned_sales: 20 } }, [nmB]: { [wk[0]]: { planned_orders: 10, planned_sales: 100 } } },
     });
     const h = P.tableHtml(m);
-    assert.ok(/background:rgb\(\d+,\d+,\d+\);">20<|background:rgb\([\d,]+\);">50</.test(h), 'day cells get a heat colour');
+    assert.ok(/background:color-mix\(in srgb, var\(--text-primary\) [\d.]+%, transparent\);">50</.test(h), 'день: серая шкала');
     assert.ok(h.includes('pf-cf-ok'), 'coefficient row: >=90% is green');
     assert.strictEqual(P.sheetMeta().skuHeader, 'SKU');
-    assert.ok(/pf-date pf-today[^>]*>11\.09</.test(h), 'today date cell is purple like the Excel rule');
+    assert.ok(/pf-date pf-today[^>]*>11\.09</.test(h), 'сегодняшняя дата отмечена');
     const total = m.totals[1];
     assert.strictEqual(total.dailyPlan, 20);
     assert.ok(Math.abs(total.coeffNums[0] - 52 / 20) < 1e-9);
-    assert.ok(/pf-total" style="background:rgb/.test(h), 'day totals row uses the red-white-green scale');
+    assert.ok(/pf-total" style="background:color-mix\(in srgb, var\(--(red|green)\)/.test(h), 'итог дня: красный и зелёный по токенам');
 }
 
 const rnp = fs.readFileSync(path.join(__dirname, 'rnp-module.js'), 'utf8');

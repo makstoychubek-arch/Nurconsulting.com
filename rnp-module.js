@@ -7647,6 +7647,9 @@ const RNP = (() => {
 
     // Телефон: узкие колонки дней. Целые от 10 000: «12к», «215к», «1,1м».
     function _compactNum(s) {
+        // проценты от 100 без десятых: «-108,3%» не влезает в колонку дня
+        const p = /^(-?\d{3,}),\d+%$/.exec(s);
+        if (p) return Math.round(parseFloat(s.replace(',', '.'))) + '%';
         if (!/^-?[\d\s\u00a0]+$/.test(s)) return s;
         const n = Number(s.replace(/[\s\u00a0]/g, ''));
         const a = Math.abs(n);

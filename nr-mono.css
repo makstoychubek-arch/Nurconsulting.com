@@ -1604,7 +1604,7 @@ html body #rnp-planning-overlay .rnp-plan-panel { width: calc(100vw - 24px) !imp
 
 /* План/факт и Планирование: полноценные страницы (вкладки РНП), не окна */
 html body .rnp-pfp-host { min-height: calc((100dvh - 150px) / var(--nr-zoom, 1)); display: flex; flex-direction: column; }
-html body .rnp-pfp-host > .pf-bar { display: flex !important; align-items: center; gap: 12px; padding: 0 0 12px; }
+html body .rnp-pfp-host > .pf-bar { background: transparent; border: 0; display: flex !important; align-items: center; gap: 12px; padding: 0 0 12px; }
 html body .rnp-pfp-host .pf-close { display: none !important; }
 html body .rnp-pfp-host .pf-back { border: 1px solid var(--text-primary); background: transparent; color: var(--text-primary); border-radius: 999px; padding: 6px 14px; font-weight: 800; cursor: pointer; }
 html body .rnp-pfp-host .pf-bar-title { font-size: 20px; font-weight: 900; color: var(--text-primary); }
@@ -1753,36 +1753,36 @@ html body .ps-startl + .ps-save { margin-left: 8px !important; }
 html body .ps-exp { margin: 0 0 10px; }
 
 /* Планирование: цветовые группы строк, как группы колонок в вашей таблице. Зелёный, оранжевый, серый, красный в разных тонах */
-html body .ps-table { --g-ord: var(--green); --g-price: var(--ps-or); --g-res: var(--text-primary); --g-stock: var(--green); --g-fact: var(--ps-or); }
+html body .ps-table { --g-ord: var(--text-primary); --g-price: var(--ps-or); --g-res: var(--text-primary); --g-stock: var(--text-primary); --g-fact: var(--ps-or); }
 html body .ps-r th.ps-l { box-shadow: inset 4px 0 0 var(--gc, transparent); padding-left: 14px !important; }
-html body .ps-g-ord { --gc: var(--green); } html body .ps-g-price { --gc: var(--ps-or); } html body .ps-g-res { --gc: var(--text-primary); } html body .ps-g-stock { --gc: color-mix(in srgb, var(--green) 45%, var(--text-muted)); } html body .ps-g-fact { --gc: color-mix(in srgb, var(--ps-or) 70%, var(--text-muted)); }
-html body .ps-g-ord th.ps-l { background: color-mix(in srgb, var(--green) 16%, var(--bg, #fff)); }
+html body .ps-g-ord { --gc: var(--text-primary); } html body .ps-g-price { --gc: var(--ps-or); } html body .ps-g-res { --gc: var(--text-primary); } html body .ps-g-stock { --gc: color-mix(in srgb, var(--text-primary) 45%, var(--text-muted)); } html body .ps-g-fact { --gc: color-mix(in srgb, var(--ps-or) 70%, var(--text-muted)); }
+html body .ps-g-ord th.ps-l { background: color-mix(in srgb, var(--text-primary) 16%, var(--bg, #fff)); }
 html body .ps-g-price th.ps-l { background: color-mix(in srgb, var(--ps-or) 13%, var(--bg, #fff)); }
 html body .ps-g-res th.ps-l { background: color-mix(in srgb, var(--text-primary) 9%, var(--bg, #fff)); }
-html body .ps-g-stock th.ps-l { background: color-mix(in srgb, var(--green) 8%, var(--bg, #fff)); }
+html body .ps-g-stock th.ps-l { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg, #fff)); }
 html body .ps-g-fact th.ps-l { background: color-mix(in srgb, var(--ps-or) 8%, var(--bg, #fff)); }
-html body .ps-g-ord td.ps-c { background: color-mix(in srgb, var(--green) 5%, transparent); }
+html body .ps-g-ord td.ps-c { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
 html body .ps-g-price td.ps-c { background: color-mix(in srgb, var(--ps-or) 4%, transparent); }
 html body .ps-g-res td.ps-c { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
-html body .ps-g-stock td.ps-c { background: color-mix(in srgb, var(--green) 3%, transparent); }
+html body .ps-g-stock td.ps-c { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
 html body .ps-g-fact td.ps-c { background: color-mix(in srgb, var(--ps-or) 3%, transparent); }
 html body .ps-table td.ps-alt, html body .ps-table th.ps-alt { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--text-primary) 3.5%, transparent); }
 html body .ps-table .ps-fact { background: color-mix(in srgb, var(--ps-or) 9%, transparent); }
 html body .ps-r.ps-rb th.ps-l { font-weight: 900; }
 /* заголовки групп в «плане вывода денег» */
-html body .ps-mh .ps-hg { background: color-mix(in srgb, var(--green) 16%, var(--bg, #fff)); }
+html body .ps-mh .ps-hg { background: color-mix(in srgb, var(--text-primary) 16%, var(--bg, #fff)); }
 html body .ps-mh .ps-ha { background: color-mix(in srgb, var(--ps-or) 14%, var(--bg, #fff)); }
 html body .ps-mh .ps-hs { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg, #fff)); }
 html body .ps-mh .ps-fh { background: color-mix(in srgb, var(--ps-or) 8%, var(--bg, #fff)); }
-html body .ps-mt td:nth-child(3), html body .ps-mt td:nth-child(4) { background: color-mix(in srgb, var(--green) 4%, transparent); }
+html body .ps-mt td:nth-child(3), html body .ps-mt td:nth-child(4) { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
 html body .ps-mt td:nth-child(5) { background: color-mix(in srgb, var(--ps-or) 4%, transparent); }
 html body .ps-mt td:nth-child(7), html body .ps-mt td:nth-child(8) { background: color-mix(in srgb, var(--ps-or) 7%, transparent); }
 html body .ps-mt .ps-tot td { background: var(--accent) !important; }
 /* график: цвет линий */
-html body .psc-l1 { stroke: var(--green); stroke-width: 2.8; opacity: 1; }
+html body .psc-l1 { stroke: var(--text-primary); stroke-width: 2.8; opacity: 1; }
 html body .psc-l2 { stroke: var(--text-primary); stroke-width: 2; stroke-dasharray: 6 4; opacity: .75; }
 html body .psc-l3 { stroke: var(--ps-or); stroke-width: 2; opacity: .95; }
-html body .ps-leg .psc-k1 { border-top-color: var(--green); border-top-width: 3px; opacity: 1; }
+html body .ps-leg .psc-k1 { border-top-color: var(--text-primary); border-top-width: 3px; opacity: 1; }
 html body .ps-leg .psc-k2 { border-top-color: var(--text-primary); opacity: .75; }
 html body .ps-leg .psc-k3 { border-top-color: var(--ps-or); border-top-width: 3px; opacity: .95; }
 /* заголовки таблицы недель и разделы: чуть плотнее шрифт */
@@ -1796,8 +1796,8 @@ html body .ps-g-fact td.ps-c { background: color-mix(in srgb, var(--ps-or) 5%, t
 html body .ps-g-res th.ps-l { background: color-mix(in srgb, var(--text-primary) 11%, var(--bg, #fff)); }
 
 /* оранжевый для листов «Планирование» (в Минимализме общий --amber серый, а здесь оранжевый разрешён владельцем) */
-html body #tab-rnp-planning { --ps-or: #F59E0B; --ps-or-soft: rgba(245, 158, 11, .17); }
-html[data-theme="neon"] body #tab-rnp-planning { --ps-or: #FFB454; --ps-or-soft: rgba(255, 180, 84, .16); }
+html body #tab-rnp-planning { --ps-or: var(--text-muted); --ps-or-soft: color-mix(in srgb, var(--text-primary) 9%, transparent); }
+html[data-theme="neon"] body #tab-rnp-planning { --ps-or: var(--text-muted); --ps-or-soft: color-mix(in srgb, var(--text-primary) 9%, transparent); }
 /* ===== Планирование: вид как в вашей таблице. Недели строками, полная сетка линий, цветные группы заголовков, тепловая заливка, строка «Итого» сверху ===== */
 html body #tab-rnp-planning .ps-table { --ln: color-mix(in srgb, var(--text-primary) 42%, transparent); border-collapse: collapse; font-size: 12px; }
 html body #tab-rnp-planning .ps-table th, html body #tab-rnp-planning .ps-table td { border: 1px solid var(--ln); }
@@ -1805,17 +1805,17 @@ html body #tab-rnp-planning .ps-scroll { border: 2px solid var(--text-primary); 
 html body .ps-block { border: 2px solid var(--text-primary); border-radius: 22px; }
 /* недельная таблица */
 html body .ps-wtab thead th, html body .ps-wtab thead td { position: sticky; z-index: 4; }
-html body .ps-wtab .ps-totrow td, html body .ps-wtab .ps-totrow th { top: 0; height: 28px; background: color-mix(in srgb, var(--text-primary) 82%, var(--bg, #fff)); color: var(--bg, #fff); font-weight: 800; font-size: 12px; }
-html body .ps-wtab .ps-totrow .ps-t0 { background: var(--red); color: #fff; text-align: center; left: 0; z-index: 7; }
+html body .ps-wtab .ps-totrow td, html body .ps-wtab .ps-totrow th { top: 0; height: 28px; background: var(--accent) !important; color: var(--on-accent, #fff) !important; font-weight: 800; font-size: 12px; }
+html body .ps-wtab .ps-totrow .ps-t0 { text-align: center; left: 0; z-index: 7; }
 html body .ps-wtab .ps-hrow th { top: 28px; height: 54px; white-space: normal; font-weight: 800; font-size: 11.5px; line-height: 1.15; padding: 4px 5px; color: var(--text-primary); border-bottom: 2px solid var(--text-primary); }
-html body .ps-gh-per { background: color-mix(in srgb, var(--green) 18%, var(--bg, #fff)); }
-html body .ps-gh-ord { background: color-mix(in srgb, var(--green) 52%, var(--bg, #fff)); }
-html body .ps-gh-price { background: color-mix(in srgb, var(--ps-or) 46%, var(--bg, #fff)); }
+html body .ps-gh-per { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg, #fff)); }
+html body .ps-gh-ord { background: color-mix(in srgb, var(--text-primary) 18%, var(--bg, #fff)); }
+html body .ps-gh-price { background: color-mix(in srgb, var(--text-primary) 13%, var(--bg, #fff)); }
 html body .ps-gh-money { background: color-mix(in srgb, var(--text-primary) 24%, var(--bg, #fff)); }
-html body .ps-gh-res { background: color-mix(in srgb, var(--green) 34%, var(--bg, #fff)); }
-html body .ps-gh-stock { background: color-mix(in srgb, var(--green) 14%, var(--bg, #fff)); }
-html body .ps-gh-fact { background: color-mix(in srgb, var(--ps-or) 22%, var(--bg, #fff)); }
-html body .ps-wtab tbody th { font-weight: 700; text-align: center; padding: 0 6px; white-space: nowrap; background: color-mix(in srgb, var(--green) 7%, var(--bg, #fff)); }
+html body .ps-gh-res { background: color-mix(in srgb, var(--text-primary) 18%, var(--bg, #fff)); }
+html body .ps-gh-stock { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg, #fff)); }
+html body .ps-gh-fact { background: color-mix(in srgb, var(--text-primary) 13%, var(--bg, #fff)); }
+html body .ps-wtab tbody th { font-weight: 700; text-align: center; padding: 0 6px; white-space: nowrap; background: color-mix(in srgb, var(--text-primary) 7%, var(--bg, #fff)); }
 html body .ps-wtab tbody th.ps-malt { background: color-mix(in srgb, var(--text-primary) 12%, var(--bg, #fff)); }
 html body .ps-wtab tbody td { text-align: center; padding: 0 4px; height: 26px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html body .ps-wtab tr.ps-mfirst > * { border-top: 2px solid var(--text-primary); }
@@ -1827,23 +1827,23 @@ html body .ps-wtab .ps-cj2 { position: sticky; left: 112px; z-index: 3; min-widt
 html body .ps-wtab thead .ps-cj0, html body .ps-wtab thead .ps-cj1, html body .ps-wtab thead .ps-cj2 { z-index: 6; }
 html body .ps-wtab td .ps-in { width: 100%; min-width: 66px; height: 24px; text-align: center; font-weight: 700; }
 html body .ps-wtab td .ps-txt { text-align: left; min-width: 150px; font-weight: 600; }
-html body .ps-wtab td.ps-g-ord { background-color: color-mix(in srgb, var(--green) 4%, transparent); }
+html body .ps-wtab td.ps-g-ord { background-color: color-mix(in srgb, var(--text-primary) 4%, transparent); }
 html body .ps-wtab td.ps-g-price { background-color: color-mix(in srgb, var(--ps-or) 4%, transparent); }
-html body .ps-wtab td.ps-g-res { background-color: color-mix(in srgb, var(--green) 6%, transparent); }
-html body .ps-wtab td.ps-g-stock { background-color: color-mix(in srgb, var(--green) 4%, transparent); }
+html body .ps-wtab td.ps-g-res { background-color: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+html body .ps-wtab td.ps-g-stock { background-color: color-mix(in srgb, var(--text-primary) 4%, transparent); }
 html body .ps-wtab td.ps-fact { background-color: color-mix(in srgb, var(--ps-or) 12%, transparent); }
 /* таблица поставок «цвет × неделя» */
 html body .ps-sup { margin-top: 12px; }
 html body .ps-suptab th, html body .ps-suptab td { text-align: center; padding: 0 5px; height: 26px; white-space: nowrap; }
-html body .ps-suptab thead th { background: color-mix(in srgb, var(--green) 18%, var(--bg, #fff)); font-weight: 800; min-width: 64px; }
-html body .ps-suptab .ps-sh2 th, html body .ps-suptab .ps-sh3 th { background: color-mix(in srgb, var(--green) 10%, var(--bg, #fff)); color: var(--text-muted); font-weight: 700; font-size: 11px; }
-html body .ps-suptab .ps-sh4 th { background: color-mix(in srgb, var(--green) 40%, var(--bg, #fff)); border-bottom: 2px solid var(--text-primary); }
-html body .ps-suptab .ps-shl { background: color-mix(in srgb, var(--green) 18%, var(--bg, #fff)) !important; min-width: 210px; }
+html body .ps-suptab thead th { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg, #fff)); font-weight: 800; min-width: 64px; }
+html body .ps-suptab .ps-sh2 th, html body .ps-suptab .ps-sh3 th { background: color-mix(in srgb, var(--text-primary) 5%, var(--bg, #fff)); color: var(--text-muted); font-weight: 700; font-size: 11px; }
+html body .ps-suptab .ps-sh4 th { background: color-mix(in srgb, var(--text-primary) 14%, var(--bg, #fff)); border-bottom: 2px solid var(--text-primary); }
+html body .ps-suptab .ps-shl { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg, #fff)) !important; min-width: 210px; }
 html body .ps-suptab .ps-cname { min-width: 210px; text-align: left; padding: 0 4px; }
 html body .ps-suptab .ps-cn { width: 100%; border: 0 !important; background: transparent !important; text-align: center; border-radius: 0 !important; }
 html body .ps-suptab .ps-cq, html body .ps-suptab .ps-cp { font-weight: 800; min-width: 62px; }
 html body .ps-suptab .ps-cr .ps-in { width: 100%; min-width: 60px; height: 24px; text-align: center; }
-html body .ps-suptab .ps-sf td { background: color-mix(in srgb, var(--green) 42%, var(--bg, #fff)); font-weight: 900; border-top: 2px solid var(--text-primary); }
+html body .ps-suptab .ps-sf td { background: color-mix(in srgb, var(--text-primary) 14%, var(--bg, #fff)); font-weight: 900; border-top: 2px solid var(--text-primary); }
 html body .ps-suptab .ps-addrow td { border: 0 !important; text-align: left; }
 html body .ps-suptab .ps-m { border-left: 2px solid var(--text-primary); }
 /* константы и графики */
@@ -1851,7 +1851,7 @@ html body .ps-mid { display: grid; grid-template-columns: minmax(250px, 330px) m
 html body .ps-ptab { width: 100%; }
 html body .ps-ptab th { text-align: left; padding: 3px 8px; font-weight: 800; font-size: 11.5px; background: color-mix(in srgb, var(--text-primary) 9%, var(--bg, #fff)); width: 58%; }
 html body .ps-ptab td { padding: 0; height: 28px; text-align: center; font-weight: 700; }
-html body .ps-ptab tr.ps-pk th { background: color-mix(in srgb, var(--green) 62%, #000); color: #fff; }
+html body .ps-ptab tr.ps-pk th { background: var(--accent) !important; color: var(--on-accent, #fff) !important; }
 html body .ps-ptab tr.ps-pc th { background: color-mix(in srgb, var(--text-primary) 14%, var(--bg, #fff)); }
 html body .ps-ptab .ps-pin { width: 100%; height: 28px; border: 0 !important; border-radius: 0 !important; background: transparent !important; text-align: center; padding: 0 6px; box-shadow: none !important; }
 html body .ps-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1868,10 +1868,10 @@ html body .ps-wtab { width: max-content; min-width: 100%; }
 html body .ps-wtab td.ps-bgm, html body .ps-wtab td.ps-bgn, html body .ps-wtab td.ps-bgp { box-shadow: none; }
 /* график-область, линия плана, шрифт как в таблице */
 html body .ps-chw { grid-column: 1 / -1; }
-html body .psc-av { fill: var(--green); opacity: .16; } html body .psc-as { fill: var(--ps-or); opacity: .22; }
-html body .psc-lv { fill: none; stroke: var(--green); stroke-width: 2.4; } html body .psc-ls { fill: none; stroke: var(--ps-or); stroke-width: 2.2; }
+html body .psc-av { fill: var(--text-primary); opacity: .16; } html body .psc-as { fill: var(--ps-or); opacity: .22; }
+html body .psc-lv { fill: none; stroke: var(--text-primary); stroke-width: 2.4; } html body .psc-ls { fill: none; stroke: var(--ps-or); stroke-width: 2.2; }
 html body .psc-pl { fill: none; stroke: var(--ps-or); stroke-width: 2; opacity: .95; }
-html body .ps-leg .psc-kv { border-top-color: var(--green); border-top-width: 3px; opacity: 1; } html body .ps-leg .psc-ks { border-top-color: var(--ps-or); border-top-width: 3px; opacity: 1; }
+html body .ps-leg .psc-kv { border-top-color: var(--text-primary); border-top-width: 3px; opacity: 1; } html body .ps-leg .psc-ks { border-top-color: var(--ps-or); border-top-width: 3px; opacity: 1; }
 html body #tab-rnp-planning .ps-table, html body #tab-rnp-planning .ps-table input { font-family: Arial, Helvetica, sans-serif; }
 /* скрытие групп колонок */
 html body .ps-gbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 14px 0 8px; font-size: 12px; font-weight: 800; color: var(--text-muted); }
@@ -2994,18 +2994,6 @@ html[data-rnp-fs="2"] .rnp-sheet-table { --fs-label: 13px; --fs-micro: 12px; --f
 .rnp-ht-font b { font-size: 12px; }
 .rnp-ht-card .rnp-ht-seg { margin-bottom: 8px; }
 
-/* Тёмная тема: белых и светло-сиреневых блоков нет (владелец, 23 ноября 2026, скрины РНП «Общее по артикулам» и План/факт).
-   «Итог за период» РНП теперь на тёмной подложке (rnp-extra.css), а лист План/факт, нарисованный под светлую таблицу Google, перекрашен в тёмные тона. */
-[data-theme="neon"] :is(.pf-bar, .pf-pager, .pf-scroll, .pf-sheet, .pf-sheet .pf-a, .pf-sheet .pf-b, .pf-sheet .pf-c, .pf-sheet thead .pf-a, .pf-sheet thead .pf-b, .pf-sheet thead .pf-c, .pf-sheet tbody .pf-day) { background: var(--surface-solid) !important; color: var(--text-primary) !important; }
-[data-theme="neon"] .pf-sheet th, [data-theme="neon"] .pf-sheet td { color: var(--text-primary); border-color: rgba(255,255,255,.12); }
-[data-theme="neon"] .pf-sheet .pf-c { box-shadow: 2px 0 0 rgba(255,255,255,.18); }
-[data-theme="neon"] .pf-sheet thead :is(.pf-day, .pf-date, .pf-dow, .pf-fact-h) { background: color-mix(in srgb, #4caf50 26%, var(--surface-solid)) !important; color: var(--text-primary) !important; }
-[data-theme="neon"] .pf-sheet :is(.pf-plan, .pf-fact) { background: color-mix(in srgb, #4caf50 20%, var(--surface-solid)) !important; color: var(--text-primary) !important; }
-[data-theme="neon"] .pf-sheet .pf-total, [data-theme="neon"] .pf-sheet thead .pf-total { background: color-mix(in srgb, #4caf50 12%, var(--surface-solid)) !important; color: var(--text-primary) !important; }
-[data-theme="neon"] .pf-sheet .pf-dark { background: color-mix(in srgb, #4caf50 40%, #0b1a07) !important; color: #fff !important; }
-[data-theme="neon"] .pf-sheet .pf-nm { color: var(--text-muted); }
-[data-theme="neon"] .pf-bar-title { color: var(--text-primary); }
-[data-theme="neon"] .pf-pg { background: transparent; color: var(--text-primary); border-color: rgba(255,255,255,.35); }
 
 /* ===== Вид сайта «Стекло» (Настройки → Вид сайта, html[data-design="glass"], только компьютер) =====
    Разделы кнопками в стеклянной полосе сверху, подразделы выпадают под своей кнопкой, окна из живого стекла на мягком цветном фоне.
@@ -4033,7 +4021,6 @@ html[data-theme] body #tab-settings .nrs-cab i.nrs-no { color: var(--red, #c42b2
     html body .agent-fn-desc, html body .ps-m, html body .ps-shl, html body .phone-fines .pp-sub, html body .phone-reviews .pp-sub { color: var(--text-secondary); }
 }
 html body .ps-table th:not([class*="ps-gh"]), html body .ps-pk th, html body .ps-ptab th { color: var(--text-secondary); }
-html body .ps-wtab .ps-totrow .ps-t0 { background: #c42b2b; }
 
 /* Окно «Цена»: под фото сразу видна новая цена (было зачёркнуто) */
 html body .rp-pk i.off { opacity: .45; }
@@ -5270,6 +5257,8 @@ html body .rnp-sheet-table td .rnp-hvs { display: block; width: fit-content; max
   html body .rnp-sheet-table td[data-hr] .rnp-hvs { letter-spacing: -.06em; }
   html body .rnp-sheet-table tbody tr.rnp-row-big :is(td.rnp-day-col, td.rnp-data-col), html body .rnp-sheet-table tbody tr.rnp-row-big :is(td.rnp-day-col, td.rnp-data-col) * { font-size: 11px !important; letter-spacing: -.07em; }
   html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-hvs { padding-inline: 1px !important; margin-inline: auto; }
+  /* длинное число в крупной строке («Прибыль» −6 500) чуть мельче, чтобы влезало целиком */
+  html body .rnp-sheet-table tbody tr.rnp-row-big td:not(.rnp-cell-period) .rnp-num.rnp-num--m { font-size: 9.5px !important; }
   /* заголовок раздела («Показатели РК») в одну строку */
   html body .rnp-sheet-table tbody tr[class*="section"] td, html body .rnp-sheet-table tbody tr[class*="cat"] td { white-space: nowrap; }
   /* кнопка группы на одной линии с переключателем и «Общим» */
