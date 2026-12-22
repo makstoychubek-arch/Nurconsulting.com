@@ -101,7 +101,7 @@
                 { id: 'prices', label: 'Товары', ico: 'price', sel: '#rnp-views [data-rv="prices"]', on: '#rnp-views [data-rv="prices"].is-on, #rnp-views [data-rv="unit"].is-on, #rnp-views [data-rv="orders"].is-on, #rnp-views [data-rv="gtin"].is-on, #rnp-views [data-rv="seasons"].is-on' },
                 { id: 'seasons', label: 'Сезоны', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="seasons"]', on: '#rnp-views [data-rv="seasons"].is-on' },
                 { id: 'orders', label: 'Заказ на производство', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="orders"]', on: '#rnp-views [data-rv="orders"].is-on' },
-                { id: 'gtin', label: 'GTIN', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="gtin"]', on: '#rnp-views [data-rv="gtin"].is-on' },
+                { id: 'gtin', label: 'Маркировка', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="gtin"]', on: '#rnp-views [data-rv="gtin"].is-on' },
                 { id: 'planning', label: 'Планирование', ico: 'calc', act: 'openPlanning', always: true },
                 { id: 'rnp', label: 'РНП', ico: 'tbl', sel: '#rnp-views [data-rv="rnp"]', on: '#rnp-views [data-rv="rnp"].is-on', dflt: true },
                 { id: 'planfact', label: 'План/факт', ico: 'tbl', act: 'openPlanFact', always: true }

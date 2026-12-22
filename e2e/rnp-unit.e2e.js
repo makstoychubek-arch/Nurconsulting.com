@@ -108,7 +108,7 @@ const tables = {
         void sn;
         // юнит-экономика внутри раздела «Товары»: вкладки наверху страницы, в меню отдельного пункта нет
         assert.ok(await page.evaluate(() => !document.querySelector('#fly-rnp [data-nrn="rnp:unit"]') || document.querySelector('#fly-rnp [data-nrn="rnp:unit"]').offsetParent === null), 'отдельного пункта «Юнит-экономика» в меню РНП нет');
-        assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll('#rnp-unit-pane .rp-subtabs button')).map((b) => b.textContent).join('|') === 'Юнит|Заказ на производство|GTIN|Сезоны'), 'наверху вкладки «Юнит», «Заказ на производство», «GTIN», «Сезоны»');
+        assert.ok(await page.evaluate(() => Array.from(document.querySelectorAll('#rnp-unit-pane .rp-subtabs button')).map((b) => b.textContent).join('|') === 'Юнит|Заказ на производство|Маркировка|Сезоны'), 'наверху вкладки «Юнит», «Заказ на производство», «Маркировка», «Сезоны»');
         await page.click('#rnp-unit-pane .rp-subtabs button[data-vw="prices"]');
         await page.waitForSelector('.rp-row', { timeout: 8000 });
         assert.ok(await page.evaluate(() => document.querySelector('#fly-rnp [data-nrn="rnp:prices"]').classList.contains('active') || /Товары/.test(document.getElementById('page-title').textContent)), 'мы на странице «Товары»');
