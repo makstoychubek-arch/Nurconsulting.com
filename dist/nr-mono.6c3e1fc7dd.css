@@ -5173,6 +5173,7 @@ html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab { position: relative; overfl
 }
 /* Полоса артикулов в строке значков («Акции», «А/Б тесты») */
 html body .nrp-bar > .nr-bar-strip { flex: 1 1 auto; min-width: 0; margin: -10px 0 0 12px; }
+html body .rps-row > .nr-bar-strip { flex: 1 1 0; min-width: 0; }
 html body .nr-bar-strip[hidden] { display: none; }
 html body .nr-bar-strip .rps-tabs { margin: 0; padding: 10px 0 0; min-height: 48px; align-items: flex-start; }
 @media (min-width: 769px) { html body .tab-content > .nrp-bar { align-items: flex-start; } }

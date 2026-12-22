@@ -9,7 +9,7 @@ async function run(browser, base, phone) {
     const { page } = await openApp(browser, base, {
         phone, userId: ADMIN_ID, email: EMAIL, latencyMs: 30,
         rpcs: { is_super_admin: true, marking_set: (b) => { if (fail) throw new Error('x'); calls.push(b); return b.p_ids.length; } },
-        tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: [5, 6].map((nm) => ({ id: 'a' + nm, cabinet_id: CAB, nm_id: nm, name: 'арт_' + nm, subject_name: 'Костюмы', is_active: true })), rnp_daily_data: [], gtin_codes: rows() },
+        tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'M' }], cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }], rnp_articles: Array.from({ length: 174 }, (_, i) => i + 5).map((nm) => ({ id: 'a' + nm, cabinet_id: CAB, nm_id: nm, name: 'арт_' + nm, subject_name: 'Костюмы', is_active: true })), rnp_daily_data: [], gtin_codes: rows() },
     });
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
     await page.evaluate(() => NrNav.go('rnp', 'gtin'));
@@ -30,7 +30,9 @@ async function run(browser, base, phone) {
     await page.screenshot({ path: '/tmp/marking-' + (phone ? 'phone' : 'pc') + '.png' });
     assert.strictEqual(await page.$('#rnp-gtin-pane input:not(.mk-q)'), null, tag + 'править больше нечего');
     if (!phone) {
-        assert.strictEqual(await page.textContent('[data-strip="marking"] .rnp-all-btn span'), '2', tag + 'полоса: «Общее» по всем артикулам');
+        assert.strictEqual(await page.textContent('[data-strip="marking"] .rnp-all-btn span'), '174', tag + 'полоса: «Общее» по всем артикулам');
+        assert.ok(await page.evaluate(() => document.querySelector('[data-strip="marking"] .rps-tabs').getBoundingClientRect().right <= document.querySelector('.mk-wrap').getBoundingClientRect().right + 1), tag + 'полоса прокручивается внутри страницы');
+        await page.screenshot({ path: '/tmp/marking-strip.png' });
         assert.ok(await page.$('[data-strip="marking"] .rnp-all-btn.active'), tag + 'по умолчанию «Общее»');
         await page.click('[data-strip="marking"] [data-v="6"]'); assert.deepStrictEqual(await page.$$eval('.mk-it .mk-nm b', (x) => x.map((e) => e.textContent)), ['арт_6'], tag + 'у артикула без GTIN так и сказано');
         await page.click('[data-strip="marking"] .rnp-all-btn'); assert.strictEqual((await hs()).length, 3);
