@@ -5,9 +5,9 @@
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
-const yIso = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+const yIso = () => new Date(Date.now() + 6 * 3600e3 - 864e5).toISOString().slice(0, 10);
 const addD = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-// Источник как у РНП: rnp_orders_daily (WB) и ozon_orders_daily (Ozon), по дню {order_date, orders_count, sales_count}
+// Источник как у РНП: rnp_orders_daily (заказы WB, продаж там нет), rnp_daily_data (выкупы WB) и ozon_orders_daily (Ozon), по дню {order_date, orders_count, sales_count}
 const wbR = [], ozR = [];
 for (let i = 0; i < 28; i++) {
     const day = addD(yIso(), -i);
@@ -17,6 +17,7 @@ for (let i = 0; i < 28; i++) {
 const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }],
     cabinets: [{ id: CAB, name: 'Zevina 1', wb_token_set: true, ozon_client_id: '1', ozon_api_key_set: true, user_id: ADMIN_ID }],
+    rnp_daily_data: wbR.map((r) => ({ cabinet_id: CAB, nm_id: 1, date: r.order_date, sales_count: r.sales_count })),
 };
 const inR = (d, f, t) => d >= f && d <= t;
 let sumWbO, sumWbS, sumOzO, sumOzS;
@@ -28,7 +29,7 @@ const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
         const base = 'http://127.0.0.1:' + srv.address().port;
-        const mk = async (phone, latency) => openApp(browser, base, { phone, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latency, tables, rpcs: { is_super_admin: true, rnp_orders_daily: wbR, ozon_orders_daily: ozR }, functions: { 'wb-proxy': async () => ({}) } });
+        const mk = async (phone, latency) => openApp(browser, base, { phone, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latency, tables, rpcs: { is_super_admin: true, rnp_orders_daily: wbR.map((r) => ({ nm_id: r.nm_id, order_date: r.order_date, orders_count: r.orders_count })), ozon_orders_daily: ozR }, functions: { 'wb-proxy': async () => ({}) } });
 
         // ПК
         let env = await mk(false, 250);

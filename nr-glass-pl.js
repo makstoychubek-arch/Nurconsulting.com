@@ -115,7 +115,7 @@
         } catch (e) { /* без цифры */ }
     }
     async function refresh() {
-        var c = cab(), r = range(); if (!host() || !c || !r[0] || !r[1] || viewer()) return;
+        var c = cab(), r = range(); if (!host() || !c || !r[0] || !r[1] || viewer() || root.getComputedStyle(host()).display === 'none') return; // блок скрыт: лишних запросов не делаем
         var key = ck(c, r[0], r[1]);
         if (S.key !== key) { S.key = key; S.data = rd(key); }
         paint();

@@ -12,7 +12,7 @@ const D0={wb:{real:7432177,comm:1900000,logi:1200000,pen:60000,other:300000,ad:9
     const env=await openApp(br,'http://127.0.0.1:'+srv.address().port,{userId:ADMIN_ID,email:'makstoychubek@gmail.com',latencyMs:20,tables,rpcs:{is_super_admin:true},functions:{'wb-proxy':async()=>({})}});
     const {page}=env;const errs=[];page.on('pageerror',e=>errs.push(String(e)));
     await page.setViewportSize({width:w,height:h});
-    await page.evaluate(t=>{const s=document.getElementById('nr-splash');if(s)s.remove();document.documentElement.setAttribute('data-theme',t)},theme);await page.waitForTimeout(800);
+    await page.evaluate(t=>{const s=document.getElementById('nr-splash');if(s)s.remove();document.documentElement.classList.add('nr-dash-full');document.documentElement.setAttribute('data-theme',t)},theme);await page.waitForTimeout(800);
     const g=await page.evaluate(()=>{const R=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),vis:getComputedStyle(e).display!=='none'}};return {ob:R('#nr-ob'),qb:R('#nr-qb'),gpl:R('#nr-gpl')}});
     console.log(tag,JSON.stringify(g));
     if(w>768){

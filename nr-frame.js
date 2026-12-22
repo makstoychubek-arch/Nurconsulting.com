@@ -70,6 +70,7 @@
   var PAGES = {
     dashboard: function () {
       var quick = box('f-card f-qb', many(12, function () { return sk('100%', 44); }));
+      if (typeof window !== 'undefined' && window.innerWidth > 768) return PART.head(3) + box('f-row f-grow0', box('f-card f-big', sk('30%', 10) + PART.chart(28, 170)) + quick) + box('f-card', sk('20%', 10) + PART.chart(12, 150));
       return PART.head(3) +
         PART.kpis(4, 30) +
         box('f-row f-grow0', box('f-card f-big', sk('30%', 10) + PART.chart(28, 170)) + quick) +

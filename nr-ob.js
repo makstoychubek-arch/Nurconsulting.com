@@ -51,8 +51,8 @@
 
     // ===== Данные =====
     // Источник тот же, что у РНП: WB rnp_orders_daily, Ozon ozon_orders_daily (штуки, без отмен у Ozon). Так цифры сходятся с РНП и кабинетом.
-    // Каждый день хранится на устройстве отдельно (nr_ob_d2_<кабинет>): любой период показывается сразу из памяти, свежее подставляется в фоне.
-    function dayKey(c) { return 'nr_ob_d2_' + c; }
+    // Каждый день хранится на устройстве отдельно (nr_ob_d3_<кабинет>): любой период показывается сразу из памяти, свежее подставляется в фоне.
+    function dayKey(c) { return 'nr_ob_d3_' + c; }
     function readCache(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
     function writeCache(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без памяти */ } }
     function rowsFromMap(map, from, to) {
@@ -103,17 +103,34 @@
             if (cab() === c) { var rr = range(), fm = rowsFromMap(st, rr[0], rr[1]); if (fm.have > 0 && (!S.rows || S.stale)) { S.rows = fm.rows; S.stale = fm.have < fm.total; paint(); } }
         } catch (e) { /* без прогрева */ }
     }
+    /** Выкупы WB по дням: «Продажи» из rnp_daily_data, как в РНП (rnp_orders_daily отдаёт только заказы). Берём лишь строки с продажами, страницами по 1000. null: не ответили. */
+    async function wbSales(sb, c, from, to) {
+        try {
+            var out = [];
+            for (var p = 0; p < 12; p++) {
+                var r = await sb.from('rnp_daily_data').select('date,sales_count').eq('cabinet_id', c).gte('date', from).lte('date', to).gt('sales_count', 0)
+                    .order('date', { ascending: true }).order('nm_id', { ascending: true }).range(p * 1000, p * 1000 + 999);
+                if (r.error) return null;
+                (r.data || []).forEach(function (x) { out.push({ order_date: x.date, sales_count: x.sales_count }); });
+                if ((r.data || []).length < 1000) break;
+            }
+            return out.filter(function (x) { var d = String(x.order_date).slice(0, 10); return d >= from && d <= to; });
+        } catch (e) { return null; }
+    }
     async function load(c, from, to) {
         var sb = db(); if (!sb) throw new Error('нет базы');
         var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
         var res = await Promise.all([
             avail.wb === false ? { data: [] } : sb.rpc('rnp_orders_daily', { p_cabinet_id: c, p_from: from, p_to: to }),
-            avail.ozon === false ? { data: [] } : Promise.resolve(sb.rpc('ozon_orders_daily', { p_cabinet: c, p_from: from, p_to: to })).catch(function () { return { error: true }; })
+            avail.ozon === false ? { data: [] } : Promise.resolve(sb.rpc('ozon_orders_daily', { p_cabinet: c, p_from: from, p_to: to })).catch(function () { return { error: true }; }),
+            avail.wb === false ? [] : wbSales(sb, c, from, to)
         ]);
         if (res[0].error) throw res[0].error;
         var map = {};
         listDays(from, to).forEach(function (d) { map[d] = [0, 0, 0, 0]; });
         addRpc(map, res[0].data, 0, 2);
+        if (res[2]) { Object.keys(map).forEach(function (d) { map[d][2] = 0; }); addRpc(map, res[2], 0, 2); }
+        else { var old = readCache(dayKey(c)) || {}; Object.keys(map).forEach(function (d) { if (old[d]) map[d][2] = old[d][2]; }); }
         if (!res[1].error) addRpc(map, res[1].data, 1, 3);
         return map;
     }
