@@ -117,8 +117,13 @@
         var cab = S.cab;
         if (initial && !S.cols) { var c0 = rd(key()); if (c0 && c0.cols) { S.cols = c0.cols; S.cards = c0.cards || []; } paint(true); }
         try {
-            if (initial) { var sy = await S.sb.rpc('task_board_sync', { p_cabinet: cab }); if (sy && sy.error && root.console) console.warn('[nr-tasks] sync', sy.error.message); }
-            var rs = await Promise.all([S.sb.from('task_columns').select('*').eq('cabinet_id', cab).order('pos'), S.sb.from('task_cards').select('*').eq('cabinet_id', cab).order('pos').limit(1000)]);
+            // Доска читается сразу; task_board_sync только создаёт стартовые колонки, поэтому нужен лишь пустой доске.
+            var read = function () { return Promise.all([S.sb.from('task_columns').select('*').eq('cabinet_id', cab).order('pos'), S.sb.from('task_cards').select('*').eq('cabinet_id', cab).order('pos').limit(1000)]); };
+            var rs = await read();
+            if (initial && cab === S.cab && !rs[0].error && !(rs[0].data || []).length) {
+                var sy = await S.sb.rpc('task_board_sync', { p_cabinet: cab }); if (sy && sy.error && root.console) console.warn('[nr-tasks] sync', sy.error.message);
+                rs = await read();
+            }
             if (cab !== S.cab) return;
             if (rs[0].error) throw rs[0].error; if (rs[1].error) throw rs[1].error;
             if (S.pend > 0 || S.drag) return; // пока пишем или тащим, чужое состояние не подставляем
@@ -132,7 +137,7 @@
             if (root.console) console.warn('[nr-tasks]', e && e.message);
             if (!S.cols && S.host) S.host.innerHTML = '<div class="fz-hd"><div class="fz-t">Задачи</div></div><div class="fz-empty">Не получилось загрузить. <button type="button" class="fz-retry">Повторить</button></div>';
         }
-        if (initial) { loadMembers(); loadMe(); }
+        if (initial && S.meCab !== cab && cab === S.cab) { S.meCab = cab; loadMembers(); loadMe(); }
     }
     async function loadMembers() {
         try { var r = await S.sb.rpc('task_members', { p_cabinet: S.cab }); if (!r.error && r.data) { S.members = (r.data || []).map(function (x) { return { email: String(x.email || '').toLowerCase(), name: x.name || String(x.email || '').split('@')[0] }; }); var sel = S.host && S.host.querySelector('.tkb-fs[data-f="m"]'); if (sel) { var cur = S.f.m; sel.innerHTML = '<option value="">Все участники</option>' + S.members.map(function (m) { return '<option value="' + esc(m.email) + '"' + (cur === m.email ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join(''); } } } catch (e) { /* без участников */ }
@@ -467,13 +472,19 @@
     function show(o) {
         var same = S.host === o.host && S.cab === o.cabinetId;
         S.host = o.host; S.sb = o.supabase;
-        if (S.cab !== o.cabinetId) { S.cab = o.cabinetId; S.cols = null; S.cards = []; S.comments = {}; S.members = []; S.owner = false; S.revealed = false; closeCard(true); }
+        if (S.cab !== o.cabinetId) { S.cab = o.cabinetId; S.cols = null; S.cards = []; S.comments = {}; S.members = []; S.owner = false; S.meCab = ''; S.revealed = false; closeCard(true); }
         if (!S.host.__tkb) { S.host.__tkb = true; bind(S.host); if (root.NrMp && root.NrMp.onChange) root.NrMp.onChange(function () { if (S.host && S.cols) paint(); }); }
         if (!same || !S.cols) paint(true);
         load(true);
         if (!S.timer) S.timer = setTimeout(tick, 6000);
     }
-    var api = { show: show, posBetween: posBetween, needsRenorm: needsRenorm, dueState: dueState, match: match, colLoss: colLoss, checkCount: checkCount, cardsOf: cardsOf, LABELS: LABELS, _S: S };
+    /** Прогрев: кладём доску в память устройства, чтобы первое открытие было мгновенным. Экран не трогаем. */
+    async function warm(sb, cab) {
+        if (S.cab === cab && S.cols) return;
+        var rs = await Promise.all([sb.from('task_columns').select('*').eq('cabinet_id', cab).order('pos'), sb.from('task_cards').select('*').eq('cabinet_id', cab).order('pos').limit(1000)]);
+        if (!rs[0].error && !rs[1].error && (rs[0].data || []).length && !(S.cab === cab && S.cols)) wr('nr_tkb_v1_' + cab, { cols: rs[0].data, cards: rs[1].data || [] });
+    }
+    var api = { show: show, warm: warm, posBetween: posBetween, needsRenorm: needsRenorm, dueState: dueState, match: match, colLoss: colLoss, checkCount: checkCount, cardsOf: cardsOf, LABELS: LABELS, _S: S };
     root.NrTasks = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

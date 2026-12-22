@@ -29,10 +29,10 @@ const tables = {
             const k = await page.evaluate(() => [...document.querySelectorAll('#an-abc .an2-kv')].map((x) => x.textContent.trim()));
             assert.deepStrictEqual(k.slice(0, 3), ['1', '1', '0']);
             const r = await page.evaluate(() => ({ first: document.querySelector('#an-abc .an2-r:not(.an2-h) .an2-lb').textContent, photos: document.querySelectorAll('#an-abc .an2-ph img').length, cols: document.querySelectorAll('#an-abc .an2-ph > span').length }));
-            assert.deepStrictEqual(r, { first: 'Выручка', photos: 1, cols: 4 }, 'метрики слева, фото сверху: ' + JSON.stringify(r));
+            assert.deepStrictEqual(r, { first: 'Класс по выручке', photos: 1, cols: 4 }, 'метрики слева, фото сверху: ' + JSON.stringify(r));
         });
         await t('ABC: выбор артикула пересчитывает итог, «Общее» сбрасывает', async () => {
-            const tot = () => page.evaluate(() => document.querySelector('#an-abc .an2-r[data-sec="abc0"] .an2-tot').textContent.replace(/\s/g, ''));
+            const tot = () => page.evaluate(() => document.querySelector('#an-abc .an2-r[data-sec="abc1"] .an2-tot').textContent.replace(/\s/g, ''));
             assert.strictEqual(await tot(), '10000');
             await page.click('#an2-strip .an2-sa[data-i="1"]');
             assert.strictEqual(await tot(), '1000', 'итог по выбранному');
@@ -50,6 +50,15 @@ const tables = {
             await page.waitForSelector('#an-price .an2-sheet[data-live]', { timeout: 15000 });
             const r = await page.evaluate(() => ({ k: [...document.querySelectorAll('#an-price .an2-kv')].map((x) => x.textContent.trim()), eff: [...document.querySelectorAll('#an-price .an2-r:not(.an2-h)')].pop().textContent }));
             assert.strictEqual(r.k[0], '1'); assert.ok(/30/.test(r.eff), JSON.stringify(r));
+        });
+        await t('ABC: широкая таблица листается внутри, название слева и «Итог» справа на месте', async () => {
+            const r = await page.evaluate(() => {
+                NrNav.go('analytics', 'abc');
+                const sc = document.querySelector('#an-abc .an2-scroll'), t = sc.querySelector('.an2-t'); sc.style.width = '300px'; sc.scrollLeft = 40;
+                const row = t.querySelector('.an2-r[data-sec]'), b = sc.getBoundingClientRect(), l = row.querySelector('.an2-lb').getBoundingClientRect(), e = row.querySelector('.an2-tot').getBoundingClientRect();
+                const o = { sl: sc.scrollLeft, l: Math.round(l.left - b.left), e: Math.round(b.right - e.right) }; sc.style.width = ''; return o;
+            });
+            assert.strictEqual(r.sl, 40); assert.strictEqual(r.l, 0); assert.ok(r.e >= 0 && r.e <= 16, JSON.stringify(r));
         });
         await t('на 390 страница не уезжает вбок', async () => {
             await page.setViewportSize({ width: 390, height: 800 });

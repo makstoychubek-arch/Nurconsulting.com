@@ -49,8 +49,8 @@
         var st = await api('akylai-status', { action: 'state' });
         var rnpData = false;
         try {
-            var q = await S.db.from('rnp_daily_data').select('nm_id', { count: 'exact', head: true }).eq('cabinet_id', S.cab);
-            rnpData = !!(q && !q.error && (q.count || 0) > 0);
+            var q = await S.db.from('rnp_daily_data').select('nm_id').eq('cabinet_id', S.cab).limit(1); // достаточно одной строки: подсчёт всей истории занимал секунды
+            rnpData = !!(q && !q.error && (q.data || []).length);
         } catch (e) {}
         S.steps = [
             { id: 'cab', t: 'Магазин подключён', done: true },

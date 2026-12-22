@@ -25,3 +25,25 @@ assert.strictEqual(pr.list[2].eff, null, 'меньше двух дней пос�
 assert.strictEqual(Math.round(pr.elasticity * 10) / 10, -2, 'медиана −3 и −1 = −2');
 assert.strictEqual(pr.best.label, 'А');
 console.log('nr-analytics_test: ok');
+// ABC: сбор по артикулам, прошлый период, деньги по формулам РНП, итог из сумм
+{
+    const from = '2026-11-24', prev = '2026-11-01';
+    const day = (nm, date, o) => Object.assign({ nm_id: nm, date }, o);
+    const rows = A.abcAgg({
+        arts: [{ nm_id: 1, name: 'Свитер', cost_price: 100, other_costs: 5 }, { nm_id: 2, card_title: 'Костюм', cost_price: 900, other_costs_unit: 0, other_costs: 50 }],
+        daily: [day(1, prev, { orders_count: 5, sales_sum: 500 }), day(1, from, { orders_count: 28, orders_sum: 5000, sales_count: 10, returns_count: 2, cancels_count: 3, sales_sum: 1000, clicks: 100, basket_count: 20, to_transfer: 2000, realization: 2500, delivery_sum: 200, storage_sum: 50, penalty_sum: 10 }),
+            day(2, from, { orders_count: 2, orders_sum: 1000, sales_count: 1, sales_sum: 500, to_transfer: 400, realization: 500 })],
+        stocks: [{ nm_id: 1, quantity: 7 }, { nm_id: 1, quantity: 3 }],
+        ads: [{ data: { apps: [{ nms: [{ nmId: 1, sum: 100, views: 1000, clicks: 50, orders: 4 }] }] } }], taxPct: 4,
+    }, from);
+    const c = A.abcCalc(rows), s = c.list[0], k = c.list[1];
+    assert.strictEqual(s.label, 'Свитер'); assert.strictEqual(k.label, 'Костюм'); assert.strictEqual(k.other, 0, 'ноль на единицу важнее старого поля');
+    assert.strictEqual(s.prevRev, 500); assert.strictEqual(s.revenue, 1000, 'прошлый период в выручку не попал');
+    // 2000 − 200 − 50 − 10 − 100 реклама − 4% от 2500 = 1540; себестоимость 8 × 100, прочие 8 × 5
+    assert.strictEqual(s.payout, 1540); assert.strictEqual(s.profit, 700); assert.strictEqual(s.comm, 500);
+    assert.strictEqual(k.profit, 400 - 20 - 900); assert.strictEqual(k.actS, 'Убыток'); assert.strictEqual(k.pcls, '−'); assert.strictEqual(s.pcls, 'A');
+    assert.strictEqual(s.stock, 10); assert.strictEqual(Math.round(s.days), 10); assert.strictEqual(s.actS, 'Пополнить'); assert.strictEqual(s.frozen, 1000);
+    const t = A.total(c.list); assert.strictEqual(t.revenue, 1500); assert.strictEqual(t.profit, s.profit + k.profit); assert.strictEqual(t.adc, 50);
+    assert.strictEqual(A.xyz([10, 10, 11, 9, 10, 10, 10, 10]).cls, 'X'); assert.strictEqual(A.xyz([0, 0, 0, 0, 0, 0, 5, 0]), null); assert.strictEqual(A.xyz([1, 30, 2, 0, 25, 1, 0, 3]).cls, 'Z');
+    console.log('nr-analytics_test abc: ok');
+}

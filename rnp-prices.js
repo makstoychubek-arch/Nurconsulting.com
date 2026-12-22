@@ -892,7 +892,7 @@
             var arts = a[0][0].slice();
             a[1][1].forEach(function (x) { agg[x.nm_id] = { n: num(x.n), r: num(x.r), ss: num(x.ss), tt: num(x.tt), dl: num(x.dl), st: num(x.st), pn: num(x.pn), cm: num(x.cm) }; });
             a[1][0].forEach(function (x) { arts.push({ nm_id: x.nm_id, name: x.name, photo_url: x.photo_url, card_title: x.card_title, subject_name: x.subject_name, cost_price: x.cost_price, oz: 1 }); });
-            U.arts = arts; U.agg = agg; U.tax = num(a[2] && a[2].taxRate); U.load = false; uSchedule();
+            U.arts = arts; U.agg = agg; U.tax = a[2] && a[2].taxOn === true ? Math.min(60, Math.max(0, num(a[2].taxPct))) : 0; U.load = false; uSchedule();
             try { root.localStorage.setItem(uCacheKey(cab), JSON.stringify({ arts: U.arts, agg: U.agg, tax: U.tax, at: Date.now() })); } catch (_) {}
         }, function () { if (my === U.token) { U.load = false; uSchedule(); } });
     }
