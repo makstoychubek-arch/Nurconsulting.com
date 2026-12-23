@@ -42,6 +42,14 @@ const LIE = /Нет данных за этот период/;
             await page.waitForFunction(READY, null, { timeout: 15000 });
             console.log('ok   ' + tag + 'список кабинетов не прочитался: сайт повторил сам');
 
+            // Одна часть не ответила: ни блок заказов, ни «Финансы» не показывают неполный итог и не запоминают его
+            down = /rpc\/ozon_|rnp_settings/; await fresh();
+            await page.waitForSelector('#nr-ob.nr-failed > .nr-fail', { timeout: 20000 });
+            await page.waitForFunction(() => window.NrFin, null, { timeout: 5000 });
+            assert.strictEqual(await page.evaluate(async (c) => { try { await NrFin.load(c, '2026-11-01', '2026-11-28'); return 'итог'; } catch (e) { return 'сбой'; } }, CAB), 'сбой', tag + 'Финансы без части данных');
+            assert.deepStrictEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^nr_fin_last_/.test(k))), [], tag + 'неполный итог не запомнен');
+            down = null;
+            console.log('ok   ' + tag + 'сбой Ozon или настроек: неполного итога нет');
             const m = await page.evaluate(() => {
                 const f = (w, o) => { const r = NrDashMp._merge('dashboard_summary', w, o); return r.error ? 'сбой' : r.data.cur.orders_count; }, d = (n) => ({ data: { cur: { orders_count: n } }, error: null });
                 return [f(d(5), d(3)), f(d(5), { data: null, error: { code: '57014' } }), f({ data: null, error: { message: '503' } }, d(3)), f(d(5), { data: null, error: { code: '42501' } })];

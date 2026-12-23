@@ -43,4 +43,8 @@ assert.strictEqual(F.pc(0.01, 1000), '<0,1%');
     assert.strictEqual(F.fromDaily([d1, Object.assign({}, d2, { d: '2026-12-03' })], '2026-12-01', '2026-12-02', 0, A), null);
     assert.strictEqual(F.fromDaily([d1, d2], '2026-12-01', '2026-12-02', 0, { wb: true, ozon: false }).hasOz, false);
 }
+// сбой одной части это сбой, а не ноль; «нет прав» значит, что части у человека нет
+assert.throws(() => F.need({ data: null, error: { code: '57014' } }));
+assert.throws(() => F.need({ data: null, error: { message: 'Failed to fetch' } }));
+assert.ok(F.need({ data: null, error: { code: '42501' } }));
 console.log('nr-fin_test: ok');
