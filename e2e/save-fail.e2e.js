@@ -31,6 +31,11 @@ const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 86400e3).toISOString()
         await page.evaluate(() => NrUi.toast('error', 'Не удалось обновить', 'timeout')); assert.ok(!/обновить/.test(await toasts()), 'сбой фонового чтения по-прежнему скрыт');
 
         await page.evaluate(() => showTab('rnp')); await page.waitForSelector('#tab-rnp .rnp-sheet-table', { timeout: 20000 });
+        // «15 000» и «1,5» в клетке плана: раньше в базу уходило 15 и 1
+        const plan = async (v) => { const rq = page.waitForRequest((q) => /rnp_plans/.test(q.url()) && q.method() === 'POST'); await page.evaluate(([d, x]) => RNP.savePlan(1001, 'plan_orders', d, x), [day(1), v]); return [].concat(JSON.parse((await rq).postData()))[0]; };
+        const n = async (v) => Object.values(await plan(v)).filter((x) => typeof x === 'number' && x !== 1001)[0];
+        assert.strictEqual(await n('15 000'), 15000, 'план с пробелом'); assert.strictEqual(await n('1\u00a0200,5'), 1200.5, 'план с запятой');
+        await page.evaluate(() => document.querySelectorAll('.nru-toast').forEach((x) => x.remove()));
         await page.evaluate((d) => RNP.savePlan(1001, 'plan_orders', d, '77'), day(1)); await seen(/План не записан/, 'план в РНП');
 
         await page.evaluate(() => NrNav.go('advertising', 'give')); await page.click('.gs-card[data-open="g1"]');

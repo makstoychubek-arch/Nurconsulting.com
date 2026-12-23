@@ -367,10 +367,17 @@
         if (h > 360) w.style.height = h + 'px';
     }
     if (root.addEventListener) root.addEventListener('resize', function () { if (state.active) fitHeight(); });
+    /** Окно рисуем в <body>, а не во вкладке: у вкладки contain: layout, она зажимала слой, и шапка с меню оставались поверх. */
+    function modalHost() {
+        var h = root.document.getElementById('gs-modal-host');
+        if (!h) { h = root.document.createElement('div'); h.id = 'gs-modal-host'; root.document.body.appendChild(h); listen(h); }
+        return h;
+    }
+    function inside(a) { return Boolean(state.host && (state.host.contains(a) || modalHost().contains(a))); }
     /** Человек сейчас набирает в поле раздачи (значение ещё не сохранено) или выбирает из списка. */
     function typing() {
         var a = root.document && root.document.activeElement;
-        if (!a || !state.host || !state.host.contains(a)) return false;
+        if (!a || !inside(a)) return false;
         return a.isContentEditable || a.tagName === 'SELECT' || (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio)$/.test(a.type) && a.value !== a.defaultValue);
     }
     /** Перерисовка от пришедших данных: пока человек набирает, ждём, иначе набранное стирается (focusout дорисует). */
@@ -379,7 +386,7 @@
     function paintSoon() { setTimeout(function () { var a = root.document.activeElement; if (a && a.tagName === 'SELECT') paint(); else paintFresh(); }, 0); }
     /** Адрес поля, по которому находим его после перерисовки. */
     function fieldSel(a) {
-        if (!a || !state.host.contains(a) || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return '';
+        if (!a || !inside(a) || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return '';
         var tr = a.closest('tr[data-r]'), q = tr ? 'tr[data-r="' + tr.dataset.r + '"] ' : '';
         var at = Array.prototype.filter.call(a.attributes, function (x) { return x.name.indexOf('data-') === 0; }).map(function (x) { return '[' + x.name + '="' + root.CSS.escape(x.value) + '"]'; }).join('');
         return at ? q + a.tagName.toLowerCase() + at : '';
@@ -392,12 +399,13 @@
         var rw = state.host.querySelector('.gs-rows'), rx = rw ? rw.scrollLeft : 0, ry = rw ? rw.scrollTop : 0;
         var ds = state.host.querySelector('[data-days]'), dx = ds ? ds.scrollLeft : -1;
         var inner = state.cur ? setHtml() : listHtml();
-        state.host.innerHTML = '<div class="gs-wrap' + (state.loading ? ' is-loading' : '') + '">' + inner + modalHtml() + '</div>';
+        state.host.innerHTML = '<div class="gs-wrap' + (state.loading ? ' is-loading' : '') + '">' + inner + '</div>';
+        modalHost().innerHTML = state.active ? modalHtml() : '';
         var sc2 = state.host.querySelector('.gs-sheet'); if (sc2) { sc2.scrollLeft = sx; sc2.scrollTop = sy; }
         var rw2 = state.host.querySelector('.gs-rows'); if (rw2 && state.rowsLoaded) { rw2.scrollLeft = rx; rw2.scrollTop = ry; }
         var ds2 = state.host.querySelector('[data-days]');
         if (ds2) { if (dx >= 0) ds2.scrollLeft = dx; var onp = ds2.querySelector('.gs-pill.on'); if (onp && (onp.offsetLeft < ds2.scrollLeft || onp.offsetLeft + onp.offsetWidth > ds2.scrollLeft + ds2.clientWidth)) ds2.scrollLeft = Math.max(0, onp.offsetLeft - ds2.clientWidth / 2 + onp.offsetWidth / 2); }
-        var fe = fs && state.host.querySelector(fs); if (fe) { fe.focus({ preventScroll: true }); try { if (fe.select) fe.select(); } catch (e) { /* не текст */ } }
+        var fe = fs && (state.host.querySelector(fs) || modalHost().querySelector(fs)); if (fe) { fe.focus({ preventScroll: true }); try { if (fe.select) fe.select(); } catch (e) { /* не текст */ } }
         headTitle();
         fitHeight();
     }
@@ -516,7 +524,7 @@
         if (!s) return;
         if (t.classList.contains('gs-num')) {
             var b = +t.dataset.b, d = t.dataset.d, blocks = JSON.parse(JSON.stringify(s.schedule.blocks));
-            var raw = String(t.value).trim(); if (raw === '') delete blocks[b].counts[d]; else blocks[b].counts[d] = Math.max(0, parseInt(raw, 10) || 0);
+            var raw = String(t.value).replace(/\s/g, ''); if (raw === '') delete blocks[b].counts[d]; else blocks[b].counts[d] = Math.max(0, parseInt(raw, 10) || 0);
             saveSet({ schedule: { blocks: blocks } }); paintSoon(); return;
         }
         if (t.classList.contains('gs-key')) { var bl = JSON.parse(JSON.stringify(s.schedule.blocks)); bl[+t.dataset.b].key = t.value.trim(); saveSet({ schedule: { blocks: bl } }); return; }
@@ -554,6 +562,8 @@
     if (root.document && !root.__gsFind) {
         root.__gsFind = true;
         root.document.addEventListener('keydown', function (ev) {
+            // Esc закрывает окно, даже если курсора в нём нет (после нажатия на кнопку фокус остаётся на странице)
+            if (ev.key === 'Escape' && state.active && state.modal) { state.modal = null; paint(); return; }
             if (!(ev.ctrlKey || ev.metaKey) || String(ev.key).toLowerCase() !== 'f' || !state.active || !state.cur || state.tab !== 'rows' || !state.host || state.host.hidden || !state.host.offsetParent) return;
             ev.preventDefault(); state.find = true; paint();
             var el = state.host.querySelector('[data-q]'); if (el) { el.focus(); el.select(); }
@@ -562,11 +572,14 @@
     function bindOnce() {
         if (state.host.__gsBound) return;
         state.host.__gsBound = true;
-        state.host.addEventListener('click', onClick);
-        state.host.addEventListener('change', onChange);
-        state.host.addEventListener('input', onInput);
-        state.host.addEventListener('focusout', onBlur);
-        state.host.addEventListener('keydown', onKey);
+        listen(state.host);
+    }
+    function listen(h) {
+        h.addEventListener('click', onClick);
+        h.addEventListener('change', onChange);
+        h.addEventListener('input', onInput);
+        h.addEventListener('focusout', onBlur);
+        h.addEventListener('keydown', onKey);
     }
 
     async function show(opts) {
@@ -590,7 +603,7 @@
         if (state.cur) { var again = setOf(state.cur.id); if (again) state.cur = again; else { state.cur = null; saveView(); } }
         paintFresh();
     }
-    function hide() { state.active = false; headTitle(); if (root.NrGiveaways && root.NrGiveaways.hide) { try { root.NrGiveaways.hide(); } catch (e) { /* нет */ } } }
+    function hide() { state.active = false; state.modal = null; var mh = root.document && root.document.getElementById('gs-modal-host'); if (mh) mh.innerHTML = ''; headTitle(); if (root.NrGiveaways && root.NrGiveaways.hide) { try { root.NrGiveaways.hide(); } catch (e) { /* нет */ } } }
 
     var api = { _saveSet: saveSet, _reset: function () { state.cab = ''; state.cur = null; state.sets = []; state.rows = []; state.rowsLoaded = false; state.arts = []; state.artsLoaded = false; state.modal = null; if (state.host) state.host.__gsBound = false; }, show: show, hide: hide, COLS: COLS, STATUSES: STATUSES, calcRow: calcRow, calcLineFor: calcLineFor, targetCounts: targetCounts, rowsDiff: rowsDiff, dayTotals: dayTotals, ruDate: ruDate, parseRu: parseRu, addDays: addDays, todayRu: todayRu };
     root.NrGiveawaySets = api;
