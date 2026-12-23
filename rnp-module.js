@@ -11567,6 +11567,11 @@ const RNP = (() => {
     // dashboard_summary / dashboard_finance_rows / dashboard_finance_coverage берутся из ozon_dashboard_* (та же форма ответа).
     // «Вместе» складывает ответы WB и Ozon. Старый отдельный блок Ozon убирается.
     function _dashMerge(name, wb, oz) {
+        // Одна площадка не ответила: её отсутствие нельзя выдать за общий итог (и сохранить в память), это сбой, и его повторят.
+        // Только «нет прав» и «нет такой функции» значат, что этой площадки у человека просто нет.
+        const failed = (r) => r && r.error && !/^(42501|42883|PGRST202)$/.test(String(r.error.code || ''));
+        if (failed(wb)) return wb;
+        if (failed(oz)) return oz;
         if (!wb || wb.error || !wb.data) return oz && !oz.error ? oz : wb;
         if (!oz || oz.error || !oz.data) return wb;
         const a = wb.data, b = oz.data;
@@ -11608,6 +11613,7 @@ const RNP = (() => {
         } catch (e) { console.warn("[dash] реклама Ozon:", e && e.message); return { spend: 0, byDay: {} }; }
     }
     window.NrDashMp = {
+        _merge: _dashMerge,
         mode: () => _mp(),
         suffix: () => (_mp() === 'wb' ? '' : '~' + _mp()),
         wrap: function (sb) {
