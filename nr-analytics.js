@@ -35,7 +35,7 @@
         o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
             return '<div class="an2-k' + (i === 0 ? ' an2-k-dark' : '') + '"><span class="an2-kl">' + k + '</span><span class="an2-kv">' + pill('64%', 26) + '</span></div>';
         }).join('') + '</div>';
-        o += '<div class="an2-sheet"><div class="an2-scroll"><div class="an2-t an2-tr" style="--an-cols:' + n + ';--an-n:' + (n - 1) + ';--an-t:0px"><div class="an2-r an2-h an2-ph"><span></span>';
+        o += '<div class="an2-sheet"><div class="an2-scroll an2-ph-box"><div class="an2-t an2-tr" style="--an-cols:' + n + ';--an-n:' + (n - 1) + ';--an-t:0px"><div class="an2-r an2-h an2-ph"><span></span>';
         for (var c = 1; c < n; c++) o += '<span><i class="an2-noph"></i>' + pill('60%', 10) + '</span>';
         o += '</div>';
         PRICE_M.forEach(function (m) { o += '<div class="an2-r"><span class="an2-lb">' + m + '</span>' + [1, 2, 3, 4, 5, 6].map(function () { return '<span>' + pill('60%', 12) + '</span>'; }).join('') + '</div>'; });
@@ -45,7 +45,7 @@
     /** Каркас ABC: те же полосы разделов и строки, что в готовой таблице, цифры плашками. */
     function frameAbc(s) {
         var n = 14, o = '<p class="an2-hint">' + s.hint + '</p><div class="an2-kpis">' + s.kpi.map(function (k) { return '<div class="an2-k"><span class="an2-kl">' + k + '</span><span class="an2-kv">' + pill('64%', 26) + '</span></div>'; }).join('') + '</div>';
-        o += '<div class="an2-sheet"><div class="an2-scroll"><div class="an2-t an2-tr" style="--an-cols:' + (n + 1) + ';--an-n:' + n + ';--an-t:96px"><div class="an2-r an2-h an2-ph"><span></span>';
+        o += '<div class="an2-sheet"><div class="an2-scroll an2-ph-box"><div class="an2-t an2-tr" style="--an-cols:' + (n + 1) + ';--an-n:' + n + ';--an-t:96px"><div class="an2-r an2-h an2-ph"><span></span>';
         var cells = ''; for (var c = 0; c < n; c++) { o += '<span><i class="an2-noph"></i></span>'; cells += '<span>' + pill('60%', 10) + '</span>'; }
         o += '<span class="an2-tot">ИТОГ<small>за период</small></span></div>';
         abcSections().forEach(function (sec) {
@@ -63,7 +63,7 @@
         o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
             return '<div class="an2-k' + (i === 0 ? ' an2-k-dark' : '') + '"><span class="an2-kl">' + k + '</span><span class="an2-kv">' + pill('64%', 26) + '</span></div>';
         }).join('') + '</div>';
-        o += '<div class="an2-sheet"><div class="an2-scroll"><div class="an2-t" style="--an-cols:' + n + '">';
+        o += '<div class="an2-sheet"><div class="an2-scroll an2-ph-box"><div class="an2-t" style="--an-cols:' + n + '">';
         o += '<div class="an2-r an2-h">' + s.cols.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>';
         for (var r = 0; r < s.rows; r++) {
             o += '<div class="an2-r">' + s.cols.map(function (c, ci) {

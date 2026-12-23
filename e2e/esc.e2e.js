@@ -18,6 +18,7 @@ const tables = {
         const vis = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => { const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && e.offsetWidth && c.pointerEvents !== 'none'; }).length, sel);
         const esc = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(350); };
 
+        await page.evaluate(() => document.documentElement.classList.add('nr-dash-full')); // «Куда уходит выручка» на ПК скрыта по умолчанию
         await page.waitForSelector('#gpl-det', { timeout: 15000 });
         await page.evaluate(() => document.getElementById('gpl-det').click());
         assert.strictEqual(await vis('.gpl-ov'), 1); await esc();

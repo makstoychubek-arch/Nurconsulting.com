@@ -37,6 +37,7 @@ const PAGES = [
                 down = true;
                 await page.evaluate(async () => {
                     Object.keys(localStorage).filter((k) => !/^sb-|^nr_welcome|^nr_date_range/.test(k)).forEach((k) => localStorage.removeItem(k));
+                    if (window.caches) for (const k of await caches.keys()) await caches.delete(k); // готовые ответы базы (nr-auth.js, BOX)
                     for (const d of (indexedDB.databases ? await indexedDB.databases() : [])) indexedDB.deleteDatabase(d.name);
                 });
                 await page.reload(); await page.waitForFunction(() => typeof showTab === 'function' && window.NrNav);
@@ -54,7 +55,9 @@ const PAGES = [
                 await page.waitForSelector(root + ' .nr-fail:visible', { timeout: 25000 });
                 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + (phone ? '-ph-' : '-pc-') + tab + '-' + sub + '.png' });
                 assert.ok(!lie.test(await page.locator(root).innerText()), tag + tab + ' ' + sub + ': сбой выдан за «данных нет»');
-                down = false; await page.locator(root + ' .nr-fail:visible [data-nr-retry]').first().click();
+                const btn = await page.evaluate((r) => { const b = [...document.querySelectorAll(r + ' .nr-fail [data-nr-retry]')].find((x) => x.offsetParent); return !!b; }, root); assert.ok(btn, tag + tab + ': у сбоя есть «Повторить»');
+                // нажимаем сразу; если сайт успел повторить сам (через 6 секунд), кнопки уже нет, и это тоже верно
+                down = false; await page.evaluate((r) => [...document.querySelectorAll(r + ' .nr-fail [data-nr-retry]')].find((x) => x.offsetParent)?.click(), root);
                 await page.waitForSelector(ok, { timeout: 20000 });
             }
             if (phone) for (const [t, id] of [['phone-fines', '#pp-fines'], ['phone-reviews', '#pp-reviews']]) {
