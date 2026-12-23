@@ -663,13 +663,28 @@
     var RULE_DEF = { down: { on: false, step: 3, every: 7, days: 7, stock: 100, floor: 0 }, up: { on: false, step: 2, every: 7, stock: 40, ord: 6, ceil: 0 } };
     var RULE_LIM = { down: { step: [1, 10], every: [1, 30], days: [1, 30], stock: [10, 2000], floor: [0, 1000000] }, up: { step: [1, 10], every: [1, 30], stock: [10, 1000], ord: [1, 100], ceil: [0, 1000000] } };
     var RULE_STEP = { step: 1, every: 1, days: 1, stock: 10, ord: 1, floor: 50, ceil: 50 };
+    var RULE_AT = {}; // когда правило склейки меняли на этом экране
     function loadRules(cab) {
         if (!sb() || !cab) return;
-        Promise.resolve(sb().from('price_auto_rules').select('group_key,down,up').eq('cabinet_id', cab)).then(function (r) {
+        var t0 = Date.now();
+        Promise.resolve(sb().from('price_auto_rules').select('group_key,nm_ids,down,up').eq('cabinet_id', cab)).then(function (r) {
             if (cab !== S.cab && cab !== cabId()) return;
-            var m = {}; ((r && r.data) || []).forEach(function (x) { m[x.group_key] = { down: Object.assign({}, RULE_DEF.down, x.down || {}), up: Object.assign({}, RULE_DEF.up, x.up || {}) }; });
-            S.rules = m; S.rulesCab = cab; if (S.view === 'prices') schedule();
+            var m = {}; ((r && r.data) || []).forEach(function (x) { RULE_NM[x.group_key] = (x.nm_ids || []).map(String); m[x.group_key] = { down: Object.assign({}, RULE_DEF.down, x.down || {}), up: Object.assign({}, RULE_DEF.up, x.up || {}) }; });
+            // Правило сохранили, пока список читался: в ответе ещё прежнее, оставляем то, что ввёл человек
+            Object.keys(RULE_AT).forEach(function (k) { if (RULE_AT[k].cab === cab && RULE_AT[k].t >= t0 && S.rules[k]) m[k] = S.rules[k]; });
+            S.rules = m; S.rulesCab = cab;
+            // Окно открыли раньше, чем пришли правила: показываем настоящие, если человек ещё ничего не менял
+            if (S.modal && S.modal.rule && !S.modal.ruleDirty) { fillRule(S.modal); if (S.modal.tab !== 'p') paintModal(); }
+            if (S.view === 'prices') schedule();
         }).catch(function () {});
+    }
+    // Ключ склейки меняется: пока РНП грузится, это номер склейки, потом имя группы, а группу ещё и переименовывают.
+    // Поэтому правило узнаём и по артикулам: общих больше половины и в правиле, и в группе.
+    var RULE_NM = {};
+    function ruleKey(k, nms) {
+        if (S.rules[k]) return k;
+        var ids = (nms || []).map(String);
+        return Object.keys(S.rules).filter(function (x) { var a = RULE_NM[x] || [], n = a.filter(function (v) { return ids.indexOf(v) >= 0; }).length; return n * 2 > a.length && n * 2 > ids.length; })[0] || k;
     }
     function ruleOf(k) { var r = S.rules[k]; return { down: Object.assign({}, RULE_DEF.down, r && r.down), up: Object.assign({}, RULE_DEF.up, r && r.up) }; }
     // Минимум цены по умолчанию: себестоимость самого дорогого артикула группы / (70% доли WB − 8% маржи), округляем вверх до 50 сом
@@ -704,13 +719,14 @@
         if (r.down.on && !(r.down.floor > 0)) { toast('error', 'Укажите минимум цены', 'Автопонижение без нижней границы не включаем.'); return; }
         var cab = S.cab, k = M.k, prev = S.rules[k], snap = {};
         M.all.forEach(function (nm) { if (S.prices[nm]) snap[nm] = S.prices[nm]; });
-        S.rules[k] = { down: Object.assign({}, r.down), up: Object.assign({}, r.up) };   // экран меняется сразу, база подтверждает в фоне
+        S.rules[k] = { down: Object.assign({}, r.down), up: Object.assign({}, r.up) }; RULE_AT[k] = { cab: cab, t: Date.now() }; RULE_NM[k] = M.all.map(String);   // экран меняется сразу, база подтверждает в фоне
         closeModal(); paint();
         toast('success', 'Правила сохранены', (r.down.on ? '↓ вкл' : '↓ выкл') + (r.up.on ? ' · ↑ вкл' : ' · ↑ выкл') + ' · пока считаем без отправки в WB');
         var row = { cabinet_id: cab, group_key: k, title: M.title, nm_ids: M.all.slice(), down: r.down, up: r.up, snapshot: snap, updated_at: new Date().toISOString() };
         Promise.resolve(sb().auth && sb().auth.getUser ? sb().auth.getUser() : null).then(function (u) { try { row.updated_by = u && u.data && u.data.user && u.data.user.id || null; } catch (_) {} return sb().from('price_auto_rules').upsert(row, { onConflict: 'cabinet_id,group_key' }); }).then(function (res) {
             if (res && res.error) throw res.error;
-        }).catch(function () { if (prev) S.rules[k] = prev; else delete S.rules[k]; paint(); toast('error', 'Правила не сохранились', 'Попробуйте ещё раз.'); });
+            RULE_AT[k] = { cab: cab, t: Date.now() };
+        }).catch(function () { delete RULE_AT[k]; if (prev) S.rules[k] = prev; else delete S.rules[k]; paint(); toast('error', 'Правила не сохранились', 'Попробуйте ещё раз.'); });
     }
     function lastChanges(M) {
         if (M.hist !== undefined || !sb() || !M.all.length) return;
@@ -721,7 +737,7 @@
     }
 
     function autoChip(key) {
-        var gm = S.gmap[key], r = gm && S.rules[gm.k], d = r && r.down && r.down.on, u = r && r.up && r.up.on;
+        var gm = S.gmap[key], r = gm && S.rules[ruleKey(gm.k, gm.nms)], d = r && r.down && r.down.on, u = r && r.up && r.up.on;
         return '<button type="button" class="rp-auto' + (d || u ? ' on' : '') + '" data-act="price" data-g="' + key + '" data-tab="' + (d || !u ? 'd' : 'u') + '" aria-label="Автоцена"><i></i>' + (d || u ? 'Авто ' + (d ? '↓' : '') + (u ? '↑' : '') : 'Авто выкл') + '</button>';
     }
     function tabsHtml(M) {
@@ -750,15 +766,18 @@
         }).join('') + '</div>';
     }
     function closeModal() { S.modal = null; var m = doc.getElementById('rp-modal'); if (m) m.remove(); try { doc.documentElement.classList.remove('rp-lock'); } catch (_) {} }
+    function fillRule(M) {
+        M.k = ruleKey(M.gk, M.all); M.rule = ruleOf(M.k);
+        if (!(M.rule.down.floor > 0)) M.rule.down.floor = suggestFloor(M.all);
+        if (!(M.rule.up.ceil > 0) && M.avg) M.rule.up.ceil = Math.round(M.avg * 1.15 / 50) * 50;
+    }
     function openModal(kind, g) {
         var nms = nmsOf(g); if (!nms.length) return;
         S.modal = { kind: kind, nms: nms, mode: 'one', val: '', target: '', confirm: false, busy: false, tab: 'p', all: nms.slice(), pick: {} };
         nms.forEach(function (nm) { S.modal.pick[nm] = true; });
         var gm = g && g !== 'sel' ? S.gmap[g] : null;
         if (gm && kind === 'price') {
-            S.modal.k = gm.k; S.modal.title = gm.title; S.modal.avg = gm.avg || 0; S.modal.rule = ruleOf(gm.k);
-            if (!(S.modal.rule.down.floor > 0)) S.modal.rule.down.floor = suggestFloor(nms);
-            if (!(S.modal.rule.up.ceil > 0) && gm.avg) S.modal.rule.up.ceil = Math.round(gm.avg * 1.15 / 50) * 50;
+            S.modal.gk = gm.k; S.modal.title = gm.title; S.modal.avg = gm.avg || 0; fillRule(S.modal);
             if (S.modal.tabHint) S.modal.tab = S.modal.tabHint;
         }
         var m = doc.getElementById('rp-modal');
@@ -823,9 +842,9 @@
                 if (full) { M.pick = {}; M.pick[pn] = true; } else if (M.pick[pn]) { if (cnt > 1) delete M.pick[pn]; } else M.pick[pn] = true;
                 M.confirm = false; paintModal(); return;
             }
-            if ((b = e.target.closest('[data-rt]'))) { var rk = b.getAttribute('data-rt'); M.rule[rk].on = !M.rule[rk].on; paintModal(); return; }
+            if ((b = e.target.closest('[data-rt]'))) { var rk = b.getAttribute('data-rt'); M.ruleDirty = true; M.rule[rk].on = !M.rule[rk].on; paintModal(); return; }
             if ((b = e.target.closest('[data-ru]'))) {
-                var pr = b.getAttribute('data-ru').split(':'), rr = M.rule[pr[0]], lim = RULE_LIM[pr[0]][pr[1]], dv = Number(pr[2]);
+                M.ruleDirty = true; var pr = b.getAttribute('data-ru').split(':'), rr = M.rule[pr[0]], lim = RULE_LIM[pr[0]][pr[1]], dv = Number(pr[2]);
                 var cur = rr[pr[1]]; if ((pr[1] === 'floor' || pr[1] === 'ceil') && !(cur > 0)) cur = Math.round((M.avg || 0) / 50) * 50;
                 rr[pr[1]] = Math.max(lim[0], Math.min(lim[1], cur + dv)); paintModal(); return;
             }
