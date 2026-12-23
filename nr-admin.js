@@ -412,12 +412,14 @@ var STATUS = { active: ['ok', 'активен'], pending: ['wn', 'ждёт од�
         return '<div class="nra-card nra-kv"><div><b class="' + (u && u.status === 'down' ? 'bad' : '') + '">' + (u ? (u.status === 'down' ? 'не отвечает' : 'работает') : '—') + '</b><small>сайт ' + (u && u.last_checked ? '· проверка ' + ago(u.last_checked) : '') + '</small></div><div><b>' + (e == null ? '—' : e) + '</b><small>ошибок в браузерах за сутки</small></div></div>';
     }
     function saveAlert(key, fields) {
-        var row = Object.assign({}, S.al[key] || { enabled: false }, fields);
+        var was = S.al[key], row = Object.assign({}, was || { enabled: false }, fields);
         S.al[key] = row; render();
         var rec = { key: key, enabled: !!row.enabled, threshold: row.threshold === '' ? null : row.threshold, value: row.value === '' ? null : row.value, updated_at: new Date().toISOString() };
         if (fields.value !== undefined) { row.value_at = rec.value_at = new Date().toISOString(); }
         sb.from('admin_alert_settings').upsert(rec).then(function (r) {
-            if (r.error) { toast('Не сохранилось: ' + (r.error.message || 'ошибка')); }
+            if (!r.error) return;
+            if (S.al[key] === row) { S.al[key] = was; render(); } // база не приняла: переключатель и порог снова прежние
+            toast('Не сохранилось: ' + (r.error.message || 'ошибка'));
         });
     }
 

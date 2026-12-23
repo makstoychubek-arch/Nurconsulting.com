@@ -103,6 +103,15 @@ test('оповещения: переключатель и порог сохра�
     assert.ok(after >= before + 2, 'настройки ушли в базу: ' + (after - before));
 });
 
+test('оповещения: база не приняла, переключатель возвращается и человек видит отказ', async ({ page }) => {
+    await page.route(/\/rest\/v1\/admin_alert_settings/, (r) => (r.request().method() === 'GET' ? r.fallback() : r.fulfill({ status: 400, json: { message: 'отказ базы' } })));
+    const on = () => page.evaluate(() => document.querySelector('button[data-alr="tokens"]').classList.contains('on')), was = await on();
+    await page.locator('button[data-alr="tokens"]').click();
+    await page.waitForFunction(() => /Не сохранилось/.test(document.body.innerText), null, { timeout: 5000 });
+    assert.strictEqual(await on(), was, 'переключатель вернулся');
+    await page.unroute(/\/rest\/v1\/admin_alert_settings/);
+});
+
 test('журнал показывает записи, а раздел «Система» показывает сайт и ошибки браузеров', async ({ page }) => {
     await page.locator('.nra-side button[data-sec="sys"]').click();
     await page.locator('.nra-tabs button[data-stab="log"]').click();

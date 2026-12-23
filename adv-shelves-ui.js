@@ -135,6 +135,8 @@
         var box = doc.createElement('div'); box.id = 'shv-detail'; box.className = 'shv-ov';
         function paint(items) {
             var ex = items.filter(function (x) { return x.action === 'exclude' || x.action === 'would_exclude'; });
+            var back = {}; items.forEach(function (x) { if (x.action === 'restore') { var k = x.nm_id + '|' + x.phrase, at = Date.parse(x.created_at); if (!(back[k] > at)) back[k] = at; } });
+            var isBack = function (x) { return back[x.nm_id + '|' + x.phrase] >= Date.parse(x.created_at); };
             var hour = ex.filter(function (x) { return Date.now() - Date.parse(x.created_at) < 3600 * 1000; }).length;
             var dry = isDry(r);
             box.innerHTML = '<div class="shv-dlg wide" role="dialog"><div class="shv-grab"></div>' +
@@ -148,7 +150,7 @@
                 '<button type="button" class="shv-b g" data-now="1">Проверить сейчас</button><button type="button" class="shv-b g" data-toggle="1">' + (r.enabled ? 'Пауза чистки' : 'Возобновить') + '</button></div>' +
                 '<h4>Журнал чистки</h4><div class="shv-log">' + (ex.length ? ex.slice(0, 40).map(function (x) {
                     return '<div class="shv-li"><div><span>' + esc(x.phrase) + '</span><small>' + new Date(x.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + (x.action === 'would_exclude' ? ' · пробно' : '') + '</small></div>' +
-                        (x.action === 'exclude' ? '<button type="button" class="shv-undo" data-undo="' + x.id + '" data-nm="' + x.nm_id + '" data-ph="' + esc(x.phrase) + '">Вернуть</button>' : '<span class="shv-tag">пробно</span>') + '</div>';
+                        (isBack(x) ? '<span class="shv-tag">возвращена</span>' : x.action === 'exclude' ? '<button type="button" class="shv-undo" data-undo="' + x.id + '" data-nm="' + x.nm_id + '" data-ph="' + esc(x.phrase) + '">Вернуть</button>' : '<span class="shv-tag">пробно</span>') + '</div>';
                 }).join('') : '<div class="shv-li mut">Пока ничего не исключали. Новые фразы появятся здесь.</div>') + '</div>' +
                 '<p class="shv-hint">Исключаются только поисковые фразы. Ставка и бюджет остаются как заданы. Возвращённые фразы сайт больше не трогает.</p></div>'; paintAllowed();
         }
@@ -256,7 +258,11 @@
             if (!res || res.error) throw new Error((res && res.error) || 'WB не принял');
             var r = rows[key(cab, adv)] || {}, keep = (r.keep_phrases || []).concat([phrase]);
             save(cab, adv, { keep_phrases: keep });
-            sb().from('adv_shelves_log').insert({ cabinet_id: cab, advert_id: Number(adv), nm_id: nm, phrase: phrase, action: 'restore' });
+            // без then запрос к базе не уходит вовсе: возврат фразы ни разу не попал в журнал
+            Promise.resolve(sb().from('adv_shelves_log').insert({ cabinet_id: cab, advert_id: Number(adv), nm_id: nm, phrase: phrase, action: 'restore' })).then(function (r2) {
+                if (r2 && r2.error) console.warn('[shelves] журнал:', r2.error.message);
+                logCache[key(cab, adv)] = null;
+            }, function () { /* журнал не главное, фраза уже возвращена */ });
             btn.textContent = 'Возвращена'; btn.classList.add('done');
             logCache[key(cab, adv)] = null;
         }).catch(function (e) { btn.disabled = false; btn.textContent = 'Вернуть'; toast('error', 'Фраза не вернулась', 'Попробуйте ещё раз. ' + ((e && e.message) || '')); });
