@@ -27,9 +27,11 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="0b2011e4b9">
+    <meta name="nr-build" content="a8390cffe8">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
-    <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
+    <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
+    /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
+    if(!localStorage.getItem('nr_rail_min')){var tm=matchMedia('(min-width:769px) and (max-width:1100px)'),tf=function(){if(!localStorage.getItem('nr_rail_min'))document.documentElement.classList.toggle('nr-rail-min',tm.matches)};tf();tm.addEventListener('change',tf)}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
     <script>try{var g=parseInt(localStorage.getItem('nr_glass'),10);if(isNaN(g))g=55;var t=g/100,st=document.documentElement.style;st.setProperty('--lgm-a',(.40+.52*t).toFixed(2));st.setProperty('--lgm-blur',Math.round(14+16*t)+'px')}catch(e){}</script>
     <script>
@@ -6115,12 +6117,12 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     </script>
 <link rel="stylesheet" href="/dist/content-factory.e90044b6a6.css">
 <link rel="stylesheet" href="/dist/nr-motion.e30021022c.css">
-<link rel="stylesheet" href="/dist/rnp-extra.a152b33e61.css">
+<link rel="stylesheet" href="/dist/rnp-extra.25fb60ae70.css">
 <link rel="stylesheet" href="/dist/ads-pulse.f9e582b861.css">
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.1df91558d4.css">
+<link rel="stylesheet" href="/dist/nr-mono.9b3f59cd42.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -8078,7 +8080,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js?v=447e2b3ed4"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.d53708964f.min.js"></script>
+<script src="/dist/rnp-module.88663bf9ec.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8195,15 +8197,15 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/rnp-plan-fact.f99db3cd66.min.js"></script>
 <script src="/dist/wb-formulas.67b6ad4046.min.js"></script>
 <script src="/dist/evidence-report.040b9b65db.min.js"></script>
-<script src="/dist/adv-shelves-ui.365a45749b.min.js"></script><script src="/dist/ads-command-center.fa1cd0f701.min.js"></script>
-<script src="/dist/ads-pulse.cce84b607b.min.js"></script>
+<script src="/dist/adv-shelves-ui.365a45749b.min.js"></script><script src="/dist/ads-command-center.6da2843f23.min.js"></script>
+<script src="/dist/ads-pulse.e10db91f83.min.js"></script>
 <script src="/dist/adv-controls.c6f92b0845.min.js"></script>
 <script src="/dist/adv-stats.a93bba8b35.min.js"></script>
 <script src="/dist/goods-catalog.29a1ffcc16.min.js"></script>
 <script src="/dist/giveaways.33bbe3258e.min.js"></script><script src="/dist/giveaway-sets.2c59f90625.min.js"></script>
 <script src="/dist/nr-xlsx.1c1fdb63a9.min.js"></script>
 <script src="/dist/viewer-mode.1752f24ace.min.js"></script>
-<script src="/dist/space-admin-ext.d78a66e8f5.min.js"></script>
+<script src="/dist/space-admin-ext.87304f9e78.min.js"></script>
 <script src="/dist/rnp-planning.c0e259ed6e.min.js"></script>
 <script src="/dist/giveaway-calc.011892844f.min.js"></script>
 <script src="/dist/alina-sandbox-ui.0ca35bec6a.min.js"></script>
@@ -8227,16 +8229,16 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-hints.6004b3f51f.min.js"></script>
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
 <script src="/dist/nr-motion.aebacc9f52.min.js"></script>
-<script src="/dist/nr-ui.485a0fcefa.min.js"></script>
+<script src="/dist/nr-ui.5d4f6ab1b6.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
 <script src="/dist/nr-analytics.d117a3d31d.min.js"></script><script src="/dist/nr-seasons.5630059a7b.min.js"></script><script src="/dist/nr-strip.8118dd556d.min.js"></script><script src="/dist/nr-prodorders.7506964471.min.js"></script><script src="/dist/nr-finrep.7647892247.min.js"></script><script src="/dist/nr-marking.af13859729.min.js"></script>
-<script src="/dist/rnp-prices.d00f3289b5.min.js"></script>
+<script src="/dist/rnp-prices.a8fbfbb623.min.js"></script>
 <script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.64c1075d6f.min.js"></script>
 <script src="/dist/nr-nav.15952e07d5.min.js"></script>
 <script src="/dist/nr-tariffs.549e9b4694.min.js"></script>
-<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a03f40a71c.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.0d062fae68.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
+<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a03f40a71c.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
 <script src="/dist/nr-foot.37771b34d0.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -8866,7 +8868,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 isStaff = false;
             }
         }
-        try { localStorage.setItem('nr_is_staff', isStaff ? '1' : '0'); } catch (_) {}
+        try { localStorage.setItem('nr_is_staff', isStaff ? '1' : '0'); } catch (_) {} window.NrQb?.sync();
         if (isStaff) document.documentElement.setAttribute('data-staff', '1');
         else document.documentElement.removeAttribute('data-staff');
         if (!isStaff && STAFF_ONLY_TABS.has(getCurrentActiveTab())) showTab('dashboard');

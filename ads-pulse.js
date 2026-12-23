@@ -1347,13 +1347,18 @@
         setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 50);
     }
 
+    /** «Скопировано» только если буфер действительно принял текст */
+    function copyText(v, okText) {
+        var no = function () { toast('Не удалось скопировать: ' + esc(v)); };
+        try { root.navigator.clipboard.writeText(v).then(function () { toast(okText); }, no); } catch (er) { no(); }
+    }
+
     /* ───────── события ───────── */
     function onClick(e) {
         var cpEl = e.target.closest && e.target.closest('.adm-cp');
         if (cpEl) {
             e.stopPropagation(); var v = String(cpEl.dataset.cp || '');
-            try { Promise.resolve(root.navigator.clipboard.writeText(v)).catch(function () {}); } catch (er) { /* без буфера */ }
-            toast('Скопировано ' + esc(v)); return;
+            copyText(v, 'Скопировано ' + esc(v)); return;
         }
         if (e.target.classList && e.target.classList.contains('adm-mo')) { var mk = (e.target.closest('.adm-row') || {}).dataset; if (mk && mk.key) { S.exp[mk.key] = false; patchRow(mk.key); return; } }
         // клик по затемнению вокруг окна кампании закрывает его
@@ -1394,7 +1399,7 @@
         else if (act === 'allowed') { var fa = findCamp(key); if (fa && root.AdvShelves && root.AdvShelves.openAllowed) root.AdvShelves.openAllowed(fa.cab.id, fa.camp.wbId); }
         else if (act === 'toggle') { holdOrder(); togglePause(key); }
         else if (act === 'rowmenu') { var dd = t.closest('.cw-dots'); dd.classList.toggle('open'); }
-        else if (act === 'copyid') { var idv = String(t.dataset.id || ''); try { Promise.resolve(root.navigator.clipboard.writeText(idv)).catch(function () {}); } catch (er) { /* без буфера */ } toast('Номер ' + esc(idv) + ' скопирован', null); }
+        else if (act === 'copyid') { var idv = String(t.dataset.id || ''); copyText(idv, 'Номер ' + esc(idv) + ' скопирован'); }
         else if (act === 'refill') { if (!t.disabled) refillFlow(key); }
         else if (act === 'limit') { var fl = findCamp(key); if (fl && !t.disabled) setLimitFlow(key, { on: !limitState(key, fl.camp).on }); }
         else if (act === 'carry') { var fc = findCamp(key); if (fc && !t.disabled) setLimitFlow(key, { carryOver: !limitState(key, fc.camp).carry }); }

@@ -5535,3 +5535,28 @@ html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box:has(.nrs), .fr
 
 /* Аналитика не загрузилась: сообщение и «Повторить» стоят в видимой части широкой таблицы (телефон) */
 html body .an2-t.an2-t:has(> .an2-empty) { min-width: 0; width: auto; }
+
+/* Товары: длинное название без пробелов переносится, а не ложится на фото (23 декабря 2026) */
+html body .rp-nm :is(b, .rp-catg) { overflow-wrap: anywhere; }
+
+/* РНП: длинные числа стоят целиком. Класс по длине ставит _numFitClass (rnp-module.js); в плашке под них меньше поля */
+html body .rnp-sheet-table td[data-hr] .rnp-hvs:has(.rnp-num--l, .rnp-num--xl, .rnp-num--p), html body .rnp-sheet-table.rnp-byart td[data-hr] .rnp-hvs { padding-inline: 2px !important; }
+html body .rnp-sheet-table .rnp-num--xl { font-size: 8.5px; letter-spacing: -.06em; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--l { font-size: 10.5px !important; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--xl { font-size: 9px !important; }
+@media (max-width: 768px) {
+  /* ДРР «13,3%» в крупной строке: знак % обрезался, соседние дни слипались */
+  html body .rnp-sheet-table tbody tr.rnp-row-big td:not(.rnp-cell-period) .rnp-num.rnp-num--p { font-size: 9.5px !important; }
+  /* «Заказы» и «Продажи» от тысячи («1 152») не влезали в день */
+  html body .rnp-sheet-table tbody tr.rnp-row-hero td:not(.rnp-cell-period) .rnp-num.rnp-num--p { font-size: 10.5px !important; letter-spacing: -.06em; }
+  html body .rnp-sheet-table td[data-hr] .rnp-hvs:has(.rnp-num--p) { padding-inline: 1px !important; letter-spacing: -.07em; }
+  html body .rnp-sheet-table td[data-hr] .rnp-num--m.rnp-num--p { font-size: 7.5px; letter-spacing: -.07em; }
+}
+
+/* Планшет (769–1100): цифры рекламы не наезжают на соседнюю карточку, таблица остатков в шапке артикула листается вбок, а не обрезается */
+@media (min-width: 769px) and (max-width: 1100px) {
+  html body #adv-view-ads .ads-hq-kpi { padding-inline: 12px !important; min-width: 0; }
+  html body #adv-view-ads .ads-hq-kpi-value { font-size: 16px !important; letter-spacing: -.04em; }
+  html body #adv-view-ads .ads-hq-kpi-label { white-space: nowrap; font-size: 9px !important; letter-spacing: 0 !important; }
+}
+@media (min-width: 769px) and (max-width: 1240px) { html body .rnp-head-wide { overflow-x: auto !important; scrollbar-width: none; } }

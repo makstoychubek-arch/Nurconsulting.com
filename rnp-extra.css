@@ -403,12 +403,10 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
 .rnp-byart-img { display: block; width: 36px; height: 48px; margin: 0 auto 3px; border-radius: 7px; object-fit: cover; }
 .rnp-byart-name { display: block; max-width: 74px; margin: 0 auto; font-size: 9.5px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 .rnp-byart-th.open .rnp-byart-name { white-space: normal; overflow: visible; word-break: break-all; }
-.rnp-byart .rnp-day-col { min-width: 78px; width: 78px; }
 .rnp-byart tr > td:last-child { background: color-mix(in srgb, var(--text-primary) 9%, var(--surface-solid, #fff)) !important; font-weight: 800; }
 .rnp-byart-total-th small { display: block; font-size: 9px; font-weight: 600; opacity: .8; }
 .rnp-byart-wrap { flex: 1 1 auto; min-height: 0; }
 .rnp-byart { table-layout: auto !important; width: max-content !important; min-width: 100%; }
-.rnp-byart .rnp-day-col { width: 78px !important; min-width: 78px !important; max-width: 78px !important; }
 .rnp-byart th.rnp-th-metric, .rnp-byart td.rnp-metric-col { position: sticky; left: 0; z-index: 7; background: var(--surface, #fff); min-width: 190px; width: 190px; }
 .rnp-byart th.rnp-byart-total-th, .rnp-byart tr > td:last-child { position: sticky; right: 0; z-index: 6; min-width: 96px; width: 96px; box-shadow: -1px 0 0 var(--border); }
 .rnp-byart .rnp-th-month-curr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; padding-left: 8px; }
@@ -425,7 +423,6 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
 }
 /* «Общее по артикулам»: масштаб как в РНП, без названий под фото */
 .rnp-byart { width: max-content !important; min-width: 0 !important; }
-.rnp-byart .rnp-day-col { width: 54px !important; min-width: 54px !important; max-width: 54px !important; }
 .rnp-byart-img { width: 38px; height: 50px; }
 .rnp-byart-name { display: none; position: absolute; left: 50%; transform: translateX(-50%); top: 100%; z-index: 30; max-width: none; white-space: nowrap; background: #15131f; color: #fff; padding: 3px 8px; border-radius: 7px; font-size: 11px; }
 .rnp-byart-th { position: relative; }
@@ -433,7 +430,8 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
 .rnp-byart th.rnp-th-metric, .rnp-byart td.rnp-metric-col { min-width: 150px; width: 150px; }
 .rnp-byart-wrap { padding-bottom: 6px; }
 /* «Общее по артикулам»: уже колонки, клик по фото — в РНП артикула, наведение — артикул продавца */
-.rnp-byart .rnp-day-col { width: 46px !important; min-width: 46px !important; max-width: 46px !important; }
+/* чуть шире дня в РНП: здесь суммы за весь период, в 46px сумма за период в плашке обрезалась («810 00» вместо «810 000») */
+.rnp-byart .rnp-day-col { width: calc(var(--rnp-day-w) + 6px) !important; min-width: calc(var(--rnp-day-w) + 6px) !important; max-width: calc(var(--rnp-day-w) + 6px) !important; }
 .rnp-byart-img { width: 34px; height: 45px; }
 .rnp-byart-th { cursor: pointer; }
 .rnp-byart-th:hover .rnp-byart-img { outline: 2px solid var(--accent); }

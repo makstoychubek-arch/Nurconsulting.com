@@ -7759,10 +7759,14 @@ const RNP = (() => {
         if (!s || s === '—') return 'rnp-num';
         const digits = s.replace(/\D/g, '').length;
         const n = Math.abs(parseFloat(s.replace(/\s/g, '').replace(',', '.')));
-        if (digits >= 7 || n >= 1e6) return 'rnp-num rnp-num--m';
+        // минус и лишний разряд («-482 900», «-1 931 600») не помещались и обрезались: чем длиннее, тем мельче
+        const len = s.length >= 10 ? ' rnp-num--xl' : s.length >= 8 ? ' rnp-num--l' : '';
+        if (digits >= 7 || n >= 1e6) return 'rnp-num rnp-num--m' + len;
+        if (len) return 'rnp-num' + len;
         // телефон: «100,0%» и «20,00%» (6 знаков) не помещаются в узкую колонку дня и обрезались справа
-        if (_isPhone() && s.length >= 6) return 'rnp-num rnp-num--m';
-        return 'rnp-num';
+        const pct = s.length >= 5 && (s.endsWith('%') || _isPhone()) ? ' rnp-num--p' : ''; // «13,3%», «-167,2%», на телефоне и «1 152»
+        if (_isPhone() && s.length >= 6) return 'rnp-num rnp-num--m' + pct;
+        return 'rnp-num' + pct;
     }
 
     // Телефон: узкие колонки дней. Целые от 10 000: «12к», «215к», «1,1м».
@@ -9982,7 +9986,8 @@ const RNP = (() => {
     const HM_DIR = { low: 'low', cost: 'low', high: 'high', margin: 'high', profit: 'high' };
     const AD_EFF_KEYS = new Set(['drr_pct', 'drr_sales_pct', 'ad_cpo', 'ad_roas']);
     const AD_MIN_SPEND = 50;
-    const _isSeriesCol = c => !c.isFuture && c.data && (c.type === 'day' || c.type === 'week' || c.type === 'month');
+    // «ИТОГ» в «По артикулам» не соревнуется с артикулами: сумма всех всегда «лучшая» и забирала бы метку себе
+    const _isSeriesCol = c => !c.isFuture && !c.isTotalCol && c.data && (c.type === 'day' || c.type === 'week' || c.type === 'month');
 
     // ─── Подсветка «хорошо / плохо» ───────────────────────────────────────────────
     // Стиль выбирает пользователь (Настройки РНП → Подсветка таблицы), по умолчанию «Чёрная таблетка».
@@ -10247,7 +10252,7 @@ const RNP = (() => {
         if (collapsed && sec.noHeader) return '';
 
         if (!_sectionRows(sec, art).length) return '';
-        const daySeries = cols.filter(c => (c.type === 'day' || c.type === 'month') && !c.isFuture);
+        const daySeries = cols.filter(c => (c.type === 'day' || c.type === 'month') && !c.isFuture && !c.isTotalCol);
 
         const rows = _sectionRows(sec, art).map(m => {
             const scaleFn = _scaleFn(m, cols);
@@ -10312,7 +10317,7 @@ const RNP = (() => {
                 }
                 if (m.key === 'op_expense' && isDay && !col.byArt && !_activeGroup) {
                     const ev = _opxSum(art, col);
-                    return `<td class="${cls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}><button type="button" class="rnp-opx${ev ? '' : ' z'}" onclick="RNP.openExpense(${art.nm_id},'${col.colKey}')" aria-label="Внести расход ${col.colKey}">${ev ? _fmt(ev, 'som') : '+'}</button></td>`;
+                    return `<td class="${cls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}><button type="button" class="rnp-opx${ev ? '' : ' z'}" onclick="RNP.openExpense(${art.nm_id},'${col.colKey}')" aria-label="Внести расход ${col.colKey}">${ev ? _fitNum(_fmt(ev, 'som')) : '+'}</button></td>`;
                 }
                 let val = d ? d[m.key] : null;
                 if (m.expense) { const ev = _opxSum(art, col); val = m.key === 'op_expense' ? ev : (d ? (Number(d.profit) || 0) - ev : null); }
