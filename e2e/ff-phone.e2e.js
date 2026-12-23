@@ -29,6 +29,25 @@ const tables = {
         assert.deepStrictEqual(t.btn, ['openpay', 'openextra']);
         assert.ok(t.w > 300, 'карточка во всю ширину: ' + t.w);
         if (process.env.SHOT) { await page.evaluate(() => document.querySelector('#nr-md .nmd-ffc').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOT }); }
+        // Внесли оплату по ошибке и сразу удалили, не закрывая окно: запись уходит из базы (раньше уходил временный номер, и база отказывала)
+        const db = []; let bad = 0;
+        await page.route(/\/rest\/v1\/ff_ledger/, async (r) => {
+            const q = r.request(), u = new URL(q.url());
+            if (q.method() === 'POST') { await new Promise((ok) => setTimeout(ok, 700)); const x = Object.assign({ id: 'real-' + (db.length + 1) }, JSON.parse(q.postData())); db.push(x); return r.fulfill({ status: 201, json: { id: x.id } }); }
+            if (q.method() === 'DELETE') { const id = u.searchParams.get('id').slice(3), i = db.findIndex((x) => x.id === id); if (i < 0) { bad++; return r.fulfill({ status: 400, json: { message: 'invalid input syntax for type uuid' } }); } db.splice(i, 1); return r.fulfill({ status: 204, body: '' }); }
+            return r.fulfill({ json: db });
+        });
+        const confirmDel = async () => { await page.click('#ffm-ov [data-ff="lgdel"]'); await page.locator('.nru-dlg button').last().click(); };
+        for (const wait of [1500, 0]) { // запись уже сохранилась; ещё сохраняется
+            await page.evaluate((c) => { Object.assign(NrFF._S, { db: supabase, cab: c, from: activeDateFrom, to: activeDateTo }); NrFF.openModal(); }, CAB);
+            await page.fill('#ffl-amt', '500'); await page.selectOption('#ffl-cur', 'rub'); await page.click('#ffm-ov [data-ff="lgadd"]');
+            assert.strictEqual(await page.inputValue('#ffl-amt'), '', 'после записи поле чистое'); await page.fill('#ffl-note', 'забор груза'); await page.fill('#ffl-date', '2026-12-01');
+            await page.waitForSelector('#ffm-ov [data-ff="lgdel"]'); await page.waitForTimeout(wait);
+            await confirmDel(); await page.waitForTimeout(1500);
+            assert.deepStrictEqual([await page.inputValue('#ffl-note'), await page.inputValue('#ffl-date')], ['забор груза', '2026-12-01'], 'набранное не пропало, пока обновлялись цифры');
+            assert.deepStrictEqual([db.length, bad, await page.locator('#ffm-ov [data-ff="lgdel"]').count()], [0, 0, 0], 'запись удалена из базы и с экрана, пауза ' + wait);
+            await page.click('#ffm-ov [data-ff="ffclose"]');
+        }
         assert.deepStrictEqual(errs, [], 'нет ошибок страницы: ' + errs.join('|'));
         console.log('e2e телефон: карточка «Долг ФФ» в дашборде, все проверки прошли');
     } finally { await browser.close(); srv.close(); }
