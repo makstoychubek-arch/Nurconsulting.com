@@ -233,6 +233,31 @@ test('перезапуск без выбранной РК не стартует'
     assert.ok(!(await page.evaluate(() => allABTests.some((t) => t.nm_id == 296556347 && t.status === 'active'))), 'без РК тест не создан');
 });
 
+test('смена фото: отказ базы не теряется, запись повторяется сама; WB отказал, минуты не трогаем', async ({ page }) => {
+    const sent = []; let down = true, wb = false;
+    await page.route(/\/rest\/v1\/ab_test(s|_variants)\?/, (r) => {
+        const q = r.request(), u = q.url();
+        if (q.method() === 'GET' && /[?&]id=eq\.ab1/.test(u)) return r.fulfill({ json: TESTS.filter((t) => t.id === 'ab1') });
+        if (q.method() === 'GET' && /test_id=eq\.ab1/.test(u)) return r.fulfill({ json: VARIANTS.filter((v) => v.test_id === 'ab1') });
+        if (q.method() !== 'PATCH') return r.fallback();
+        sent.push({ v: /_variants/.test(u), u, b: JSON.parse(q.postData()), ok: !down });
+        return down ? r.fulfill({ status: 400, json: { message: 'сбой' } }) : r.fulfill({ status: 204, body: '' });
+    });
+    await page.route(/functions\/v1\/wb-proxy/, (r) => (JSON.parse(r.request().postData() || '{}').action === 'media_save' ? r.fulfill({ json: wb ? { error: false } : { errorText: 'WB отказал' } }) : r.fallback()));
+    const spin = () => page.evaluate(() => { NrAbRot.wait = 400; return doClientRotation('ab1', { force: true }); });
+    let asked = 0; page.on('request', (q) => { if (/media_save/.test(q.postData() || '')) asked++; });
+    assert.strictEqual(await spin(), false);
+    assert.strictEqual(asked, 1, 'WB спросили');
+    assert.strictEqual(sent.filter((x) => x.v).length, 0, 'WB не принял фото: варианты в базе не меняются');
+    wb = true; assert.strictEqual(await spin(), true);
+    assert.ok(sent.length >= 3 && sent.every((x) => !x.ok), 'первые записи отклонены');
+    down = false; await page.waitForTimeout(1500);
+    const good = sent.filter((x) => x.ok), adv = good.find((x) => !x.v);
+    assert.ok(adv && adv.b.rotation_count >= 1 && /status=eq\.active/.test(adv.u), 'смена записана повтором и не включает остановленный тест: ' + JSON.stringify(good));
+    assert.ok(good.some((x) => x.v && x.b.minutes_active), 'минуты записаны');
+    assert.strictEqual(good.filter((x) => x.b.is_currently_on_wb === true).length, 1, 'метка «сейчас на WB» у одного варианта');
+});
+
 (async () => {
     const srv = await serve();
     const base = 'http://127.0.0.1:' + srv.address().port;
