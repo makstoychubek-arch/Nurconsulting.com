@@ -73,6 +73,25 @@ test('«Полки»: в «Пульте» у кампании метка с чи
     assert.ok(/\bp1\b/.test(pos), 'у кампании с чисткой полок ползунок на «1», «A» не горит: ' + pos);
 });
 
+test('«Полки»: возвращённая фраза попадает в журнал и больше не предлагается к возврату', async ({ page }) => {
+    const wb = String(CAMPS[0][0]), log = [{ id: 1, nm_id: 5, phrase: 'куртка', action: 'exclude', impressions: 1, created_at: new Date(Date.now() - 6e5).toISOString() }];
+    await page.route(/\/rest\/v1\/adv_shelves_log/, (r) => {
+        const q = r.request(); if (q.method() === 'GET') return r.fulfill({ json: log });
+        log.unshift({ id: 2, created_at: new Date().toISOString(), ...JSON.parse(q.postData()) }); return r.fulfill({ status: 201, body: '' });
+    });
+    await page.route(/functions\/v1\/wb-proxy/, (r) => (/adv_cluster_minus/.test(r.request().postData() || '') ? r.fulfill({ json: { ok: true } }) : r.fallback()));
+    const slot = '.shv-slot[data-shv-adv="' + wb + '"] [data-shv-open]';
+    await page.waitForSelector(slot, { state: 'attached' });
+    const show = () => page.evaluate((s) => document.querySelector(s).click(), slot);
+    await show(); await page.click('#shv-detail [data-undo]');
+    await page.waitForFunction(() => /Возвращена/.test(document.querySelector('#shv-detail').innerText), null, { timeout: 5000 });
+    await page.waitForTimeout(300);
+    assert.ok(log[0].action === 'restore' && log[0].phrase === 'куртка' && log[0].nm_id === 5, 'возврат записан в журнал: ' + JSON.stringify(log[0]));
+    await page.waitForTimeout(2200); await show();
+    await page.waitForFunction(() => /возвращена/.test(document.querySelector('#shv-detail .shv-log').innerText), null, { timeout: 5000 });
+    assert.strictEqual(await page.locator('#shv-detail [data-undo]').count(), 0, 'кнопки «Вернуть» у возвращённой фразы нет');
+});
+
 test('«Пауза» по кампании: статус на экране меняется сразу, WB догоняет в фоне', async ({ page, calls }) => {
     // в режиме «Только активные» поставленная на паузу строка уходит из списка; проверяем статус в полном списке
     await page.evaluate(() => document.querySelector('.adm-sw.on')?.click());
