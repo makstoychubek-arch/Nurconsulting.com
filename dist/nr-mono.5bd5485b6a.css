@@ -5547,6 +5547,8 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--xl { font-s
 @media (max-width: 768px) {
   /* ДРР «13,3%» в крупной строке: знак % обрезался, соседние дни слипались */
   html body .rnp-sheet-table tbody tr.rnp-row-big td:not(.rnp-cell-period) .rnp-num.rnp-num--p { font-size: 9.5px !important; }
+  /* «Заказы» и «Продажи» от тысячи («1 152») не влезали в день */
+  html body .rnp-sheet-table tbody tr.rnp-row-hero td:not(.rnp-cell-period) .rnp-num.rnp-num--p { font-size: 10.5px !important; letter-spacing: -.06em; }
   html body .rnp-sheet-table td[data-hr] .rnp-hvs:has(.rnp-num--p) { padding-inline: 1px !important; letter-spacing: -.07em; }
   html body .rnp-sheet-table td[data-hr] .rnp-num--m.rnp-num--p { font-size: 7.5px; letter-spacing: -.07em; }
 }

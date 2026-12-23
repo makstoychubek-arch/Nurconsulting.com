@@ -7764,7 +7764,7 @@ const RNP = (() => {
         if (digits >= 7 || n >= 1e6) return 'rnp-num rnp-num--m' + len;
         if (len) return 'rnp-num' + len;
         // телефон: «100,0%» и «20,00%» (6 знаков) не помещаются в узкую колонку дня и обрезались справа
-        const pct = s.length >= 5 && s.endsWith('%') ? ' rnp-num--p' : ''; // «13,3%», «-167,2%»
+        const pct = s.length >= 5 && (s.endsWith('%') || _isPhone()) ? ' rnp-num--p' : ''; // «13,3%», «-167,2%», на телефоне и «1 152»
         if (_isPhone() && s.length >= 6) return 'rnp-num rnp-num--m' + pct;
         return 'rnp-num' + pct;
     }
