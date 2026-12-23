@@ -884,7 +884,7 @@
 
     async function saveWeek(nm, week, raw, silent) {
         var col = st.metric;
-        var t = String(raw == null ? '' : raw).trim().replace(',', '.');
+        var t = String(raw == null ? '' : raw).replace(/\s/g, '').replace(',', '.');
         var val = t === '' ? null : Number(t);
         if (t !== '' && !Number.isFinite(val)) return false;
         var now = new Date().toISOString();

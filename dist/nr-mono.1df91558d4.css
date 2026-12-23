@@ -1436,7 +1436,7 @@ html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, 
 @media (prefers-reduced-transparency: reduce) { html { --lgm-a: .96; --lgm-blur: 0px; } }
 /* Настоящие модальные окна (dialog, popover): фон слегка притемнён, стекло у самого окна. Тосты (.nru-wrap) и подсказки фон не закрывают */
 html body :is(dialog:modal, .abw[popover], .adp2-ov[popover], .adp2-body[popover])::backdrop { background: rgba(10, 10, 12, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-html body :is(dialog:modal, .abw[popover]) { background-color: rgba(var(--lgm-tint), var(--lgm-a)) !important; -webkit-backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important; backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important; border: 1px solid var(--lgm-edge) !important; box-shadow: inset 1px 1px 1px var(--lgm-hi), inset -1px -1px 1px var(--lgm-lo), 0 24px 70px var(--lgm-sh) !important; }
+html body :is(dialog:modal, .abw[popover], .gs-veil > .gs-modal) { background-color: rgba(var(--lgm-tint), var(--lgm-a)) !important; -webkit-backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important; backdrop-filter: blur(var(--lgm-blur)) saturate(1.7) !important; border: 1px solid var(--lgm-edge) !important; box-shadow: inset 1px 1px 1px var(--lgm-hi), inset -1px -1px 1px var(--lgm-lo), 0 24px 70px var(--lgm-sh) !important; }
 html body :is(.nru-wrap, .nh-pop)[popover]::backdrop { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ===== Единое наведение на карточки: подъём на 1px и контур темнеет до основного цвета (у карточек с чёрным контуром остаётся чёрным), без тени (владелец, 13 ноября 2026) ===== */
@@ -3317,8 +3317,8 @@ html body .gs-wrap .gs-pill.on { background: var(--accent, #0b0b0b); color: var(
 html body .gs-wrap input.gs-search, html body .gs-veil input.gs-field { border: 1px solid var(--border-strong, var(--border)); background: transparent; box-shadow: none; border-radius: 14px; padding: 8px 12px; width: 100%; height: auto; }
 html body .gs-search { max-width: 200px; }
 /* окна */
-html body .gs-veil { position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,.28); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 16px; overflow: auto; }
-html body .gs-modal { width: min(720px, 100%); background: var(--surface-solid); border: 1px solid var(--border-strong, var(--border)); border-radius: 26px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+html body .gs-veil { position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,.28); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; justify-content: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px; overflow: auto; }
+html body .gs-modal { margin: auto; width: min(720px, 100%); background: var(--surface-solid); border: 1px solid var(--border-strong, var(--border)); border-radius: 26px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
 html body .gs-modal h3 { margin: 0; font-size: 20px; font-weight: 900; }
 html body .gs-field-w { display: flex; flex-direction: column; gap: 6px; }
 html body .gs-arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; max-height: 300px; overflow: auto; }

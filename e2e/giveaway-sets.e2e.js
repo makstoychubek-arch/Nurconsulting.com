@@ -123,7 +123,8 @@ const baseTables = (sets) => ({
         });
         await page.waitForTimeout(2500); // сайт несколько секунд помнит ответ на тот же запрос
         await page.evaluate((cab) => { window.NrGiveawaySets._reset(); return window.NrGiveawaySets.show({ host: document.getElementById('nr-ads-give'), supabase, cabinetId: cab }); }, CAB);
-        await page.click('#nr-ads-give [data-open]');
+        // Раздача могла открыться сама (сайт помнит место), тогда карточки списка нет
+        await page.waitForSelector('#nr-ads-give :is([data-open], [data-tab="rows"])'); if (await page.locator('#nr-ads-give [data-open]').count()) await page.click('#nr-ads-give [data-open]');
         await page.click('#nr-ads-give [data-tab="rows"]');
         await page.waitForSelector('#nr-ads-give tr[data-r="r1"]', { timeout: 6000 }).catch(async (e) => { console.log((await page.evaluate(() => document.getElementById('nr-ads-give').innerText)).slice(0, 900)); throw e; });
         const cell = page.locator('#nr-ads-give tr[data-r="r1"] input[data-k="tg_link"]');
@@ -136,6 +137,15 @@ const baseTables = (sets) => ({
         assert.ok(await until(async () => (await page.inputValue(day)) === '5'), 'график вернулся к 5');
         assert.ok(await page.evaluate((c) => !/:9[,}]/.test(JSON.stringify(JSON.parse(localStorage.getItem('nr_gs_' + c)).sets[0].schedule)), CAB), 'в памяти устройства тоже 5');
         console.log('ok   отказ базы возвращает прежние строку и график');
+        // Окно раздачи закрывает весь экран: шапка и меню под фоном, окно по центру
+        for (const w of [390, 1400]) {
+            await page.setViewportSize({ width: w, height: 844 }); await page.click('#nr-ads-give [data-act="settings"]');
+            const v = await page.evaluate(() => { const r = document.querySelector('.gs-veil').getBoundingClientRect(), m = document.querySelector('.gs-modal').getBoundingClientRect(); return { full: r.x === 0 && r.y === 0 && r.width === innerWidth && r.height === innerHeight, top: document.elementFromPoint(innerWidth / 2, 6).className, low: document.elementFromPoint(innerWidth / 2, innerHeight - 4).className, mid: Math.abs(m.left + m.width / 2 - innerWidth / 2) < 9 }; });
+            assert.deepStrictEqual(v, { full: true, top: 'gs-veil on', low: 'gs-veil on', mid: true }, 'окно на ширине ' + w + ': ' + JSON.stringify(v));
+            await page.keyboard.press('Escape'); assert.strictEqual(await page.locator('.gs-veil').count(), 0, 'Esc закрывает');
+        }
+        await page.setViewportSize({ width: 1280, height: 900 });
+        console.log('ok   окно раздачи закрывает весь экран на телефоне и ПК');
         // Набор подряд: Tab ведёт в следующую клетку графика, а пришедшие данные не стирают набранное
         await page.unrouteAll({ behavior: 'ignoreErrors' });
         const where = () => page.evaluate(() => { const x = document.activeElement; return x && x.classList.contains('gs-num') ? x.dataset.d : (x && x.tagName) || ''; });

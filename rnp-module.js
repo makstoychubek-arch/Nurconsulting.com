@@ -11330,7 +11330,9 @@ const RNP = (() => {
         if (!art || !_db || !_cab) return;
         const column = PLAN_KEY_TO_COLUMN[key];
         if (!column) return;
-        const num = val === '' ? null : (parseFloat(val) || 0);
+        // «15 000» и «1,5» пишут руками: без очистки parseFloat брал только «15» и «1»
+        const raw = String(val == null ? '' : val).replace(/\s/g, '').replace(',', '.');
+        const num = raw === '' ? null : (parseFloat(raw) || 0);
 
         if (!_planCache[nmId]) _planCache[nmId] = {};
         const was = (_planCache[nmId][colKey] || {})[column], cache = _planCache;
