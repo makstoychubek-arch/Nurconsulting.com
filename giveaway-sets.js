@@ -193,7 +193,7 @@
     function saveRow(r, was) {
         var sent = r.data, undo = function () {
             if (r.data !== sent) return; // человек уже вписал другое, его правка сохраняется следом
-            r.data = was; if (state.rows.indexOf(r) >= 0) { saveRowsCache(); paint(); }
+            r.data = was; if (state.rows.indexOf(r) >= 0) { saveRowsCache(); paintFresh(); }
         };
         return state.sb.from('giveaway_set_rows').update({ data: r.data }).eq('id', r.id).then(function (res) { if (res && res.error) { undo(); toast('error', 'Раздачи', 'Строка не сохранилась: ' + res.error.message); } }, function () { undo(); toast('error', 'Раздачи', 'Нет связи, строка не сохранилась.'); });
     }
@@ -367,8 +367,27 @@
         if (h > 360) w.style.height = h + 'px';
     }
     if (root.addEventListener) root.addEventListener('resize', function () { if (state.active) fitHeight(); });
+    /** Человек сейчас набирает в поле раздачи (значение ещё не сохранено) или выбирает из списка. */
+    function typing() {
+        var a = root.document && root.document.activeElement;
+        if (!a || !state.host || !state.host.contains(a)) return false;
+        return a.isContentEditable || a.tagName === 'SELECT' || (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio)$/.test(a.type) && a.value !== a.defaultValue);
+    }
+    /** Перерисовка от пришедших данных: пока человек набирает, ждём, иначе набранное стирается (focusout дорисует). */
+    function paintFresh() { if (typing()) { state.later = true; return; } paint(); }
+    /** После правки ячейки: сначала браузер переводит фокус (Tab, нажатие на другую ячейку), потом рисуем. */
+    function paintSoon() { setTimeout(function () { var a = root.document.activeElement; if (a && a.tagName === 'SELECT') paint(); else paintFresh(); }, 0); }
+    /** Адрес поля, по которому находим его после перерисовки. */
+    function fieldSel(a) {
+        if (!a || !state.host.contains(a) || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return '';
+        var tr = a.closest('tr[data-r]'), q = tr ? 'tr[data-r="' + tr.dataset.r + '"] ' : '';
+        var at = Array.prototype.filter.call(a.attributes, function (x) { return x.name.indexOf('data-') === 0; }).map(function (x) { return '[' + x.name + '="' + root.CSS.escape(x.value) + '"]'; }).join('');
+        return at ? q + a.tagName.toLowerCase() + at : '';
+    }
     function paint() {
         if (!state.host) return;
+        state.later = false;
+        var act = root.document && root.document.activeElement, fs = act ? fieldSel(act) : '';
         var sc = state.host.querySelector('.gs-sheet'), sx = sc ? sc.scrollLeft : 0, sy = sc ? sc.scrollTop : 0;
         var rw = state.host.querySelector('.gs-rows'), rx = rw ? rw.scrollLeft : 0, ry = rw ? rw.scrollTop : 0;
         var ds = state.host.querySelector('[data-days]'), dx = ds ? ds.scrollLeft : -1;
@@ -378,6 +397,7 @@
         var rw2 = state.host.querySelector('.gs-rows'); if (rw2 && state.rowsLoaded) { rw2.scrollLeft = rx; rw2.scrollTop = ry; }
         var ds2 = state.host.querySelector('[data-days]');
         if (ds2) { if (dx >= 0) ds2.scrollLeft = dx; var onp = ds2.querySelector('.gs-pill.on'); if (onp && (onp.offsetLeft < ds2.scrollLeft || onp.offsetLeft + onp.offsetWidth > ds2.scrollLeft + ds2.clientWidth)) ds2.scrollLeft = Math.max(0, onp.offsetLeft - ds2.clientWidth / 2 + onp.offsetWidth / 2); }
+        var fe = fs && state.host.querySelector(fs); if (fe) { fe.focus({ preventScroll: true }); try { if (fe.select) fe.select(); } catch (e) { /* не текст */ } }
         headTitle();
         fitHeight();
     }
@@ -391,7 +411,7 @@
         state.cur = s; state.rows = cached || []; state.rowsLoaded = Boolean(cached);
         if (!restore) { state.tab = 'graph'; state.day = ''; state.q = ''; }
         saveView(); paint();
-        loadArticles().then(function () { if (state.cur === s && state.tab === 'calc') paint(); });
+        loadArticles().then(function () { if (state.cur === s && state.tab === 'calc') paintFresh(); });
         var before = JSON.stringify(state.rows);
         var freshOk = false;
         try { var fresh = await loadRows(s.id); if (state.cur === s) { state.rows = fresh; freshOk = true; } } catch (e) { if (state.cur === s) toast('error', 'Раздачи', 'Строки не загрузились: ' + e.message); }
@@ -401,12 +421,12 @@
         void freshOk;
         state.rowsLoaded = true;
         saveRowsCache();
-        if (state.cur === s && (JSON.stringify(state.rows.map(function (r) { return { id: r.id, set_id: r.set_id, pos: r.pos, data: r.data }; })) !== before || !cached)) paint();
+        if (state.cur === s && (JSON.stringify(state.rows.map(function (r) { return { id: r.id, set_id: r.set_id, pos: r.pos, data: r.data }; })) !== before || !cached)) paintFresh();
     }
     function newModal() {
         state.modal = { type: 'create', name: 'Новая раздача', sel: {} };
         paint();
-        loadArticles().then(function () { paint(); });
+        loadArticles().then(paintFresh);
     }
     async function createSet() {
         var m = state.modal; if (!m) return;
@@ -452,7 +472,7 @@
         var t = ev.target, a = t.closest && t.closest('[data-act],[data-open],[data-tab],[data-day],[data-pick],[data-addart],[data-delc]');
         if (!a) { var mn = state.host.querySelector('#gs-menu'); if (mn) mn.classList.remove('on'); return; }
         if (a.dataset.open) return openSet(a.dataset.open);
-        if (a.dataset.tab) { state.tab = a.dataset.tab; saveView(); paint(); if (state.tab === 'calc') loadArticles().then(function () { if (state.tab === 'calc') paint(); }); return; }
+        if (a.dataset.tab) { state.tab = a.dataset.tab; saveView(); paint(); if (state.tab === 'calc') loadArticles().then(function () { if (state.tab === 'calc') paintFresh(); }); return; }
         if (a.dataset.day) { state.day = a.dataset.day; saveView(); paint(); return; }
         if (a.dataset.pick) { var m = state.modal, id = a.dataset.pick, art = state.arts.filter(function (x) { return String(x.nm_id) === String(id); })[0]; if (!m || !art) return; if (m.sel[id]) delete m.sel[id]; else if (Object.keys(m.sel).length < 10) m.sel[id] = { qty: 10, price: art.price || '', comm: 25 }; paint(); return; }
         if (a.dataset.addart) { var ar = state.arts.filter(function (x) { return String(x.nm_id) === a.dataset.addart; })[0]; if (ar && state.cur) { var calc = (state.cur.calc || []).concat([calcLineFor(ar)]); saveSet({ calc: calc }, true); paint(); } return; }
@@ -497,17 +517,17 @@
         if (t.classList.contains('gs-num')) {
             var b = +t.dataset.b, d = t.dataset.d, blocks = JSON.parse(JSON.stringify(s.schedule.blocks));
             var raw = String(t.value).trim(); if (raw === '') delete blocks[b].counts[d]; else blocks[b].counts[d] = Math.max(0, parseInt(raw, 10) || 0);
-            saveSet({ schedule: { blocks: blocks } }); paint(); return;
+            saveSet({ schedule: { blocks: blocks } }); paintSoon(); return;
         }
         if (t.classList.contains('gs-key')) { var bl = JSON.parse(JSON.stringify(s.schedule.blocks)); bl[+t.dataset.b].key = t.value.trim(); saveSet({ schedule: { blocks: bl } }); return; }
         if (t.classList.contains('gs-in')) {
             var i = +t.dataset.c, k = t.dataset.k, calc = JSON.parse(JSON.stringify(s.calc || [])), val = num(t.value);
-            calc[i][k] = (k === 'spp' || k === 'comm' || k === 'cb') ? val / 100 : val; saveSet({ calc: calc }); paint(); return;
+            calc[i][k] = (k === 'spp' || k === 'comm' || k === 'cb') ? val / 100 : val; saveSet({ calc: calc }); paintSoon(); return;
         }
         if (t.classList.contains('gs-cell') || t.classList.contains('gs-sel')) {
             var tr = t.closest('tr'), row = state.rows.filter(function (r) { return r.id === (tr && tr.dataset.r); })[0]; if (!row) return;
             var rowWas = row.data; row.data = Object.assign({}, row.data); if (t.value === '') delete row.data[t.dataset.k]; else row.data[t.dataset.k] = t.value;
-            saveRow(row, rowWas); saveRowsCache(); if (t.dataset.k === 'status' || t.dataset.k === 'tg_link') paint(); return;
+            saveRow(row, rowWas); saveRowsCache(); if (t.dataset.k === 'status' || t.dataset.k === 'tg_link') paintSoon(); return;
         }
     }
     function onInput(ev) {
@@ -521,6 +541,7 @@
             var nm = String(t.value != null && t.tagName === 'INPUT' ? t.value : (t.textContent || '')).replace(/\s+/g, ' ').trim() || 'Раздача';
             if (nm !== state.cur.name) { saveSet({ name: nm }, true); }
         }
+        if (state.later) paintSoon();
     }
     function onKey(ev) {
         var t = ev.target;
@@ -559,7 +580,7 @@
         if (c && changed) { state.sets = c.sets; state.legacy = !!c.legacy; state.loading = true; }
         // После обновления страницы (F5) остаёмся в той же раздаче, на том же листе и дне (владелец, 30 ноября 2026)
         var v = changed || !state.cur ? readView() : null;
-        if (v && v.id && !state.cur && setOf(v.id)) { state.tab = v.tab || 'graph'; state.day = v.day || ''; paint(); openSet(v.id, true); } else paint();
+        if (v && v.id && !state.cur && setOf(v.id)) { state.tab = v.tab || 'graph'; state.day = v.day || ''; paint(); openSet(v.id, true); } else if (changed) paint(); else paintFresh();
         try { await loadSets(); } catch (e) { if (state.cab !== opts.cabinetId) return; state.loading = false; state.err = true; state.reload = function () { show(opts); }; paint(); return; }
         if (state.cab !== opts.cabinetId) return;
         state.err = false;
@@ -567,7 +588,7 @@
         if (!state.active) return;
         if (!state.cur) { var v2 = readView(); if (v2 && v2.id && setOf(v2.id)) { state.tab = v2.tab || 'graph'; state.day = v2.day || ''; openSet(v2.id, true); return; } }
         if (state.cur) { var again = setOf(state.cur.id); if (again) state.cur = again; else { state.cur = null; saveView(); } }
-        paint();
+        paintFresh();
     }
     function hide() { state.active = false; headTitle(); if (root.NrGiveaways && root.NrGiveaways.hide) { try { root.NrGiveaways.hide(); } catch (e) { /* нет */ } } }
 

@@ -136,6 +136,21 @@ const baseTables = (sets) => ({
         assert.ok(await until(async () => (await page.inputValue(day)) === '5'), 'график вернулся к 5');
         assert.ok(await page.evaluate((c) => !/:9[,}]/.test(JSON.stringify(JSON.parse(localStorage.getItem('nr_gs_' + c)).sets[0].schedule)), CAB), 'в памяти устройства тоже 5');
         console.log('ok   отказ базы возвращает прежние строку и график');
+        // Набор подряд: Tab ведёт в следующую клетку графика, а пришедшие данные не стирают набранное
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        const where = () => page.evaluate(() => { const x = document.activeElement; return x && x.classList.contains('gs-num') ? x.dataset.d : (x && x.tagName) || ''; });
+        const next = await page.evaluate((q) => { const l = [...document.querySelectorAll('#nr-ads-give .gs-num')]; return l[l.indexOf(document.querySelector(q)) + 1].dataset.d; }, day);
+        await page.click(day); await page.keyboard.press('Control+A'); await page.keyboard.type('7'); await page.keyboard.press('Tab'); await page.waitForTimeout(80);
+        assert.strictEqual(await where(), next, 'после Tab курсор в следующей клетке');
+        await page.keyboard.type('4');
+        const base = await page.evaluate((c) => JSON.parse(localStorage.getItem('nr_gs_' + c)).sets, CAB);
+        await page.route(/rest\/v1\/giveaway_sets/, (r) => (r.request().method() === 'GET' ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(base) }) : r.fallback()));
+        await page.evaluate((c) => NrGiveawaySets.show({ host: document.getElementById('nr-ads-give'), supabase, cabinetId: c }), CAB); await page.waitForTimeout(500);
+        const nx = '#nr-ads-give .gs-num[data-d="' + next + '"]';
+        assert.strictEqual(await where(), next, 'курсор остался'); assert.strictEqual(await page.inputValue(nx), '4', 'набранное не стёрто');
+        await page.keyboard.press('Tab'); await page.waitForTimeout(80);
+        assert.strictEqual(await page.inputValue(nx), '4', 'и сохранено');
+        console.log('ok   набор в графике подряд: курсор и набранное на месте');
         assert.deepStrictEqual(env.errors.filter((e) => !/404|400|favicon/.test(e)), [], 'в консоли нет ошибок');
         console.log('e2e «Раздачи карточками»: все проверки прошли');
     } finally { await browser.close(); srv.close(); }
