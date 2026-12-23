@@ -15,7 +15,7 @@ const tables = {
     const srv = await serve();
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
-        const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 30, tables, rpcs: { is_super_admin: true } });
+        const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 30, tables, rpcs: { is_super_admin: true, nr_pack_rows: { cols: ['id'], rows: [], n: 0, h: '0' }, nr_pack_version: { n: 0, h: '0' } } });
         const { page } = env;
         const packed = [];
         page.on('request', (r) => { const m = /\/rest\/v1\/rpc\/(nr_pack_[a-z_]+)/.exec(r.url()); if (m) { let b = ''; try { b = r.postData() || ''; } catch (e) { /* ок */ } packed.push(m[1] + ' ' + b.slice(0, 200)); } });
@@ -23,11 +23,11 @@ const tables = {
         // прогрев стартует через ~5 секунд после загрузки, когда браузер свободен
         await page.waitForFunction(() => window.RNP_prewarm, null, { timeout: 15000 });
         await page.waitForTimeout(9000);
+        assert.strictEqual(await page.evaluate(() => window.currentCabinetId), CAB, 'первый заход: выбранный кабинет видят все модули');
         const tabs = await page.evaluate(() => ({ rnpActive: document.getElementById('tab-rnp').classList.contains('active'), card: document.querySelectorAll('.nrl-card').length }));
         assert.strictEqual(tabs.rnpActive, false, 'РНП не открывали');
         assert.strictEqual(tabs.card, 0, 'карточки загрузки нет');
         const daily = packed.filter((x) => /rnp_daily_data/.test(x)), arts = packed.filter((x) => /rnp_articles/.test(x)), stocks = packed.filter((x) => /wb_stocks/.test(x));
-        // остатки могут не запрашиваться: в песочнице у сервера нет функции упаковки, и кэш-слой сам отключается после первого ответа
         assert.ok(daily.length && arts.length, 'прогрев запросил дневные данные и артикулы: ' + packed.length + ' запросов (' + daily.length + '/' + arts.length + '/' + stocks.length + ')');
         assert.deepStrictEqual(env.errors, [], 'ошибок скриптов нет: ' + env.errors.join('; '));
         console.log('ok   предзагрузка РНП в фоне: кэш прогрет без открытия РНП (' + packed.length + ' запросов)');
