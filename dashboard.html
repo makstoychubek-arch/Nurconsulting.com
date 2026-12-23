@@ -9321,7 +9321,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
     let currentCabinetId = localStorage.getItem('selected_cabinet_id') || null;
     let _loadRequestId = 0;
-    window.currentCabinetId = currentCabinetId;
+    // Одно значение на весь сайт: отдельная копия в window при первом заходе оставалась пустой, и модули думали, что кабинета нет
+    Object.defineProperty(window, 'currentCabinetId', { configurable: true, get: () => currentCabinetId, set: (v) => { currentCabinetId = v; } });
     window.__nrLoadRequestId = () => _loadRequestId;
     window._rnpLastLoadedAt = window._rnpLastLoadedAt || 0;
     window._rnpLoadedForCabinet = window._rnpLoadedForCabinet || null;
@@ -13350,7 +13351,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         _loadRequestId++;
 
         currentCabinetId = newCabinetId;
-        window.currentCabinetId = newCabinetId;
         window._nrCabinetDeniedToast = false;
         localStorage.setItem('selected_cabinet_id', newCabinetId);
         document.dispatchEvent(new CustomEvent('cabinet-changed', { detail: { cabinetId: newCabinetId } }));

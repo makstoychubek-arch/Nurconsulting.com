@@ -47,8 +47,9 @@ const UID = '11111111-1111-1111-1111-111111111111';
         assert.strictEqual(await page.evaluate(() => document.getElementById('nr-set-tg').offsetParent === null), true, 'в настройках нет блока Telegram');
         assert.strictEqual(await page.evaluate(() => document.getElementById('page-title').textContent), 'Настройки');
         await page.fill('#nr-set-acc input', 'new@example.test');
-        await page.click('#nr-set-acc [data-add]');
-        assert.ok((await page.textContent('#nr-set-acc')).includes('new@example.test'), 'добавленный виден сразу');
+        // нажатие и чтение одним шагом: ответ заглушки (без нового человека) иначе успевает прийти раньше проверки
+        const seen = await page.evaluate(() => { document.querySelector('#nr-set-acc [data-add]').click(); return document.getElementById('nr-set-acc').textContent; });
+        assert.ok(seen.includes('new@example.test'), 'добавленный виден сразу');
         await page.waitForTimeout(300);
         assert.strictEqual(added && added.p_email, 'new@example.test', 'на сервер ушла почта');
         console.log('ok   доступ для знакомых: раздел настроек открывается из шестерёнки, добавление видно сразу');
