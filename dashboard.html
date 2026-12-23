@@ -6371,7 +6371,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 <button onclick="setQuickPicker(14)" class="picker-quick-btn">Последние две недели</button>
                 <button onclick="setQuickPicker(0,'month')" class="picker-quick-btn">Текущий месяц</button>
                 <button onclick="setQuickPicker(30)" class="picker-quick-btn">Последние 30 дней</button>
-                <button onclick="setQuickPicker(0,'year2026')" class="picker-quick-btn">С начала 2026</button>
+                <button onclick="setQuickPicker(0,'year')" class="picker-quick-btn">С начала года</button>
                 <div style="font-size:10px;color:var(--text-muted);margin-top:6px;line-height:1.35">Выберите две даты в календаре — период применится сам.</div>
                 <!-- Поля дат скрыты: нужны для синхронизации -->
                 <div hidden>
@@ -13042,7 +13042,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         if (mode === 'yesterday' || mode === 'today') { from = new Date(to); }
         else if (days > 0) { from.setDate(to.getDate() - days + 1); }
         else if (mode === 'month') { from = new Date(to.getFullYear(), to.getMonth(), 1); }
-        else if (mode === 'year2026') { from = new Date(2026, 0, 1); }
+        else if (mode === 'year') { from = new Date(to.getFullYear(), 0, 1); }
         pickerState.fromDate = from; pickerState.toDate = to;
         pickerState.year = to.getFullYear(); pickerState.month = to.getMonth();
         document.getElementById('year-label').textContent = pickerState.year;
