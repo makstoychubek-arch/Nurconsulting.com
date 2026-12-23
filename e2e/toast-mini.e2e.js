@@ -27,6 +27,9 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         const r = await page.evaluate(() => { const w = document.querySelector('.nru-wrap'), t = [...w.querySelectorAll('.nru-toast')]; const b = w.getBoundingClientRect(); return { n: t.length, titles: t.map((x) => x.querySelector('.nru-tx b').textContent), w: Math.round(t[0].getBoundingClientRect().width), right: Math.round(innerWidth - b.right), top: Math.round(b.top), spanVisible: t.map((x) => getComputedStyle(x.querySelector('.nru-tx span')).display) }; });
         assert.ok(r.n <= 2, 'не больше двух: ' + JSON.stringify(r));
         assert.ok(!r.titles.some((x) => /дольше обычного|Таймаут/.test(x)), 'технические скрыты: ' + r.titles);
+        // обрыв связи на том, что человек сделал сам: отказ виден, хотя причина техническая
+        for (const t of ['Цены не изменились', 'Цена не поменялась', 'Перенос не удался', 'Ozon не принял фото', 'Выключенные ключи не включились', 'Фраза не вернулась'])
+            assert.ok(await page.evaluate((x) => { document.querySelectorAll('.nru-toast').forEach((n) => n.remove()); NrUi.toast('error', x, 'TypeError: Failed to fetch'); const s = [...document.querySelectorAll('.nru-toast')].map((n) => n.innerText).join(); return s.includes(x) && !/fetch/i.test(s); }, t), 'отказ виден: ' + t);
         assert.ok(r.w <= 200, 'ширина до 200 px: ' + r.w);
         assert.ok(r.right <= 20, 'справа: ' + r.right);
         if (phone) assert.ok(r.top >= 40, 'ниже зоны размытия iPhone: ' + r.top);

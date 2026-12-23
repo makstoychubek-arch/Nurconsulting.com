@@ -344,23 +344,27 @@
         var h = root.NrUi && root.NrUi.toast ? root.NrUi.toast('info', 'Цены уходят в Ozon…', list.length + ' размеров', { loading: true, key: 'rp-oz' }) : null;
         var items = list.map(function (x) { return { offer_id: x.r.offer_id, price: x.nx }; }), chunks = [];
         for (var i = 0; i < items.length; i += 200) chunks.push(items.slice(i, i + 200));
-        var failed = [];
+        var failed = [], sent = {};
+        function done() { if (h && h.close) h.close(); } // «Цены уходят…» с крутилкой не остаётся висеть после отказа
         chunks.reduce(function (p, ch) {
             return p.then(function () { return sb().functions.invoke('ozon-prices', { body: { cabinet_id: cab, items: ch } }); }).then(function (r) {
                 var d = r && r.data;
                 if (r && r.error || !d || d.error) throw new Error((d && d.error) || (r.error && r.error.message) || 'нет ответа');
+                ch.forEach(function (x) { sent[x.offer_id] = 1; });
                 (d.results || []).forEach(function (x) { if (!x.ok) failed.push(x); });
             });
         }, Promise.resolve()).then(function () {
             failed.forEach(function (f) { var r = OZ.rows.filter(function (y) { return y.offer_id === f.offer_id; })[0]; if (r && prev[f.offer_id]) r.price = prev[f.offer_id].price; });
             paint(); try { root.localStorage.setItem(ozKey(), JSON.stringify({ rows: OZ.rows, stock: OZ.stock })); } catch (_) {}
-            if (failed.length) toast('error', 'Не всё применилось: ' + failed.length + ' из ' + list.length, String(failed[0].error || '').slice(0, 120));
+            if (failed.length) { done(); toast('error', 'Не всё применилось: ' + failed.length + ' из ' + list.length, String(failed[0].error || '').slice(0, 120)); }
             else if (h && h.update) h.update('success', 'Цены отправлены в Ozon', list.length + ' размеров, применятся за несколько минут'); else toast('success', 'Цены отправлены в Ozon', list.length + ' размеров');
         }).catch(function (e) {
-            list.forEach(function (x) { if (prev[x.r.offer_id]) x.r.price = prev[x.r.offer_id].price; }); paint();
-            toast('error', 'Цены не изменились', String(e && e.message || e).slice(0, 140));
+            // Связь прервалась на второй пачке: первую Ozon уже принял, у неё на экране остаётся новая цена
+            var bad = {}; failed.forEach(function (f) { bad[f.offer_id] = 1; });
+            var back = list.filter(function (x) { return !sent[x.r.offer_id] || bad[x.r.offer_id]; });
+            back.forEach(function (x) { if (prev[x.r.offer_id]) x.r.price = prev[x.r.offer_id].price; }); paint(); done();
+            toast('error', back.length < list.length ? 'Цены не изменились у ' + back.length + ' из ' + list.length : 'Цены не изменились', String(e && e.message || e).slice(0, 140));
         });
-        if (h && h.close && false) h.close();
     }
     function ozAct(b) {
         var a = b.getAttribute('data-oact');

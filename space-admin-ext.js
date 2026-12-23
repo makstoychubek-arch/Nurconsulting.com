@@ -85,8 +85,8 @@
         b.onclick = () => {
             try {
                 const r = handler();
-                if (r && typeof r.catch === 'function') r.catch((e) => toast('error', 'Ошибка', (e && e.message) || 'Не получилось'));
-            } catch (e) { toast('error', 'Ошибка', (e && e.message) || 'Не получилось'); }
+                if (r && typeof r.catch === 'function') r.catch((e) => toast('error', 'Не сохранилось', (e && e.message) || 'Не получилось'));
+            } catch (e) { toast('error', 'Не сохранилось', (e && e.message) || 'Не получилось'); }
         };
         return b;
     }
@@ -355,7 +355,7 @@
     // Действие «сначала на экране, потом на сервере»: при ошибке экран возвращается назад.
     function act(uid, patch, call, okTitle, okText, extra) {
         const prev = patchRow(uid, patch);
-        if (!prev) { Promise.resolve().then(call).then(softRefresh).catch((e) => toast('error', 'Ошибка', e.message || 'Не получилось')); return; }
+        if (!prev) { Promise.resolve().then(call).then(softRefresh).catch((e) => toast('error', 'Не сохранилось', e.message || 'Не получилось')); return; }
         if (extra && extra.apply) extra.apply();
         toast('success', okTitle, okText);
         Promise.resolve().then(call).then(softRefresh).catch((e) => {
