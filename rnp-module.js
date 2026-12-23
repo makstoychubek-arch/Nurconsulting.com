@@ -6029,18 +6029,20 @@ const RNP = (() => {
             const lastDate = allDates[allDates.length - 1];
             const [splitRes, setRes, rateRes, termRes, fbsStocks, fbsOrders] = await Promise.all([
                 _mp() === 'ozon' ? Promise.resolve({ data: [] }) : _rpcAll('rnp_fbs_split', { p_cabinet: _cab, p_from: allDates[0], p_to: lastDate }),
-                Promise.resolve(_db.from('ff_settings').select('rnp_show_ff').eq('cabinet_id', _cab).maybeSingle()).catch(() => null),
-                Promise.resolve(_db.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).range(0, 120)).catch(() => null),
-                FT ? Promise.resolve(_db.from('ff_terms').select('ff_name,kind,value,daily_cap,fx_rate,date_from,date_to').eq('cabinet_id', _cab).range(0, 999)).catch(e => ({ error: e })) : null,
-                FT ? _fetchAllRows('wb_stocks', [{ op: 'eq', column: 'cabinet_id', value: _cab }, { op: 'eq', column: 'stock_scheme', value: 'fbs' }]).catch(() => null) : null,
+                _db.from('ff_settings').select('rnp_show_ff').eq('cabinet_id', _cab).maybeSingle(),
+                _db.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).range(0, 120),
+                FT ? _db.from('ff_terms').select('ff_name,kind,value,daily_cap,fx_rate,date_from,date_to').eq('cabinet_id', _cab).range(0, 999) : null,
+                FT ? _fetchAllRows('wb_stocks', [{ op: 'eq', column: 'cabinet_id', value: _cab }, { op: 'eq', column: 'stock_scheme', value: 'fbs' }]) : null,
                 FT ? _fetchAllRows('fbs_orders', [
                     { op: 'eq', column: 'cabinet_id', value: _cab },
                     { op: 'gte', column: 'order_date', value: FT.addDays(allDates[0], -1) },
                     { op: 'lte', column: 'order_date', value: lastDate },
-                ]).catch(() => null) : null,
+                ]) : null,
             ]);
             const { data, error } = splitRes;
             if (error) throw error;
+            // Сбой тарифов, курса или настройки это не «расходов ФФ нет»: прибыль вышла бы завышенной. Остаются прежние цифры.
+            for (const r of [setRes, rateRes, termRes]) if (_dashFailed(r)) throw r.error;
             if (cab0 !== _cab) return;
             // Стоимость отправки FBS и хранение FBS в финотчёте WB не отдаёт: тарифы КАЖДОГО ФФ вносят в «Товары → FBS» (ff_terms, по периодам)
             // Пока ползунок «Показывать в РНП» в разделе ФФ выключен, расходы ФФ в РНП не считаются совсем.
@@ -7306,9 +7308,10 @@ const RNP = (() => {
             const [balRes, payRes, rateRes] = await Promise.all([
                 _db.from('ozon_balance_daily').select('d,closing,opening').eq('cabinet_id', cab).gte('d', dates[0]).lte('d', dates[dates.length - 1]),
                 Promise.resolve(_db.from('ozon_payouts').select('d,amount').eq('cabinet_id', cab).gte('d', dates[0]).lte('d', dates[dates.length - 1])).catch(() => null),
-                Promise.resolve(_db.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').order('date', { ascending: true }).range(0, 400)).catch(() => null),
+                _db.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').order('date', { ascending: true }).range(0, 400),
             ]);
-            if (balRes.error || _cab !== cab) return;
+            // Без курса рубли легли бы в память как сомы: остаётся прежний кэш
+            if (balRes.error || rateRes.error || _cab !== cab) return;
             const rates = ((rateRes && rateRes.data) || []).map((x) => [String(x.date).split('T')[0], Number(x.rate)]).filter((x) => x[1] > 0);
             const rateOn = (d) => { let r = rates.length ? rates[0][1] : 1; for (const [dd, rr] of rates) { if (dd <= d) r = rr; else break; } return r; };
             const fresh = {};
@@ -11566,12 +11569,12 @@ const RNP = (() => {
     // ── Дашборд: тот же каркас, что у WB. В режимах «Ozon» и «Вместе» подменяем только источники цифр:
     // dashboard_summary / dashboard_finance_rows / dashboard_finance_coverage берутся из ozon_dashboard_* (та же форма ответа).
     // «Вместе» складывает ответы WB и Ozon. Старый отдельный блок Ozon убирается.
+    function _dashFailed(r) { return !!(r && r.error && !/^(42501|42883|42P01|PGRST20[25])$/.test(String(r.error.code || ''))); }
     function _dashMerge(name, wb, oz) {
         // Одна площадка не ответила: её отсутствие нельзя выдать за общий итог (и сохранить в память), это сбой, и его повторят.
         // Только «нет прав» и «нет такой функции» значат, что этой площадки у человека просто нет.
-        const failed = (r) => r && r.error && !/^(42501|42883|PGRST202)$/.test(String(r.error.code || ''));
-        if (failed(wb)) return wb;
-        if (failed(oz)) return oz;
+        if (_dashFailed(wb)) return wb;
+        if (_dashFailed(oz)) return oz;
         if (!wb || wb.error || !wb.data) return oz && !oz.error ? oz : wb;
         if (!oz || oz.error || !oz.data) return wb;
         const a = wb.data, b = oz.data;

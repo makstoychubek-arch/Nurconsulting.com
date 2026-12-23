@@ -111,10 +111,10 @@
         var res = await Promise.all([
             fbsSplit(db, cab, from, end),
             db.from('ff_adjustments').select('*').eq('cabinet_id', cab).gte('adj_date', from).lte('adj_date', end).range(0, 999),
-            termsData(db, cab, from, end).catch(function () { return { terms: [], daily: {} }; }),
+            termsData(db, cab, from, end),
             fbsOrders(db, cab, T.addDays(from, -1), end),
             rubRates(db, from, end),
-            db.rpc('dashboard_ff_penalties', { p_cabinet_id: cab, p_from: from, p_to: end }).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }),
+            db.rpc('dashboard_ff_penalties', { p_cabinet_id: cab, p_from: from, p_to: end }).then(need),
         ]);
         if (res[0].error) throw res[0].error;
         if (res[1].error) throw res[1].error;
@@ -135,7 +135,7 @@
         try {
             var r = await db.from('ff_deposits').select('ff_name,amount,as_of,note').eq('cabinet_id', cab).order('as_of', { ascending: false }).range(0, 99);
             var seen = {};   // по каждому ФФ берём последний замер
-            var list = ((r.data || [])).map(function (d) { return Object.assign({}, d, { ff_name: cn(d.ff_name) }); }).filter(function (d) { if (seen[d.ff_name]) return false; seen[d.ff_name] = 1; return true; });
+            var list = need(r).map(function (d) { return Object.assign({}, d, { ff_name: cn(d.ff_name) }); }).filter(function (d) { if (seen[d.ff_name]) return false; seen[d.ff_name] = 1; return true; });
             for (var i = 0; i < list.length; i++) {
                 var d = list[i], c = await depositCalc(db, cab, d, shares, snapshot);
                 S.deposits.push({ ff: d.ff_name, amount: Number(d.amount) || 0, as_of: d.as_of, used: c.used, left: c.left, ship: c.ship || 0, storage: c.storage || 0, pen: c.pen || 0 });
@@ -145,47 +145,38 @@
     }
     async function rubRates(db, from, to) {
         var out = {};
-        try {
-            var r = await db.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').lte('date', to).order('date', { ascending: false }).range(0, 120);
-            (r.data || []).forEach(function (x) { out[x.date] = Number(x.rate); });
-        } catch (e) { /* курсов нет — 1 */ }
+        need(await db.from('exchange_rates').select('date,rate').eq('pair', 'RUB_KGS').lte('date', to).order('date', { ascending: false }).range(0, 120)).forEach(function (x) { out[x.date] = Number(x.rate); });
         return out;
     }
     // Поставки периода с ФФ и коробами: одна запись на партию (короба берём один раз).
     async function shipmentBoxes(db, cab, from, to) {
         var by = {};
-        try {
-            var r = await db.from('goods_shipments').select('batch,ff_name,boxes,sent_date').eq('cabinet_id', cab).gte('sent_date', from).lte('sent_date', to).gt('boxes', 0).range(0, 4999);
-            (r.data || []).forEach(function (x) {
-                var k = (x.batch || '') + '|' + (cn(x.ff_name) || '');
-                var cur = by[k];
-                if (!cur) by[k] = { ff: cn(x.ff_name) || 'none', boxes: Number(x.boxes) || 0, d: x.sent_date, batch: x.batch || '' };
-                else { cur.boxes = Math.max(cur.boxes, Number(x.boxes) || 0); if (x.sent_date < cur.d) cur.d = x.sent_date; }
-            });
-        } catch (e) { /* нет колонок — без поставок */ }
+        need(await db.from('goods_shipments').select('batch,ff_name,boxes,sent_date').eq('cabinet_id', cab).gte('sent_date', from).lte('sent_date', to).gt('boxes', 0).range(0, 4999)).forEach(function (x) {
+            var k = (x.batch || '') + '|' + (cn(x.ff_name) || '');
+            var cur = by[k];
+            if (!cur) by[k] = { ff: cn(x.ff_name) || 'none', boxes: Number(x.boxes) || 0, d: x.sent_date, batch: x.batch || '' };
+            else { cur.boxes = Math.max(cur.boxes, Number(x.boxes) || 0); if (x.sent_date < cur.d) cur.d = x.sent_date; }
+        });
         return Object.keys(by).map(function (k) { return by[k]; });
     }
     function T0() { return root.FfTerms; }
+    // Сбой базы это сбой, а не «тарифов, коробов или курса нет»: иначе долг выходит неверным (рубль считался равным сому).
+    // Нет прав или нет такой таблицы или функции: этой части просто нет.
+    function need(r) { if (r && r.error && !/^(42501|42883|42P01|42703|PGRST20[245])$/.test(String(r.error.code || ''))) throw r.error; return (r && r.data) || []; }
     // Объединённые ФФ (ff_groups): склад → общее имя ФФ. Всё считается под общим именем.
     var CANON = {};
     function cn(name) { return name ? (CANON[name] || name) : name; }
     async function loadGroups(db, cab) {
         CANON = {};
-        try {
-            var r = await db.from('ff_groups').select('ff_name,group_name').eq('cabinet_id', cab).range(0, 199);
-            (r.data || []).forEach(function (g) { if (g.ff_name && g.group_name) CANON[g.ff_name] = g.group_name; });
-        } catch (e) { CANON = {}; }
+        need(await db.from('ff_groups').select('ff_name,group_name').eq('cabinet_id', cab).range(0, 199)).forEach(function (g) { if (g.ff_name && g.group_name) CANON[g.ff_name] = g.group_name; });
     }
     async function fbsOrders(db, cab, from, to) {
         var out = [];
-        try {
-            for (var f = 0; ; f += 1000) {
-                var r = await db.from('fbs_orders').select('nm_id,order_date,ff_name').eq('cabinet_id', cab).gte('order_date', from).lte('order_date', to).order('order_id').range(f, f + 999);
-                if (r.error) break;
-                out = out.concat((r.data || []).map(function (x) { return Object.assign({}, x, { ff_name: cn(x.ff_name) }); }));
-                if (!r.data || r.data.length < 1000) break;
-            }
-        } catch (e) { /* таблицы нет — работаем по остаткам */ }
+        for (var f = 0; ; f += 1000) {
+            var rows = need(await db.from('fbs_orders').select('nm_id,order_date,ff_name').eq('cabinet_id', cab).gte('order_date', from).lte('order_date', to).order('order_id').range(f, f + 999));
+            out = out.concat(rows.map(function (x) { return Object.assign({}, x, { ff_name: cn(x.ff_name) }); }));
+            if (rows.length < 1000) break;
+        }
         return out;
     }
 
@@ -423,13 +414,12 @@
     // Тарифы ФФ (ff_terms) и остатки FBS по дням (goods_daily_stocks) — остатки только если у кого-то есть хранение в периоде.
     async function termsData(db, cab, from, end) {
         var tr = await db.from('ff_terms').select('ff_name,kind,value,daily_cap,fx_rate,storage_mode,date_from,date_to').eq('cabinet_id', cab).order('date_from', { ascending: true }).range(0, 999);
-        var terms = tr.error ? [] : T0().dedupe((tr.data || []).map(function (t) { return Object.assign({}, t, { ff_name: cn(t.ff_name) }); }));
+        var terms = T0().dedupe(need(tr).map(function (t) { return Object.assign({}, t, { ff_name: cn(t.ff_name) }); }));
         var needDaily = terms.some(function (t) { return t.kind === 'storage' && t.date_from <= end && (!t.date_to || t.date_to >= from); });
         var daily = {};
         if (needDaily) for (var f = 0; ; f += 1000) {
             var r = await db.from('goods_daily_stocks').select('nm_id,date,fbs').eq('cabinet_id', cab).gte('date', from).lte('date', end).order('date').order('nm_id').range(f, f + 999);
-            if (r.error) break;
-            (r.data || []).forEach(function (x) { (daily[x.date] = daily[x.date] || {})[Number(x.nm_id)] = Number(x.fbs) || 0; });
+            need(r).forEach(function (x) { (daily[x.date] = daily[x.date] || {})[Number(x.nm_id)] = Number(x.fbs) || 0; });
             if (!r.data || r.data.length < 1000) break;
         }
         return { terms: terms, daily: daily };
@@ -446,11 +436,11 @@
             end >= from ? fbsSplit(db, cab, from, end) : Promise.resolve({ data: [] }),
             db.from('ff_adjustments').select('*').eq('cabinet_id', cab).gte('adj_date', from).lte('adj_date', to).order('adj_date', { ascending: false }).range(0, 999),
             fbsStocks(db, cab),
-            termsData(db, cab, from, end).catch(function () { return { terms: [], daily: {} }; }),
+            termsData(db, cab, from, end),
             fbsOrders(db, cab, T0().addDays(from, -1), end),
             rubRates(db, from, end),
             shipmentBoxes(db, cab, from, to),
-            db.rpc('dashboard_ff_penalties', { p_cabinet_id: cab, p_from: from, p_to: to }).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }),
+            db.rpc('dashboard_ff_penalties', { p_cabinet_id: cab, p_from: from, p_to: to }).then(need),
         ]);
         // пока грузилось, выбрали другой кабинет или период: чужие цифры не показываем
         if (S.cab !== cab || S.from !== from || S.to !== to) return null;
@@ -560,5 +550,5 @@
     }
     if (typeof document !== 'undefined') { bind(); bindLedgerType(); }
     root.NrFF = { update: update, compute: compute, _S: S, render: renderSummary, openModal: openFf };
-    if (typeof module !== 'undefined' && module.exports) module.exports = { compute: compute, depositLeft: depositLeft };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { need: need, rubRates: rubRates, compute: compute, depositLeft: depositLeft };
 })(typeof window !== 'undefined' ? window : globalThis);
