@@ -482,6 +482,7 @@
         // Пока не пришли первые цифры, держим скелет не дольше ~9 с: если за это время build() так и не
         // собрался (на этот период и правда нечего показать, не просто «ещё грузится»), честно говорим
         // об этом вместо вечных пустых полосок — по тому же правилу, что и везде на сайте.
+        // Только если сервер ответил (nrDashAnswered): сбой это не «нет данных», его показывает loadFromDB.
         var EMPTY_TIMEOUT = 9000;
         function paint() {
             var tab = $('#tab-dashboard'); if (!tab) return;
@@ -492,7 +493,7 @@
             if (h == null) {
                 if (S.emptySince == null) S.emptySince = Date.now();
                 if (!host.innerHTML) host.innerHTML = '<div class="nmd-card nmd-skel"></div><div class="nmd-card nmd-skel"></div>';
-                else if (host.querySelector('.nmd-skel') && Date.now() - S.emptySince > EMPTY_TIMEOUT) {
+                else if (host.querySelector('.nmd-skel') && root.nrDashAnswered && root.nrDashAnswered === cabId() && Date.now() - S.emptySince > EMPTY_TIMEOUT) {
                     host.innerHTML = '<div class="nmd-card nmd-empty-msg">Нет данных за этот период.<br>Попробуйте другой диапазон дат или кабинет.</div>';
                 }
                 tab.classList.add('nmd-on');

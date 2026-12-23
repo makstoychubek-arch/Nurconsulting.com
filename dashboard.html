@@ -27,7 +27,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="8a38834aa9">
+    <meta name="nr-build" content="d42bd96a46">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -8078,7 +8078,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js?v=447e2b3ed4"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.56c4e0bae8.min.js"></script>
+<script src="/dist/rnp-module.70a15bc928.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8226,7 +8226,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ff.039cfb6889.min.js"></script>
 <script src="/dist/nr-hints.6004b3f51f.min.js"></script>
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
-<script src="/dist/nr-motion.6bf7f4dc08.min.js"></script>
+<script src="/dist/nr-motion.5dd189b646.min.js"></script>
 <script src="/dist/nr-ui.485a0fcefa.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
 <script src="/dist/nr-analytics.d117a3d31d.min.js"></script><script src="/dist/nr-seasons.5630059a7b.min.js"></script><script src="/dist/nr-strip.8118dd556d.min.js"></script><script src="/dist/nr-prodorders.7506964471.min.js"></script><script src="/dist/nr-finrep.7647892247.min.js"></script><script src="/dist/nr-marking.af13859729.min.js"></script>
@@ -13203,9 +13203,11 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
         if (cabErr) {
             // Сбой сети не должен выглядеть как «кабинетов нет» и стирать выбранный кабинет.
-            try { showPremiumModal('error', 'Не удалось загрузить кабинеты', 'Проверьте соединение и обновите страницу.'); } catch (_) {}
+            // Пробуем ещё сами, без обновления страницы; на первом блоке дашборда надпись и «Повторить».
+            window.NrUi?.failOver(document.getElementById('nr-ob'), 'cabs', loadCabinets);
             return;
         }
+        window.NrUi?.failOff(document.getElementById('nr-ob'), 'cabs');
         cabinetsLoaded = true;
         let cabRows = data || [];
         // Только просмотр: выданные кабинеты (без токенов).
@@ -13227,6 +13229,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         if (!currentCabinetId || !ids.includes(currentCabinetId)) {
             currentCabinetId = visible[0].id;
             localStorage.setItem('selected_cabinet_id', currentCabinetId);
+            // Блоки, которые открылись раньше ответа и ещё без кабинета, иначе остались бы на плашках навсегда
+            document.dispatchEvent(new CustomEvent('cabinet-changed', { detail: { cabinetId: currentCabinetId } }));
         }
 
         renderCabinetDropdown(visible);
@@ -13769,7 +13773,11 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             return;
         }
 
-        if (summaryErr) console.error('[loadFromDB] dashboard_summary RPC:', summaryErr.message);
+        const phoneDash = document.getElementById('nr-md');
+        if (summaryErr) {
+            console.error('[loadFromDB] dashboard_summary RPC:', summaryErr.message);
+            if (phoneDash?.querySelector('.nmd-skel')) window.NrUi?.failOver(phoneDash, 'dash', () => loadFromDB());
+        } else if (!fromCache && summary) { window.nrDashAnswered = snapshotCabinet; window.NrUi?.failOff(phoneDash, 'dash'); }
 
         if (!summaryErr && summary) {
             const applyDash = () => {
@@ -14394,14 +14402,14 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     /** Строки финотчёта за период из базы (их ночью складывает rnp-sync). */
-    async function loadFinanceRowsFromCache(cabinetId, from, to) {
+    async function loadFinanceRowsFromCache(cabinetId, from, to, st = {}) {
         try {
             const { data, error } = await supabase.rpc('dashboard_finance_rows', {
                 p_cabinet_id: cabinetId,
                 p_from: from,
                 p_to: to,
             });
-            if (error) console.warn('[loadFinanceRows] из базы:', error.message);
+            if (error) { st.failed = true; console.warn('[loadFinanceRows] из базы:', error.message); }
             else if (Array.isArray(data) && data.length) {
                 const days = data.map(r => String(r.sale_dt || r.rr_dt || '').slice(0, 10)).filter(Boolean).sort();
                 return { rows: data, source: 'db', from: days[0] || from, to: days[days.length - 1] || to };
@@ -14413,8 +14421,11 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     async function loadFinanceRows(cabinetId, from, to) {
-        const cached = await loadFinanceRowsFromCache(cabinetId, from, to);
+        const st = {}, cached = await loadFinanceRowsFromCache(cabinetId, from, to, st);
         if (cached) return cached;
+        // Отчёт самого WB это только WB: в «Ozon» и при сбое во «Вместе» он дал бы неверный итог
+        const mp = window.NrDashMp?.mode() || 'wb';
+        if (mp === 'ozon' || (mp !== 'wb' && st.failed)) return { rows: [], source: 'db', from, to };
 
         try {
             const rows = await Promise.race([
