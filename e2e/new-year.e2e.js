@@ -20,6 +20,11 @@ const real = Date.now.bind(Date);
             const pick = (m) => page.evaluate((k) => { setQuickPicker(0, k); return [activeDateFrom, activeDateTo]; }, m);
             assert.deepStrictEqual(await pick('month'), month, at + ': «Текущий месяц»');
             assert.deepStrictEqual(await pick('year'), year, at + ': «С начала года»');
+            // Без своего периода РНП и реклама открываются на месяце последнего готового дня: 1 января это весь декабрь, а не один день
+            for (const [sec, sub] of [['rnp', 'rnp'], ['advertising', 'ads']]) {
+                await page.evaluate(([a, b]) => { localStorage.removeItem('nr_date_range_by_tab_v1'); localStorage.removeItem('nr_date_range'); NrNav.go(a, b); }, [sec, sub]);
+                await page.waitForFunction((m) => activeDateFrom === m[0] && activeDateTo === m[1], month, { timeout: 5000 }).catch(async () => assert.fail(at + ' ' + sec + ': период ' + await page.evaluate(() => activeDateFrom + '…' + activeDateTo)));
+            }
             await page.evaluate(() => NrNav.go('rnp', 'finrep'));
             await page.waitForFunction(() => /01\.01–03\.01/.test((document.getElementById('tab-rnp-finrep') || {}).innerText || ''), null, { timeout: 10000 });
             assert.deepStrictEqual(errors, [], 'в консоли нет ошибок');
