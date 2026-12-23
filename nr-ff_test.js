@@ -88,3 +88,13 @@ assert.strictEqual(fixC.byFf.F.storageDays, 2);
 const unitC = compute([], [], '2026-10-09', '2026-10-09', '2026-10-11', { 1: [{ k: 'U', w: 1 }] }, { daily: { '2026-10-09': { 1: 1000 } }, snapshot: {} }, [{ ff_name: 'U', kind: 'storage', value: 0.4, daily_cap: 6000, date_from: '2026-10-09', date_to: null }]);
 assert.strictEqual(Math.round(unitC.byFf.U.storageRub), 400);
 console.log('nr-ff storage fixed: ok');
+// сбой базы это сбой, а не «курса или тарифов нет» (иначе рубль равен сому и долг неверный); нет таблицы: части просто нет
+{
+    const { need, rubRates } = require('./nr-ff.js');
+    assert.throws(() => need({ data: null, error: { code: '57014' } }));
+    assert.deepStrictEqual(need({ data: null, error: { code: '42P01' } }), []);
+    const q = (res) => { const o = {}; ['from', 'select', 'eq', 'lte', 'order'].forEach((k) => { o[k] = () => o; }); o.range = async () => res; return o; };
+    rubRates(q({ data: null, error: { message: '503' } }), '2026-12-01', '2026-12-02').then(() => { throw new Error('сбой курса принят за пустой ответ'); }, (e) => assert.strictEqual(e.message, '503'))
+        .then(() => rubRates(q({ data: [{ date: '2026-12-01', rate: 1.04 }], error: null }), '', '')).then((r) => assert.deepStrictEqual(r, { '2026-12-01': 1.04 }))
+        .catch((e) => { console.error(e); process.exit(1); });
+}
