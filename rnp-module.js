@@ -25,6 +25,10 @@ const RNP = (() => {
         groupNames: {},
         wbGroups: false,
     };
+    const _SET_DEF = _settings;
+    let _setReadCab = null; // кабинет, чьи настройки прочитаны из базы: без этого полный набор в базу не пишем
+    let _setCab = null;     // чьи настройки сейчас в памяти
+    let _setBase = {};      // какими были настройки при последнем чтении или записи: разница с ними и есть правка человека
     let _settingsInDb = false;
     let _articles = [];
     // Кабинет, для которого загружен _articles. Пока не совпадает с _cab —
@@ -1876,6 +1880,17 @@ const RNP = (() => {
         _copyToast(msg);
     }
 
+    /** Другой кабинет: настройки прежнего (налог, группы, токен) не остаются. Пока база отвечает, берём последние известные с устройства. */
+    function _resetSettings(cab) {
+        let last = null; try { last = JSON.parse(localStorage.getItem('nr_rnp_set_' + cab) || 'null'); } catch (e) { /* без памяти */ }
+        _settings = { ..._SET_DEF, ...(last ? { exchangeRate: last.rate || 13.5, calcPeriod: last.period || 7, ..._normalizeOptions(last.options) } : {}) };
+        _setCab = cab; _setReadCab = null; _setBase = _settingsOptions();
+    }
+    function _settingsKnown(cab) {
+        _setReadCab = cab; _setBase = _settingsOptions();
+        try { localStorage.setItem('nr_rnp_set_' + cab, JSON.stringify({ rate: _settings.exchangeRate, period: _settings.calcPeriod, options: _setBase })); } catch (e) { /* без памяти */ }
+    }
+
     async function _loadSettings(cab, gen) {
         _settingsInDb = false;
         try {
@@ -1899,12 +1914,14 @@ const RNP = (() => {
                 _settings = { ..._settings, groupNames: _normGroupNames(loc.groupNames), hiddenGroups: Array.isArray(loc.hiddenGroups) ? loc.hiddenGroups : _settings.hiddenGroups,
                     groupOrder: loc.groupOrder ? _normGroupOrder(loc.groupOrder) : _settings.groupOrder, artOrder: loc.artOrder ? _normArtOrder(loc.artOrder) : _settings.artOrder };
             }
+            _settingsKnown(cab);
         } catch(e) { console.warn('[RNP] settings load:', e.message); }
     }
 
     async function _ensureDefaultSettings() {
         if (_settingsInDb || !_cab) return;
         try {
+            if (_setReadCab !== _cab) return;
             await _saveSettings({});
             _settingsInDb = true;
             console.info('[RNP] default settings created for cabinet', _cab);
@@ -1912,6 +1929,21 @@ const RNP = (() => {
     }
 
     async function _saveSettings(updates) {
+        const cab = _cab;
+        if (_setReadCab !== cab) {
+            // Настройки этого кабинета не прочитались: сначала читаем, потом кладём только саму правку,
+            // иначе налог, группы и токен в базе затёрлись бы значениями по умолчанию.
+            const now = { ..._settingsOptions(), ...(updates.options || {}) }, diff = {};
+            Object.keys(now).forEach((k) => { if (JSON.stringify(now[k]) !== JSON.stringify(_setBase[k])) diff[k] = now[k]; });
+            await _loadSettings(cab, _initGen);
+            if (_cab !== cab) return;
+            if (_setReadCab !== cab) {
+                Object.assign(_settings, _normalizeOptions({ ..._settingsOptions(), ...diff }));
+                if (!(window.NrViewer && window.NrViewer.on)) _failToast('Настройка не записана: база не ответила. Повторите чуть позже.');
+                return;
+            }
+            updates = { ...updates, options: diff };
+        }
         if (updates.exchangeRate !== undefined) _settings.exchangeRate = updates.exchangeRate;
         if (updates.calcPeriod !== undefined) _settings.calcPeriod = updates.calcPeriod;
         if (updates.promotionToken !== undefined) _settings.promotionToken = updates.promotionToken;
@@ -1919,7 +1951,7 @@ const RNP = (() => {
         if (updates.options) _writeLocalOpts();
         try {
             const { error } = await _db.from('rnp_settings').upsert({
-                cabinet_id: _cab,
+                cabinet_id: cab,
                 exchange_rate: _settings.exchangeRate,
                 calc_period: _settings.calcPeriod,
                 promotion_api_token: _settings.promotionToken,
@@ -1929,6 +1961,7 @@ const RNP = (() => {
             // supabase-js не бросает исключение при отказе базы: раньше настройка тихо не сохранялась
             // и после обновления страницы группа снова появлялась.
             if (error) throw error;
+            if (_cab === cab) _settingsKnown(cab);
         } catch(e) {
             console.warn('[RNP] settings save:', e && e.message);
             if (window.NrViewer && window.NrViewer.on) return;
@@ -3603,7 +3636,7 @@ const RNP = (() => {
             const history = (prev?.history || []).slice();
             history.unshift({ text: t, author: _userEmail || '—', at: new Date().toISOString() });
             md.notes[date] = { text: t, history };
-            await _updateArticle(nmId, { manual_data: md });
+            if (!(await _updateArticle(nmId, { manual_data: md }))) { _failToast('Заметка не записана, введите ещё раз.'); return; }
         }
         if (!_notesCache[nmId]) _notesCache[nmId] = {};
         const hist = _notesCache[nmId][date]?.history || [];
@@ -10546,6 +10579,7 @@ const RNP = (() => {
         _db = supabase; _cab = cabId;
         if (typeof proxyFn === 'function') _callProxy = proxyFn;
         if (opts?.userEmail) _userEmail = opts.userEmail;
+        if (_setCab !== cabId) _resetSettings(cabId);
         _clearCabinetState();
         _restoreCabinetCache(cabId);
         _hydratePhotoCacheFromStorage();
@@ -11247,24 +11281,26 @@ const RNP = (() => {
         }
     }
 
+    // Правка артикула не записалась: прежнее значение уже возвращено, человек должен об этом узнать
+    function _artSaved(ok) { if (!ok && !(window.NrViewer && window.NrViewer.on)) _failToast('База не приняла правку, введите ещё раз.'); }
     async function setCost(nmId, val) {
-        await _updateArticle(nmId, { cost_price: parseFloat(val) || 0 });
+        _artSaved(await _updateArticle(nmId, { cost_price: parseFloat(val) || 0 }));
     }
 
     async function setLogisticsUnit(nmId, val) {
-        await _updateArticle(nmId, { logistics_unit: parseFloat(val) || 0 });
+        _artSaved(await _updateArticle(nmId, { logistics_unit: parseFloat(val) || 0 }));
     }
 
     async function setOtherCosts(nmId, val) {
         const art = _articles.find(a => a.nm_id == nmId);
         const field = _otherCostsField(art);
-        await _updateArticle(nmId, { [field]: parseFloat(val) || 0 });
+        _artSaved(await _updateArticle(nmId, { [field]: parseFloat(val) || 0 }));
     }
 
     async function setCategory(nmId, val) {
         let v = (val || '').trim();
         if (v === '__new__') { _startNewCategoryInput(nmId); return; }
-        await _updateArticle(nmId, { category: v });
+        _artSaved(await _updateArticle(nmId, { category: v }));
     }
 
     // Окно prompt() браузер блокирует в приложении и во вложенных окнах, поэтому новая группа
@@ -11284,7 +11320,7 @@ const RNP = (() => {
             if (done) return;
             done = true;
             const name = input.value.trim();
-            if (save && name) await _updateArticle(nmId, { category: name });
+            if (save && name) _artSaved(await _updateArticle(nmId, { category: name }));
             _renderSettings({ preserveScroll: true });
         };
         input.addEventListener('keydown', (e) => {
@@ -11331,7 +11367,7 @@ const RNP = (() => {
         const art = _articles.find(a => a.nm_id == nmId);
         if (!art) return;
         const manual_data = { ...(art.manual_data || {}), [key]: (val || '').trim() };
-        await _updateArticle(nmId, { manual_data });
+        _artSaved(await _updateArticle(nmId, { manual_data }));
     }
 
     async function savePhotoComment(nmId, idx, text) {
@@ -11341,14 +11377,14 @@ const RNP = (() => {
         const slots = _gallerySlots(art);
         slots[idx] = { ...(slots[idx] || {}), comment: (text || '').trim(), large: idx === 2 };
         md.photo_gallery = slots;
-        await _updateArticle(nmId, { manual_data: md });
+        _artSaved(await _updateArticle(nmId, { manual_data: md }));
     }
 
     async function saveManual(nmId, key, val) {
         const art = _articles.find(a => a.nm_id == nmId);
         if (!art) return;
         const manual_data = { ...(art.manual_data || {}), [key]: parseFloat(val) || 0 };
-        await _updateArticle(nmId, { manual_data });
+        _artSaved(await _updateArticle(nmId, { manual_data }));
     }
 
     // Форма «Основные настройки» убрана из интерфейса (курсы — автоматически из НБКР, себестоимость — в «Товарах»).

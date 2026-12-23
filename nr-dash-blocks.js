@@ -140,7 +140,7 @@
         ]).then(function (r) {
             S.ozAllBusy = '';
             if (c !== cab()) return;
-            if (r[0] === null && r[1] === null) return; // оба запроса не дошли: оставляем прежние цифры
+            if (r.indexOf(null) >= 0) return; // хоть один запрос не дошёл: оставляем прежние цифры, без курса итог был бы только по WB
             var b = r[0] && r[0][0], today = todayBishkek(), pays = (r[1] || []).filter(function (x) { return x.eb != null; }).map(function (x) { var e = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 15); var n = new Date(String(x.period_end).slice(0, 10) + 'T00:00:00Z'); n.setUTCDate(n.getUTCDate() + 1); var op = (r[3] || []).filter(function (o) { return String(o.d).slice(0, 10) === n.toISOString().slice(0, 10) && o.opening != null; })[0]; return { pay: e.toISOString().slice(0, 10), eb: op ? Number(op.opening) : Number(x.eb) }; }).filter(function (x) { return x.pay >= today; }).sort(function (a, b) { return a.pay.localeCompare(b.pay); });
             S.ozAll = { cab: c, bal: b ? { date: b.d, current: Number(b.closing) || 0 } : null, next: pays[0] || null, rate: r[2] && r[2][0] ? Number(r[2][0].rate) : 0 };
             paint();
@@ -180,10 +180,12 @@
             // Баланс, выплаты и поставки не пришли (сеть, база): оставляем то, что уже на экране и в кэше,
             // иначе пустой ответ затирал цифры и их тут же сохраняло в память телефона.
             if (r[0] === null && r[1] === null && r[3] === null && S.data && S.cab === c) return;
-            var today = todayBishkek();
+            var today = todayBishkek(), was = S.cab === c && S.data || {};
+            // Не дошёл один запрос: его часть остаётся прежней, а не становится нулём (журнал ФФ, остатки, «в пути»)
+            var keep = function (bad, k, v) { return bad && was[k] !== undefined ? was[k] : v; };
             var data = {
-                bal: r[0] && r[0][0] || null, next: noBal ? (S.data && S.cab === c && S.data.next || null) : nextPayout(r[1], today), ly: lastYear(r[2], today),
-                transit: transit(r[3]), prod: production(r[4]), stock: stock(r[5], r[3]), ledger: r[6] || [], vac: (r[7] && r[7][0] && r[7][0].vacuum) || { on: false, per_unit: 50 }, at: Date.now()
+                bal: keep(!r[0], 'bal', r[0] && r[0][0] || null), next: noBal || !r[1] ? was.next || null : nextPayout(r[1], today), ly: keep(!r[2], 'ly', lastYear(r[2], today)),
+                transit: keep(!r[3], 'transit', transit(r[3])), prod: keep(!r[4], 'prod', production(r[4])), stock: keep(!r[5] || !r[3], 'stock', stock(r[5], r[3])), ledger: keep(!r[6], 'ledger', r[6] || []), vac: keep(!r[7], 'vac', (r[7] && r[7][0] && r[7][0].vacuum) || { on: false, per_unit: 50 }), at: Date.now()
             };
             data.wb = S.data && S.data.wb || null;
             S.cab = c; S.data = data; S.ledger = data.ledger;

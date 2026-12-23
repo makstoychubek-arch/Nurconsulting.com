@@ -247,7 +247,8 @@
             // Ozon: снимки баланса по часам (журнал ozon-balance-log, 8 дней), ближайшая выплата и курс.
             Promise.resolve(sb.from('ozon_balance_log').select('at,closing,delta,diff').eq('cabinet_id', cab).order('at', { ascending: false }).limit(220)).then(function (r) { m.ozLog = r && r.data || m.ozLog || []; paint(); }).catch(function () {});
             Promise.resolve(sb.from('ozon_cashflow').select('period_begin,period_end,eb:detail->>end_balance_amount').eq('cabinet_id', cab).order('period_end', { ascending: false }).limit(8)).then(function (r) {
-                var raw = (r && r.data || []).filter(function (x) { return x.eb != null; });
+                if (!r || r.error) return; // сбой не стирает уже известную выплату
+                var raw = (r.data || []).filter(function (x) { return x.eb != null; });
                 m.ozPays = raw; paint();
                 // Сумма выплаты Ozon фиксируется на начало следующего периода (opening на день после конца): поздние начисления в отчёте её не меняют (владелец, 5 декабря 2026: кабинет 971 962 с).
                 Promise.resolve(sb.from('ozon_balance_daily').select('d,opening').eq('cabinet_id', cab).order('d', { ascending: false }).limit(70)).then(function (b) {
