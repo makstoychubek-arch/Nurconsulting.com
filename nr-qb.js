@@ -2,13 +2,19 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var NAV = { rnp: ['rnp', 'rnp'], ads: ['advertising', 'ads'], give: ['advertising', 'give'], now: ['goods-groups', 'now'], ship: ['goods-groups', 'ship'], unit: ['rnp', 'unit'], planning: ['rnp', 'planning'] };
-  var TAB = { 'phone-fines': 'phone-fines', 'ab-testing': 'ab-testing', 'phone-reviews': 'phone-reviews', analytics: 'analytics', prices: 'rnp', rnp: 'rnp', ads: 'advertising', give: 'advertising', now: 'goods-groups', ship: 'goods-groups', unit: 'rnp', planning: 'rnp' };
+  var NAV = { rnp: ['rnp', 'rnp'], ads: ['advertising', 'ads'], give: ['advertising', 'give'], ship: ['goods-groups', 'ship'], unit: ['rnp', 'unit'], planning: ['rnp', 'planning'] };
+  var TAB = { 'phone-fines': 'phone-fines', 'ab-testing': 'ab-testing', 'phone-reviews': 'phone-reviews', analytics: 'analytics', prices: 'rnp', rnp: 'rnp', ads: 'advertising', give: 'advertising', now: 'dashboard', ship: 'goods-groups', unit: 'rnp', planning: 'rnp' };
   function viewer() { return root.NrViewer && root.NrViewer.on ? root.NrViewer : null; }
-  function allowed(t) { var v = viewer(); return !v || (v.tabs && v.tabs.has(t)); }
+  // «Аналитика» и «Раздачи» только для команды: у клиента кнопка вела бы в никуда
+  var STAFF = { analytics: 1, give: 1 };
+  function staff() { try { return typeof isStaff !== 'undefined' && !!isStaff; } catch (e) { return false; } } // eslint-disable-line no-undef
+  function allowed(k) { var v = viewer(), t = TAB[k] || k; return (!STAFF[k] || staff()) && (!v || (v.tabs && v.tabs.has(t))); }
   function go(k) {
     if (k === 'prices' && root.nrOpenRnp) { root.nrOpenRnp('prices'); return; }
     if (k === 'planning' && root.nrOpenRnp) { root.nrOpenRnp('planning'); return; }
+    // Остатки живут на дашборде, блоком ниже (в «Логистике» остались только «Задачи»)
+    var st = k === 'now' && doc.getElementById('dash-stock-tabs');
+    if (st) { (st.closest('.chart-box') || st).scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (typeof root.showTab !== 'function') return;
     root.showTab(TAB[k] || k);
     var n = NAV[k];
@@ -16,7 +22,7 @@
   }
   function sync() {
     var h = doc.getElementById('nr-qb'); if (!h) return;
-    h.querySelectorAll('[data-go]').forEach(function (a) { a.hidden = !allowed(TAB[a.getAttribute('data-go')] || a.getAttribute('data-go')); });
+    h.querySelectorAll('[data-go]').forEach(function (a) { a.hidden = !allowed(a.getAttribute('data-go')); });
   }
   function init() {
     var h = doc.getElementById('nr-qb'); if (!h) return;
