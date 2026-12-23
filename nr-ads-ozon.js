@@ -57,7 +57,7 @@
 
     var S = { key: '', busy: false, mem: {}, timer: 0 };
     function mp() { return (root.NrMp && root.NrMp.get()) || 'wb'; }
-    function cab() { try { return localStorage.getItem('selected_cabinet_id') || (typeof currentCabinetId !== 'undefined' ? currentCabinetId : '') || ''; } catch (e) { return ''; } }
+    function cab() { try { return root.currentCabinetId || localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
     function range() { try { return [activeDateFrom, activeDateTo]; } catch (e) { return ['', '']; } }
     function host() {
         var tab = doc.getElementById('tab-advertising'); if (!tab) return null;

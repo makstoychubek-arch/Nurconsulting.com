@@ -8,7 +8,7 @@
     var MODES = { off: 'Выключен', dry: 'Пробный (только журнал)', live: 'Боевой (меняет ставки)' };
 
     function sb() { return window.supabase; }
-    function cabId() { try { return localStorage.getItem('selected_cabinet_id') || window.currentCabinetId || null; } catch (e) { return window.currentCabinetId || null; } }
+    function cabId() { try { return window.currentCabinetId || localStorage.getItem('selected_cabinet_id') || null; } catch (e) { return window.currentCabinetId || null; } }
     function h(tag, attrs, kids) {
         var el = document.createElement(tag);
         for (var k in (attrs || {})) {
