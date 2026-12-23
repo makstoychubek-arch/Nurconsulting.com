@@ -14,12 +14,15 @@ const make = (c, L, k, base) => {
         rnp_daily_data: nms.flatMap((nm) => Array.from({ length: 40 }, (_, d) => ({ id: nm * 100 + d, cabinet_id: c, nm_id: nm, date: day(d), orders_count: 10 * k, funnel_orders: 10 * k, orders_sum: 50000, sales_count: 6, sales_sum: 30000 }))),
         gtin_codes: [{ cabinet_id: c, gtin: '0466000000000' + k, brand: L, name: L + ' пижама', variant: 'ч' }],
         giveaway_sets: [{ id: 'g' + k, cabinet_id: c, name: L + ' раздача', articles: [], schedule: { blocks: [] }, settings: {}, created_at: '2026-12-01T00:00:00Z' }],
+        cabinets: [{ id: c, name: L + ' кабинет', wb_token_set: true, created_at: '2026-01-01T00:00:00Z' }],
+        review_reply_log: [{ feedback_id: 'f' + k, rating: 5, review_text: L + ' отзыв', reply_text: '', status: 'new', created_at: day(1) + 'T00:00:00Z' }],
+        raw_finance_report: [{ rrd_id: k, rr_dt: day(2), supplier_oper_name: 'Штраф', bonus_type_name: L + ' штраф', penalty: 100 }],
         task_columns: [{ id: 'c' + k, cabinet_id: c, title: L + ' новые', pos: 1 }],
         ab_tests: [{ id: 'ab' + k, cabinet_id: c, nm_id: String(base + 1), product_name: L + ' тест', marketplace: 'wb', status: 'active', created_at: day(1) + 'T00:00:00Z' }],
     };
 };
 const DATA = { [A]: make(A, 'АЛЬФА', 1, 1000), [B]: make(B, 'БЕТА', 3, 2000) };
-const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'gtin'], ['rnp', 'planning'], ['rnp', 'planfact'], ['advertising', 'give'], ['ab-testing', ''], ['goods-groups', 'tasks'], ['analytics', 'abc']];
+const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'gtin'], ['rnp', 'planning'], ['rnp', 'planfact'], ['advertising', 'give'], ['ab-testing', ''], ['goods-groups', 'tasks'], ['analytics', 'abc'], ['settings', ''], ['phone-fines', ''], ['phone-reviews', '']];
 (async () => {
     const srv = await serve(), browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
@@ -35,7 +38,7 @@ const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'gtin
             await page.route(/\/rest\/v1\//, async (r) => {
                 const url = new URL(r.request().url()), t = url.pathname.split('/').pop();
                 const hay = decodeURIComponent(url.href) + (r.request().postData() || ''), c = hay.includes(B) ? B : hay.includes(A) ? A : null;
-                if (!c || /^(spaces|cabinets)$/.test(t)) return r.fallback();
+                if (!c || t === 'spaces') return r.fallback();
                 await new Promise((ok) => setTimeout(ok, c === A ? 1200 : 40));
                 if (r.request().method() !== 'GET' && !/\/rpc\//.test(url.pathname)) return r.fulfill({ status: 204, body: '' }).catch(() => {});
                 const rows = /\/rpc\//.test(url.pathname) || Number(url.searchParams.get('offset') || 0) ? [] : (DATA[c][t] || []);
