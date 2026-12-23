@@ -88,7 +88,8 @@
         var key = c + '|' + r[0] + '|' + r[1], lsKey = 'nr_adoz_' + key;
         if (S.mem[key]) paint(S.mem[key].rows, S.mem[key].when);
         else { try { var raw = localStorage.getItem(lsKey); if (raw) { var o = JSON.parse(raw); S.mem[key] = o; paint(o.rows, o.when); } } catch (e) { /* без памяти */ } }
-        if (!S.mem[key] && !doc.getElementById('adv-view-ozon')) paint([], '');
+        if (!S.mem[key] && (!doc.getElementById('adv-view-ozon') || (S.cab && S.cab !== c))) paint([], ''); // цифры прежнего кабинета убираем сразу
+        S.cab = c;
         if (S.busy && S.key === key) return;
         S.busy = true; S.key = key;
         try {
@@ -105,7 +106,7 @@
     function init() {
         if (root.NrMp && root.NrMp.onChange) root.NrMp.onChange(soon);
         doc.addEventListener('nr-mp-change', soon);
-        root.addEventListener('nr-cabinet-changed', soon);
+        doc.addEventListener('cabinet-changed', soon);
         var tab = doc.getElementById('tab-advertising');
         if (tab) new MutationObserver(soon).observe(tab, { attributes: true, attributeFilter: ['class'] });
         var dr = doc.getElementById('date-range');
