@@ -5,18 +5,18 @@
 (function (root) {
     'use strict';
     var doc = root.document, LIVE = '2026-08-24';           // с этого понедельника дни на сайте полные
-    var CAT = { give: 'Раздачи', ads: 'Пополнение рекламы', art: 'Расходы артикулов', pay: 'Зарплата', rent: 'Аренда', misc: 'Прочие расходы' };
+    var CAT = { give: 'Раздачи', ads: 'Реклама, внесённая вручную', art: 'Расходы артикулов', pay: 'Зарплата', rent: 'Аренда', misc: 'Прочие расходы' };
     var MN = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], MF = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 
-    /* ───── РАСЧЁТ ─────  v: [0 до СПП, 1 с СПП, 2 к перечислению, 3 логистика, 4 хранение, 5 приёмка, 6 штрафы, 7 удержания, 8 себестоимость, 9 шт] */
+    /* ───── РАСЧЁТ ─────  v: [0 до СПП, 1 с СПП, 2 к перечислению, 3 логистика, 4 хранение, 5 приёмка, 6 штрафы, 7 удержания, 8 себестоимость, 9 шт, 10 из удержаний не продвижение («Джем» и прочее; в перенесённых неделях не выделено)] */
     function num(x) { return Number(x) || 0; }
     function shift(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
     function days(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1; }
     function monthEnd(d) { return new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).toISOString().slice(0, 10); }
     // Неделя отчёта: пн–вс, на стыке месяцев режется (так же WB делит отчёты)
     function weekEnd(d) { var w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7, e = shift(d, 6 - w), m = monthEnd(d); return e < m ? e : m; }
-    function add(a, b) { return a.map(function (x, i) { return x + b[i]; }); }
-    function zero() { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
+    function add(a, b) { return a.map(function (x, i) { return x + (b[i] || 0); }); }
+    function zero() { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
     function taxRate(d) { return d < '2027-01-01' ? 0.02 : 0.0075; }
     /** Дни недели a..b. Рекламу WB удерживает одной суммой за неделю: раскладываем её по дневному расходу кампаний, сумма недели не меняется.
      *  Неделя ещё не списана: берём дневной расход кампаний. */
@@ -25,7 +25,7 @@
         for (var d = a; d <= b && d <= today; d = shift(d, 1)) {
             var r = by[d] || {}, t = r.t || {}, s = sales[d] || [0, 0];
             adv += num(r.adv); sp += num(t.ad_spend);
-            out.push({ a: d, b: d, sp: num(t.ad_spend), v: [num(s[0]), num(t.realization), num(t.to_transfer), num(t.delivery), num(t.storage), num(t.acceptance), num(t.penalty), num(t.deduction) - num(r.adv), num(r.c), num(s[1])] });
+            out.push({ a: d, b: d, sp: num(t.ad_spend), v: [num(s[0]), num(t.realization), num(t.to_transfer), num(t.delivery), num(t.storage), num(t.acceptance), num(t.penalty), num(t.deduction) - num(r.adv), num(r.c), num(s[1]), num(t.deduction) - num(r.adv)] });
         }
         var open = adv === 0 && shift(b, 3) >= today;
         out.forEach(function (x) { x.v[7] += open ? x.sp : sp > adv * 0.5 ? adv * x.sp / sp : adv / out.length; delete x.sp; });
@@ -149,13 +149,13 @@
     // [вид строки, раздел, название, формула, формат]: s раздел, k итог, n чистая прибыль, e расход (вводится)
     var ROWS = [
         ['s', 'inc', 'Продажи'], ['', 'inc', 'Продажи до СПП', V(0)], ['', 'inc', 'Продажи с СПП', V(1)], ['', 'inc', 'Продано, шт', function (c) { return c.v[9] || null; }], ['', 'inc', 'Средний чек', function (c) { return c.v[9] ? c.v[0] / c.v[9] : null; }, 'q'],
-        ['s', 'wb', 'Расходы Wildberries'], ['', 'wb', 'Комиссия', function (c) { return c.v[0] - c.v[2]; }], ['', 'wb', 'Логистика', V(3)], ['', 'wb', 'Хранение', V(4)], ['', 'wb', 'Приёмка', V(5)], ['', 'wb', 'Штрафы', V(6)], ['', 'wb', 'Реклама и «Джем»', V(7)],
+        ['s', 'wb', 'Расходы Wildberries'], ['', 'wb', 'Комиссия', function (c) { return c.v[0] - c.v[2]; }], ['', 'wb', 'Логистика', V(3)], ['', 'wb', 'Хранение', V(4)], ['', 'wb', 'Приёмка', V(5)], ['', 'wb', 'Штрафы', V(6)], ['', 'wb', 'Продвижение (реклама)', function (c) { return c.v[7] - (c.v[10] || 0); }], ['', 'wb', '«Джем» и прочие удержания', V(10)],
         ['k', '', 'К выводу на счёт', function (c) { return c.k.out; }], ['', '', 'Себестоимость', V(8)], ['k', '', 'Валовая прибыль', function (c) { return c.k.gr; }, 'pm'],
         ['s', 'op', 'Операционные расходы']].concat(Object.keys(CAT).map(function (k) { return ['e', 'op', CAT[k], k]; }), [
         ['k', '', 'Всего операционных', function (c) { return c.op; }], ['', '', 'Налог от вывода', function (c) { return c.k.tax; }],
         ['n', '', 'ЧИСТАЯ ПРИБЫЛЬ', function (c) { return c.k.net; }, 'pm'],
         ['s', 'pct', 'Проценты от продаж до СПП'], ['', 'pct', 'Маржинальность', share(function (c) { return c.k.gr; }), '%c'], ['', 'pct', 'Рентабельность к себестоимости', function (c) { return c.k.gr / c.v[8]; }, '%c'],
-        ['', 'pct', 'Комиссия', share(function (c) { return c.v[0] - c.v[2]; }), '%'], ['', 'pct', 'Логистика', share(V(3)), '%'], ['', 'pct', 'Хранение', share(V(4)), '%'], ['', 'pct', 'Реклама (ДРР)', share(V(7)), '%'],
+        ['', 'pct', 'Комиссия', share(function (c) { return c.v[0] - c.v[2]; }), '%'], ['', 'pct', 'Логистика', share(V(3)), '%'], ['', 'pct', 'Хранение', share(V(4)), '%'], ['', 'pct', 'Реклама (ДРР)', share(function (c) { return c.v[7] - (c.v[10] || 0); }), '%'],
         ['', 'pct', 'Все услуги WB', share(function (c) { return c.v[0] - c.k.out; }), '%'], ['', 'pct', 'Себестоимость', share(V(8)), '%'], ['', 'pct', 'Валовая прибыль на 1 шт', function (c) { return c.v[9] ? c.k.gr / c.v[9] : null; }, 'q']]);
     function visible() { var t = doc && doc.getElementById('tab-rnp-finrep'); return !!t && t.classList.contains('active'); }
     function months() { var o = []; for (var d = LIVE.slice(0, 8) + '01', t = today(); d <= t; d = shift(monthEnd(d), 1)) o.push(d.slice(0, 7)); return o.slice(-5); }
@@ -173,6 +173,7 @@
             if (sec && S.hid[sec]) return;
             if (kind === 'e') {
                 var all = cs.reduce(function (s, c) { return s + exp(S.e, c.a, c.b, f); }, 0);
+                if (f === 'ads' && !all) return;   // пополнения рекламы приходят сами из отчёта WB («Продвижение»), вручную не вносим, иначе вычтутся дважды
                 h += '<tr class="e"><td class="l">' + r[2] + '</td><td class="t">' + (all ? nf(all) : '') + '</td>' + cs.map(function (c) { var v = exp(S.e, c.a, c.b, f); return '<td class="c"><button type="button" data-e="' + f + '" data-a="' + c.a + '" data-b="' + c.b + '"' + (v ? '' : ' class="z"') + ' aria-label="' + r[2] + ', ' + dm(c.a) + '">' + (v ? nf(v) : '+') + '</button></td>'; }).join('') + '</tr>'; return;
             }
             var cell = function (v) { return v == null || !isFinite(v) ? '' : t && t[0] === '%' ? pc(v) : nf(v); }, cl = function (v) { return (t === 'pm' || t === '%c') && v ? (v < 0 ? ' r' : ' g') : ''; }, tv = f(t === 'q' ? q : tot);
@@ -223,12 +224,12 @@
     }
     function openDlg(o) {
         closeDlg(); useCab(cabId()); var t = today();
-        D = { cat: o.cat || '', a: o.a, b: o.b, nm: o.nm || '', c: o.cat && o.cat !== 'art' ? o.cat : 'misc', how: 'one' };
+        D = { cat: o.cat || '', a: o.a, b: o.b, nm: o.nm || '', c: o.cat && o.cat !== 'art' && o.cat !== 'ads' ? o.cat : 'misc', how: 'one' };
         var arts = S.arts.slice(); if (o.nm && !arts.some(function (a) { return String(a[0]) === String(o.nm); })) arts.unshift([o.nm, o.name || o.nm]);
         var pre = o.nm || (o.cat === 'art' && arts[0] ? arts[0][0] : ''), ov = doc.createElement('div'); ov.className = 'tkb-ov'; ov.id = 'frp-ov'; ov.setAttribute('data-nr-blur', '');
         ov.innerHTML = '<div class="tkb-md frp-md" role="dialog" aria-modal="true" aria-label="Расход"><h3>' + (o.a ? (o.a === o.b ? dm(o.a) : dm(o.a) + ' – ' + dm(o.b)) : 'Новый расход') + '</h3><div class="frp-its"></div>' +
             '<label for="frp-sum">Сумма, сом</label><input id="frp-sum" inputmode="decimal" autocomplete="off" placeholder="0">' +
-            '<label>Статья</label>' + chips('c', Object.keys(CAT).filter(function (k) { return k !== 'art'; }).map(function (k) { return [k, CAT[k]]; }), D.c) +
+            '<label>Статья</label>' + chips('c', Object.keys(CAT).filter(function (k) { return k !== 'art' && k !== 'ads'; }).map(function (k) { return [k, CAT[k]]; }), D.c) +
             '<label for="frp-art">К чему относится</label><select id="frp-art"><option value="">Общий расход кабинета</option>' + arts.map(function (a) { return '<option value="' + esc(a[0]) + '"' + (String(a[0]) === String(pre) ? ' selected' : '') + '>' + esc(a[1]) + '</option>'; }).join('') + '</select>' +
             '<label for="frp-day">Дата</label><input id="frp-day" type="date" value="' + (o.b ? (o.b > t && o.a <= t ? t : o.b) : t) + '"><label>Как учесть</label>' + chips('how', [['one', 'В этот день'], ['month', 'Разложить на месяц']], 'one') +
             '<label for="frp-note">Комментарий</label><input id="frp-note" autocomplete="off" maxlength="200" placeholder="Необязательно"><div class="frp-go"><button type="button" data-no>Отмена</button><button type="button" class="p" data-yes>Сохранить</button></div></div>';

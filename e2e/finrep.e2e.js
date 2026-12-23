@@ -38,6 +38,7 @@ const tables = {
         assert.ok(sk > 50, 'пока грузится, в клетках плашки'); assert.strictEqual(await box(), first, 'каркас не сдвинулся');
         assert.strictEqual(await page.evaluate(() => document.getElementById('page-title').textContent), 'РНП – Финансовый отчёт');
         assert.strictEqual((await row('Раздачи', '.frp-t'))[1], '7777');
+        assert.ok(await row('Продвижение (реклама)', '.frp-t'), 'продвижение приходит само'); assert.strictEqual(await row('Реклама, внесённая вручную', '.frp-t'), null, 'второй раз рекламу не вычитаем');
         const net0 = (await row('ЧИСТАЯ ПРИБЫЛЬ', '.frp-t'))[1];
         await page.screenshot({ path: '/tmp/finrep' + (phone ? '-m' : '') + '.png' });
         // внести расход: сразу в таблице и в чистой прибыли
