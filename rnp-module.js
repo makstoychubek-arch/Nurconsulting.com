@@ -11712,8 +11712,8 @@ const RNP = (() => {
         _pwOzAt[cab] = Date.now();
         const today = _wbTodayStr(), add = (s0, n) => new Date(Date.parse(s0) + n * 864e5).toISOString().slice(0, 10);
         let rec = null; try { rec = JSON.parse(localStorage.getItem(_PW_KEY + '_' + cab) || 'null'); } catch (e) { rec = null; }
-        // период как в РНП: последний открытый, а на новом устройстве календарный месяц (так РНП открывается по умолчанию)
-        const mStart = today.slice(0, 8) + '01', mEnd0 = add(new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 1)).toISOString().slice(0, 10), -1), yday = add(today, -1), mEnd = mEnd0 < yday ? mEnd0 : yday; // последний день в таблице вчерашний
+        // период как в РНП: последний открытый, а на новом устройстве месяц по вчерашний день (1-го числа это весь прошлый месяц)
+        const mEnd = add(today, -1), mStart = mEnd.slice(0, 8) + '01';
         const from = rec && isFinite(rec.from) ? add(today, rec.from) : mStart, to = rec && isFinite(rec.to) ? add(today, rec.to) : mEnd;
         // прошлый период такой же длины (колонка сравнения месяца) тоже нужен для первой отрисовки
         const len = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1, pTo = add(from, -1), pFrom = add(pTo, -(len - 1));
