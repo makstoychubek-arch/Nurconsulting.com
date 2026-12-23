@@ -7759,10 +7759,14 @@ const RNP = (() => {
         if (!s || s === '—') return 'rnp-num';
         const digits = s.replace(/\D/g, '').length;
         const n = Math.abs(parseFloat(s.replace(/\s/g, '').replace(',', '.')));
-        if (digits >= 7 || n >= 1e6) return 'rnp-num rnp-num--m';
+        // минус и лишний разряд («-482 900», «-1 931 600») не помещались и обрезались: чем длиннее, тем мельче
+        const len = s.length >= 10 ? ' rnp-num--xl' : s.length >= 8 ? ' rnp-num--l' : '';
+        if (digits >= 7 || n >= 1e6) return 'rnp-num rnp-num--m' + len;
+        if (len) return 'rnp-num' + len;
         // телефон: «100,0%» и «20,00%» (6 знаков) не помещаются в узкую колонку дня и обрезались справа
-        if (_isPhone() && s.length >= 6) return 'rnp-num rnp-num--m';
-        return 'rnp-num';
+        const pct = s.length >= 5 && s.endsWith('%') ? ' rnp-num--p' : ''; // «13,3%», «-167,2%»
+        if (_isPhone() && s.length >= 6) return 'rnp-num rnp-num--m' + pct;
+        return 'rnp-num' + pct;
     }
 
     // Телефон: узкие колонки дней. Целые от 10 000: «12к», «215к», «1,1м».
@@ -10313,7 +10317,7 @@ const RNP = (() => {
                 }
                 if (m.key === 'op_expense' && isDay && !col.byArt && !_activeGroup) {
                     const ev = _opxSum(art, col);
-                    return `<td class="${cls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}><button type="button" class="rnp-opx${ev ? '' : ' z'}" onclick="RNP.openExpense(${art.nm_id},'${col.colKey}')" aria-label="Внести расход ${col.colKey}">${ev ? _fmt(ev, 'som') : '+'}</button></td>`;
+                    return `<td class="${cls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}><button type="button" class="rnp-opx${ev ? '' : ' z'}" onclick="RNP.openExpense(${art.nm_id},'${col.colKey}')" aria-label="Внести расход ${col.colKey}">${ev ? _fitNum(_fmt(ev, 'som')) : '+'}</button></td>`;
                 }
                 let val = d ? d[m.key] : null;
                 if (m.expense) { const ev = _opxSum(art, col); val = m.key === 'op_expense' ? ev : (d ? (Number(d.profit) || 0) - ev : null); }

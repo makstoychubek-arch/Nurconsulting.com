@@ -5538,5 +5538,15 @@ html body .an2-t.an2-t:has(> .an2-empty) { min-width: 0; width: auto; }
 
 /* Товары: длинное название без пробелов переносится, а не ложится на фото (23 декабря 2026) */
 html body .rp-nm :is(b, .rp-catg) { overflow-wrap: anywhere; }
-/* РНП «По артикулам»: в плашке сумма за весь период, поля меньше, чтобы число стояло целиком */
-html body .rnp-sheet-table.rnp-byart td[data-hr] .rnp-hvs { padding-left: 2px !important; padding-right: 2px !important; }
+
+/* РНП: длинные числа стоят целиком. Класс по длине ставит _numFitClass (rnp-module.js); в плашке под них меньше поля */
+html body .rnp-sheet-table td[data-hr] .rnp-hvs:has(.rnp-num--l, .rnp-num--xl, .rnp-num--p), html body .rnp-sheet-table.rnp-byart td[data-hr] .rnp-hvs { padding-inline: 2px !important; }
+html body .rnp-sheet-table .rnp-num--xl { font-size: 8.5px; letter-spacing: -.06em; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--l { font-size: 10.5px !important; }
+html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--xl { font-size: 9px !important; }
+@media (max-width: 768px) {
+  /* ДРР «13,3%» в крупной строке: знак % обрезался, соседние дни слипались */
+  html body .rnp-sheet-table tbody tr.rnp-row-big td:not(.rnp-cell-period) .rnp-num.rnp-num--p { font-size: 9.5px !important; }
+  html body .rnp-sheet-table td[data-hr] .rnp-hvs:has(.rnp-num--p) { padding-inline: 1px !important; letter-spacing: -.07em; }
+  html body .rnp-sheet-table td[data-hr] .rnp-num--m.rnp-num--p { font-size: 7.5px; letter-spacing: -.07em; }
+}
