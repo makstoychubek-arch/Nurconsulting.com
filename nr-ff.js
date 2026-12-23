@@ -9,7 +9,7 @@
     // Единые окна вместо системных alert/confirm (nr-ui.js); без него работает как раньше.
     function ask(msg) { return root.NrUi ? root.NrUi.ask(msg) : Promise.resolve(root.confirm(msg)); }
     function say(msg) { if (root.NrUi) root.NrUi.alert(msg); else root.alert(msg); }
-    var S = { db: null, cab: null, from: null, to: null, items: [], providers: [], shares: {}, byFf: {}, total: null, orders: [], daily: [], sel: 'all', readonly: false, changed: false };
+    var S = { db: null, cab: null, from: null, to: null, items: [], providers: [], shares: {}, byFf: {}, total: null, orders: [], daily: [], sel: 'all', readonly: false, changed: false, saved: {}, gone: {} }; // saved: временный номер записи ФФ → ответ базы; gone: удалённые записи
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function fmt(n) { return Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/ /g, ' '); }
     function today() { return new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -214,7 +214,7 @@
         try {
             var r = await db.from('ff_ledger').select('id,ff_name,kind,title,amount,entry_date').eq('cabinet_id', cab).order('entry_date', { ascending: false }).range(0, 999);
             if (r.error || cab !== S.cab) return;
-            S.ledger = r.data || [];
+            S.ledger = (r.data || []).filter(function (x) { return !S.gone[x.id]; });
             renderSummary();
         } catch (e) { /* без записей карточка остаётся как есть */ }
     }
@@ -311,7 +311,15 @@
         }).join('') || '<div class="ffl-empty">Записей нет</div>';
         return '<div class="ffm-led"><div class="ffm-k">' + (A.has ? 'Ход счёта' : 'Оплаты и доп. услуги') + '</div><div class="ffl-tiles"><div><span>Начислено</span><b>' + fmt(accrued) + ' ₽' + somOf(accrued) + '</b></div><div><span>Оплачено</span><b class="ffl-g">' + fmt(paid) + ' ₽' + somOf(paid) + '</b></div><div class="ffl-due"><span>К выплате</span><b>' + fmt(due) + ' ₽' + somOf(due) + '</b></div></div>' + form + '<div class="ffl-list">' + rows + '</div></div>';
     }
-    function paintFfModal() { var m = document.querySelector('#ffm-ov .ffm'); if (m) m.innerHTML = ffModalHtml(); }
+    // Свежие цифры приходят, пока человек вводит следующую запись: набранное и курсор остаются (clear: запись ушла, поля чистые)
+    function paintFfModal(clear) {
+        var m = document.querySelector('#ffm-ov .ffm'); if (!m) return;
+        var on = document.activeElement && document.activeElement.id, was = clear ? [] : [].map.call(m.querySelectorAll('#ffl-form input, #ffl-form select'), function (x) { return [x.id, x.value]; });
+        m.innerHTML = ffModalHtml();
+        was.forEach(function (v) { var x = $(v[0]); if (x) x.value = v[1]; });
+        if (!clear && $('ffl-form')) $('ffl-form').classList.toggle('ffl-extra', $('ffl-type').value === 'extra');
+        if (on && /^ffl-/.test(on) && $(on)) $(on).focus();
+    }
     function openFf() {
         if ($('ffm-ov')) return;
         var ov = document.createElement('div'); ov.className = 'ffm-ov'; ov.id = 'ffm-ov';
@@ -507,18 +515,24 @@
                 if (inSom && !(S.rate > 0)) { say('Нет курса рубля к сому на сегодня: выберите валюту ₽ или повторите позже.'); return; }
                 var rubAmt = inSom ? Math.round(amtL / S.rate * 100) / 100 : amtL;
                 var row = { id: 'tmp' + Date.now(), ff_name: $('ffl-ff').value || (S.sel !== 'all' && S.sel !== 'none' ? S.sel : '') || ((S.providers || [])[0] || {}).id || 'АМАН ФФ', kind: isPay ? 'payment' : 'charge', title: (isPay ? '[' + pf + '..' + pt + '] ' : '') + (inSom ? '{сом:' + amtL + '} ' : '') + (note || (isPay ? 'Оплата' : 'Доп. услуга')), amount: rubAmt, entry_date: $('ffl-date').value || today() };
-                S.ledger = [row].concat(S.ledger || []); renderSummary(); paintFfModal();
-                var ins = await S.db.from('ff_ledger').insert({ cabinet_id: S.cab, ff_name: row.ff_name, kind: row.kind, title: row.title, boxes: null, amount: row.amount, entry_date: row.entry_date });
-                if (ins.error) { S.ledger = S.ledger.filter(function (x) { return x.id !== row.id; }); renderSummary(); paintFfModal(); say('Не удалось записать: ' + ins.error.message); return; }
+                S.ledger = [row].concat(S.ledger || []); renderSummary(); paintFfModal(true);
+                // Номер записи приходит от базы позже, а в открытом окне стоит временный: по нему удаление найдёт настоящий
+                var cabL = S.cab, put = S.db.from('ff_ledger').insert({ cabinet_id: cabL, ff_name: row.ff_name, kind: row.kind, title: row.title, boxes: null, amount: row.amount, entry_date: row.entry_date }).select('id').single();
+                var ins = await (S.saved[row.id] = Promise.resolve(put));
+                if (cabL !== S.cab) { if (ins.error) say('Запись не сохранилась. Внесите её ещё раз.'); return; }
+                if (ins.error) { S.ledger = S.ledger.filter(function (x) { return x.id !== row.id; }); renderSummary(); say('Запись не сохранилась. Внесите её ещё раз.'); return; }
+                S.ledger.forEach(function (x) { if (x.id === row.id) x.id = ins.data.id; });
                 loadLedger(S.db, S.cab);
                 return;
             }
             if (a === 'lgdel') {
                 if (!(await ask('Удалить запись?'))) return;
-                var keep = S.ledger || [];
-                S.ledger = keep.filter(function (x) { return String(x.id) !== String(b.dataset.id); }); renderSummary(); paintFfModal();
-                var dl = await S.db.from('ff_ledger').delete().eq('id', b.dataset.id);
-                if (dl.error) { S.ledger = keep; renderSummary(); paintFfModal(); say('Не удалось удалить: ' + dl.error.message); }
+                var did = b.dataset.id, wait = S.saved[did], cabD = S.cab;
+                var hide = function (id) { S.gone[id] = 1; S.ledger = (S.ledger || []).filter(function (x) { return String(x.id) !== String(id); }); renderSummary(); };
+                hide(did);
+                if (wait) { var got = await wait; if (got.error) return; did = got.data.id; hide(did); }
+                var dl = await S.db.from('ff_ledger').delete().eq('id', did);
+                if (dl.error) { delete S.gone[did]; if (cabD === S.cab) loadLedger(S.db, S.cab); say('Запись не удалилась. Попробуйте ещё раз.'); }
                 return;
             }
             try {
@@ -536,7 +550,7 @@
                     if (d.error) throw d.error;
                     S.changed = true; await refresh();
                 }
-            } catch (err) { S.adding = false; say('Не удалось сохранить: ' + String((err && err.message) || err)); }
+            } catch (err) { S.adding = false; say('Запись не сохранилась. Попробуйте ещё раз.'); }
         });
     }
     function bindLedgerType() {
