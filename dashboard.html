@@ -27,7 +27,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="cb8053a4aa">
+    <meta name="nr-build" content="62aba6f84a">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}}catch(e){}</script>
     <script>try{if(localStorage.getItem('nr_stack_off')==='1')document.documentElement.classList.add('nr-stack-off')}catch(e){}</script>
@@ -8231,7 +8231,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
 <script src="/dist/nr-analytics.d117a3d31d.min.js"></script><script src="/dist/nr-seasons.5630059a7b.min.js"></script><script src="/dist/nr-strip.8118dd556d.min.js"></script><script src="/dist/nr-prodorders.7506964471.min.js"></script><script src="/dist/nr-finrep.7647892247.min.js"></script><script src="/dist/nr-marking.af13859729.min.js"></script>
 <script src="/dist/rnp-prices.a14ad1c360.min.js"></script>
-<script src="/dist/nr-ab-rotation.91dbf78734.min.js"></script>
+<script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.4757c42d42.min.js"></script>
 <script src="/dist/nr-nav.15952e07d5.min.js"></script>
@@ -15943,31 +15943,24 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         const nextVariant = variants[nextIdx];
         const currentVariant = variants[test.current_variant_index || 0];
         const addMin = force && Number.isFinite(elapsedCheck) ? Math.max(1, Math.round(elapsedCheck / 60000)) : (test.rotation_interval_min || 60);
-        if (currentVariant) {
-            await supabase.from('ab_test_variants').update({
-                minutes_active: (currentVariant.minutes_active || 0) + addMin,
-                is_currently_on_wb: false
-            }).eq('id', currentVariant.id);
-        }
         const ok = await rotateTestPhoto(testId, nextIdx, nextVariant.photo_url, test.nm_id, nextVariant.variant_label);
         if (!ok) {
-            // WB не принял фото: возвращаем прежнее фото «сейчас» в базе и не засчитываем минуты, которых не было
-            if (currentVariant) await supabase.from('ab_test_variants').update({ is_currently_on_wb: true, minutes_active: currentVariant.minutes_active || 0 }).eq('id', currentVariant.id);
             await releaseClaim();
             return false;
         }
         const newRotCount = (test.rotation_count || 0) + 1;
         const shouldFinish = test.max_rotations && newRotCount >= test.max_rotations;
-        const { error: advErr } = await supabase.from('ab_tests').update({
+        const at = new Date().toISOString();
+        // «active» в условии: тест, который остановили, пока WB менял фото, снова не включается
+        await NrAbRot.put(testId + ':adv', () => supabase.from('ab_tests').update({
             current_variant_index: nextIdx,
             rotation_count: newRotCount,
-            last_rotated_at: new Date().toISOString(),
+            last_rotated_at: at,
             status: shouldFinish ? 'finished' : 'active',
-            finished_at: shouldFinish ? new Date().toISOString() : null
-        }).eq('id', testId);
-        // Фото на WB уже сменилось, а запись не прошла: иначе следующая смена снова поставила бы то же фото
-        if (advErr) console.warn('[AB] не записалась смена фото:', advErr.message);
-        await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', nextVariant.id);
+            finished_at: shouldFinish ? at : null
+        }).eq('id', testId).eq('status', 'active'));
+        if (currentVariant) await NrAbRot.minutes(currentVariant, addMin);
+        await NrAbRot.mark(testId, nextVariant.id);
         if (shouldFinish) {
             clearInterval(abRotationTimers[String(testId)]);
             delete abRotationTimers[String(testId)];
@@ -16032,10 +16025,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             // Минуты считаем от последней смены, а если смен не было, от старта теста (раньше выходило 0)
             const sinceIso = test.last_rotated_at || test.started_at;
             const elapsedMin = sinceIso ? Math.max(0, Math.floor((Date.now() - new Date(sinceIso).getTime()) / 60000)) : 0;
-            await supabase.from('ab_test_variants').update({
-                minutes_active: (current.minutes_active || 0) + elapsedMin,
-                is_currently_on_wb: false
-            }).eq('id', current.id);
+            await NrAbRot.minutes(current, elapsedMin, true);
         }
 
         const variants = test.variants || [];
@@ -16057,8 +16047,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 );
                 // Победитель помечается «на WB» только если WB принял фото (раньше метка ставилась и при отказе)
                 if (wonOk) {
-                    await supabase.from('ab_test_variants').update({ is_currently_on_wb: false }).eq('test_id', testId);
-                    await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', winner.id);
+                    await NrAbRot.mark(testId, winner.id);
                     stopLabel = winner.variant_label;
                 } else if (window.NrUi) {
                     window.NrUi.toast('warning', 'Фото победителя не встало', 'Поставьте его в карточке WB вручную.');
@@ -16396,10 +16385,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         try {
             applied = await rotateTestPhoto(testId, vi, variant.photo_url, test.nm_id, variant.variant_label);
             if (applied) {
-                await supabase.from('ab_test_variants').update({ is_currently_on_wb: false }).eq('test_id', testId);
-                await supabase.from('ab_test_variants').update({ is_currently_on_wb: true }).eq('id', variantId);
-                // last_rotated_at тоже обновляем: иначе следующая смена фото считала бы срок от старой и могла сработать сразу
-                if (test.status === 'active') await supabase.from('ab_tests').update({ current_variant_index: vi, last_rotated_at: new Date().toISOString() }).eq('id', testId);
+                await NrAbRot.mark(testId, variantId);
             }
         } catch (e) { console.warn('[AB] apply:', e); applied = false; }
         if (!applied) (test.variants || []).forEach((v, i) => { v.is_currently_on_wb = prev[i]; });

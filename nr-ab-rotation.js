@@ -372,6 +372,32 @@
         doc.body.appendChild(ov);
     }
     root.openABDeleted = openDeleted;
-    root.NrAbRot = { deletedLink: deletedLink, restore: restoreTest, extra: extra, setup: setup, btn: btn, restart: restart, ring: ring, camps: camps };
+
+    /* ───── Запись о смене фото: фото на WB уже другое, поэтому отказ базы не теряем (23 декабря 2026) ─────
+       Первая попытка сразу, дальше сами через 5, 20 и 60 с; новая запись с тем же ключом отменяет старые повторы. */
+    var turn = {}, WAIT = [5000, 20000, 60000];
+    function put(key, send) {
+        var my = turn[key] = (turn[key] || 0) + 1;
+        function go(n) {
+            return Promise.resolve().then(send).then(function (r) { return !(r && r.error); }, function () { return false; }).then(function (ok) {
+                if (ok || turn[key] !== my) return ok;
+                if (n < WAIT.length) root.setTimeout(function () { if (turn[key] === my) go(n + 1); }, root.NrAbRot.wait || WAIT[n]);
+                else if (root.NrUi) root.NrUi.toast('error', 'Смена фото не записалась', 'Фото на WB стоит, но отчёт теста может быть неточным.');
+                return false;
+            });
+        }
+        return go(0);
+    }
+    function variants() { return (root.supabase || supabase).from('ab_test_variants'); }
+    function mark(testId, id) {
+        return put(testId + ':on', function () {
+            return Promise.resolve(variants().update({ is_currently_on_wb: false }).eq('test_id', testId).neq('id', id)).then(function (r) { return r && r.error ? r : variants().update({ is_currently_on_wb: true }).eq('id', id); });
+        });
+    }
+    function minutes(v, add, off) { // off: тест закончен, вариант больше не «сейчас»; при смене фото метку ставит mark
+        var sum = (v.minutes_active || 0) + add;
+        return put(v.id + ':min', function () { return variants().update(off ? { minutes_active: sum, is_currently_on_wb: false } : { minutes_active: sum }).eq('id', v.id); });
+    }
+    root.NrAbRot = { put: put, mark: mark, minutes: minutes, deletedLink: deletedLink, restore: restoreTest, extra: extra, setup: setup, btn: btn, restart: restart, ring: ring, camps: camps };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : globalThis);
