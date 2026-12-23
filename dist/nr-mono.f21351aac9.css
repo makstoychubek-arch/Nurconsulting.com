@@ -2857,7 +2857,7 @@ html body .abtest-strip .abtest-variants { max-width: 100%; flex-wrap: nowrap; o
 .abtest-strip[data-more]:not([data-end])::after { content: attr(data-more); position: absolute; right: 4px; top: 4px; z-index: 2; background: var(--accent); color: var(--on-accent, #fff); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; pointer-events: none; }
 .abtest-card-actions { align-items: center; gap: 8px; }
 .abtest-card-actions .btn-outline[onclick^="openABReportModal"], .abtest-card-actions .btn-outline[onclick^="editABTest"], .abtest-card-actions .btn-outline[onclick^="finishABTest"], .abtest-card-actions .btn-outline[onclick^="deleteABTest"] {
-    font-size: 0 !important; width: 32px; height: 32px; padding: 0 !important; border-radius: 50%; border: 1px solid var(--border) !important; background: transparent !important; color: var(--text-primary) !important; display: inline-grid; place-items: center; order: 2; }
+    font-size: 0 !important; width: 32px; height: 32px; padding: 0 !important; border-radius: 50%; border: 1px solid var(--border) !important; background: transparent !important; color: var(--text-primary) !important; display: inline-grid; place-items: center; place-content: center; order: 2; }
 .abtest-card-actions .btn-outline[onclick^="openABReportModal"]::before, .abtest-card-actions .btn-outline[onclick^="editABTest"]::before, .abtest-card-actions .btn-outline[onclick^="finishABTest"]::before, .abtest-card-actions .btn-outline[onclick^="deleteABTest"]::before {
     content: ""; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 .abtest-card-actions .btn-outline[onclick^="openABReportModal"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); }
@@ -5526,9 +5526,12 @@ html body .rp-ring.cs.md { width: 60px; border-radius: 22px; }
    (двигается без пересчёта стилей). Новая таблица-скелетон: клетки в первое правило, её прокрутку во второе. */
 html body .rnp-pfp-host .pf-sheet:is(.is-loading, .is-skel) :is(td, th), html body .rnp-sheet-table td::after, html body .rnp-sheet-table thead .rnp-th-month-stick,
 html body .an2-scroll .nrs, html body #frp-host .frp-t .frp-w, html body .rnp-lg.lg-skel td span { animation: none !important; }
-html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box, .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll), html.nr-period-busy body .rnp-table-scroll { position: relative; }
-html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box, .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll)::after, html.nr-period-busy body .rnp-table-scroll::after {
+html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box:has(.nrs), .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll), html.nr-period-busy body .rnp-table-scroll { position: relative; }
+html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box:has(.nrs), .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll)::after, html.nr-period-busy body .rnp-table-scroll::after {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 25%; z-index: 30; pointer-events: none; will-change: transform, opacity;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-main, #fff) 55%, transparent), transparent); animation: nrs-sheen 1.5s linear infinite; }
 @keyframes nrs-sheen { 0% { transform: translateX(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(300%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html body :is(.pf-scroll, .an2-scroll, .frp-box, .rnp-table-scroll)::after { animation: none !important; opacity: 0 !important; } }
+
+/* Аналитика не загрузилась: сообщение и «Повторить» стоят в видимой части широкой таблицы (телефон) */
+html body .an2-t.an2-t:has(> .an2-empty) { min-width: 0; width: auto; }

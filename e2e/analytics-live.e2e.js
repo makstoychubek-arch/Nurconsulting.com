@@ -65,6 +65,18 @@ const tables = {
             await page.waitForTimeout(300);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         });
+        await t('блик загрузки стоит, пока есть плашки, и уходит с готовой таблицы; «Повторить» видно на телефоне', async () => {
+            const sheen = (id) => page.evaluate((i) => getComputedStyle(document.querySelector('#an-' + i + ' .an2-scroll'), '::after').content, id);
+            await page.evaluate(() => NrNav.go('analytics', 'abc')); assert.strictEqual(await sheen('abc'), 'none', 'по готовым цифрам блик не идёт');
+            await page.route(/rpc\/analytics_season/, (r) => r.fulfill({ status: 500, json: { message: 'x' } }));
+            await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^nr_an_/.test(k)) localStorage.removeItem(k); });
+            await page.waitForTimeout(2300);
+            await page.evaluate(() => { const c = currentCabinetId; NrAnalytics.show({ supabase, cabinetId: 'другой' }); NrAnalytics.show({ supabase, cabinetId: c }); NrNav.go('analytics', 'season'); });
+            assert.notStrictEqual(await sheen('season'), 'none', 'пока грузим, блик есть');
+            await page.waitForSelector('#an-season .an2-retry');
+            const b = await page.evaluate(() => { const r = document.querySelector('#an-season .an2-retry').getBoundingClientRect(); return [r.left >= 0, r.right <= innerWidth]; });
+            assert.deepStrictEqual(b, [true, true], 'кнопка «Повторить» на экране'); assert.strictEqual(await sheen('season'), 'none');
+        });
         await t('нет ошибок в консоли', async () => assert.deepStrictEqual(errs, []));
     } finally { await browser.close(); srv.close(); }
     if (failed) { console.log('e2e аналитики: провалено ' + failed); process.exit(1); }
