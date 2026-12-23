@@ -9,7 +9,7 @@ const day = (n) => new Date(Date.now() + 3 * 3600e3 - (n + 1) * 86400e3).toISOSt
 const NM = 9993927562;
 const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }],
-    cabinets: [{ id: CAB, name: 'Z', wb_token_set: true, ozon_api_key_set: true, user_id: ADMIN_ID }],
+    cabinets: [{ id: CAB, name: 'Z', wb_token_set: true, ozon_client_id: '123', ozon_api_key_set: true, user_id: ADMIN_ID }],
 };
 const art = { id: 'ozon-a', name: 'костюм_оверсайз_бежевый', nm_id: NM, category: 'К', is_active: true, cost_price: 100, sort_order: 0, manual_data: {}, other_costs_unit: 0, logistics_unit: 0, cabinet_id: CAB };
 const fin = Array.from({ length: 5 }, (_, d) => ({ cabinet_id: CAB, nm_id: NM, date: day(d), orders_count: 10, orders_sum: 10000, sales_count: 10, sales_sum: 10000, realization: 10000, commission_pct: 20, to_transfer: 7800, delivery_sum: 1500, storage_sum: 10, penalty_sum: 0, deduction_sum: 300, ad_spend: 200, ad_charged: 250, transit_count: 7, ded_prem: 100, ded_bonus: 400, ded_move: 50, ded_rest: -250 }));

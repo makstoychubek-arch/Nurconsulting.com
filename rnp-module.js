@@ -1972,12 +1972,13 @@ const RNP = (() => {
     // ─── ARTICLES ─────────────────────────────────────────────────────────────
     let _articlesErr = ''; // кабинет, у которого список артикулов не удалось прочитать
     async function _loadArticles(cab, gen) {
+        const mp = _mp(); // площадку могли сменить, пока ждали ответ: чужие артикулы не берём
         try {
             const data = await _fetchAllRows('rnp_articles', [
                 { op: 'eq', column: 'cabinet_id', value: cab },
             ]);
             if (gen !== undefined && _isStaleInit(gen, cab)) return;
-            if (cab !== _cab) return;
+            if (cab !== _cab || mp !== _mp()) return;
             // Неполная загрузка (страница не прошла) не заменяет уже показанный список: иначе часть артикулов пропадала с экрана
             if (_partialFetch.has('rnp_articles') && _articlesCab === cab && _articles.length > (data || []).length) return;
             // Список не загрузился совсем: это сбой, а не «артикулов нет»; следующий заход прочитает заново
@@ -1985,7 +1986,7 @@ const RNP = (() => {
             if (_articlesErr) return;
             _articles = (data || []).sort((a, b) => Number(a.nm_id) - Number(b.nm_id));
             _articlesCab = cab;
-        } catch(e) { _articlesErr = cab; console.warn('[RNP] articles load:', e.message); }
+        } catch(e) { if (mp === _mp()) _articlesErr = cab; console.warn('[RNP] articles load:', e.message); }
     }
 
     /**
@@ -11517,7 +11518,7 @@ const RNP = (() => {
             // 4. Свежие данные догружаем в фоне: артикулы и цифры параллельно, подставляются на место без перерисовки каркаса
             const fresh = _loadArticles(_cab).catch(() => {});
             if (cached && _articlesCab === _cab && _articles.length) { openMain(true); fresh.then(() => { if (_mp() === now) _refreshActiveFromFresh(); }); }
-            else fresh.then(() => openMain(true)).catch(() => openMain(true));
+            else fresh.then(() => { if (_mp() === now) openMain(true); });
             void shown;
         } else if (document.querySelector('#tab-rnp-planfact.active, #tab-rnp-planning.active')) {
             // Листы плана рисуются по тем же артикулам: без этой загрузки после смены площадки оставался пустой лист
