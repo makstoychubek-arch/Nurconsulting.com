@@ -5345,9 +5345,11 @@ html body .mk-chev { width: 15px; height: 15px; fill: none; stroke: var(--text-m
 html body .mk-it.open .mk-chev { transform: rotate(180deg); }
 html body .mk-in { padding: 0 10px 12px 66px; }
 html body .mk-ln { display: grid; grid-template-columns: 62px 130px 130px 66px 66px; gap: 14px; align-items: center; height: 26px; padding-left: 8px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+html body .nt .mk-ln { grid-template-columns: 62px 130px 130px 66px 66px minmax(0, 1fr); }
+html body .mk-nt { overflow: hidden; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); }
 html body .mk-ln:nth-child(even) { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
 html body .mk-ln.h { height: 22px; background: none; font-size: 11px; font-weight: 700; color: var(--text-muted); }
-html body .mk-ln.h span:nth-child(n+4) { text-align: center; }
+html body .mk-ln.h span:nth-child(n+4) { text-align: center; } html body .mk-ln.h span:nth-child(6) { text-align: left; }
 html body .mk-ln .mk-ck { height: 26px; }
 html body .mk-cp { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 html body .mk-no { font-weight: 700; color: var(--red); }
@@ -5379,6 +5381,8 @@ html body .mk-no { font-weight: 700; color: var(--red); }
   html body .mk-ln > .mk-ck { height: 44px; }
   html body .mk-ln .gt { grid-column: 2; grid-row: 1; align-self: end; }
   html body .mk-ln .bc { grid-column: 2; grid-row: 2; align-self: start; color: var(--text-muted); }
+  html body .nt .mk-ln { grid-template-columns: 48px minmax(0, 1fr) 42px 42px; grid-template-rows: 20px 18px 18px; height: 64px; }
+  html body .nt .mk-nt { grid-column: 2 / -1; grid-row: 3; font-size: 11px; }
 }
 
 /* ПК, дашборд: пока только график, «Быстрые разделы» и остатки (владелец, 23 декабря 2026). Вернуть остальные блоки: класс nr-dash-full на <html> или удалить этот блок */
