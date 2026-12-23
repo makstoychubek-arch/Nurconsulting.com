@@ -122,10 +122,12 @@
         var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
         var res = await Promise.all([
             avail.wb === false ? { data: [] } : sb.rpc('rnp_orders_daily', { p_cabinet_id: c, p_from: from, p_to: to }),
-            avail.ozon === false ? { data: [] } : Promise.resolve(sb.rpc('ozon_orders_daily', { p_cabinet: c, p_from: from, p_to: to })).catch(function () { return { error: true }; }),
+            avail.ozon === false ? { data: [] } : sb.rpc('ozon_orders_daily', { p_cabinet: c, p_from: from, p_to: to }),
             avail.wb === false ? [] : wbSales(sb, c, from, to)
         ]);
         if (res[0].error) throw res[0].error;
+        // Сбой Ozon это не «0 заказов»: нули легли бы в память поверх настоящих дней. Нет прав: этой площадки у человека нет.
+        if (res[1].error && !/^(42501|42883|PGRST202)$/.test(String(res[1].error.code || ''))) throw res[1].error;
         var map = {};
         listDays(from, to).forEach(function (d) { map[d] = [0, 0, 0, 0]; });
         addRpc(map, res[0].data, 0, 2);

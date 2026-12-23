@@ -52,10 +52,9 @@ const PAGES = [
             for (const [tab, sub, root, ok, lie] of PAGES) {
                 await fresh();
                 await page.evaluate(([t, s]) => { if (s) NrNav.go(t, s); else showTab(t); }, [tab, sub]);
-                await page.waitForSelector(root + ' .nr-fail:visible', { timeout: 25000 });
+                await page.waitForSelector(root + ' .nr-fail [data-nr-retry]:visible', { timeout: 25000 });
                 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + (phone ? '-ph-' : '-pc-') + tab + '-' + sub + '.png' });
                 assert.ok(!lie.test(await page.locator(root).innerText()), tag + tab + ' ' + sub + ': сбой выдан за «данных нет»');
-                const btn = await page.evaluate((r) => { const b = [...document.querySelectorAll(r + ' .nr-fail [data-nr-retry]')].find((x) => x.offsetParent); return !!b; }, root); assert.ok(btn, tag + tab + ': у сбоя есть «Повторить»');
                 // нажимаем сразу; если сайт успел повторить сам (через 6 секунд), кнопки уже нет, и это тоже верно
                 down = false; await page.evaluate((r) => [...document.querySelectorAll(r + ' .nr-fail [data-nr-retry]')].find((x) => x.offsetParent)?.click(), root);
                 await page.waitForSelector(ok, { timeout: 20000 });

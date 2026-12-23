@@ -140,21 +140,26 @@
         return out;
     }
     /** Сырые данные периода: WB (итоги по дням, удержания, артикулы, продажи) и Ozon (строки по дням и артикулы). */
+    /** Ответ нужен для итога: сбой это сбой, а не ноль (иначе прибыль без Ozon, себестоимости или налога выходит завышенной и запоминается).
+     *  Нет прав или нет такой функции или таблицы: этой части у человека просто нет. */
+    function noPart(e) { return /^(42501|42883|42P01|PGRST20[25])$/.test(String(e && e.code || '')); }
+    function need(r) { if (r && r.error && !noPart(r.error)) throw r.error; return r; }
     async function fetchRaw(c, from, to) {
         var sb = db(); if (!sb) throw new Error('нет базы');
         var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
-        var optP = Promise.resolve(sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle()).catch(function () { return null; });
+        var optP = sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle();
         var wbP = avail.wb === false ? Promise.resolve(null) : Promise.all([
             sb.rpc('rnp_cabinet_totals', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null }),
-            Promise.resolve(sb.rpc('rnp_cabinet_fin_split', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null })).catch(function () { return { data: [] }; }),
+            sb.rpc('rnp_cabinet_fin_split', { p_cabinet: c, p_from: from, p_to: to, p_nm_ids: null }),
             sb.from('rnp_articles').select('nm_id,cost_price,other_costs,other_costs_unit').eq('cabinet_id', c),
-            pullRows(sb, 'rnp_daily_data', 'nm_id,date,sales_count,returns_count', c, from, to).catch(function () { return []; }),
+            pullRows(sb, 'rnp_daily_data', 'nm_id,date,sales_count,returns_count', c, from, to).catch(function (e) { if (noPart(e)) return []; throw e; }),
         ]);
         var ozP = avail.ozon === false ? Promise.resolve(null) : Promise.all([
-            Promise.resolve(sb.rpc('ozon_finance_daily', { p_cabinet: c, p_from: from, p_to: to })).catch(function () { return { data: [] }; }),
-            Promise.resolve(sb.rpc('ozon_rnp_articles', { p_cabinet: c })).catch(function () { return { data: [] }; }),
+            sb.rpc('ozon_finance_daily', { p_cabinet: c, p_from: from, p_to: to }),
+            sb.rpc('ozon_rnp_articles', { p_cabinet: c }),
         ]);
         var res = await Promise.all([optP, wbP, ozP]);
+        need(res[0]); [res[1], res[2]].forEach(function (g) { (g || []).forEach(need); });
         var opt = res[0] && res[0].data && res[0].data.options || {};
         return { res: res, taxPct: opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0 };
     }
@@ -177,14 +182,16 @@
         var avail = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : { wb: true, ozon: true };
         var r = await Promise.all([
             sb.from('dash_fin_daily').select('d,wb,oz,cost_wb,cost_oz').eq('cabinet_id', c).gte('d', from).lte('d', to).order('d', { ascending: true }),
-            Promise.resolve(sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle()).catch(function () { return null; })
+            sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle()
         ]);
+        r.forEach(need);
         if (!r[0] || r[0].error || !r[0].data) return null;
         var opt = r[1] && r[1].data && r[1].data.options || {};
         return fromDaily(r[0].data, from, to, opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0, avail);
     }
     async function load(c, from, to) {
-        try { var fast = await loadDailyTable(c, from, to); if (fast) return fast; } catch (e) { /* таблицы ещё нет или нет доступа: считаем по-старому */ }
+        // Таблицы нет или нет доступа, не хватает дней: считаем по-старому. Сбой базы тяжёлым расчётом не добиваем, его повторит блок.
+        var fast = await loadDailyTable(c, from, to); if (fast) return fast;
         var raw = await fetchRaw(c, from, to), res = raw.res, taxPct = raw.taxPct;
         var w = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, tax: 0, net: 0, cost: 0, profit: 0 }, o = Object.assign({}, w), hasOz = false;
         if (res[1]) {
@@ -251,7 +258,7 @@
         root.addEventListener('resize', function () { setTimeout(refresh, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
-    var api = { fromDaily: fromDaily, load: load, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
+    var api = { need: need, fromDaily: fromDaily, load: load, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
     root.NrFin = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }

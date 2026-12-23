@@ -172,11 +172,10 @@
         inflight[key] = Promise.all([wbQ, ozQ]).then(function (a) {
             inflight[key] = null;
             if (cab() !== c) return;
-            // Оба запроса не дошли (сеть, база): оставляем то, что уже на экране, а не рисуем «штрафов нет» и не затираем кэш
-            if (a[0] === null && a[1] === null && !S.items) { S.errF = true; return paint(); }
-            S.errF = false;
-            if ((a[0] === null && a[1] === null) || ((a[0] === null || a[1] === null) && S.items)) return;
-            var items = build(a[0] || [], a[1] || []);
+            // Хоть один запрос не дошёл (сеть, база): оставляем то, что уже на экране, а не рисуем «штрафов нет» и не затираем кэш
+            var bad = a[0] === null || a[1] === null; S.errF = bad && !S.items;
+            if (bad) return S.errF ? paint() : undefined;
+            var items = build(a[0], a[1]);
             S.items = items; S.loaded.f = true;
             wr('nr_pp_f_' + c, { items: items, t: Date.now() });
             markNew(c, items); paint();
