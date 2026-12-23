@@ -332,7 +332,7 @@
             if (mine) { try { localStorage.removeItem(dirtyKey(cur.cab)); } catch (e) { /* без памяти */ } }
             cur.sheet.blocks = row.data.blocks.map(normBlock); if (row.start_week) cur.sheet.start = row.start_week;
             try { localStorage.setItem(sheetKey(), JSON.stringify({ blocks: cur.sheet.blocks, start: cur.sheet.start })); } catch (e) { /* без памяти */ }
-            var typing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('ps-in');
+            var ac = document.activeElement, typing = !!(ac && ac.matches && ac.matches('.ps-in, .ps-pin, .ps-cn'));
             if (!typing && cur.view !== 'rnp') keepScroll(render);
         } else if (cur.sheet.blocks.some(function (b) { return b.nm || Object.keys(b.data || {}).length; })) {
             flushSheet(); // в базе пусто, а в этом браузере уже есть планы: переносим
@@ -836,7 +836,7 @@
         }
         if (e.type !== 'click') return false;
         var btn = t.closest && t.closest('button'); if (!btn) return false;
-        if (btn.dataset.view) { st.view = btn.dataset.view; try { localStorage.setItem('nr_plan_view', st.view); } catch (e) { /* без памяти */ } render(); if (st.view !== 'rnp') loadFacts(); if (st.view === 'rnp') loadPlans().then(function () { if (st && st.view === 'rnp') render(); }).catch(function () { /* без планов */ }); return true; }
+        if (btn.dataset.view) { st.view = btn.dataset.view; try { localStorage.setItem('nr_plan_view', st.view); } catch (e) { /* без памяти */ } render(); if (st.view !== 'rnp') loadFacts(); if (st.view === 'rnp') loadPlans().then(function () { if (st && st.view === 'rnp') patchCells(); }).catch(function () { /* без планов */ }); return true; }
         if (btn.dataset.psCtoggle) {
             var kp = btn.dataset.psCtoggle.split('|'), tb = findBlock(kp[0]);
             if (tb && tb.colors[Number(kp[1])]) {
@@ -873,6 +873,14 @@
         if (st.pageHost) st.host.insertAdjacentHTML('afterbegin', viewTabs());
     }
 
+    /** Свежие планы подставляем по клеткам: ту, где человек сейчас набирает, не трогаем, курсор остаётся. */
+    function patchCells() {
+        Array.prototype.forEach.call(st.host.querySelectorAll('.rnp-plan-cell input'), function (i) {
+            if (i === document.activeElement) return;
+            var a = st.articles.filter(function (x) { return String(x.nm_id) === i.dataset.nm; })[0], w = st.weeks[Number(i.dataset.w) - 1];
+            if (a && w) i.closest('td').outerHTML = cellHtml(a, w);
+        });
+    }
 
     async function saveWeek(nm, week, raw, silent) {
         var col = st.metric;
@@ -902,7 +910,7 @@
             var w = st.weeks[Number(t.dataset.w) - 1];
             saveWeek(t.dataset.nm, w, t.value).then(function (ok) {
                 t.classList.toggle('is-err', !ok);
-                if (ok) { var keep = st.host.querySelector('.rnp-plan-scroll').scrollTop; render(); st.host.querySelector('.rnp-plan-scroll').scrollTop = keep; }
+                if (ok && st) patchCells();
             });
             return;
         }
@@ -977,7 +985,7 @@
         evHost.addEventListener('keydown', onCellKey);
         evHost.addEventListener('paste', onCellPaste);
         document.addEventListener('keydown', onKey, true);
-        if (ph) { render(); pullSheet().then(loadFacts).catch(function () { /* останется память браузера */ }); loadFacts(); loadPlans().then(function () { if (st && st.view === 'rnp') render(); }).catch(function () { /* планы РНП подгрузятся при открытии вкладки */ }); return; }
+        if (ph) { render(); pullSheet().then(loadFacts).catch(function () { /* останется память браузера */ }); loadFacts(); loadPlans().then(function () { if (st && st.view === 'rnp') patchCells(); }).catch(function () { /* планы РНП подгрузятся при открытии вкладки */ }); return; }
         st.host.innerHTML = '<div class="rnp-plan-loading"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:8"></i></div></div>';
         var own = st;
         try { await loadPlans(); } catch (e) { if (st !== own) return; st.host.innerHTML = '<div class="rnp-plan-loading">Не удалось загрузить планы: ' + esc(e && e.message) + '</div>'; return; }

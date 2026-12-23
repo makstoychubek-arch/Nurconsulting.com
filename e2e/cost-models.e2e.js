@@ -31,6 +31,15 @@ const fields = () => [...document.querySelectorAll('.rp-row')].map((r) => [...r.
         assert.strictEqual(sent.length, 1);
         assert.ok(/nm_id=in\.\((?:3,4|4,3)\)/.test(sent[0]) && /"cost_price":1200/.test(sent[0]), 'в базу ушли только укороченные: ' + sent[0]);
         console.log('ok   правка укороча не трогает оверсайз');
+        // Набор: пришли свежие цены, Tab ведёт в следующее поле
+        await page.click('.rp-cost-in[data-cm="оверсайз"]'); await page.keyboard.press('Control+A'); await page.keyboard.type('14');
+        await page.evaluate(() => nrOpenRnp('prices')); await page.waitForTimeout(700);
+        await page.keyboard.type('50');
+        assert.strictEqual(await page.inputValue('.rp-cost-in[data-cm="оверсайз"]'), '1450', 'набранное не стёрто');
+        await page.keyboard.press('Tab'); await page.waitForTimeout(100);
+        assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('data-cm')), 'укороч', 'курсор в следующем поле');
+        assert.ok(/оверсайз=1450/.test(String(await page.evaluate(fields))));
+        console.log('ok   свежие данные не стирают набранную себестоимость, Tab ведёт дальше');
         const fit = await page.evaluate(() => [...document.querySelectorAll('.rp-row')].every((r) => r.scrollWidth <= r.clientWidth + 1));
         assert.ok(fit, 'кружки помещаются в строку');
         assert.deepStrictEqual(errors.filter((e) => !/404|favicon/.test(e)), []);

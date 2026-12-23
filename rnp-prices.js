@@ -123,11 +123,13 @@
         S.load = { arts: true, prices: true, stock: true, sales: true };
         paint();
         loadRules(cab);
-        var per = period();
+        var per = period(), t0 = Date.now();
         loadRatio(cab, my);
         function done(k) { if (my === S.token) { S.load[k] = false; schedule(); } }
         pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price').eq('cabinet_id', cab).eq('is_active', true); }, ['id']).then(function (rows) {
             if (my !== S.token) return; S.arts = rows; S.err = false;
+            // Себестоимость, вписанную во время загрузки, ответ со старым значением не затирает
+            rows.forEach(function (a) { var c = CED[a.nm_id]; if (c && c.cab === cab && c.at > t0 - 5000) a.cost_price = c.v; });
             done('arts'); loadPrices(cab, rows, my);
         }, function () { if (my === S.token) S.err = true; done('arts'); done('prices'); });
         pageAll(function () { return sb().from('wb_stocks').select('nm_id,quantity,stock_scheme').eq('cabinet_id', cab); }, ['nm_id', 'warehouse_name', 'tech_size', 'stock_scheme']).then(function (rows) {
@@ -366,8 +368,17 @@
         if (a === 'price') openOzPrice(b.getAttribute('data-og'));
     }
 
+    /** Поле себестоимости, в котором сейчас набирают (значение ещё не сохранено). */
+    function costTyping() { var a = doc.activeElement; return !!(a && a.classList && a.classList.contains('rp-cost-in') && a.value !== a.defaultValue); }
     function paint() {
         var pane = doc.getElementById('rnp-prices-pane'); if (!pane || S.view !== 'prices') return;
+        if (costTyping()) { S.later = true; return; } // пришли цены или остатки: набранное не стираем, дорисуем после выхода из поля
+        S.later = false;
+        var act = doc.activeElement, cf = act && act.classList && act.classList.contains('rp-cost-in') ? '.rp-cost-in[data-gc="' + act.getAttribute('data-gc') + '"]' + (act.getAttribute('data-cm') ? '[data-cm="' + act.getAttribute('data-cm') + '"]' : '') : '';
+        paintPage(pane);
+        var f = cf && pane.querySelector(cf); if (f) { f.focus({ preventScroll: true }); f.select(); }
+    }
+    function paintPage(pane) {
         var m = mpMode();
         if (m === 'wb') { paintWb(); return; }
         if (m === 'all') paintWb(); else pane.innerHTML = '<div class="rps-row">' + subTabs('prices') + GEAR_BTN + '</div>';
@@ -559,19 +570,20 @@
         var v = g.items.map(function (a) { return Number(a.cost_price) || 0; }), first = v[0];
         return v.every(function (x) { return x === first; }) ? first : -1;
     }
+    var CED = {}; // последние правки себестоимости: артикул → { cab, v, at }
     function saveGroupCost(key, raw, model) {
         var g = S.gmap[key], cab = S.cab; if (!g || !cab) return;
         var nms = model ? g.nms.filter(function (nm) { var a = artOf(nm); return a && costModelOf(a) === model; }) : g.nms;
         if (!nms.length) return;
         var val = Math.max(0, Math.round((Number(String(raw).replace(',', '.').replace(/\s/g, '')) || 0) * 100) / 100);
-        var prev = {}; nms.forEach(function (nm) { var a = artOf(nm); if (a) { prev[nm] = a.cost_price; a.cost_price = val; } });
-        writeCache(); paint();
+        var prev = {}; nms.forEach(function (nm) { var a = artOf(nm); if (a) { prev[nm] = a.cost_price; a.cost_price = val; CED[nm] = { cab: cab, v: val, at: Date.now() }; } });
+        writeCache(); setTimeout(paint, 0); // сначала браузер переводит фокус (Tab), потом рисуем
         Promise.resolve(sb().from('rnp_articles').update({ cost_price: val }).eq('cabinet_id', cab).in('nm_id', nms)).then(function (r) {
             if (r && r.error) throw new Error(r.error.message);
             toast('success', 'Себестоимость сохранена', g.title + (model ? ', ' + model : '') + ': ' + (val ? fmt(val) + ' сом на ' + nms.length + ' арт.' : 'сброшена'));
             try { doc.dispatchEvent(new root.Event('nr-articles-changed')); } catch (_) {}
         }).catch(function (e) {
-            nms.forEach(function (nm) { var a = artOf(nm); if (a) a.cost_price = prev[nm]; }); writeCache(); paint();
+            nms.forEach(function (nm) { var a = artOf(nm); if (a) a.cost_price = prev[nm]; delete CED[nm]; }); writeCache(); paint();
             toast('error', 'Себестоимость не сохранилась', String(e && e.message || e).slice(0, 120));
         });
     }
@@ -1084,10 +1096,11 @@
             body = body.replace('<div class="ru-wrap">', '<div class="ru-stage2"><div class="ru-wrap">').replace('<p class="rp-hint">', '<aside class="ru-side">' + side + '</aside></div><p class="rp-hint">');
         }
         var actKey = doc.activeElement && doc.activeElement.dataset && doc.activeElement.dataset.k ? doc.activeElement.dataset.k : '';
+        var raw = actKey ? doc.activeElement.value : '', at = actKey ? doc.activeElement.selectionStart : 0; // «12,» и место курсора сохраняем как набрано
         var sc = pane.scrollTop;
         pane.innerHTML = inl ? '<div class="ru-inl">' + body + '</div>' : '<div class="rp-tools">' + subTabs('unit') + '</div><div class="ru-bar">' + tabs + photos + '</div>' + body;
         pane.scrollTop = sc;
-        if (actKey) { var n = pane.querySelector('input[data-k="' + actKey + '"]'); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (_) {} } }
+        if (actKey) { var n = pane.querySelector('input[data-k="' + actKey + '"]'); if (n) { n.value = raw; n.focus(); try { n.setSelectionRange(at, at); } catch (_) {} } }
     }
     function unitClick(e) {
         var b;
@@ -1173,7 +1186,8 @@
             if ((b = e.target.closest('[data-nm]'))) goRnp(b.getAttribute('data-nm'));
         });
         pane.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#rp-unit-inline')) unitInput(e); });
-        pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) saveGroupCost(i.getAttribute('data-gc'), i.value, i.getAttribute('data-cm')); });
+        pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) { i.defaultValue = i.value; saveGroupCost(i.getAttribute('data-gc'), i.value, i.getAttribute('data-cm')); } });
+        pane.addEventListener('focusout', function (e) { if (S.later && e.target.classList && e.target.classList.contains('rp-cost-in')) setTimeout(paint, 0); });
         pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('rp-it')) { e.preventDefault(); goRnp(e.target.getAttribute('data-nm')); } });
         // с кнопки РНП на левой панели всегда открывается сам РНП
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
