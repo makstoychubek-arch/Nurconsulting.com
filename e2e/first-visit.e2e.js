@@ -24,8 +24,11 @@ const LIE = /Нет данных за этот период/;
                 if (slow && /\/cabinets\?/.test(u)) await new Promise((x) => setTimeout(x, slow));
                 return r.fallback();
             });
+            // Память чистим и на старте новой страницы: запросы старой успевали дописать цифры уже после очистки, и блок показывал их вместо «Не удалось загрузить»
+            await page.addInitScript(() => { if (sessionStorage.getItem('fresh')) { sessionStorage.removeItem('fresh'); Object.keys(localStorage).filter((k) => !/^sb-|^nr_welcome/.test(k)).forEach((k) => localStorage.removeItem(k)); } });
             const fresh = async () => {
                 await page.evaluate(async () => {
+                    sessionStorage.setItem('fresh', '1');
                     Object.keys(localStorage).filter((k) => !/^sb-|^nr_welcome/.test(k)).forEach((k) => localStorage.removeItem(k));
                     if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
                     for (const d of (indexedDB.databases ? await indexedDB.databases() : [])) indexedDB.deleteDatabase(d.name);
