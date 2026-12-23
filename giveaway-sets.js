@@ -176,20 +176,26 @@
     }
     function saveSet(patch, immediate) {
         var s = state.cur; if (!s) return;
-        Object.keys(patch).forEach(function (k) { s[k] = patch[k]; });
+        var was = {}; Object.keys(patch).forEach(function (k) { was[k] = s[k]; s[k] = patch[k]; });
         writeCache();
         // Правки за полсекунды копим вместе: раньше вторая отменяла сохранение первой
         var q = state.saveQ;
         if (q && q.id !== s.id) { root.clearTimeout(state.saveT); q.run(); q = null; }
-        patch = Object.assign({}, q ? q.patch : null, patch);
-        var run = function () { state.saveQ = null; return state.sb.from('giveaway_sets').update(patch).eq('id', s.id).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'Не сохранилось: ' + r.error.message + '. Повторите правку.'); }, function () { toast('error', 'Раздачи', 'Нет связи, правка не сохранилась. Повторите.'); }); };
+        patch = Object.assign({}, q ? q.patch : null, patch); was = Object.assign(was, q ? q.was : null);
+        // База не приняла: возвращаем прежнее, иначе на экране и в памяти устройства осталась бы правка, которой в базе нет
+        var undo = function () { Object.keys(patch).forEach(function (k) { if (s[k] === patch[k]) s[k] = was[k]; }); if (state.sets.indexOf(s) >= 0) writeCache(); if (state.cur === s) paint(); };
+        var run = function () { state.saveQ = null; return state.sb.from('giveaway_sets').update(patch).eq('id', s.id).then(function (r) { if (r && r.error) { undo(); toast('error', 'Раздачи', 'Не сохранилось: ' + r.error.message + '. Повторите правку.'); } }, function () { undo(); toast('error', 'Раздачи', 'Нет связи, правка не сохранилась. Повторите.'); }); };
         root.clearTimeout(state.saveT);
         if (immediate) return run();
-        state.saveQ = { id: s.id, patch: patch, run: run };
+        state.saveQ = { id: s.id, patch: patch, was: was, run: run };
         state.saveT = root.setTimeout(run, 500);
     }
-    function saveRow(r) {
-        return state.sb.from('giveaway_set_rows').update({ data: r.data }).eq('id', r.id).then(function (res) { if (res && res.error) toast('error', 'Раздачи', 'Строка не сохранилась: ' + res.error.message); }, function () { toast('error', 'Раздачи', 'Нет связи, строка не сохранилась.'); });
+    function saveRow(r, was) {
+        var sent = r.data, undo = function () {
+            if (r.data !== sent) return; // человек уже вписал другое, его правка сохраняется следом
+            r.data = was; if (state.rows.indexOf(r) >= 0) { saveRowsCache(); paint(); }
+        };
+        return state.sb.from('giveaway_set_rows').update({ data: r.data }).eq('id', r.id).then(function (res) { if (res && res.error) { undo(); toast('error', 'Раздачи', 'Строка не сохранилась: ' + res.error.message); } }, function () { undo(); toast('error', 'Раздачи', 'Нет связи, строка не сохранилась.'); });
     }
 
     // ───────── рисование ─────────
@@ -416,7 +422,12 @@
         state.sets.unshift(set); state.modal = null; state.cur = set; state.tab = 'graph'; state.rows = []; state.rowsLoaded = true; saveView(); paint(); writeCache();
         var row = { id: set.id, cabinet_id: set.cabinet_id, name: set.name, kind: set.kind, articles: set.articles, schedule: set.schedule, calc: set.calc, settings: set.settings };
         var res = await state.sb.from('giveaway_sets').insert(row);
-        if (res && res.error) toast('error', 'Раздачи', 'Раздача не сохранилась: ' + res.error.message + '. Создайте ещё раз.');
+        if (res && res.error) {
+            // Раздачи в базе нет: убираем её и с экрана, иначе человек заполнял бы график впустую
+            state.sets = state.sets.filter(function (x) { return x !== set; });
+            if (state.cab === set.cabinet_id) { if (state.cur === set) { state.cur = null; saveView(); } writeCache(); paint(); }
+            toast('error', 'Раздачи', 'Раздача не сохранилась: ' + res.error.message + '. Создайте ещё раз.');
+        }
     }
     async function applyDone() {
         var s = state.cur; if (!s) return;
@@ -437,15 +448,6 @@
             if (gone.length) { var rd = await state.sb.from('giveaway_set_rows').update({ deleted_at: new Date().toISOString() }).in('id', gone); if (rd && rd.error) throw new Error(rd.error.message); }
         } catch (e) { toast('error', 'Раздачи', 'Строки не сохранились: ' + e.message + '. Нажмите «Готово» ещё раз.'); try { state.rows = await loadRows(s.id); paint(); } catch (e2) { /* оставляем */ } }
     }
-    function addRow() {
-        var s = state.cur; if (!s) return;
-        var maxPos = state.rows.reduce(function (m, r) { return Math.max(m, r.pos || 0); }, 0) + 1;
-        var first = (s.articles || [])[0];
-        var row = { id: uuid(), set_id: s.id, cabinet_id: s.cabinet_id, pos: maxPos, data: { model: first ? first.name : '', kind: 'БЛОГЕР', order_date: state.day || todayRu() } };
-        state.rows.push({ id: row.id, set_id: row.set_id, pos: row.pos, data: row.data }); paint(); saveRowsCache();
-        state.sb.from('giveaway_set_rows').insert(row).then(function (r) { if (r && r.error) toast('error', 'Раздачи', 'Строка не сохранилась: ' + r.error.message); });
-    }
-
     function onClick(ev) {
         var t = ev.target, a = t.closest && t.closest('[data-act],[data-open],[data-tab],[data-day],[data-pick],[data-addart],[data-delc]');
         if (!a) { var mn = state.host.querySelector('#gs-menu'); if (mn) mn.classList.remove('on'); return; }
@@ -504,8 +506,8 @@
         }
         if (t.classList.contains('gs-cell') || t.classList.contains('gs-sel')) {
             var tr = t.closest('tr'), row = state.rows.filter(function (r) { return r.id === (tr && tr.dataset.r); })[0]; if (!row) return;
-            row.data = Object.assign({}, row.data); if (t.value === '') delete row.data[t.dataset.k]; else row.data[t.dataset.k] = t.value;
-            saveRow(row); saveRowsCache(); if (t.dataset.k === 'status' || t.dataset.k === 'tg_link') paint(); return;
+            var rowWas = row.data; row.data = Object.assign({}, row.data); if (t.value === '') delete row.data[t.dataset.k]; else row.data[t.dataset.k] = t.value;
+            saveRow(row, rowWas); saveRowsCache(); if (t.dataset.k === 'status' || t.dataset.k === 'tg_link') paint(); return;
         }
     }
     function onInput(ev) {
