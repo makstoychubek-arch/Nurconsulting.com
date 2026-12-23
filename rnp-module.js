@@ -9982,7 +9982,8 @@ const RNP = (() => {
     const HM_DIR = { low: 'low', cost: 'low', high: 'high', margin: 'high', profit: 'high' };
     const AD_EFF_KEYS = new Set(['drr_pct', 'drr_sales_pct', 'ad_cpo', 'ad_roas']);
     const AD_MIN_SPEND = 50;
-    const _isSeriesCol = c => !c.isFuture && c.data && (c.type === 'day' || c.type === 'week' || c.type === 'month');
+    // «ИТОГ» в «По артикулам» не соревнуется с артикулами: сумма всех всегда «лучшая» и забирала бы метку себе
+    const _isSeriesCol = c => !c.isFuture && !c.isTotalCol && c.data && (c.type === 'day' || c.type === 'week' || c.type === 'month');
 
     // ─── Подсветка «хорошо / плохо» ───────────────────────────────────────────────
     // Стиль выбирает пользователь (Настройки РНП → Подсветка таблицы), по умолчанию «Чёрная таблетка».
@@ -10247,7 +10248,7 @@ const RNP = (() => {
         if (collapsed && sec.noHeader) return '';
 
         if (!_sectionRows(sec, art).length) return '';
-        const daySeries = cols.filter(c => (c.type === 'day' || c.type === 'month') && !c.isFuture);
+        const daySeries = cols.filter(c => (c.type === 'day' || c.type === 'month') && !c.isFuture && !c.isTotalCol);
 
         const rows = _sectionRows(sec, art).map(m => {
             const scaleFn = _scaleFn(m, cols);
