@@ -38,6 +38,16 @@ const probe = (root) => {
             await page.evaluate(() => NrNav.go('rnp', 'planning'));
             await page.waitForSelector('#tab-rnp-planning .ps-wtab .ps-totrow', { state: 'attached', timeout: 20000 });
             const pl = await page.evaluate(probe, '#tab-rnp-planning');
+            if (theme === 'ios') { // «План для РНП»: сохранение одной недели не стирает набранное в следующей
+                await page.click('#tab-rnp-planning [data-view="rnp"]');
+                const c = (w) => `.rnp-plan-cell input[data-nm="1001"][data-w="${w}"]`;
+                await page.route(/rest\/v1\/rnp_plans/, async (r) => { if (r.request().method() === 'POST') await new Promise((d) => setTimeout(d, 500)); return r.fallback(); });
+                await page.waitForTimeout(400); await page.click(c(1)); await page.keyboard.type('5'); await page.keyboard.press('Tab');
+                await page.click(c(2)); await page.keyboard.type('7'); await page.waitForTimeout(900);
+                const got = await page.evaluate((q) => [document.querySelector(q[0]).value, document.querySelector(q[1]).value, document.activeElement === document.querySelector(q[1])], [c(1), c(2)]);
+                assert.deepStrictEqual(got, ['5', '7', true], 'набранное в соседней неделе: ' + JSON.stringify(got));
+                await page.click('#tab-rnp-planning [data-view="sales"]');
+            }
             for (const [name, r] of [['План/факт', pf], ['Планирование', pl]]) {
                 assert.ok(r.n > 20, name + ': таблица нарисована, ячеек ' + r.n);
                 assert.deepStrictEqual(r.color, [], theme + ', ' + name + ': цветная заливка: ' + r.color.join(' | '));

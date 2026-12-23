@@ -94,6 +94,11 @@ const tables = {
         assert.ok(await page.evaluate(() => !!document.querySelector('.ru-hero2') && !!document.querySelector('.ru-rk')), 'справа чёрная карточка и маржа по артикулам');
         await page.click('.ru-pt[data-un="1"]');
         assert.ok(await page.evaluate(() => !document.querySelector('.ru-all') && !!document.querySelector('input.ru-ed')), 'выбор артикула возвращает вид одного артикула');
+        // Дробное через запятую: раньше запятая терялась и 12,5 превращалось в 125
+        const tax0 = await page.inputValue('input.ru-ed[data-k="tax"]');
+        await page.click('input.ru-ed[data-k="tax"]'); await page.keyboard.press('Control+A'); await page.keyboard.type('12,5');
+        assert.strictEqual(await page.inputValue('input.ru-ed[data-k="tax"]'), '12,5', 'запятая не теряется при наборе');
+        await page.keyboard.press('Control+A'); await page.keyboard.type(tax0 || '0');
         console.log('ok   «Σ Общее»: колонки артикулов и в среднем, карточки справа, возврат к одному артикулу');
         // себестоимость живая: поменяли в «Товарах» после снимка, в таблице новая, снимок цены не тронут
         const sn = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.indexOf('nr_ru_snap_') === 0); const m = JSON.parse(localStorage.getItem(k)); Object.keys(m).forEach((n) => { m[n].v.cost = 0; }); localStorage.setItem(k, JSON.stringify(m)); return k; });
