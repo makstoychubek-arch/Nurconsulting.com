@@ -96,6 +96,7 @@
     }
 
     function clearSupabaseAuthStorage() {
+        wipeBox();
         var storage = ls();
         if (!storage) return;
         try { trace('clear ' + String(global.location.pathname).slice(0, 12) + ' ' + (String(new Error().stack || '').split('\n')[2] || '').replace(/.*at /, '').replace(/https?:\/\/[^/]+/, '').trim().slice(0, 22)); } catch (_) {}
@@ -270,6 +271,39 @@
         });
     }
     function next(q) { while (q.busy < q.max && q.line.length) q.line.shift()(); }
+    // Готовый тяжёлый ответ живёт на устройстве KEEP и переживает обновление страницы: раньше каждое F5 заставляло базу
+    // считать всё с нуля, и один человек, листающий сайт, забирал весь процессор маленькой базы (22 декабря 2026).
+    // Ключ с id человека, токен не пишем. Правка таблицы или синхронизация стирает всё сразу, во всех вкладках.
+    var KEEP = 300000, BOX = 'nr-heavy-v1', KEEP_RPC = /\/rpc\/(rnp_|dashboard_|ozon_|cabinets_hub|cabinet_wb_nm_ids|analytics_)/, SYNC_FN = /\/functions\/v1\/[^?]*(sync|finance|import|backfill)/;
+    var boxEpoch = 0, wiping = Promise.resolve(), swept = false;
+    function wipeBox() { boxEpoch++; try { if (global.caches) wiping = global.caches.delete(BOX).catch(function () {}); } catch (_) {} return wiping; }
+    function headOf(h, k) { try { return (h && (typeof h.get === 'function' ? h.get(k) : h[k] || h[k.toLowerCase()])) || ''; } catch (_) { return ''; } }
+    function boxKey(method, u, body, h) {
+        try {
+            if (!global.caches || !(method === 'POST' ? KEEP_RPC : LANE_TAB).test(u)) return '';
+            var who = JSON.parse(atob(headOf(h, 'Authorization').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; if (!who) return '';
+            return 'https://box.invalid/?' + encodeURIComponent([who, u, body || '', headOf(h, 'Range'), headOf(h, 'Prefer'), headOf(h, 'Accept')].join('|'));
+        } catch (_) { return ''; }
+    }
+    function fromBox(k) {
+        return wiping.then(function () { return global.caches.open(BOX); }).then(function (c) { return c.match(k); }).then(function (r) {
+            if (!r || Date.now() - Number(r.headers.get('x-nr-at')) > KEEP) return null;
+            return r.text().then(function (t) { return new Response(t, { status: Number(r.headers.get('x-nr-st')) || 200, headers: r.headers }); });
+        }).catch(function () { return null; });
+    }
+    function toBox(k, r, at) {
+        r.clone().text().then(function (t) {
+            if (at !== boxEpoch) return;
+            var h = { 'x-nr-at': String(Date.now()), 'x-nr-st': String(r.status), 'content-type': r.headers.get('content-type') || 'application/json' }, cr = r.headers.get('content-range'); if (cr) h['content-range'] = cr;
+            return global.caches.open(BOX).then(function (c) {
+                return c.put(k, new Response(t, { headers: h })).then(function () {
+                    if (at !== boxEpoch) return c.delete(k);
+                    if (swept) return; swept = true;
+                    return c.keys().then(function (l) { return Promise.all(l.map(function (q) { return c.match(q).then(function (x) { if (x && Date.now() - Number(x.headers.get('x-nr-at')) > KEEP) return c.delete(q); }); })); });
+                });
+            });
+        }).catch(function () { /* места нет: просто не запомнили */ });
+    }
     dedupFetch.pause = 700;
     function dedupFetch(input, init) {
         var f = global.fetch.bind(global), method, u, body, rest, rpc;
@@ -280,6 +314,8 @@
         } catch (_) { return f(input, init); }
         if (!rpc && !(rest && method === 'GET')) {
             var p = f(input, init);
+            // Функции-чтения базы, которых нет в READ_RPC, готовые цифры не меняют; стираем только при правке таблиц и синхронизации
+            if ((rest && method !== 'HEAD' && !SERVICE.test(u) && u.indexOf('/rpc/') < 0) || SYNC_FN.test(u)) { wipeBox(); p.then(wipeBox, wipeBox); }
             if ((rest && method !== 'HEAD' && !SERVICE.test(u)) || u.indexOf('/functions/v1/') >= 0) { var bump = function () { epoch++; }; p.then(bump, bump); }
             return p;
         }
@@ -288,7 +324,8 @@
         if (hit && hit.epoch === epoch && (!hit.till || hit.till > Date.now())) return hit.pr.then(function (r) { return r.clone(); });
         var rec = { epoch: epoch, till: 0, pr: null }, drop = function () { if (reads[key] === rec) delete reads[key]; };
         var send = function () { return readTwice(f, input, init); };
-        var q = laneOf(u, rpc ? body : ''); rec.pr = (q ? inLane(q, send) : send()).then(function (r) {
+        var q = laneOf(u, rpc ? body : ''), ask = function () { return q ? inLane(q, send) : send(); }, bk = boxKey(method, u, rpc ? body : '', init && init.headers), be = boxEpoch;
+        rec.pr = (bk ? fromBox(bk).then(function (r) { return r || ask().then(function (x) { if (x.ok) toBox(bk, x, be); return x; }); }) : ask()).then(function (r) {
             if (!r.ok) { drop(); return r; }
             var keep = rpc ? (HEAVY_RPC.test(u) ? 8000 : 0) : 2000;
             if (!keep) { drop(); return r; }
