@@ -26,6 +26,8 @@ const tables = {
         });
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+        // правила приходят поздно: сохранённое человеком не затирается старым ответом
+        await page.route(/rest\/v1\/price_auto_rules/, async (q) => { if (q.request().method() === 'GET') { await new Promise((d) => setTimeout(d, 4000)); return q.fulfill({ json: [] }); } return q.fallback(); });
         await page.evaluate(() => showTab('rnp'));
         await page.waitForSelector('#rnp-views', { state: 'attached', timeout: 10000 });
         await page.evaluate(() => document.querySelector('#rnp-views [data-rv="prices"]').click());
@@ -53,6 +55,13 @@ const tables = {
         await page.click('[data-mc="save"]');
         await page.waitForFunction(() => !document.getElementById('rp-modal'));
         assert.ok(await page.evaluate(() => /Авто ↓/.test(document.querySelector('.rp-auto').textContent) && document.querySelector('.rp-auto').classList.contains('on')), 'плашка стала «Авто ↓» сразу');
+        await page.waitForTimeout(4200);
+        assert.ok(await page.evaluate(() => /Авто ↓/.test(document.querySelector('.rp-auto').textContent)), 'поздний ответ не вернул «Авто выкл»');
+        // группу переименовали: правило узнаётся по артикулам и не теряется
+        assert.ok(await page.evaluate(() => { const g = RNP.groupsView; RNP.groupsView = () => g().map((x) => ({ ...x, name: x.name + ' новое имя' })); return RNP.groupsView().length > 0; }));
+        await page.evaluate(() => { NrRnpPrices.setView('rnp'); NrRnpPrices.setView('prices'); });
+        await page.waitForTimeout(500);
+        assert.ok(await page.evaluate(() => /новое имя/.test(document.getElementById('rnp-prices-pane').textContent) && /Авто ↓/.test(document.querySelector('.rp-auto').textContent)), 'после переименования группы правило на месте');
         await new Promise((r) => setTimeout(r, 300));
         assert.ok(env.calls.some((c) => c.table === 'price_auto_rules' && c.kind === 'write'), 'правила записаны в базу');
         console.log('ok   правила: окно с вкладками, минимум по умолчанию, сохранение, плашка «Авто ↓»');
