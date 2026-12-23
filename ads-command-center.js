@@ -1361,7 +1361,7 @@
         const one = state.filterCabinetId ? (cabinetRows()[0] || null) : null;
         const useTotals = !state.filterCabinetId && totals;
         const src = pending ? null : (one || (useTotals ? totals : null));
-        const big = src && Number(src.spendToday) >= 100000 && window.innerWidth <= 768; // телефон: копейки у больших сумм обрезались («2 014 144.»)
+        const big = src && Number(src.spendToday) >= 100000 && window.innerWidth <= 1100; // телефон и планшет: копейки у больших сумм обрезались («2 014 144.»)
         const values = {
             'ads-hq-kpi-revenue': pending ? '—' : formatInt(src && src.revenue7),
             'ads-hq-kpi-spend': pending ? '—' : (big ? formatInt : formatMoney2)(src && src.spendToday),

@@ -42,18 +42,29 @@ const scan = () => {
 (async () => {
     const srv = await serve(), br = await chromium.launch(); let bad = 0;
     try {
-        for (const [phone, fs] of [[false, 0], [false, 2], [true, 0]]) {
+        for (const [phone, fs, tab] of [[false, 0], [false, 2], [true, 0], [false, 0, 820]]) {
             const { page, ctx, errors } = await openApp(br, 'http://127.0.0.1:' + srv.address().port, { phone, userId: ADMIN_ID, email: ADMIN_EMAIL, rpcs: { is_super_admin: true, is_staff: true, ozon_rnp_articles: OZ, ozon_finance_daily: OZF, ozon_stock_rows: [], ozon_orders_daily: [] }, functions: { 'wb-proxy': async () => ({}) }, tables });
             if (fs) { await page.evaluate((v) => { const k = 'nr_rnp_heat_v1', o = JSON.parse(localStorage.getItem(k) || '{}'); o.fs = v; localStorage.setItem(k, JSON.stringify(o)); }, fs); await page.reload(); }
+            // планшет: меню само тонкое, пока человек не выбрал другое
+            if (tab) { await page.setViewportSize({ width: tab, height: 1100 }); await page.reload(); }
             await page.waitForTimeout(2500); await page.evaluate(() => { document.getElementById('nr-splash')?.remove(); NrMp.set('wb'); });
+            if (tab) assert.ok(await page.evaluate(() => document.querySelector('.sidebar-rail').getBoundingClientRect().width === 64 && localStorage.getItem('nr_rail_min') === null), 'на планшете тонкое меню');
             for (const [n, go] of SCREENS) {
+                if (tab && !/^(rnp|art|ads|prices)$/.test(n)) continue;
                 if ((ONLY && !ONLY.split(',').includes(n)) || (fs && !/^(rnp|art|byart)$/.test(n)) || (phone && /byart|logi/.test(n))) continue;
                 if (/art|logi/.test(n)) await page.evaluate(() => NrNav.go('rnp', 'rnp'));
                 await page.evaluate((g) => { try { (0, eval)(g); } catch (e) { console.warn(e); } }, go); await page.waitForTimeout(n === 'ozon' ? 3000 : 1800);
                 const r = await page.evaluate(scan), k = Object.keys(r).length; bad += k;
-                console.log(phone ? 'телефон' : 'ПК' + (fs ? ' крупно' : ''), n, k ? JSON.stringify(r) : 'ок');
+                console.log(phone ? 'телефон' : tab ? 'планшет' : 'ПК' + (fs ? ' крупно' : ''), n, k ? JSON.stringify(r) : 'ок');
                 if (n === 'ads' && phone) assert.ok(await page.$eval('#ads-hq-kpi-spend', (e) => e.scrollWidth <= e.closest('.ads-hq-kpi-value').clientWidth + 1 && e.offsetWidth <= e.closest('.ads-hq-kpi').clientWidth), 'затраты помещаются');
-                if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/bn-' + n + (phone ? 'p' : fs) + '.png' });
+                if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/bn-' + n + (phone ? 'p' : tab || fs) + '.png' });
+            }
+            if (tab) { // «Скопировано» только когда буфер принял текст
+                await page.evaluate(() => { NrNav.go('advertising', 'ads'); window.__cp = []; window.__no = false; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => window.__no ? Promise.reject(new Error('x')) : (window.__cp.push(t), Promise.resolve()) } }); const t = NrUi.toast; window.__t = []; NrUi.toast = function (k, x) { window.__t.push(x); return t.apply(this, arguments); }; });
+                await page.waitForSelector('.adm-cp', { timeout: 8000 });
+                const tap = (no) => page.evaluate(async (v) => { window.__no = v; const e = document.querySelector('.adm-cp'); e.click(); await new Promise((r) => setTimeout(r, 60)); return [e.dataset.cp, window.__cp.length, window.__t.pop()]; }, no);
+                const ok = await tap(false), no = await tap(true);
+                assert.ok(ok[1] === 1 && ok[2] === 'Скопировано ' + ok[0], 'копирование: ' + ok); assert.ok(no[1] === 1 && /^Не удалось скопировать/.test(no[2]), 'отказ буфера виден: ' + no);
             }
             assert.deepStrictEqual(errors, []); await ctx.close();
         }

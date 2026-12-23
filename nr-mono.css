@@ -5552,3 +5552,11 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--xl { font-s
   html body .rnp-sheet-table td[data-hr] .rnp-hvs:has(.rnp-num--p) { padding-inline: 1px !important; letter-spacing: -.07em; }
   html body .rnp-sheet-table td[data-hr] .rnp-num--m.rnp-num--p { font-size: 7.5px; letter-spacing: -.07em; }
 }
+
+/* Планшет (769–1100): цифры рекламы не наезжают на соседнюю карточку, таблица остатков в шапке артикула листается вбок, а не обрезается */
+@media (min-width: 769px) and (max-width: 1100px) {
+  html body #adv-view-ads .ads-hq-kpi { padding-inline: 12px !important; min-width: 0; }
+  html body #adv-view-ads .ads-hq-kpi-value { font-size: 16px !important; letter-spacing: -.04em; }
+  html body #adv-view-ads .ads-hq-kpi-label { white-space: nowrap; font-size: 9px !important; letter-spacing: 0 !important; }
+}
+@media (min-width: 769px) and (max-width: 1240px) { html body .rnp-head-wide { overflow-x: auto !important; scrollbar-width: none; } }
