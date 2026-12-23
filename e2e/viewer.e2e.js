@@ -30,7 +30,13 @@ const UID = '11111111-1111-1111-1111-111111111111';
         await page.waitForFunction(() => document.documentElement.hasAttribute('data-owner'), null, { timeout: 6000 });
         const own = await page.evaluate(() => ({ banner: !!document.getElementById('nr-viewer-banner'), tabs: [...window.NrViewer.tabs], tg: !!document.querySelector('.rail-btn[data-tab="tg-owner"]'), dash: getComputedStyle(document.querySelector('.rail-btn[data-tab="advertising"]')).display, rnp: getComputedStyle(document.querySelector('.rail-btn[data-tab="rnp"]')).display, dashB: getComputedStyle(document.querySelector('.rail-btn[data-tab="dashboard"]')).display }));
         assert.strictEqual(own.banner, false, 'у владельца нет плашки');
-        assert.deepStrictEqual(own.tabs.sort(), ['ab-testing', 'advertising', 'dashboard', 'goods-groups', 'rnp', 'tg-owner']);
+        assert.deepStrictEqual(own.tabs.sort(), ['ab-testing', 'advertising', 'dashboard', 'goods-groups', 'phone-fines', 'phone-reviews', 'rnp', 'rnp-planfact', 'rnp-planning', 'tg-owner']);
+        // кнопки «Штрафы», «Отзывы», «Планирование» видны гостю и открываются, а не возвращают на дашборд
+        for (const t of ['phone-fines', 'phone-reviews', 'rnp-planning', 'rnp-planfact']) {
+            await page.evaluate((x) => showTab(x), t); await page.waitForTimeout(500);
+            assert.strictEqual(await page.evaluate(() => [...document.querySelectorAll('.tab-content.active')].map((x) => x.id).join()), 'tab-' + t, 'раздел открывается у гостя: ' + t);
+        }
+        await page.evaluate(() => showTab('dashboard'));
         assert.ok(own.tg, 'кнопка Telegram есть');
         assert.notStrictEqual(own.dash, 'none', 'РК виден');
         assert.notStrictEqual(own.rnp, 'none', 'РНП виден');

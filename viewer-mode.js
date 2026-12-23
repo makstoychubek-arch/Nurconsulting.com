@@ -4,8 +4,8 @@
 (function () {
     'use strict';
     const TABS = {
-        dashboard: ['dashboard'],
-        rnp: ['rnp'],
+        dashboard: ['dashboard', 'phone-fines', 'phone-reviews'], // страницы с кнопок дашборда
+        rnp: ['rnp', 'rnp-planfact', 'rnp-planning'],
         goods: ['goods-groups'],
         ads: ['advertising'],
         ab: ['ab-testing'],

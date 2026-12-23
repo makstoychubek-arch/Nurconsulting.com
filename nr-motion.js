@@ -202,7 +202,7 @@
         function num(s) { var str = String(s || ''); if (LADDER.test(str)) return NaN; var m = str.replace(/[\s ]/g, '').replace(/[−–]/g, '-').replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN; }
         function fmt(n) { return isFinite(n) ? Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' ') : '—'; }
         function ok(s) { return !!s && s !== '—' && !/^н\/д$/i.test(s) && !LADDER.test(s); }
-        function cabId() { try { return localStorage.getItem('selected_cabinet_id') || (typeof currentCabinetId !== 'undefined' ? currentCabinetId : '') || ''; } catch (e) { return ''; } }
+        function cabId() { try { return root.currentCabinetId || localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
         function viewer() { return root.NrViewer && root.NrViewer.on ? root.NrViewer : null; }
         function allowed(tab) { var v = viewer(); return !v || (v.tabs && v.tabs.has(tab)); }
         function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
