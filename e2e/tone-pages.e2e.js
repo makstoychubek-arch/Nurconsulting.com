@@ -23,7 +23,7 @@ const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 864e5).toISOString().s
                 },
             });
             const go = async (t, s, sel) => { await page.evaluate(([a, b]) => NrNav.go(a, b), [t, s]); await page.waitForSelector(sel, { timeout: 12000 }); await page.waitForTimeout(400); };
-            await go('rnp', 'gtin', '.mk-it .mk-nm b');
+            await go('rnp', 'gtin', '.mk-it .mk-our');
             assert.strictEqual(await page.$$eval('.mk-it', (x) => x.length), 1, tag + 'три размера одного цвета одной строкой');
             await go('rnp', 'prices', '.rp-shelf .rp-it .rp-ph');
             const cut = await page.evaluate(() => { const s = document.querySelector('.rp-shelf'); return s.querySelector('.rp-ph').getBoundingClientRect().left - s.getBoundingClientRect().left; });

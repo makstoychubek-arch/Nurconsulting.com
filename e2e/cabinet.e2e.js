@@ -127,7 +127,7 @@ test('РНП открывается: две группы с кнопкой «Σ 
 });
 
 test('«Σ Общее» у группы: заказы только по её артикулам, название группы активно в списке категорий', async ({ page }) => {
-    const sigma = (name) => page.locator('.rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: name }) }).locator('.rnp-cat-sigma');
+    const sigma = (name) => page.locator('#rnp-sheet-tabs .rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: name }) }).locator('.rnp-cat-sigma');
     await sigma('Укороченные').click();
     await page.waitForFunction(() => /Укороченные/.test(document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.querySelector('.rnp-cat-name')?.textContent || ''));
     assert.strictEqual(await activeGroupCount(page), '2');
@@ -154,7 +154,7 @@ test('«Общий» возвращает все артикулы после п�
 });
 
 test('клик по заголовку группы сворачивает её, а не открывает «Σ Общее»', async ({ page }) => {
-    const group = page.locator('.rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: 'Оверсайз' }) });
+    const group = page.locator('#rnp-sheet-tabs .rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: 'Оверсайз' }) });
     await group.locator('.rnp-cat-name').click();
     await group.waitFor({ state: 'attached' });
     await page.waitForFunction(() => document.querySelector('.rnp-cat-group.collapsed'));
@@ -165,7 +165,7 @@ test('один клик по группе сворачивает/развора�
     // Раньше toggleCategory перерисовывал всю панель вкладок (innerHTML) на каждый клик — на
     // кабинете с десятками артикулов это заметно лагало, и нетерпеливый повторный клик успевал
     // отменить первое переключение («приходится нажимать дважды»).
-    const group = page.locator('.rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: 'Укороченные' }) });
+    const group = page.locator('#rnp-sheet-tabs .rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: 'Укороченные' }) });
     const header = group.locator('.rnp-cat-header');
     const wasCollapsed = await group.evaluate((el) => el.classList.contains('collapsed'));
     // время считаем внутри страницы (от нажатия до смены класса): ожидание кнопки в Playwright сюда не входит

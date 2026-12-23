@@ -30,6 +30,9 @@ const probe = (root) => {
         for (const theme of ['ios', 'neon']) {
             const { page, ctx } = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: ADMIN_EMAIL, tables, rpcs: { is_super_admin: true }, functions: { 'wb-proxy': async () => ({}) } });
             await page.evaluate((t) => { document.getElementById('nr-splash')?.remove(); document.documentElement.setAttribute('data-theme', t); NrNav.go('rnp', 'planfact'); }, theme);
+            // Блик один на таблицу: отдельная анимация в каждой клетке занимала браузер на секунды
+            const an = await page.evaluate(() => document.getAnimations().filter((x) => x.animationName === 'nrs-sh' && x.effect.target.closest('#tab-rnp-planfact')).length);
+            if (an > 40) throw new Error('анимаций в скелетоне: ' + an);
             await page.waitForSelector('#tab-rnp-planfact .pf-sheet:not(.is-loading) tbody td.pf-b', { timeout: 20000 });
             const pf = await page.evaluate(probe, '#tab-rnp-planfact .pf-sheet');
             await page.evaluate(() => NrNav.go('rnp', 'planning'));

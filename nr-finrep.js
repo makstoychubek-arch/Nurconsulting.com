@@ -192,11 +192,11 @@
         var ps = periods(); if (!ps.some(function (p) { return p[0] === S.per; })) S.per = S.view === 'd' ? ps[ps.length - 1][0] : ps[0][0];
         var wait = !S.m, m = S.m || build([], {}, {}, today()), cs = columns(m, S.view, S.per), box = host.querySelector('.frp-box'), x = box.scrollLeft, y = box.scrollTop;
         host.querySelector('.frp-top').innerHTML = seg('view', [['d', 'Дни'], ['w', 'Недели'], ['m', 'Месяцы']], S.view) + seg('per', ps, S.per) + '<button type="button" class="frp-add">+ Расход</button>';
-        if (S.err) { host.querySelector('.frp-pills').innerHTML = ''; box.innerHTML = '<div class="frp-err">Отчёт не загрузился. <button type="button" data-retry>Повторить</button></div>'; return; }
+        if (S.err) { box.classList.remove('wait'); host.querySelector('.frp-pills').innerHTML = ''; box.innerHTML = '<div class="frp-err">Отчёт не загрузился. <button type="button" data-retry>Повторить</button></div>'; return; }
         if (!box.querySelector('.frp-t')) box.innerHTML = '<table class="frp-t"></table>';
         cs.forEach(function (c) { c.op = exp(S.e, c.a, c.b); c.k = calc(c.v, c.op, c.tax); });
         host.querySelector('.frp-pills').innerHTML = pills(total(cs), wait);
-        var tb = box.querySelector('.frp-t'); tb.innerHTML = tableHtml(cs, wait);
+        box.classList.toggle('wait', wait); var tb = box.querySelector('.frp-t'); tb.innerHTML = tableHtml(cs, wait);
         // Граница между месяцами: линия слева у первой колонки месяца
         if (S.view === 'w') Array.prototype.forEach.call(tb.rows, function (tr) { if (tr.cells.length === cs.length + 2) cs.forEach(function (c, i) { if (i && c.a.slice(0, 7) !== cs[i - 1].a.slice(0, 7)) tr.cells[i + 2].classList.add('mb'); }); });
         if (keep && !S.first) { box.scrollLeft = x; box.scrollTop = y; } else { box.scrollLeft = 1e6; if (!keep) box.scrollTop = 0; }

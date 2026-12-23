@@ -5520,3 +5520,15 @@ html body #nr-ads-give .gs-top:has(> .gs-title > h2:only-child) > button { point
 }
 /* Себестоимость по моделям склейки: подпись модели длиннее, кружок шире */
 html body .rp-ring.cs.md { width: 60px; border-radius: 22px; }
+
+/* Один блик на таблицу (23 декабря 2026). Раньше блик шёл отдельно в каждой клетке: 1700 анимаций в «План/факте», 700 в ABC, 600 в отчёте,
+   и сама заставка занимала браузер на секунды, цифры приходили позже. Клетки теперь стоят спокойно, а светлая полоса одна
+   (двигается без пересчёта стилей). Новая таблица-скелетон: клетки в первое правило, её прокрутку во второе. */
+html body .rnp-pfp-host .pf-sheet:is(.is-loading, .is-skel) :is(td, th), html body .rnp-sheet-table td::after, html body .rnp-sheet-table thead .rnp-th-month-stick,
+html body .an2-scroll .nrs, html body #frp-host .frp-t .frp-w, html body .rnp-lg.lg-skel td span { animation: none !important; }
+html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box, .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll), html.nr-period-busy body .rnp-table-scroll { position: relative; }
+html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box, .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll)::after, html.nr-period-busy body .rnp-table-scroll::after {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 25%; z-index: 30; pointer-events: none; will-change: transform, opacity;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-main, #fff) 55%, transparent), transparent); animation: nrs-sheen 1.5s linear infinite; }
+@keyframes nrs-sheen { 0% { transform: translateX(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(300%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html body :is(.pf-scroll, .an2-scroll, .frp-box, .rnp-table-scroll)::after { animation: none !important; opacity: 0 !important; } }
