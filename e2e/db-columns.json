@@ -51,7 +51,7 @@
 "giveaways": ["ad_date", "article", "barcode_cut", "cabinet_id", "cash_amount", "cash_status", "comment", "created_at", "created_by", "filters", "id", "keyword", "kind", "model", "nm_id", "order_date", "order_price", "payout_date", "payout_planned", "pickup_date", "pickup_planned", "pos", "reels_link", "reels_views", "requisites", "requisites2", "responsible", "review_date", "review_kind", "review_status", "row_id", "sheet_hash", "synced_at", "tg_link", "updated_at"],
 "goods_daily_stocks": ["cabinet_id", "created_at", "date", "fbo", "fbs", "id", "nm_id", "qty"],
 "goods_shipments": ["article", "batch", "boxes", "cabinet_id", "cargo", "clusters", "created_at", "created_by", "delivery", "eta_date", "ff_name", "id", "in_rnp", "method", "nm_id", "note", "origin", "price", "product", "qty", "sent_date", "size", "sizes", "sort_idx", "status", "updated_at"],
-"gtin_codes": ["brand", "cabinet_id", "created_at", "gtin", "id", "name", "size", "variant", "wb_barcode"],
+"gtin_codes": ["brand", "cabinet_id", "created_at", "gtin", "id", "name", "note", "size", "variant", "wb_barcode"],
 "mcp_keys": ["can_write", "created_at", "id", "key_hash", "label", "last_used_at", "revoked_at", "user_id"],
 "nr_content_posts": ["approved_at", "caption", "created_at", "error_text", "file_url", "id", "ig_media_id", "platform", "post_kind", "post_url", "publish_at", "slide_urls", "status", "title", "updated_at", "views"],
 "nr_user_prefs": ["prefs", "updated_at", "user_id"],

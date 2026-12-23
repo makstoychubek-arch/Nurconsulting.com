@@ -6,7 +6,7 @@
     'use strict';
     var doc = root.document;
     var FLAGS = [['teksher', 'Текшер'], ['vbarkod', 'ВБаркод']];
-    var COLS = 'id,gtin,brand,name,variant,size,wb_barcode,grp,sort,nm_id,wb_article,composition,tnved,teksher,vbarkod';
+    var COLS = 'id,gtin,brand,name,variant,size,wb_barcode,grp,sort,nm_id,wb_article,composition,tnved,teksher,vbarkod,note';
     /* Сезоны (владелец, 23 декабря 2026): кнопки над списком. В «Лето» четыре модели из таблицы планирования и гипюр, в обоих кабинетах */
     var SEASONS = ['Лето', 'Осень', 'Зима', 'Весна', 'Всесезонные'];
     var SEASON_OF = {
@@ -39,7 +39,7 @@
     /** Поиск (Cmd+F) ищет по всему списку; без него действует полоса артикулов */
     function visible(it) {
         var q = S.q.trim().toLowerCase();
-        if (q) return [it.g, it.r.name, it.r.variant, first(it, 'wb_article'), it.r.nm_id, compose(first(it, 'composition')), first(it, 'tnved')].concat(it.s.map(function (r) { return r.gtin + ' ' + r.wb_barcode; })).join(' ').toLowerCase().indexOf(q) >= 0;
+        if (q) return [it.g, it.r.name, it.r.variant, first(it, 'wb_article'), it.r.nm_id, compose(first(it, 'composition')), first(it, 'tnved')].concat(it.s.map(function (r) { return r.gtin + ' ' + r.wb_barcode + ' ' + (r.note || ''); })).join(' ').toLowerCase().indexOf(q) >= 0;
         if (S.season) return seasonOf(it) === S.season;
         return !root.NrStrip || root.NrStrip.has('marking', it.r.nm_id);
     }
@@ -80,8 +80,8 @@
     function cp(v, cls, text) { return '<button type="button" class="mk-cp ' + cls + '" data-cp="' + esc(v) + '" title="Скопировать">' + esc(text || v) + '</button>'; }
     /** Первое непустое значение по размерам цвета */
     function first(it, f) { var x = it.s.filter(function (r) { return r[f]; })[0]; return x ? x[f] : ''; }
-    /** «хлопок 30%полиэстер 70%» → «хлопок 30%, полиэстер 70%» */
-    function compose(v) { return String(v || '').replace(/\s*,\s*/g, ', ').replace(/%\s*(?=[а-яёa-z])/gi, '%, ').trim().toLowerCase(); }
+    /** «хлопок 30%полиэстер 70%» → «Хлопок 30%, полиэстер 70%» */
+    function compose(v) { var s = String(v || '').replace(/\s*,\s*/g, ', ').replace(/%\s*(?=[а-яёa-z])/gi, '%, ').trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
     function lb(t) { return '<i class="mk-lb">' + t + '</i>'; }
     function rowHtml(it, i) {
         var o = !!S.open[it.k], r = it.r, m = withGtin(it).length, all = it.s.length, art = first(it, 'wb_article'), comp = compose(first(it, 'composition')), tn = first(it, 'tnved');
@@ -94,10 +94,11 @@
             '<div class="mk-chs">' + FLAGS.map(function (f) { var n = count(it, f[0]); return '<div class="mk-ch"><i>' + f[1] + '</i>' + box(n, m, 'data-a="' + i + '" data-f="' + f[0] + '"', f[1] + ', все размеры', n + '/' + all) + '</div>'; }).join('') + '</div>' + CHEV + '</div>' + (o ? sizesHtml(it, i) : '');
     }
     function sizesHtml(it, i) {
-        return '<div class="mk-in"><div class="mk-ln h"><span>Размер</span><span>GTIN</span><span>Баркод WB</span>' + FLAGS.map(function (f) { return '<span>' + f[1] + '</span>'; }).join('') + '</div>' +
+        var nt = it.s.some(function (r) { return r.note; });
+        return '<div class="mk-in' + (nt ? ' nt' : '') + '"><div class="mk-ln h"><span>Размер</span><span>GTIN</span><span>Баркод WB</span>' + FLAGS.map(function (f) { return '<span>' + f[1] + '</span>'; }).join('') + (nt ? '<span>Комментарий</span>' : '') + '</div>' +
             it.s.map(function (x, j) {
                 return '<div class="mk-ln"><b>' + esc(x.size) + '</b>' + code(x.gtin, 'gt', 'нет GTIN') + code(x.wb_barcode, 'bc', it.r.nm_id ? 'нет на WB' : 'нет') +
-                    FLAGS.map(function (f) { return box(x[f[0]] ? 1 : 0, x.gtin ? 1 : 0, 'data-s="' + i + ',' + j + '" data-f="' + f[0] + '"', f[1] + ', размер ' + x.size); }).join('') + '</div>';
+                    FLAGS.map(function (f) { return box(x[f[0]] ? 1 : 0, x.gtin ? 1 : 0, 'data-s="' + i + ',' + j + '" data-f="' + f[0] + '"', f[1] + ', размер ' + x.size); }).join('') + (nt ? '<small class="mk-nt">' + esc(x.note) + '</small>' : '') + '</div>';
             }).join('') + '</div>';
     }
     function skelHtml() {

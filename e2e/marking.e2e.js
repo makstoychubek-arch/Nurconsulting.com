@@ -3,7 +3,7 @@ const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 const EMAIL = 'makstoychubek@gmail.com';
 const mk = (n, name, variant, grp, sizes, x) => sizes.map((size, i) => Object.assign({ id: `00000000-0000-4000-8000-0000000${n}${String(i).padStart(2, '0')}`, cabinet_id: CAB, gtin: '04707278' + n + String(i).padStart(2, '0'), brand: 'ZEVINA', name, variant, size, wb_barcode: '20' + n + i, grp, sort: n * 100 + i, nm_id: 5, wb_article: 'wb_' + name, composition: 'полиэстер 90%спандекс 10%', tnved: '6104130000', teksher: false, vbarkod: false }, x));
-const rows = () => [...mk(100, 'костюм укор1', 'ЧЕРНЫЙ', 'Костюм', ['36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56', '58']), ...mk(200, 'свитер1', 'Бордо', 'Свитер', ['40-48', '50-56']), ...mk(300, 'пиджак квад10', 'айвори', 'Пиджак', ['40', '42'], { gtin: null, wb_barcode: '', nm_id: null, wb_article: '' })];
+const rows = () => [...mk(100, 'костюм укор1', 'ЧЕРНЫЙ', 'Костюм', ['36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56', '58']), ...mk(200, 'свитер1', 'Бордо', 'Свитер', ['40-48', '50-56'], { note: 'На модерации, дописать % состава' }), ...mk(300, 'пиджак квад10', 'айвори', 'Пиджак', ['40', '42'], { gtin: null, wb_barcode: '', nm_id: null, wb_article: '' })];
 async function run(browser, base, phone) {
     const tag = phone ? 'телефон: ' : 'ПК: ', calls = []; let fail = false;
     const { page } = await openApp(browser, base, {
@@ -16,17 +16,19 @@ async function run(browser, base, phone) {
     await page.waitForSelector('.mk-nm .mk-art', { timeout: 12000 }); await page.waitForTimeout(400);
     const hs = () => page.$$eval('.mk-row', (x) => x.map((e) => Math.round(e.getBoundingClientRect().height)));
     const H = await hs(); assert.strictEqual(H.length, 3, tag + 'три цвета'); assert.strictEqual(new Set(H).size, 1, tag + 'высота одна: ' + H);
-    assert.deepStrictEqual(await page.evaluate(() => { const r = document.querySelector('.mk-it[data-i="0"]'), t = (c) => r.querySelector(c).textContent; return [t('.mk-art'), t('.mk-wb'), t('.mk-own'), t('.mk-cmp .mk-cp'), t('.mk-tn .mk-cp'), t('.mk-sz b')]; }), ['wb_костюм укор1', 'WB 5', 'костюм укор1', 'полиэстер 90%, спандекс 10%', '6104130000', '12'], tag + 'состав и ТН-ВЭД в строке, размеры цифрой');
+    assert.deepStrictEqual(await page.evaluate(() => { const r = document.querySelector('.mk-it[data-i="0"]'), t = (c) => r.querySelector(c).textContent; return [t('.mk-art'), t('.mk-wb'), t('.mk-own'), t('.mk-cmp .mk-cp'), t('.mk-tn .mk-cp'), t('.mk-sz b')]; }), ['wb_костюм укор1', 'WB 5', 'костюм укор1', 'Полиэстер 90%, спандекс 10%', '6104130000', '12'], tag + 'состав и ТН-ВЭД в строке, размеры цифрой');
     assert.strictEqual(await page.textContent('.mk-it[data-i="2"] .mk-sz small'), '2 без GTIN', tag + 'сказано, у скольких размеров нет GTIN');
     await page.evaluate(() => { window.__cp = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (v) => { window.__cp.push(v); return Promise.resolve(); } } }); });
     for (const c of ['.mk-art', '.mk-wb', '.mk-own', '.mk-cmp .mk-cp', '.mk-tn .mk-cp']) await page.click('.mk-it[data-i="0"] ' + c);
-    assert.deepStrictEqual(await page.evaluate(() => window.__cp), ['wb_костюм укор1', '5', 'костюм укор1', 'полиэстер 90%, спандекс 10%', '6104130000'], tag + 'нажатие копирует'); assert.strictEqual(await page.$('.mk-in'), null, tag + 'копирование не раскрывает строку');
+    assert.deepStrictEqual(await page.evaluate(() => window.__cp), ['wb_костюм укор1', '5', 'костюм укор1', 'Полиэстер 90%, спандекс 10%', '6104130000'], tag + 'нажатие копирует'); assert.strictEqual(await page.$('.mk-in'), null, tag + 'копирование не раскрывает строку');
     const em = (i, f) => page.textContent(`[data-a="${i}"][data-f="${f}"] em`);
     assert.ok(await page.$eval('[data-a="2"][data-f="teksher"]', (b) => b.disabled), tag + 'без GTIN отметки закрыты');
     await page.click('[data-a="0"][data-f="teksher"]'); assert.strictEqual(await em(0, 'teksher'), '12/12', tag + 'весь цвет отмечен сразу');
     assert.strictEqual(await page.$('.mk-in'), null, tag + 'отметка не раскрывает строку');
     await page.waitForTimeout(200); assert.strictEqual(calls[0].p_ids.length, 12); assert.strictEqual(calls[0].p_field, 'teksher'); assert.strictEqual(calls[0].p_value, true);
     await page.click('.mk-it[data-i="1"] .mk-chev'); assert.strictEqual(await page.$$eval('.mk-it[data-i="1"] .mk-ln:not(.h)', (x) => x.length), 2, tag + 'у свитера два размера'); assert.strictEqual(await page.isVisible('.mk-ln.h'), !phone, tag + 'шапка размеров только на ПК');
+    assert.deepStrictEqual(await page.$$eval('.mk-it[data-i="1"] .mk-nt', (x) => x.map((e) => [e.textContent, e.scrollWidth <= e.clientWidth + 1])), [['На модерации, дописать % состава', true], ['На модерации, дописать % состава', true]], tag + 'комментарий у каждого GTIN, помещается целиком');
+    await page.screenshot({ path: '/tmp/marking-note-' + (phone ? 'phone' : 'pc') + '.png' });
     await page.click('[data-s="1,1"][data-f="vbarkod"]'); assert.strictEqual(await em(1, 'vbarkod'), '1/2'); await page.waitForTimeout(250);
     fail = true; assert.strictEqual(await page.evaluate(() => { document.querySelector('[data-s="1,0"][data-f="vbarkod"]').click(); return document.querySelector('[data-a="1"][data-f="vbarkod"] em').textContent; }), '2/2', tag + 'отметка видна сразу');
     await page.waitForFunction(() => document.querySelector('[data-a="1"][data-f="vbarkod"] em').textContent === '1/2', null, { timeout: 8000 }); fail = false;
