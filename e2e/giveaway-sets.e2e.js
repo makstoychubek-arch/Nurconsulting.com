@@ -114,7 +114,29 @@ const baseTables = (sets) => ({
         assert.strictEqual(first.tab, 'Раздачи', 'тот же лист');
         assert.strictEqual(first.rows, 5, 'строки показаны сразу из кэша');
         console.log('ok   после обновления: та же раздача, тот же лист, строки сразу из кэша');
-        assert.deepStrictEqual(env.errors.filter((e) => !/404|favicon/.test(e)), [], 'в консоли нет ошибок');
+        // 7. База не приняла правку: на экран и в память устройства возвращается прежнее значение, человек видит отказ
+        const v7 = await page.evaluate((c) => { const set = JSON.parse(localStorage.getItem('nr_gs_' + c)).sets[0]; return { id: set.id, model: set.articles[0].name, set: { ...set, cabinet_id: c } }; }, CAB);
+        await page.route(/\/rest\/v1\/giveaway_set(s|_rows)/, (r) => {
+            const q = r.request();
+            if (q.method() !== 'GET') return r.fulfill({ status: 400, json: { message: 'отказ базы' } });
+            return r.fulfill({ json: /giveaway_set_rows/.test(q.url()) ? [{ id: 'r1', set_id: v7.id, pos: 1, data: { model: v7.model, kind: 'БЛОГЕР', order_date: tt, tg_link: '@prezhnii' } }] : [v7.set] });
+        });
+        await page.waitForTimeout(2500); // сайт несколько секунд помнит ответ на тот же запрос
+        await page.evaluate((cab) => { window.NrGiveawaySets._reset(); return window.NrGiveawaySets.show({ host: document.getElementById('nr-ads-give'), supabase, cabinetId: cab }); }, CAB);
+        await page.click('#nr-ads-give [data-open]');
+        await page.click('#nr-ads-give [data-tab="rows"]');
+        await page.waitForSelector('#nr-ads-give tr[data-r="r1"]', { timeout: 6000 }).catch(async (e) => { console.log((await page.evaluate(() => document.getElementById('nr-ads-give').innerText)).slice(0, 900)); throw e; });
+        const cell = page.locator('#nr-ads-give tr[data-r="r1"] input[data-k="tg_link"]');
+        await cell.fill('@nepisano'); await cell.press('Tab');
+        assert.ok(await until(async () => (await cell.inputValue()) === '@prezhnii'), 'строка вернулась к прежнему');
+        assert.ok(await until(() => page.evaluate(() => /Строка не сохранилась/.test(document.body.innerText))), 'отказ виден');
+        await page.click('#nr-ads-give [data-tab="graph"]');
+        const day = '#nr-ads-give .gs-num[data-d="' + tt + '"]';
+        await page.fill(day, '9'); await page.press(day, 'Tab');
+        assert.ok(await until(async () => (await page.inputValue(day)) === '5'), 'график вернулся к 5');
+        assert.ok(await page.evaluate((c) => !/:9[,}]/.test(JSON.stringify(JSON.parse(localStorage.getItem('nr_gs_' + c)).sets[0].schedule)), CAB), 'в памяти устройства тоже 5');
+        console.log('ok   отказ базы возвращает прежние строку и график');
+        assert.deepStrictEqual(env.errors.filter((e) => !/404|400|favicon/.test(e)), [], 'в консоли нет ошибок');
         console.log('e2e «Раздачи карточками»: все проверки прошли');
     } finally { await browser.close(); srv.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

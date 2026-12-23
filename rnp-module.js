@@ -6565,16 +6565,6 @@ const RNP = (() => {
         return '';
     }
 
-    async function _saveManualRate(rate) {
-        if (!_db || !(rate > 0)) return;
-        const date = _wbTodayStr(); // ночью по UTC ещё вчера: курс не должен перезаписать вчерашний
-        const { error } = await _db.from('exchange_rates')
-            .upsert({ pair: 'RUB_KGS', date, rate, source: 'manual' }, { onConflict: 'pair,date' });
-        if (error) { console.warn('[RNP] exchange_rates save:', error.message); return; }
-        _rateCache[date] = { rate, source: 'manual' };
-        _rateDatesSorted = Object.keys(_rateCache).sort();
-    }
-
     /** Задача 3: loads all raw plan rows for the cabinet from `rnp_plans`
      *  (populated by the "Планирование" tab and/or RNP's own day-cell edits)
      *  into _planCache, keyed by nm_id -> plan_date -> row. */
@@ -11393,16 +11383,6 @@ const RNP = (() => {
         await _saveSettings({ options: { ..._settingsOptions(), hiddenGroups: _hiddenGroupList() } });
     }
 
-    async function saveRate() {
-        const v = parseFloat(document.getElementById('rnp-rate')?.value);
-        if (!(v > 0)) return;
-        await _saveSettings({ exchangeRate: v });
-        // Фиксируем как ручной курс на сегодня — он важнее курса из отчёта/НБКР
-        await _saveManualRate(v);
-        if (document.getElementById('rnp-sheet-body')) await _renderActiveTable();
-        _nrDialog('Курс сохранён', `1 ₽ = ${v} сом зафиксирован на сегодня (источник: вручную).`, 'success');
-    }
-
     async function savePeriod(v) {
         await _saveSettings({ calcPeriod: parseInt(v) });
     }
@@ -11910,7 +11890,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, logiAll, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, saveRate, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, logiAll, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder, openExpense, openFinRep };
 })();
