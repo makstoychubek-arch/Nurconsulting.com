@@ -7,7 +7,11 @@
  * одним `remove()`. Ничего не остаётся в разметке страницы, стили лежат в <style id="nr-frame-css"> и уходят следом.
  * Новый каркас: добавить функцию в PAGES и строку в KIND. Больше нигде ничего не трогаем.
  *
- * Устройство файла: ТЕМА → ПРИМИТИВЫ → ЧАСТИ → ОБОЛОЧКА → СТРАНИЦЫ → ВЫБОР → ПУБЛИЧНЫЙ API. */
+ * ДВА ВИДА КАРКАСА (владелец, 24 декабря 2026, «точь-в-точь как после появления»):
+ *  1. СНИМОК: места панелей и строк этой страницы с прошлого раза (пишет nr-frame-snap.js), плашки стоят там же, где данные.
+ *  2. Заготовка из PAGES: только первый заход на страницу с этого устройства или новая ширина окна.
+ *
+ * Устройство файла: ТЕМА → ПРИМИТИВЫ → ЧАСТИ → ОБОЛОЧКА → СТРАНИЦЫ → ВЫБОР → СНИМОК → СТИЛИ → ПУБЛИЧНЫЙ API. */
 (function (root) {
   'use strict';
   var doc = root.document;
@@ -63,7 +67,7 @@
   /* ───────── ОБОЛОЧКА: меню слева + основной блок ───────── */
   function shell(content) {
     var rail = '<aside class="f-rail">' + sk(120, 30) + many(6, function (i) { return box('f-it' + (i === 1 ? ' on' : ''), sk(18, 18) + sk(70, 10)); }) + '<span class="f-sp"></span>' + box('f-it', sk(28, 28, 'r') + sk(60, 10)) + '</aside>';
-    return rail + '<main class="f-main">' + content + '</main>';
+    return rail + '<main class="f-main">' + content + '</main>' + box('f-nav', many(5, function (i) { return box('f-col', sk(22, 22) + sk(36, 7)); }));
   }
 
   /* ───────── СТРАНИЦЫ: что внутри основного блока ───────── */
@@ -78,7 +82,7 @@
         box('f-row', box('f-card f-big', sk('26%', 10) + many(5, function () { return box('f-row f-li', sk(28, 28) + sk('100%', 10) + sk(60, 10)); })) + box('f-card f-big', sk('26%', 10) + many(5, function () { return box('f-row f-li', sk(28, 28) + sk('100%', 10) + sk(60, 10)); })));
     },
     rnp: function () {
-      return PART.head(4) + box('f-row f-bar', PART.tabs(4) + PART.photos(10, 40)) + PART.table(12, 10, '170px');
+      return PART.head(4) + box('f-row f-bar', PART.tabs(4) + PART.photos(10, 40)) + PART.table(40, 16, '170px');
     },
     advertising: function () {
       return PART.head(4) + PART.tabs(4) + PART.kpis(5, 24) +
@@ -106,20 +110,57 @@
     analytics: 'analytics', settings: 'settings', 'content-factory': 'generic', agents: 'generic', tariffs: 'settings'
   };
   var ALIAS = { cost: 'goods-groups', advertising: 'advertising', ads: 'advertising' };
+  var PATHS = { '/advertising': 'advertising', '/rnp': 'rnp', '/ab-testing': 'ab-testing', '/analytics': 'analytics', '/agents': 'agents', '/goods': 'goods-groups', '/settings': 'settings' };
   function currentPane() {
     var t = null;
     try {
-      t = new URLSearchParams(root.location.search).get('tab') || root.localStorage.getItem('nr_active_tab');
+      t = PATHS[root.location.pathname.replace(/\/$/, '')] || new URLSearchParams(root.location.search).get('tab') || root.localStorage.getItem('nr_active_tab');
     } catch (e) { /* без памяти */ }
     t = (t && ALIAS[t]) || t || 'dashboard';
-    return KIND[t] ? t : 'generic-' + t;
+    return t;
   }
   function kindOf(pane) { return KIND[pane] || 'generic'; }
+
+  /* ───────── СНИМОК: геометрия готовой страницы с прошлого раза ───────── */
+  var SNAP_V = 1, SNAP_KEY = 'nr_frame_snap_';
+  function theme() { try { return root.localStorage.getItem('nr_theme') || 'neon'; } catch (e) { return 'neon'; } }
+  function size() { return root.innerWidth <= 768 ? 'm' : 'd'; }
+  function save(pane, s) { try { root.localStorage.setItem(SNAP_KEY + size() + '_' + pane, JSON.stringify(s)); } catch (e) { /* нет места: останется заготовка */ } }
+  function load(pane) {
+    try {
+      var s = JSON.parse(root.localStorage.getItem(SNAP_KEY + size() + '_' + pane) || 'null');
+      return s && s.v === SNAP_V && s.w === root.innerWidth && s.t === theme() && Math.abs(s.h - root.innerHeight) < 400 ? s : null;
+    } catch (e) { return null; }
+  }
+  /** Все плашки одним контуром: в разметке один элемент, а не сотни, и блик на всех один */
+  function outline(b, dh, pick) {
+    var o = '';
+    for (var i = 0; i < b.length; i += 6) {
+      if ((b[i + 5] & 1) !== pick) continue;
+      var x = b[i], y = b[i + 1] + (b[i + 5] & 2 ? dh : 0), w = b[i + 2], h = b[i + 3], r = Math.min(b[i + 4], w / 2, h / 2), a = 'a' + r + ' ' + r + ' 0 0 1 ';
+      o += 'M' + (x + r) + ' ' + y + 'h' + (w - 2 * r) + a + r + ' ' + r + 'v' + (h - 2 * r) + a + -r + ' ' + r + 'h' + -(w - 2 * r) + a + -r + ' ' + -r + 'v' + -(h - 2 * r) + a + r + ' ' + -r + 'z';
+    }
+    return o;
+  }
+  function snapHtml(s) {
+    var dh = root.innerHeight - s.h, o = '';
+    for (var i = 0; i < s.box.length; i += 6) {
+      var b = s.box, low = b[i + 5];
+      o += '<i style="' + String(s.css[b[i]] || '').replace(/"/g, '') + 'left:' + b[i + 1] + 'px;top:' + (b[i + 2] + (low === 2 ? dh : 0)) + 'px;width:' + b[i + 3] + 'px;height:' + (b[i + 4] + (low === 1 ? dh : 0)) + 'px"></i>';
+    }
+    return o + '<b style="clip-path:path(\'' + outline(s.bar, dh, 0) + '\')"><u></u></b>';
+  }
+  function snapCss(t, bg) {
+    return '#nr-frame{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:' + (bg || THEME[t].page) + ';color:' + THEME[t].ink + ';transition:opacity .2s ease;pointer-events:none}#nr-frame.o{opacity:0}' +
+      '#nr-frame>i{position:absolute;display:block;box-sizing:border-box}#nr-frame>b{position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,currentColor 11%,transparent)}' +
+      '#nr-frame u{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,currentColor 9%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:nrfSh 1.5s infinite}' +
+      '@keyframes nrfSh{to{transform:translateX(100%)}}@media (prefers-reduced-motion:reduce){#nr-frame u{animation:none}}';
+  }
 
   /* ───────── СТИЛИ (один блок, уходит вместе с каркасом) ───────── */
   function css(t, thin) {
     var P = THEME[t];
-    return '#nr-frame{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:' + (thin ? 64 : 184) + 'px minmax(0,1fr);gap:12px;padding:12px;background:' + P.page + ';color:' + P.ink + ';transition:opacity .2s ease;overflow:hidden}' +
+    return '#nr-frame{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:' + (thin ? 64 : 184) + 'px minmax(0,1fr);gap:12px;padding:12px max(12px,calc((100% - 1736px)/2));background:' + P.page + ';color:' + P.ink + ';transition:opacity .2s ease;overflow:hidden}' +
       '#nr-frame.o{opacity:0;pointer-events:none}#nr-frame *{box-sizing:border-box}' +
       '#nr-frame .f-rail{background:' + P.rail + ';border-radius:26px;padding:18px 14px;display:flex;flex-direction:column;gap:12px}' +
       '#nr-frame .f-rail>.f-sk:first-child{' + (thin ? 'width:34px!important;height:34px!important' : '') + '}#nr-frame .f-it{' + (thin ? 'justify-content:center;padding:0;' : '') + 'display:flex;gap:12px;align-items:center;height:34px;padding:0 10px;border-radius:14px}#nr-frame .f-it.on{background:' + P.panel + '}' +
@@ -129,7 +170,7 @@
       '#nr-frame .f-sk.pill{border-radius:999px}#nr-frame .f-sk.r{border-radius:50%}#nr-frame .f-sk.on{background:' + P.ink + ';opacity:.14}' +
       '@keyframes nrfSh{to{transform:translateX(100%)}}' +
       '#nr-frame .f-sp{flex:1}#nr-frame .f-grow{flex:1;min-width:0}#nr-frame .f-grow0{flex:none}' +
-      '#nr-frame .f-hd{display:flex;align-items:center;gap:10px;flex:none}' +
+      '#nr-frame .f-nav{display:none}#nr-frame .f-hd{display:flex;align-items:center;gap:10px;flex:none;height:34px}' +
       '#nr-frame .f-tabs{display:flex;gap:4px;border:1px solid ' + P.line + ';border-radius:999px;padding:4px;width:max-content;flex:none}' +
       '#nr-frame .f-row{display:flex;gap:10px;min-width:0;flex:none}#nr-frame .f-row>.f-card{flex:1;min-width:0}' +
       '#nr-frame .f-col{display:flex;flex-direction:column;gap:7px;min-width:0}' +
@@ -142,10 +183,10 @@
       '#nr-frame .f-top{align-items:center}#nr-frame .f-top0{flex:1;align-items:flex-start}#nr-frame .f-sum{flex:none;width:200px}' +
       '#nr-frame .f-conn{flex-direction:row;align-items:center}' +
       '#nr-frame .f-tbl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}' +
-      '#nr-frame .f-tr{display:grid;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid ' + P.line + '}#nr-frame .f-th{border-bottom-color:' + P.ink + '}' +
+      '#nr-frame .f-tr{display:grid;gap:10px;align-items:center;padding:' + (kindOf(currentPane()) === 'rnp' ? '2px 0' : '7px 0') + ';border-bottom:1px solid ' + P.line + '}#nr-frame .f-th{border-bottom-color:' + P.ink + '}' +
       '#nr-frame .f-cellph{display:flex;gap:10px;align-items:center}' +
       '@media (prefers-reduced-motion:reduce){#nr-frame .f-sk::after{animation:none}}' +
-      '@media (max-width:760px){#nr-frame{grid-template-columns:1fr;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 10px}#nr-frame .f-rail{display:none}#nr-frame .f-hd .pill:nth-child(n+4){display:none}#nr-frame .f-hd .f-sk:first-child{width:46%!important}#nr-frame .f-main{padding:14px;border-radius:22px}#nr-frame .f-row{flex-wrap:wrap}#nr-frame .f-row>.f-card{flex:1 1 44%}#nr-frame .f-qb,#nr-frame .f-ph,#nr-frame .f-itm .f-sk:nth-child(2){display:none}#nr-frame .f-tr{grid-template-columns:1.6fr 1fr 1fr!important}#nr-frame .f-tr>:nth-child(n+4){display:none}#nr-frame .f-big{flex:1 1 100%}}';
+      '@media (max-width:760px){#nr-frame{grid-template-columns:1fr;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 10px}#nr-frame{padding:0}#nr-frame .f-rail{display:none}#nr-frame .f-nav{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);height:68px;border:1px solid ' + P.line + ';border-radius:999px;background:' + P.panel + ';display:flex;justify-content:space-around;align-items:center}#nr-frame .f-nav .f-col{align-items:center}#nr-frame .f-hd .pill:nth-child(n+4){display:none}#nr-frame .f-hd .f-sk:first-child{width:46%!important}#nr-frame .f-main{padding:calc(env(safe-area-inset-top,0px) + 14px) 12px 14px;border-radius:0;gap:20px}#nr-frame .f-hd{height:46px}#nr-frame .f-row{flex-wrap:wrap}#nr-frame .f-row>.f-card{flex:1 1 44%}#nr-frame .f-qb,#nr-frame .f-ph,#nr-frame .f-itm .f-sk:nth-child(2){display:none}#nr-frame .f-tr{grid-template-columns:1.6fr 1fr 1fr!important}#nr-frame .f-tr>:nth-child(n+4){display:none}#nr-frame .f-big{flex:1 1 100%}}';
   }
 
   /* ───────── ПУБЛИЧНЫЙ API ───────── */
@@ -154,17 +195,31 @@
   /** Ставит каркас на экран (корень #nr-frame + <style>); возвращает { el, hide }. hide() убирает всё сразу. */
   function mount(pane) {
     if (doc.getElementById('nr-frame')) return null;
-    var st = doc.createElement('style'); st.id = 'nr-frame-css'; st.textContent = css(isDark() ? 'dark' : 'light', isThin());
-    var el = doc.createElement('div'); el.id = 'nr-frame'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = html(pane);
+    var s = load(pane || currentPane()), t = isDark() ? 'dark' : 'light';
+    var st = doc.createElement('style'); st.id = 'nr-frame-css'; st.textContent = s ? snapCss(t, s.bg) : css(t, isThin());
+    var el = doc.createElement('div'); el.id = 'nr-frame'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = s ? snapHtml(s) : html(pane);
     (doc.head || doc.documentElement).appendChild(st); doc.documentElement.appendChild(el);
-    var gone = false;
+    var gone = false, wait = 0, t0 = 0;
     function hide() {
-      if (gone) return; gone = true; el.classList.add('o');
+      if (gone) return;
+      if (s && !t0) { t0 = Date.now(); if (hold()) { wait = setInterval(function () { if (!hold()) { clearInterval(wait); hide(); } }, 80); return; } } else if (wait && hold()) return;
+      gone = true; clearInterval(wait); el.classList.add('o');
       setTimeout(function () { el.remove(); st.remove(); }, 400);
     }
-    return { el: el, hide: hide };
+    /** Меню и шапка уже живые, а таблица ещё ждёт цифры: оставляем снимок только на её месте, чтобы не показывать второй скелетон с другими строками */
+    function hold() {
+      if (t0 < 0 || Date.now() - t0 > 10000) return false;
+      var p = doc.querySelector('.tab-content.active'), m = doc.querySelector('.main-content'), k = p ? p.querySelectorAll('.nrs-wrap,.nrs,.nr-skel,[data-nrs],.skel') : [], H = root.innerHeight, a = null;
+      for (var i = 0; i < k.length; i++) { var r = k[i].getBoundingClientRect(); if (r.width > 4 && r.height > 4 && r.top < H && r.bottom > 0) a = a ? [Math.min(a[0], r.top), Math.min(a[1], r.left), Math.max(a[2], r.right), Math.max(a[3], r.bottom)] : [r.top, r.left, r.right, r.bottom]; }
+      if (!a || a[2] - a[1] < 200 || a[3] - a[0] < 60) return false;
+      var low = m && root.innerWidth > 768 ? H - m.getBoundingClientRect().bottom : 0;
+      el.style.clipPath = 'inset(' + Math.max(0, a[0]) + 'px ' + Math.max(0, root.innerWidth - a[2]) + 'px ' + Math.max(0, low) + 'px ' + Math.max(0, a[1]) + 'px)';
+      return true;
+    }
+    if (s) ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(function (n) { root.addEventListener(n, function () { if (t0 > 0) { t0 = -1; hide(); } }, { passive: true, capture: true, once: false }); });
+    return { el: el, hide: hide, exact: !!s };
   }
-  var API = { mount: mount, html: html, pane: currentPane, kind: kindOf, PAGES: PAGES, KIND: KIND };
+  var API = { save: save, load: load, theme: theme, mount: mount, html: html, pane: currentPane, kind: kindOf, PAGES: PAGES, KIND: KIND };
   root.NrFrame = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

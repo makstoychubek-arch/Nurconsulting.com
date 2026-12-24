@@ -5564,3 +5564,9 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--xl { font-s
   html body #adv-view-ads .ads-hq-kpi-label { white-space: nowrap; font-size: 9px !important; letter-spacing: 0 !important; }
 }
 @media (min-width: 769px) and (max-width: 1240px) { html body .rnp-head-wide { overflow-x: auto !important; scrollbar-width: none; } }
+
+/* ───────── Лёгкие анимации (владелец, 24 декабря 2026; скрипт nr-anim.js) ─────────
+   Только opacity, translate и scale, до 260 мс. Фон окна проявляется здесь, само окно всплывает по событию nra-fade. */
+@keyframes nra-fade { from { opacity: 0; } }
+html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal.is-open, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, .nrlg-ov, [data-nr-blur]) { animation: nra-fade .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { html body [data-nr-blur] { animation: none; } }
