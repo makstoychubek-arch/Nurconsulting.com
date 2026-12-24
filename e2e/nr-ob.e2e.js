@@ -103,6 +103,10 @@ const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR
         assert.ok(!ph.hero, 'старой верхней карточки заказов нет');
         assert.ok(ph.sw <= 390, 'без горизонтальной прокрутки: ' + ph.sw);
         assert.ok(ph.chip <= 50, 'вкладки и кнопка периода в одной строке: ' + ph.chip);
+        // «Кабинеты» живут на одном вчерашнем дне: при возврате график снова за 28 дней, а не за тот один день
+        await page.evaluate(() => { showTab('cabinets-hub'); NrOb.refresh(); }); await page.waitForTimeout(300);
+        await page.evaluate(() => showTab('dashboard'));
+        await page.waitForFunction(() => document.querySelectorAll('#nrob-chart g[data-i]').length === 28, null, { timeout: 4000 });
         assert.deepStrictEqual(errs2, [], 'нет ошибок страницы (телефон)');
         console.log('e2e блок «Заказы и выкупы»: все проверки прошли');
     } finally { await browser.close(); srv.close(); }

@@ -287,8 +287,8 @@ const RNP = (() => {
     const _BASKET_ANCHORS = [
         [2406, 16], [2626, 17], [2876, 18], [3074, 19], [3345, 20], [3911, 22],
         [3996, 23], [4143, 24], [4357, 25], [4950, 27], [5394, 28], [5978, 30],
-        [6296, 31], [6641, 32], [7053, 33], [7408, 35], [7714, 36], [8493, 38],
-        [8897, 39], [9719, 41], [11503, 43], [12187, 44], [15444, 48],
+        [6246, 31], [6479, 32], [7053, 33], [7380, 35], [7714, 36], [8493, 38],
+        [8897, 39], [9208, 40], [9673, 41], [11503, 43], [12187, 44], [12678, 45], [15444, 48],
     ];
     // Шаг последних измеренных хостов: (15444 − 12402) / (48 − 44).
     const _BASKET_TAIL_STEP = 760;
@@ -478,7 +478,9 @@ const RNP = (() => {
         if (!nmId) return null;
         const idx = Math.max(1, photoIndex || 1);
         if (idx === 1) {
-            return _isUsablePhotoUrl(nmId, _photoResolveCache[nmId])
+            // Адрес из карточки WB, записанный в базе, точнее угаданного хоста: сверено на 248 товарах, догадка ни разу не оказалась лучше.
+            return _dbPhotoUrl(art)
+                || _isUsablePhotoUrl(nmId, _photoResolveCache[nmId])
                 || _isUsablePhotoUrl(nmId, art.photo_url)
                 || _wbPhotoUrl(nmId, 'c246x328')
                 || null;
@@ -487,6 +489,12 @@ const RNP = (() => {
             || _normalizePhotoUrl(_galleryPhotosCache[nmId]?.[idx - 2])
             || null;
         return extra && _photoUrlFitsNm(extra, nmId) ? extra : null;
+    }
+
+    /** Главное фото по адресу WB из базы, в размере плитки. */
+    function _dbPhotoUrl(art) {
+        const u = _normalizePhotoUrl(art.photo_url);
+        return u && _isWbasketGuessUrl(u) && _photoUrlFitsNm(u, art.nm_id) && /\/images\/[^/]+\/1\.webp$/.test(u) ? u.replace(/\/images\/[^/]+\//, '/images/c246x328/') : null;
     }
 
     function _wbPhotoUrl(nmId, size = 'c246x328') {
