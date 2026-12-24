@@ -4612,7 +4612,6 @@ const RNP = (() => {
             ${notesRow}
           </thead>
           <tbody>
-            ${_buildCabinetMetaRows(cols)}
             ${_sectionsForView().map(s => _renderSection(s, cols, CABINET_ART, firstTimelineIdx)).join('')}
             ${_buildCabinetRateRow(cols, active)}
           </tbody>
@@ -4652,7 +4651,6 @@ const RNP = (() => {
             ${notesRow}
           </thead>
           <tbody>
-            ${_buildCabinetMetaRows(cols)}
             ${_sectionsForView().map(s => _renderSection(s, cols, CABINET_ART, firstTimelineIdx)).join('')}
             ${_buildCabinetRateRow(cols, active)}
           </tbody>
@@ -7665,16 +7663,6 @@ const RNP = (() => {
         document.body.appendChild(ov);
     }
 
-    function _buildCabinetMetaRows(cols) {
-        return `<tr class="rnp-meta-row">
-          <td class="rnp-metric-col">Общий РНП</td>
-          <td class="rnp-spark-col"></td>
-          <td class="rnp-meta-cell" colspan="${cols.length}">
-            <span class="rnp-meta-status">${_activeGroup ? _ghEsc(_isSel(_activeGroup) ? _groupTitle('') : 'Сводка по склейке «' + _activeGroup + '»') : 'Сводка по кабинету'} · ${cols.length} колонок · все суммы в сомах</span>
-          </td>
-        </tr>`;
-    }
-
     // ─── DERIVED METRICS ──────────────────────────────────────────────────────
     function _derive(r, art) {
         if (!r) return null;
@@ -9706,32 +9694,6 @@ const RNP = (() => {
         </div>`;
     }
 
-    function _buildMetaRows(cols, art) {
-        return '';
-    }
-
-    function _buildMetaRowsLegacy(cols, art) {
-        const md = art.manual_data || {};
-        const responsible = (md.responsible || '').replace(/"/g, '&quot;');
-        const status = md.status || '';
-        const statusOptions = `<option value=""${!status ? ' selected' : ''}>—</option>` +
-            PRODUCT_STATUSES.map(s =>
-            `<option value="${s}"${s === status ? ' selected' : ''}>${s}</option>`).join('');
-        return `<tr class="rnp-meta-row">
-          <td class="rnp-metric-col">Ответственный</td>
-          <td class="rnp-spark-col"></td>
-          <td class="rnp-meta-cell" colspan="${cols.length}">
-            <div class="rnp-meta-row-inner">
-              <input class="rnp-meta-input" value="${responsible}" placeholder=""
-                onblur="RNP.saveMeta(${art.nm_id},'responsible',this.value)">
-              <span class="rnp-meta-status">Статус:
-                <select class="rnp-meta-select" onchange="RNP.saveMeta(${art.nm_id},'status',this.value)">${statusOptions}</select>
-              </span>
-            </div>
-          </td>
-        </tr>`;
-    }
-
     // Телефон: таблица едет только по одной оси за жест. Первое заметное движение пальца выбирает ось
     // (вправо-влево или вверх-вниз), вторая ось на время жеста держится на месте, так что по диагонали не «плывёт».
     // Раньше вторая ось отключалась через overflow:hidden: на iPhone это сбрасывало горизонтальную позицию в начало
@@ -9851,7 +9813,6 @@ const RNP = (() => {
             ${notesRow}
           </thead>
           <tbody>
-            ${_buildMetaRows(cols, art)}
             ${_renderSectionsLazy(_sectionsForView(), cols, art, firstTimelineIdx)}
           </tbody>
         </table>`;
@@ -9906,7 +9867,6 @@ const RNP = (() => {
             ${notesRow}
           </thead>
           <tbody>
-            ${_buildMetaRows(cols, art)}
             ${_renderSectionsLazy(_sectionsForView(), cols, art, firstDayIdx)}
           </tbody>
         </table>`;
@@ -9944,7 +9904,7 @@ const RNP = (() => {
                     col.isFuture ? 'rnp-cell-future' : '',
                     col.type === 'week' ? 'rnp-cell-week' : '',
                     col.type === 'total' ? 'rnp-cell-total' : '',
-                    'rnp-cell-split-sub',
+                    'rnp-cell-split-sub', col.isPeriodCol ? 'rnp-cell-period' : '',
                 ].filter(Boolean).join(' ');
                 const colW = isDay ? 'rnp-day-col' : (isMonth ? 'rnp-month-col' : 'rnp-data-col');
                 const sticky = _stickyDataAttrs(ci, cols);
@@ -9984,7 +9944,7 @@ const RNP = (() => {
                     col.isFuture ? 'rnp-cell-future' : '',
                     col.type === 'week' ? 'rnp-cell-week' : '',
                     col.type === 'total' ? 'rnp-cell-total' : '',
-                    'rnp-cell-split-sub', kind === 'fbs' ? 'rnp-cell-fbs' : '',
+                    'rnp-cell-split-sub', col.isPeriodCol ? 'rnp-cell-period' : '', kind === 'fbs' ? 'rnp-cell-fbs' : '',
                 ].filter(Boolean).join(' ');
                 const colW = isDay ? 'rnp-day-col' : (isMonth ? 'rnp-month-col' : 'rnp-data-col');
                 const sticky = _stickyDataAttrs(ci, cols);

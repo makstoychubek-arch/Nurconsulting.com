@@ -53,7 +53,7 @@ const tables = {
                     return { off: Math.max(0, ...off), n: off.length, l: bar(h.firstElementChild).borderTopLeftRadius, r: bar(h.lastElementChild).borderTopRightRadius, end: Math.round(h.lastElementChild.getBoundingClientRect().right), itog: Math.round(T.querySelector('td.rnp-cell-period').getBoundingClientRect().right), same: bar(T.querySelector('td.rnp-cell-period')).backgroundColor === bar(h.firstElementChild).backgroundColor, inp: inp && getComputedStyle(inp).fontSize === getComputedStyle(inp.closest('td')).fontSize };
                 });
                 assert.ok(look.off <= 1, 'цифры по центру колонки: ' + JSON.stringify(look));
-                assert.ok(look.l === '8px' && look.r === '8px' && Math.abs(look.end - look.itog) <= 1, 'плашка круглая с обеих сторон и кончается вместе с «ИТОГ»: ' + JSON.stringify(look));
+                assert.ok(look.l === '8px' && look.r === '0px' && Math.abs(look.end - look.itog) <= 1, 'плашка круглая слева, справа входит в цельный «ИТОГ» и кончается вместе с ним: ' + JSON.stringify(look));
                 assert.ok(look.same, 'плашки и «ИТОГ» одного тона'); assert.notStrictEqual(look.inp, false, 'цифра в поле плана того же размера, что в ячейке');
                 console.log('ok   тема ' + theme + ': ' + r.length + ' блоков, плашка серая с отступом сверху, без чёрной полосы');
             } catch (e) { failed++; console.log('FAIL тема ' + theme + ': ' + e.message.slice(0, 400)); }
