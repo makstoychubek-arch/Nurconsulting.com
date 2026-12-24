@@ -2383,10 +2383,10 @@ const RNP = (() => {
         // Заказы, планы и остатки (или снимок с устройства) подставляются, как только пришли; финансы и реклама следом.
         // Возвращаем управление сразу после первой отрисовки, экран не висит размытым (владелец, 10 декабря 2026).
         const known = _rangeRestore(_buildCalendar());
-        _setRangeWait(!known);
         // «По артикулам»: колонки не зависят от дат, пустой период рисовать незачем (сотни колонок, каждая перерисовка заметна).
         const byArt = _activeNm === BYART_TAB && !!document.querySelector('#rnp-sheet-body .rnp-byart');
         let fullDone = false;
+        _setRangeWait(!known, byArt);
         try { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; if (known || !byArt) await _renderActiveTable(); } catch (e) { /* догрузка перерисует */ }
         const fullP = (async () => {
             const ok = await _loadRnpData({ onCore: () => {
@@ -2397,7 +2397,7 @@ const RNP = (() => {
                     Promise.resolve(_renderActiveTable()).catch(() => {}).then(() => { if (seq === _rangeSeq) _setRangeWait(false); });
                 };
                 // Финансы обычно приходят почти сразу за заказами: рисуем один раз со всем, а если задержались, показываем заказы.
-                if (byArt) setTimeout(paint, 300); else paint();
+                if (byArt) setTimeout(paint, 500); else paint();
             } });
             fullDone = true;
             if (seq !== _rangeSeq) return; // за это время период сменили ещё раз: рисует последняя загрузка
@@ -2409,8 +2409,14 @@ const RNP = (() => {
         })();
         fullP.catch((e) => { fullDone = true; _setRangeWait(false); if (byArt && seq === _rangeSeq) _renderActiveTable().catch(() => {}); console.warn('[RNP] период:', e && e.message || e); });
     }
-    function _setRangeWait(on) {
+    // soft: таблица из тысяч ячеек. Плашка в каждой ячейке стоит браузеру полсекунды, это дольше самой загрузки,
+    // поэтому сразу приглушаем таблицу целиком, а плашки ставим, только если ждём дольше 0,7 с.
+    let _waitTimer = 0;
+    function _setRangeWait(on, soft) {
         const b = document.getElementById('rnp-sheet-body');
+        clearTimeout(_waitTimer);
+        if (b) b.style.opacity = on && soft ? '.3' : '';
+        if (on && soft) { _waitTimer = setTimeout(() => _setRangeWait(true), 700); return; }
         if (b) { if (on) b.setAttribute('data-rnp-wait', '1'); else b.removeAttribute('data-rnp-wait'); }
     }
 
