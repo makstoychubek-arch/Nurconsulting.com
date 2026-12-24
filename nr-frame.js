@@ -212,7 +212,7 @@
       var p = doc.querySelector('.tab-content.active'), m = doc.querySelector('.main-content'), k = p ? p.querySelectorAll('.nrs-wrap,.nrs,.nr-skel,[data-nrs],.skel') : [], H = root.innerHeight, a = null;
       for (var i = 0; i < k.length; i++) { var r = k[i].getBoundingClientRect(); if (r.width > 4 && r.height > 4 && r.top < H && r.bottom > 0) a = a ? [Math.min(a[0], r.top), Math.min(a[1], r.left), Math.max(a[2], r.right), Math.max(a[3], r.bottom)] : [r.top, r.left, r.right, r.bottom]; }
       if (!a || a[2] - a[1] < 200 || a[3] - a[0] < 60) return false;
-      var low = m && root.innerWidth > 768 ? H - m.getBoundingClientRect().bottom : 0;
+      var nav = doc.querySelector('.bottom-nav'), nt = nav && nav.offsetHeight ? nav.getBoundingClientRect().top : 0, low = root.innerWidth > 768 ? (m ? H - m.getBoundingClientRect().bottom : 0) : (nt > H / 2 ? H - nt : 0);
       el.style.clipPath = 'inset(' + Math.max(0, a[0]) + 'px ' + Math.max(0, root.innerWidth - a[2]) + 'px ' + Math.max(0, low) + 'px ' + Math.max(0, a[1]) + 'px)';
       return true;
     }
