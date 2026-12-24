@@ -121,20 +121,20 @@ console.log('ok   «Продажи − возврат» под «Суммой п
         let lg1 = await findLg(); if (!lg1) { await page.evaluate(() => RNP.toggleSplit('delivery_sum')); await page.waitForTimeout(600); lg1 = await findLg(); }
         assert.ok(lg1 && lg1.slice(1).some((x) => /[1-9]/.test(x)), 'у артикула «Логистика» раскрывается по причинам: ' + JSON.stringify(lg1));
         console.log('ok   «Общее по артикулам» и один артикул: лесенка на месте, «Прибыль на единицу» только у артикула');
-        // подсветка строки и столбца под курсором стоит ровно под курсором, и при масштабе страницы тоже
+        // при наведении таблица не меняется вообще (владелец, 25 декабря 2026: «все темнеет, убери»), в том числе на серых полосах блоков
         await page.evaluate(() => RNP.pick('general')); await page.waitForTimeout(1200);
-        for (const zoom of [1, 0.75]) {
-            await page.evaluate((z) => { const t = document.getElementById('tab-rnp'); if (t) t.style.zoom = String(z); }, zoom);
-            await page.waitForTimeout(300);
-            const td = page.locator('#tab-rnp .rnp-sheet-table tr:has-text("Реализация") td').nth(4);
-            await td.scrollIntoViewIfNeeded(); await td.hover(); await page.waitForTimeout(300);
-            const m = await page.evaluate(() => { const r = document.querySelector('.rnp-xh-row'), c = document.querySelector('.rnp-xh-col'); const q = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }; const tdE = document.querySelector('#tab-rnp .rnp-sheet-table td:hover'); return { row: r && getComputedStyle(r).display !== 'none' ? q(r) : null, col: c && getComputedStyle(c).display !== 'none' ? q(c) : null, td: tdE ? q(tdE) : null, tr: tdE ? q(tdE.parentElement) : null }; });
-            assert.ok(m.row && m.col && m.td, 'подсветка показана при zoom ' + zoom + ': ' + JSON.stringify(m));
-            assert.ok(Math.abs(m.row[1] - m.tr[1]) <= 2 && Math.abs(m.row[3] - m.tr[3]) <= 2, 'строка подсвечена на своём месте (zoom ' + zoom + '): ' + JSON.stringify([m.row, m.tr]));
-            assert.ok(Math.abs(m.col[0] - m.td[0]) <= 2 && Math.abs(m.col[2] - m.td[2]) <= 2, 'столбец подсвечен на своём месте (zoom ' + zoom + '): ' + JSON.stringify([m.col, m.td]));
+        const box = page.locator('#tab-rnp .rnp-table-scroll, #rnp-sheet-body').first(), shot = async (x, y) => { await page.mouse.move(x, y); await page.waitForTimeout(250); return (await box.screenshot({ animations: 'disabled' })).toString('base64'); };
+        const clean = await shot(1, 1);
+        for (const sel of ['tr.rnp-section-hdr td.rnp-section-fill', 'tr:has-text("Реализация") td.rnp-data-col']) {
+            const b = await page.locator('#tab-rnp .rnp-sheet-table ' + sel).first().boundingBox();
+            assert.ok(await shot(b.x + Math.min(b.width / 2, 200), b.y + b.height / 2) === clean, 'наведение не красит таблицу: ' + sel);
         }
-        await page.evaluate(() => { const t = document.getElementById('tab-rnp'); if (t) t.style.zoom = ''; });
-        console.log('ok   подсветка под курсором стоит на месте (масштаб 100% и 75%)');
+        const nmTd = page.locator('#tab-rnp .rnp-sheet-table tr:has-text("Реализация") td.rnp-metric-col').first(), bg = () => nmTd.evaluate((e) => getComputedStyle(e).backgroundColor), b0 = await bg(); // у названия всплывает подсказка, фон прежний
+        await nmTd.hover(); await page.waitForTimeout(250); assert.strictEqual(await bg(), b0, 'название строки не темнеет'); await page.mouse.move(1, 1);
+        // «ИТОГ» цельный: от шапки до последней строки без просветов, сводной строки сверху нет
+        const solid = await page.evaluate(() => { const t = document.querySelector('#tab-rnp .rnp-sheet-table'); const c = [...t.querySelectorAll('tbody tr > td:last-child')]; return { n: c.length, meta: t.innerText.includes('Сводка по кабинету'), bad: c.filter((e, i) => { const s = getComputedStyle(e, '::before'), b = getComputedStyle(e); return s.content === 'none' || (parseFloat(b.borderTopWidth) > 1 && b.borderTopColor !== s.backgroundColor) || (i < c.length - 1 && [s.borderTopRightRadius, s.borderBottomRightRadius, s.borderTopLeftRadius, s.borderBottomLeftRadius].some((x) => x !== '0px')); }).map((e) => e.className + '|' + e.parentElement.innerText.slice(0, 30)) }; });
+        assert.ok(solid.n > 20 && !solid.meta, JSON.stringify(solid)); assert.deepStrictEqual(solid.bad, [], '«ИТОГ» сплошной');
+        console.log('ok   наведение таблицу не красит, «ИТОГ» и полосы цельные');
         assert.deepStrictEqual(env.errors, [], 'ошибок скриптов нет: ' + env.errors.join('; '));
     } catch (e) { console.error('FAIL', e.message); process.exitCode = 1; } finally { await browser.close(); srv.close(); }
 })();
