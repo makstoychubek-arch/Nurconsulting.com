@@ -3713,9 +3713,6 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
 
 /* Телефон: вкладки «Агентов» не рвут слова («кабинета / м»): подпись в одну строку, вкладки прокручиваются вбок (4 декабря 2026) */
 @media (max-width: 768px) {
-  html body .agents-page-tab { white-space: nowrap; flex: 0 0 auto; word-break: normal; overflow-wrap: normal; }
-  html body .agents-page-tab:not(#nr-x) { padding-inline: 14px; }
-  html body :has(> .agents-page-tab) { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 }
 
 /* Телефон: нижняя граница шапки на всех страницах на одной высоте (владелец, 4 декабря 2026: «внизу шапка не ровная»).
@@ -3950,44 +3947,6 @@ html body .nru-toast[role="alert"] .nru-tx span { display: -webkit-box !importan
 html body .nru-toast .nru-act { margin-top: 3px; font-size: 11.5px; }
 html body .nru-toast .nru-x { font-size: 16px; margin: 0; }
 
-/* ===== Телефон: страницы «Штрафы» и «Отзывы» (владелец, 5 декабря 2026, макет «Телефон: быстрые кнопки») ===== */
-.pp-host { display: grid; gap: 12px; align-content: start; padding: 4px 0 24px; }
-@media (max-width: 768px) { .pp-host { padding-bottom: 120px; } }
-.pp-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sel, rgba(120,120,128,.14)); border-radius: 999px; padding: 3px; }
-.pp-seg span { text-align: center; padding: 9px 4px; border-radius: 999px; font-weight: 800; font-size: 13px; color: var(--text-muted, #777); cursor: pointer; white-space: nowrap; position: relative; }
-.pp-seg span.on { background: var(--accent, #000); color: var(--on-accent, #fff); }
-.pp-dt { position: absolute; top: 5px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; }
-.pp-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pp-card { border: 1px solid var(--border, rgba(0,0,0,.14)); border-radius: 22px; padding: 12px 14px; }
-.pp-lbl { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted, #777); }
-.pp-big { font-size: 26px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; }
-.pp-big small { font-size: 12px; font-weight: 700; color: var(--text-muted, #777); }
-.pp-r { color: #dc2626; }
-.pp-note { font-size: 12px; color: var(--text-muted, #777); padding: 0 4px; }
-.pp-day { display: grid; }
-.pp-dh { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted, #777); }
-.pp-dh b { color: var(--text-primary); font-size: 13px; letter-spacing: 0; text-transform: none; }
-.pp-it { border: 1px solid var(--border, rgba(0,0,0,.14)); border-radius: 18px; padding: 11px 13px; display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin-bottom: 8px; }
-.pp-it.pp-new { border: 1.5px solid #dc2626; }
-.pp-t { font-weight: 800; font-size: 13.5px; line-height: 1.25; }
-.pp-s { color: var(--text-muted, #777); font-size: 12px; line-height: 1.3; }
-.pp-a { font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
-.pp-tag { font-size: 9.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: #dc2626; border: 1px solid #dc2626; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
-.pp-sk { height: 58px; opacity: .5; }
-.pp-sk i { display: block; height: 10px; border-radius: 5px; background: var(--sel, rgba(120,120,128,.18)); width: 60%; }
-.pp-sk i + i { width: 35%; }
-.pp-rv { border: 1px solid var(--border, rgba(0,0,0,.14)); border-radius: 20px; padding: 13px; display: grid; gap: 8px; }
-.pp-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.pp-st { color: #f2b84b; letter-spacing: 1px; font-size: 13px; white-space: nowrap; }
-.pp-who { font-size: 12px; color: var(--text-muted, #777); font-weight: 700; text-align: right; min-width: 0; }
-.pp-txt { font-size: 13.5px; line-height: 1.4; }
-.pp-rep { background: var(--sel, rgba(120,120,128,.12)); border-radius: 14px; padding: 9px 11px; font-size: 12.5px; line-height: 1.4; border-left: 3px solid #16a34a; }
-.pp-rep.pp-wait { border-left-color: var(--text-muted, #777); }
-.pp-rep.pp-no { border-left-color: #dc2626; }
-.pp-rep small { display: block; color: var(--text-muted, #777); font-weight: 800; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
-.pp-pill { font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--border, rgba(0,0,0,.2)); color: var(--text-muted, #777); }
-.pp-pill.pp-g { color: #16a34a; border-color: #16a34a; }
-@media (min-width: 769px) { #tab-phone-fines .pp-host, #tab-phone-reviews .pp-host { max-width: 520px; margin: 0 auto; } }
 
 /* Владелец, 5 декабря 2026: «Штрафы» убраны из дашборда на ПК (теперь страница «Штрафы» на телефоне), у А/Б на телефоне нет кнопки-квадрата «Завершить» */
 html body #tab-dashboard .dash-cost-card { display: none !important; }
@@ -4031,7 +3990,7 @@ html[data-theme] body #tab-settings .nrs-cab i.nrs-no { color: var(--red, #c42b2
     html body .nh-i { position: relative; }
     html body .nh-i::after, html body #tab-settings .nrs-link::after, html body .ps-cst::after { content: ""; position: absolute; inset: -12px; }
     html body #tab-settings .nrs-link, html body .ps-cst { position: relative; min-height: 36px; display: inline-flex; align-items: center; }
-    html body .agent-fn-desc, html body .ps-m, html body .ps-shl, html body .phone-fines .pp-sub, html body .phone-reviews .pp-sub { color: var(--text-secondary); }
+    html body .ps-m, html body .ps-shl { color: var(--text-secondary); }
 }
 html body .ps-table th:not([class*="ps-gh"]), html body .ps-pk th, html body .ps-ptab th { color: var(--text-secondary); }
 
@@ -4415,7 +4374,7 @@ html body #nr-qb { display: none; }
 
 /* ===== Общие скелетоны (ТЗ владельца, 16 декабря 2026): плашки с бликом слева направо, 1,5 с, общая фаза ===== */
 :root { --nrs-b: rgba(0, 0, 0, .06); --nrs-h: rgba(0, 0, 0, .13); --nrs-bg: linear-gradient(90deg, var(--nrs-b) 0, var(--nrs-b) 38%, var(--nrs-h) 50%, var(--nrs-b) 62%, var(--nrs-b) 100%); }
-html[data-theme="neon"] { --nrs-b: rgba(255, 255, 255, .07); --nrs-h: rgba(255, 255, 255, .16); }
+html[data-theme="neon"] { --nrs-b: rgba(255, 255, 255, .07); --nrs-h: rgba(255, 255, 255, .16); --nrs-sheen: rgba(255, 255, 255, .07); }
 html body .nrs { display: block; flex: none; border-radius: 8px; background: linear-gradient(90deg, var(--nrs-b) 0, var(--nrs-b) 38%, var(--nrs-h) 50%, var(--nrs-b) 62%, var(--nrs-b) 100%) 100% 0 / 300% 100%; animation: nrs-sh 1.5s linear infinite; animation-delay: var(--nrs-d, 0ms); }
 @keyframes nrs-sh { from { background-position: 100% 0; } to { background-position: 0 0; } }
 html body .nrs-wrap { opacity: 0; animation: nrs-show 0s linear 200ms forwards; }
@@ -4582,7 +4541,7 @@ html body .tk-scan { border: 1px solid var(--border-strong); background: transpa
 html body .wo-form { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; } html body .wo-form[hidden] { display: none; }
 
 /* Один радиус карточек 26px (от владельца, 16 декабря 2026, «сглади углы»): раньше были 18, 20, 22, 24 и 28. Внутренние плашки и графики не трогаем. */
-html body :is(#nr-ob, .nrob, .gpl-tile, #adv-view-ads .ads-hq-kpi, .ps-block, .pp-card, #tab-settings .nrs-card, #tab-settings #nr-acc-card.widget-card, #tab-settings #nr-mcp-card.widget-card, .rnp-gh-hero, #evidence-report-root.widget-card) { border-radius: 26px !important; }
+html body :is(#nr-ob, .nrob, .gpl-tile, #adv-view-ads .ads-hq-kpi, .ps-block, #tab-settings .nrs-card, #tab-settings #nr-acc-card.widget-card, #tab-settings #nr-mcp-card.widget-card, .rnp-gh-hero, #evidence-report-root.widget-card) { border-radius: 26px !important; }
 html body #adv-pulse .adm-sw { min-height: 28px; }
 html body .nrob .nrob-pre button[data-mo] { font-size: 12px; padding: 9px 2px; white-space: nowrap; }
 
@@ -4658,7 +4617,7 @@ html body .nrp-b span { display: none; white-space: nowrap; }
 html body .nrp-b:hover { color: var(--text-primary, #0b0b0b); }
 html body .nrp-b.on { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
 html body .nrp-b.on span { display: inline; }
-html body .nrp-b[data-staff] { display: none; }
+html body .nrp-b[data-staff], html body .nrp-b[hidden]:not(#nr-x) { display: none; }
 html.nr-staff body .nrp-b[data-staff] { display: inline-flex; }
 html body #nr-ads-tabs, html body #rnp-views, html body .gg-views { display: none !important; }
 
@@ -5128,6 +5087,7 @@ html body #rnp-orders-pane .rp-tools { padding: 0 0 8px; }
 
 /* Инструменты: одна вкладка, два раздела переключателем сверху (владелец, 22 декабря 2026); выезжающего меню у «Инструментов» нет */
 html body #fly-tools { display: none !important; }
+@media (min-width: 769px) { html body #fly-logi { display: none !important; } } /* «Задачи» и «Штрафы» переключаются вверху страницы */
 
 /* ===== Одна верхняя строка: значки подраздела и сразу фото артикулов (владелец, 21 декабря 2026, макет утверждён) ===== */
 html body .rps-row { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0 0 10px; min-height: 46px; }
@@ -5255,7 +5215,6 @@ html body .rnp-sheet-table td .rnp-hvs { display: block; width: fit-content; max
   html body #rnp-sheet-tabs .rnp-cat-group { align-items: center; }
 }
 /* «Штрафы»: обе цифры одного размера, две валюты строками */
-html body .pp-big.pp-two { font-size: 20px; line-height: 1.2; }
 
 /* Настройки: подписи карточек стоят по краю (класс .nrs-k делят склады, их поля сюда не нужны), «Открытый кабинет» в контуре без тени */
 html body #tab-settings .nrs-k { padding: 0; }
@@ -5397,7 +5356,7 @@ html body .mk-no { font-weight: 700; color: var(--red); }
 
 /* РНП: пять значков в переключателе той же ширины (Общий, По артикулам, Логистика, План/факт, Планирование), кнопка «‹ РНП» на ПК не нужна (владелец, 22 декабря 2026) */
 @media (min-width: 769px) {
-  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab, html body .nrp-rnp .nrp-pill .nrp-b { width: auto; min-width: 0; flex: 1 1 0; }
+  html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab, html body .tab-content > .nrp-bar > .nrp-pill .nrp-b { width: auto; min-width: 0; flex: 1 1 0; }
   html body #rnp-sheet-tabs .rnp-vpill, html body .tab-content > .nrp-rnp > .nrp-pill { width: 182px; }
   html body .rnp-pfp-host > .pf-bar { display: none !important; }
   html body #tab-rnp-planning .ps-tabs .ps-back { display: none !important; }
@@ -5527,7 +5486,7 @@ html body .an2-scroll .nrs, html body #frp-host .frp-t .frp-w, html body .rnp-lg
 html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box:has(.nrs), .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll), html.nr-period-busy body .rnp-table-scroll { position: relative; }
 html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box:has(.nrs), .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll)::after, html.nr-period-busy body .rnp-table-scroll::after {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 25%; z-index: 30; pointer-events: none; will-change: transform, opacity;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-main, #fff) 55%, transparent), transparent); animation: nrs-sheen 1.5s linear infinite; }
+  background: linear-gradient(90deg, transparent, var(--nrs-sheen, rgba(255, 255, 255, .55)), transparent); animation: nrs-sheen 1.5s linear infinite; }
 @keyframes nrs-sheen { 0% { transform: translateX(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(300%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html body :is(.pf-scroll, .an2-scroll, .frp-box, .rnp-table-scroll)::after { animation: none !important; opacity: 0 !important; } }
 
@@ -5589,3 +5548,124 @@ html body #nr-fc { display: none; }
   html body #nr-fc.fc-stale .fc-c > div:last-child { opacity: .5; }
 }
 @media (min-width: 769px) and (max-width: 1100px) { html body #nr-fc:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== «Логистика – Штрафы» и «Инструменты – Отзывы», ПК и телефон (nr-phone-pages.js, вид от 24 декабря 2026) =====
+   Слева итог и разбор, справа сам список. Цвет только у минуса, непрочитанного и площадок. */
+.pp-host { display: grid; gap: 14px; align-content: start; padding: 0 0 24px; font-variant-numeric: tabular-nums; }
+.pp-host button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.pp-host :is(button, .pp-form textarea):focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.pp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.pp-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--sel, rgba(120,120,128,.14)); }
+.pp-seg button { position: relative; height: 32px; padding: 0 16px; border-radius: 999px !important; font-weight: 800; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.pp-seg button.on { background: var(--accent, #000); color: var(--on-accent, #fff); }
+.pp-seg em { margin-left: 7px; font-style: normal; font-weight: 700; opacity: .65; }
+.pp-seg em.pp-dt { position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; margin: 0; border-radius: 50%; background: var(--red); opacity: 1; }
+.pp-seg-s, .pp-host .pp-auto { margin-left: auto; }
+.pp-host .pp-auto { height: 38px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 13px; font-weight: 700; }
+.pp-grid { display: grid; gap: 14px; align-items: start; min-width: 0; }
+.pp-grid > aside { display: grid; gap: 14px; min-width: 0; }
+.pp-main { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.pp-hero, .pp-card, .pp-day, .pp-rv, .pp-empty { min-width: 0; border: 1px solid var(--border-strong); border-radius: 22px; background: var(--surface-solid); }
+.pp-hero { padding: 18px 20px; } .pp-card { padding: 16px 20px 18px; }
+.pp-host h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 800; color: var(--text-primary); }
+.pp-big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 44px; margin-top: 4px; font-size: 38px; line-height: 44px; font-weight: 900; letter-spacing: -.04em; white-space: nowrap; }
+.pp-big.pp-two { font-size: 26px; }
+.pp-big small { font-size: .5em; font-weight: 700; letter-spacing: 0; color: var(--text-muted); }
+.pp-sub { display: flex; align-items: center; gap: 10px; min-height: 20px; margin: 2px 0 0; font-size: 13px; color: var(--text-secondary); }
+.pp-new-n { color: var(--red); font-weight: 800; }
+.pp-ch { display: grid; grid-template-columns: repeat(var(--n, 14), minmax(0, 1fr)); gap: clamp(1px, calc(60px / var(--n, 14)), 5px); align-items: end; height: 84px; margin-top: 16px; }
+.pp-ch > span { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 100%; box-shadow: inset 0 -2px var(--border); border-radius: 2px; }
+.pp-ch i { display: block; border-radius: 4px; background: var(--wb); } .pp-ch i.oz { background: var(--oz); }
+.pp-cx { display: flex; justify-content: space-between; min-height: 16px; margin-top: 6px; font-size: 11.5px; color: var(--text-muted); }
+.pp-top5 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 14px; font-size: 13px; font-weight: 600; }
+.pp-top5 .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pp-top5 b { font-weight: 800; white-space: nowrap; }
+.pp-top5 u { flex: 0 0 100%; height: 4px; border-radius: 9px; background: var(--mono-4); overflow: hidden; } .pp-top5 u i { display: block; height: 100%; border-radius: 9px; background: var(--wb); } .pp-top5 u i.oz { background: var(--oz); }
+.pp-ph { flex: none; display: block; width: 30px; height: 40px; border-radius: 8px; background: var(--sel, rgba(120,120,128,.14)); overflow: hidden; } .pp-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-day { padding: 4px 18px; }
+.pp-day > header { display: flex; justify-content: space-between; align-items: center; min-height: 42px; font-size: 14px; font-weight: 800; }
+.pp-day > header small { margin-left: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); } .pp-day > header b { font-weight: 800; white-space: nowrap; }
+.pp-it { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 0; border-top: 1px solid var(--border); }
+.pp-it.pp-sk { justify-content: space-between; }
+.pp-tx { flex: 1; min-width: 0; } .pp-t { font-weight: 700; font-size: 13.5px; line-height: 1.3; } .pp-s { font-size: 12.5px; line-height: 1.35; color: var(--text-secondary); overflow-wrap: anywhere; }
+.pp-a { font-weight: 800; font-size: 14px; white-space: nowrap; } .pp-it.pp-new .pp-a { color: var(--red); }
+.pp-mp { flex: none; width: 8px; height: 8px; margin: 0 11px; border-radius: 50%; background: var(--wb); } .pp-mp.oz { background: var(--oz); }
+.pp-tag { margin-left: 8px; font-style: normal; font-size: 12px; font-weight: 800; color: var(--red); }
+.pp-gap { margin: 0; padding: 0 18px; font-size: 13px; color: var(--text-muted); }
+.pp-st { font-size: 14px; line-height: 18px; letter-spacing: 1px; white-space: nowrap; color: var(--text-primary); } .pp-st i { font-style: normal; color: var(--mono-4); }
+.pp-stars { display: grid; gap: 2px; margin: 14px -8px 0; }
+.pp-stars button { display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; gap: 10px; height: 28px; padding: 0 8px; border-radius: 9px; font-size: 13px; font-weight: 700; text-align: left; }
+.pp-stars u { height: 6px; border-radius: 9px; background: var(--mono-4); overflow: hidden; } .pp-stars u i { display: block; height: 100%; border-radius: 9px; background: var(--text-primary); }
+.pp-stars b { text-align: right; font-weight: 700; } .pp-stars button.on { background: var(--sel, rgba(120,120,128,.14)); } .pp-stars button.off { opacity: .45; }
+.pp-fl { display: grid; gap: 2px; }
+.pp-fl button { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; border-radius: 14px; font-size: 14px; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.pp-fl button.on { background: var(--sel, rgba(120,120,128,.14)); color: var(--text-primary); } .pp-fl b { font-weight: 800; } .pp-fl b.bad { color: var(--red); }
+@media (hover: hover) { .pp-stars button:hover, .pp-fl button:hover { background: var(--sel, rgba(120,120,128,.14)); opacity: 1; } }
+.pp-rv { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+.pp-rv > header { display: flex; align-items: center; gap: 12px; } .pp-rv > header > div { flex: 1; min-width: 0; display: grid; }
+.pp-rv time { align-self: flex-start; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+.pp-rv.low .pp-st { color: var(--red); }
+.pp-who { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-txt { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; } .pp-txt.mut, .pp-by { color: var(--text-muted); } .pp-by { font-size: 12.5px; margin-top: -4px; }
+.pp-rep { margin-top: auto; padding: 11px 14px 12px; border-radius: 14px; background: var(--sel, rgba(120,120,128,.12)); font-size: 13px; line-height: 1.45; }
+.pp-rep p { margin: 0; overflow-wrap: anywhere; } .pp-rep small { display: block; margin-bottom: 3px; font-size: 12px; font-weight: 700; color: var(--text-secondary); } .pp-rep.pp-none small { color: var(--red); margin: 0; }
+.pp-rep.pp-none:has(.pp-btn) { display: flex; align-items: center; justify-content: space-between; }
+.pp-host .pp-btn { height: 34px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-solid); font-size: 13px; font-weight: 700; }
+.pp-rep:not(.pp-none) .pp-btn { margin-top: 10px; } .pp-host .pp-btn.on { background: var(--accent); color: var(--on-accent); border-color: transparent; } .pp-more { grid-column: 1 / -1; justify-self: center; }
+.pp-form { margin-top: auto; display: grid; gap: 10px; } .pp-form textarea { width: 100%; min-height: 84px; resize: vertical; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; } .pp-form > div { display: flex; gap: 8px; }
+.pp-empty { display: grid; gap: 4px; padding: 40px 24px; text-align: center; color: var(--text-secondary); font-size: 13.5px; } .pp-empty b { font-size: 16px; color: var(--text-primary); }
+html body .nrp-b .pp-badge { position: absolute; top: -5px; right: 2px; padding: 3px 5px; border-radius: 99px; background: #e5322d; color: #fff; font-size: 10px; line-height: 1; font-style: normal; font-weight: 800; }
+@media (min-width: 769px) {
+  .pp-host > .pp-bar { margin: -50px 0 4px 194px; } /* в одной строке со значками страницы */
+  .pp-grid { grid-template-columns: 340px minmax(0, 1fr); gap: 18px; } .pp-grid > aside { position: sticky; top: 8px; }
+  .pp-cols { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); } .pp-main > .pp-empty { grid-column: 1 / -1; }
+}
+@media (max-width: 768px) {
+  .pp-host { padding-bottom: 120px; } .pp-host > .pp-bar { margin-top: -50px; } .pp-bar > .pp-seg { display: flex; flex: 1 1 100%; box-sizing: border-box; } .pp-bar > .pp-seg button { flex: 1 1 auto; padding: 0 8px; }
+  #pp-fines .pp-bar > .pp-seg:first-child { flex-basis: calc(100% - 104px); margin-left: 104px; } #pp-reviews .pp-bar > .pp-seg:first-child { flex-basis: calc(100% - 148px); margin-left: 148px; }
+  .pp-host .pp-auto { display: none; } .pp-day { padding: 2px 14px; } .pp-hero, .pp-card { padding-left: 16px; padding-right: 16px; }
+  .pp-fl { display: flex; gap: 6px; margin: 0 -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; } .pp-fl button { flex: none; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 13px; }
+}
+
+/* ===== «Инструменты – Агенты» (nr-agents.js, владелец, 24 декабря 2026) ===== */
+#ag-root { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 24px; font-variant-numeric: tabular-nums; } #ag-root > div:empty { display: none; }
+#ag-root button:not(.ui-btn) { font: inherit; color: inherit; cursor: pointer; } #ag-root :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+#ag-root :is(.ag-hero, .ag-card) { border: 1px solid var(--border-strong); border-radius: 26px; background: var(--surface-solid); }
+#ag-root .ag-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 20px 28px; padding: 24px 28px; background: var(--accent); color: var(--on-accent); border-color: transparent; }
+#ag-root .ag-hero > img { width: 72px; height: 72px; border-radius: 50%; } #ag-root .ag-hero.off > img { filter: grayscale(1); opacity: .7; }
+#ag-root .ag-hero h2 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 900; letter-spacing: -.03em; color: inherit; } #ag-root .ag-hero p { margin: 4px 0 0; min-height: 20px; font-size: 14px; line-height: 20px; color: inherit; opacity: .78; }
+#ag-root .ag-hero .bad { font-weight: 700; } #ag-root .ag-hero .nrs { --nrs-b: color-mix(in srgb, var(--on-accent) 16%, transparent); --nrs-h: color-mix(in srgb, var(--on-accent) 32%, transparent); }
+#ag-root .ag-hn { display: flex; gap: 6px; } #ag-root .ag-hn button { display: grid; justify-items: start; gap: 2px; min-width: 92px; padding: 8px 12px; border: 0; border-radius: 14px; background: none; text-align: left; }
+#ag-root .ag-hn b { min-height: 30px; font-size: 26px; line-height: 30px; font-weight: 900; letter-spacing: -.03em; } #ag-root .ag-hn span { font-size: 12.5px; opacity: .78; white-space: nowrap; }
+#ag-root .ag-hc { display: flex; align-items: center; gap: 14px; }
+#ag-root .ag-two { display: grid; gap: 14px; } #ag-root .ag-two > div { display: grid; }
+#ag-root .ag-card { padding: 18px 24px 14px; } #ag-root .ag-card > header { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: 6px; } #ag-root h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--text-primary); }
+#ag-root .ag-row { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; box-sizing: border-box; border-top: 1px solid var(--border); } #ag-root header + .ag-row { border-top: 0; }
+#ag-root .ag-row > div { flex: 1; min-width: 0; display: grid; gap: 2px; } #ag-root .ag-row b { font-size: 14.5px; font-weight: 700; } #ag-root .ag-row span { font-size: 12.5px; line-height: 17px; color: var(--text-secondary); } #ag-root .ag-row span.bad { color: var(--red); }
+#ag-root .ag-row.off :is(b, .ag-ic) { color: var(--text-muted); } #ag-root .ag-ic { flex: none; display: grid; place-items: center; width: 24px; height: 24px; }
+#ag-root svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#ag-root .ag-sw { flex: none; position: relative; width: 46px; height: 28px; padding: 0; border: 0; border-radius: 99px !important; background: color-mix(in srgb, var(--text-primary) 22%, transparent); transition: background .18s; }
+#ag-root .ag-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .18s; }
+#ag-root .ag-sw::before { content: ''; position: absolute; inset: -8px -4px; } #ag-root .ag-sw[aria-checked="true"] { background: #22a653; } #ag-root .ag-sw[aria-checked="true"]::after { transform: translateX(18px); }
+#ag-root .ag-hero .ag-sw { width: 62px; height: 36px; background: color-mix(in srgb, var(--on-accent) 30%, transparent); } #ag-root .ag-hero .ag-sw::after { width: 30px; height: 30px; } #ag-root .ag-hero .ag-sw[aria-checked="true"] { background: #22a653; } #ag-root .ag-hero .ag-sw[aria-checked="true"]::after { transform: translateX(26px); }
+html body #ag-root .ag-pause:not(#nr-x) { appearance: none; -webkit-appearance: none; flex: none; width: 68px; min-width: 0; height: 28px; min-height: 0; padding: 0 !important; border: 0 !important; border-radius: 99px; background: none !important; box-shadow: none; line-height: 28px; font: inherit; font-size: 13px; font-weight: 700; text-align: center; color: var(--text-secondary); cursor: pointer; } #ag-root .ag-pause option { color: #111; background: #fff; } html body #ag-root .ag-hero .ag-pause:not(#nr-x) { color: inherit; opacity: .78; }
+#ag-root .ag-lnk { padding: 4px 0; border: 0; background: none; font-size: 13px; font-weight: 700; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; } #ag-root .ag-note { margin: 0; padding: 16px 0; font-size: 13.5px; }
+#ag-root .ag-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 8px 0 6px; } #ag-root .ag-tiles button { display: grid; align-content: space-between; justify-items: start; gap: 14px; min-height: 92px; padding: 14px; border: 0; border-radius: 18px; background: var(--sel, rgba(120,120,128,.12)); font-size: 13.5px; line-height: 17px; font-weight: 700; text-align: left; }
+#ag-root .ag-tiles button.on { background: var(--accent); color: var(--on-accent); } #ag-root #agents-panel { margin-top: 12px; padding: 16px 0 6px; border-top: 1px solid var(--border); } #ag-root .ag-ph { margin-bottom: 14px; } #ag-root .ag-ph p { margin: 3px 0 0; font-size: 13px; color: var(--text-secondary); }
+#ag-root .ag-scroll { overflow-x: auto; } #ag-root .ag-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } #ag-root .ag-t th { padding: 6px 12px 8px 0; font-size: 12px; font-weight: 600; color: var(--text-muted); text-align: left; white-space: nowrap; } #ag-root .ag-t td { padding: 9px 12px 9px 0; border-top: 1px solid var(--border); white-space: nowrap; }
+#ag-root .ag-t td:first-child b { display: block; } #ag-root .ag-t td:first-child > span { font-size: 12.5px; color: var(--text-muted); } #ag-root .ag-t :is(th, td):nth-child(n+6) { text-align: right; } #ag-root .ag-t tr.can { cursor: pointer; }
+#ag-root .ag-st::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--text-muted); vertical-align: 1px; } #ag-root .ag-st.ok::before { background: var(--green); } #ag-root .ag-st.no { color: var(--text-secondary); }
+#ag-root .ag-more td { white-space: normal; text-align: left; } #ag-root .ag-more div + div { margin-top: 10px; } #ag-root .ag-more small { color: var(--text-muted); font-size: 12.5px; } #ag-root .ag-more p { margin: 2px 0 0; max-width: 90ch; line-height: 1.45; }
+@media (min-width: 769px) { #ag-root .ag-two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } #ag-root .ag-bots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; } #ag-root .ag-bots .ag-row { border: 0; } #tab-agents .ag-hn button:hover { background: color-mix(in srgb, var(--on-accent) 12%, transparent); } }
+@media (min-width: 769px) and (max-width: 1240px) { #ag-root .ag-hero { grid-template-columns: auto minmax(0, 1fr) auto; } #ag-root .ag-hn { grid-column: 1 / -1; grid-row: 2; } #ag-root .ag-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  #ag-root { padding-bottom: 120px; } #ag-root .ag-hero { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 18px 16px; } #ag-root .ag-hero > img { width: 54px; height: 54px; } #ag-root .ag-hero h2 { font-size: 19px; line-height: 23px; } #ag-root .ag-hero p { font-size: 13px; line-height: 18px; }
+  #ag-root .ag-hn { grid-column: 1 / -1; justify-content: space-between; } #ag-root .ag-hn button { min-width: 0; padding: 0; } #ag-root .ag-hc { grid-column: 1 / -1; justify-content: space-between; }
+  #ag-root .ag-card { padding: 16px 16px 8px; border-radius: 22px; } #ag-root .ag-row { gap: 10px; } html body #ag-root .ag-row .ag-pause:not(#nr-x) { width: 58px; } #ag-root .ag-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } #ag-root .ag-tiles button { min-height: 84px; }
+}
+@media (prefers-reduced-motion: reduce) { #ag-root .ag-sw, #ag-root .ag-sw::after { transition: none; } }
+
+/* «Кабинеты»: название уже в шапке, содержимое стоит на той же линии, что у остальных страниц */
+html body #tab-cabinets-hub .cbh-toolbar h2 { display: none; }
+html body #tab-cabinets-hub .cbh-wrap { max-width: none; padding-top: 12px; }
+@media (max-width: 768px) { html body #tab-cabinets-hub .cbh-toolbar button { white-space: nowrap; font-size: 13px; } }
+html[data-nr-rv] body .nrl-card { display: none; } /* открыты «Товары»: карточка «Загружаем РНП» не для них */

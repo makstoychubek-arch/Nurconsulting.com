@@ -1217,28 +1217,24 @@ assert.ok(
     'dashboard_summary must return stock_fbo and stock_fbs'
 );
 
-assert.ok(html.includes('id="tab-telegram-bots"') && html.includes("showTab('telegram-bots'"),
-    'dashboard must have a Telegram bots page');
 assert.ok(html.includes('id="tab-ozon"') && html.includes("showTab('ozon'"),
     'dashboard must have a separate Ozon token page');
-assert.ok(html.includes('function loadTelegramBotsPage') && html.includes('toggleTgCabinetMute'),
-    'Telegram page must list bots and mute a cabinet channel');
 assert.ok(html.includes('function saveOzonForCabinet') && html.includes('ozon_client_id'),
     'Ozon page must save client id and api key per cabinet');
 {
-    const fn = html.slice(html.indexOf('async function saveOzonForCabinet'), html.indexOf('const GPT_MODELS'));
+    const fn = html.slice(html.indexOf('async function saveOzonForCabinet'), html.indexOf('const AGENT_FNS'));
     assert.ok(fn.includes("functions.invoke('cabinet-token'") && fn.includes("action: 'ozon_set'"),
         'Ozon key is saved through the cabinet-token function, which checks it in Ozon');
     assert.ok(!/from\('cabinets'\)\.update/.test(fn), 'Ozon key is not written from the browser straight into the table');
     assert.ok(fn.includes('Проверяем ключ') && fn.includes('restore()'), 'Ozon save button answers at once and comes back to normal');
-    const api = html.slice(html.indexOf('id="settings-api"'), html.indexOf('id="tab-telegram-bots"'));
+    const api = html.slice(html.indexOf('id="settings-api"'), html.indexOf('id="tab-ozon"'));
     assert.ok(api.includes('id="ozon-token-list"') && api.includes('Ключи Ozon'), 'Ozon keys are entered in Settings, API tab, below the WB cabinets');
     assert.equal((html.match(/id="ozon-token-list"/g) || []).length, 1, 'only one Ozon key list exists (input ids must stay unique)');
     assert.ok(/section === 'api'\) \{ loadCabinetsAPIList\(\); if \(typeof loadOzonTokenPage/.test(html), 'opening the API tab loads the Ozon key list');
 }
 assert.ok(/class="settings-section-tab(?: nr-gt-off)?" id="settings-tab-btn-api"[^>]*>API Wildberries</.test(html),
     'settings shows the API Wildberries tab to regular users, not only Super Admin');
-assert.ok(!html.includes('id="settings-about"') && !html.includes('id="settings-features"') && html.includes('id="agents-page-cabs"'),
+assert.ok(!html.includes('id="settings-about"') && !html.includes('id="settings-features"') && html.includes('id="ag-root"'),
     'NR Space section is gone and agent functions per cabinet live on the Agents page');
 assert.ok(/id="settings-tab-btn-integrations"/.test(html) && /class="settings-section-tab hidden-tab" id="settings-tab-btn-devsessions"[^>]*>Сессии</.test(html),
     'settings have a separate Integrations section; Sessions is team-only');
@@ -1761,14 +1757,12 @@ assert.ok(
 
 assert.ok(html.includes('id="tab-agents"') && html.includes("showTab('agents'"),
     'BETA must have an Агенты tab');
-assert.ok(html.includes('function loadAgentsPage') && html.includes('function openAgentFn'),
-    'Agents tab must open one of the ten WB tools');
-assert.ok(html.includes('Пригласительная ссылка') && html.includes('function submitAgentInvite'),
-    'first agent function must generate a WB invite link');
+assert.ok(html.includes("if (name === 'agents') loadAgentsPage()") && html.includes('function openAgentFn'),
+    'Agents tab opens WB actions');
+assert.ok(/Пригласить сотрудника/.test(html) && html.includes('function submitAgentInvite'),
+    'first action generates a WB invite link');
 assert.ok(html.includes('id="agent-invite-copy-btn"') && html.includes('id="agent-invite-url"'),
     'generated invite must show a selectable URL field and a copy button');
-assert.ok(html.includes('пригласительная Baza 996700123456'),
-    'invite panel tells how to ask Karina in the team chat');
 assert.ok(html.includes('function copyTextToClipboard') && html.includes("execCommand('copy')"),
     'copy button must work on iPhone when navigator.clipboard is blocked');
 assert.ok(html.includes('function pickAgentInviteUrl') && html.includes('nr_last_wb_invite'),
@@ -1782,22 +1776,15 @@ assert.ok(html.includes('function pickAgentInviteUrl') && html.includes('nr_last
     assert.strictEqual(fns.pickAgentInviteUrl({ invite: { url: 'https://wb.ru/i/1' } }), 'https://wb.ru/i/1');
     assert.strictEqual(fns.pickAgentInviteUrl({ data: { invite_url: 'https://wb.ru/i/2' } }), 'https://wb.ru/i/2');
 }
-assert.ok(
-    html.includes('Команда кабинета') &&
-    html.includes('Цены и скидки') &&
-    html.includes('Отзывы без ответа') &&
-    html.includes('Вопросы покупателей') &&
-    html.includes('Новые FBS-заказы') &&
-    html.includes('Стикеры заказов') &&
-    html.includes('Пропуск на склад') &&
-    html.includes('Чаты с покупателями') &&
-    html.includes('Баланс продавца'),
-    'Agents tab must list all ten wow functions'
-);
-assert.ok(
-    html.includes('Или ответьте в Telegram коротко: завтра / да / 170'),
-    'questions panel must hint the Telegram short reply'
-);
+{
+    const agents = fs.readFileSync(path.join(__dirname, 'nr-agents.js'), 'utf8');
+    const ids = [...html.slice(html.indexOf('const AGENT_FNS = ['), html.indexOf('function openAgentFn')).matchAll(/id: '(\w+)'/g)].map((m) => m[1]);
+    assert.deepStrictEqual(ids, ['invite', 'team', 'fbs', 'stickers', 'pass', 'chats'], 'шесть действий: цены живут в «Товарах», ответы в «Отзывах»');
+    for (const id of ids) assert.ok(agents.includes(`['${id}', '`), 'плитка действия ' + id);
+    for (const gone of ['agent_brain', 'whatsapp_agents', 'agents-canvas', 'showAgentsPage', 'id="tab-telegram-bots"', 'fly-agents'])
+        assert.ok(!html.includes(gone) && !agents.includes(gone), 'лишнее на «Агентах» удалено: ' + gone);
+    assert.ok(agents.includes("call('cabinet-features'") && agents.includes("from('telegram_channel_mutes')") && agents.includes("call('akylai-admin'"), 'тумблеры, каналы Telegram и клиенты настоящие');
+}
 assert.ok(
     proxySrc.includes("case 'users_invite'") &&
     proxySrc.includes("case 'users_access'") &&
@@ -1824,33 +1811,8 @@ assert.ok(
     'Vercel must rewrite /agents to the dashboard'
 );
 assert.ok(
-    html.includes("LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'rnp-finrep', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs'])") &&
-    html.includes("tab-agents") &&
-    html.includes('id="agents-hub-side"') &&
-    html.includes('function renderAgentHub') &&
-    html.includes('function submitTelegramBotHub') &&
-    html.includes('function saveAgentBrain') &&
-    html.includes('function sendAgentTgMessage') &&
-    html.includes('function selectAgentTgChannel') &&
-    html.includes('ah-logo-wa') &&
-    html.includes('ah-logo-tg') &&
-    html.includes('TG_CHANNEL_PURPOSE') &&
-    html.includes('Отправить в Telegram') &&
-    html.includes('Ватсап') &&
-    html.includes('Телеграм') &&
-    html.includes('>Мозг<') &&
-    html.includes('ChatGPT') &&
-    html.includes('function deleteWhatsAppAgent') &&
-    html.includes('function showAgentsPage') &&
-    html.includes('id="agents-page-fns"') &&
-    html.includes('id="agents-page-chats"') &&
-    html.includes('id="agents-page-brain"') &&
-    html.includes('data-agents-page="fns"') &&
-    html.includes('data-agents-page="chats"') &&
-    html.includes('data-agents-page="brain"') &&
-    html.includes('Функции агента') &&
-    html.includes('Ватсап и Телеграм'),
-    'Агенты live in the left rail: WhatsApp, Telegram channels, send-to-chat, ChatGPT brain'
+    html.includes("LIVE_TABS = new Set(['cabinets-hub', 'dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'rnp-finrep', 'advertising', 'ab-testing', 'goods-groups', 'content-factory', 'analytics', 'agents', 'tg-owner', 'akylai', 'summary', 'tariffs'])"),
+    'LIVE_TABS'
 );
 assert.ok(
     html.includes("'telegram-bots': 'agents'") &&
@@ -1869,85 +1831,6 @@ assert.ok(
     assert.ok(!html.includes('Склад: хранение и возвраты') && !html.includes('Триггеры и алерты'));
     assert.ok(!routing.includes('TELEGRAM_CHAT_WAREHOUSE') && !routing.includes('TELEGRAM_CHAT_TRIGGERS'));
     assert.ok(!gates.includes("| 'warehouse'") && !gates.includes("| 'triggers'"));
-}
-
-{
-    const astraMig = fs.readFileSync(
-        path.join(__dirname, 'supabase/migrations/20260918120000_agent_brain_astra.sql'), 'utf8');
-    assert.ok(
-        html.includes('id="agents-canvas"') &&
-        html.includes('function renderAgentsCanvas') &&
-        html.includes('function persistAgentBrain') &&
-        html.includes('function saveAgentAstra') &&
-        html.includes('function formatAstraBalance') &&
-        html.includes('function connectedAgentNames') &&
-        html.includes('ac-model-btn') &&
-        html.includes("openAgentHubForm('brain')") &&
-        html.includes("openAgentHubForm('astra')") &&
-        html.includes('актуально') &&
-        html.includes('подключены:') &&
-        html.includes('Astra') &&
-        html.includes('баланс') &&
-        html.includes("'gpt-5'") &&
-        html.includes('astra_balance') &&
-        !/_agentHub\.brain = \{ provider: 'chatgpt', model \}/.test(html) &&
-        !/api\.openai\.com\/v1\/organization/.test(html) &&
-        !/organization\/usage/.test(html),
-        'Agents canvas: ChatGPT hub, current model, connected agents, Astra balance, no live OpenAI billing'
-    );
-    assert.ok(
-        html.includes("showAgentsPage('chats');openAgentHubForm('wa')") &&
-        html.includes("showAgentsPage('chats');focusAgentTelegram()") &&
-        html.includes("openAgentFn(id, opts)") &&
-        html.includes("nr_agents_page"),
-        'canvas nodes jump to Функции / Ватсап-Телеграм pages; Мозг remembers last page'
-    );
-    assert.ok(
-        astraMig.includes('astra_balance') &&
-        astraMig.includes('astra_currency') &&
-        astraMig.includes('add column if not exists') &&
-        /не тянется|не живой/i.test(astraMig),
-        'agent_brain stores a manual Astra remainder, not a live OpenAI pull'
-    );
-    function sliceFn(src, name) {
-        const start = src.indexOf(`function ${name}`);
-        assert.ok(start >= 0, `dashboard must define ${name}`);
-        let i = src.indexOf('{', start);
-        let depth = 0;
-        for (; i < src.length; i++) {
-            if (src[i] === '{') depth++;
-            else if (src[i] === '}') {
-                depth--;
-                if (depth === 0) return src.slice(start, i + 1);
-            }
-        }
-        throw new Error('unclosed ' + name);
-    }
-    const fake = {
-        _agentHub: { brain: { provider: 'chatgpt', model: 'gpt-4o-mini', astra_balance: 12, astra_currency: 'USD' } },
-        _tgBotsState: { channels: { sales: { configured: true } } },
-        TG_CHANNEL_LABELS: { sales: 'Продажи' },
-    };
-    const helpers = [
-        sliceFn(html, 'mergeAgentBrain'),
-        sliceFn(html, 'formatAstraBalance'),
-        sliceFn(html, 'connectedAgentNames'),
-    ].join('\n');
-    const run = Function('_agentHub', '_tgBotsState', 'TG_CHANNEL_LABELS', `${helpers}
-        return {
-            usd: formatAstraBalance({ astra_balance: 12.4, astra_currency: 'USD' }),
-            rub: formatAstraBalance({ astra_balance: 1500, astra_currency: 'RUB' }),
-            empty: formatAstraBalance({ astra_balance: null }),
-            keepAstra: mergeAgentBrain({ model: 'gpt-5' }),
-            names: connectedAgentNames(),
-        };`);
-    const got = run(fake._agentHub, fake._tgBotsState, fake.TG_CHANNEL_LABELS);
-    assert.ok(got.usd.includes('12') && got.usd.includes('$'), 'Astra USD balance is visible');
-    assert.ok(got.rub.includes('1') && got.rub.includes('₽'), 'Astra RUB balance is visible');
-    assert.strictEqual(got.empty, 'не задан');
-    assert.strictEqual(got.keepAstra.model, 'gpt-5');
-    assert.strictEqual(got.keepAstra.astra_balance, 12);
-    assert.ok(got.names.includes('Карина') && got.names.includes('Телеграм'), 'canvas lists people and connected Telegram');
 }
 
 // Хаб агентов — внутренняя страница команды. У клиента она давала 404 в консоль
@@ -1974,14 +1857,13 @@ assert.ok(
         'the bot registry and bot tokens must not be readable by clients'
     );
     assert.ok(
-        html.includes("const STAFF_ONLY_TABS = new Set(['agents', 'telegram-bots', 'analytics'])") &&
+        html.includes("const STAFF_ONLY_TABS = new Set(['agents', 'analytics'])") &&
         html.includes("if (STAFF_ONLY_TABS.has(name) && !isStaff)") &&
         html.includes("supabase.rpc('is_staff')") &&
         html.includes('html:not([data-staff="1"]) [data-staff-only] { display: none !important; }') &&
         html.includes("showTab('dashboard');") &&
         html.includes(`onclick="showTab('agents', this)" data-staff-only="1"`) &&
-        html.includes(`onclick="showTab('telegram-bots', this)" data-staff-only="1"`) &&
-        html.includes("if (!grid || !isStaff) return;"),
+        fs.readFileSync(path.join(__dirname, 'nr-agents.js'), 'utf8').includes("if (!doc.getElementById('ag-root') || !flag()) return;"),
         'client must not see the internal Агенты tab: Акылай подключается сама по токену, клиента переводят на дашборд'
     );
     assert.ok(

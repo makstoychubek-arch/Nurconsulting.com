@@ -8769,7 +8769,7 @@ const RNP = (() => {
         // экран рисуется из него сразу, а свежее подтягивается в фоне без карточки; даём снимку 450 мс, чтобы встать на место.
         let loaderOn = false, finished = false;
         const loaderTimer = (L && !silent) ? setTimeout(() => {
-            if (finished) return;
+            if (finished || document.documentElement.getAttribute('data-nr-rv')) return;   // открыты «Товары», РНП догружается в фоне
             try { const ws = document.querySelector('#tab-rnp .rnp-workspace'); if (ws && _rnpHasRealData(ws)) return; } catch (e) {}
             L.begin('rnp', 'Загружаем РНП', RNP_LOAD_STEPS); loaderOn = true;
         }, 450) : 0;

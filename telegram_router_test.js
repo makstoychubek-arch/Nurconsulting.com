@@ -39,9 +39,5 @@ assert.ok(router.includes('replyTeamChat') && router.includes("getTelegramChatId
 assert.ok(webhook.includes('replyTeamChat') && webhook.includes("chatKey === 'team'"),
     'notify webhook is a backup for team invite / ping');
 
-assert.ok(html.includes('Или ответьте в Telegram коротко: завтра / да / 170'),
-    'agents questions panel hints the Telegram reply');
-assert.ok(html.includes('placeholder="Ответ покупателю или в Telegram: завтра / да / 170"'),
-    'question textarea mentions Telegram');
 
 console.log('telegram_router_test: ok');

@@ -75,6 +75,7 @@
         rev: '<path d="M4 5h16v11H9l-5 4z"/>',
         tbl: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M9.5 10v9.5"/>',
         calc: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/>',
+        fine: '<path d="M12 4.5L21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/>',
         price: '<path d="M4 12.5V5h7.5l8.5 8.5-7.5 7.5L4 12.5z"/><circle cx="8.5" cy="9" r="1.3"/>'
     };
     // tab: вкладка сайта; el: кнопка/вкладка подраздела, на которую нажимаем; on: как узнать, что подраздел сейчас открыт
@@ -92,6 +93,7 @@
             fly: 'fly-logi', title: 'Логистика',
             items: [
                 { id: 'tasks', label: 'Задачи', ico: 'calc', sel: '#gg-view-tasks-btn', on: '#gg-view-tasks-btn.is-on', staff: true, dflt: true },
+                { id: 'fines', label: 'Штрафы', ico: 'fine', page: 'phone-fines', always: true }
             ]
         },
         rnp: {
@@ -150,15 +152,6 @@
             // РНП на ПК: списка при наведении нет, все виды в переключателе страницы; панель остаётся для меню телефона
             if (btn && !(tab === 'rnp' && root.matchMedia && root.matchMedia('(min-width: 769px)').matches)) btn.setAttribute('data-flyout', s.fly);
         });
-        // «Агенты» живут в «Инструментах» (только команда)
-        var tools = doc.querySelector('#fly-tools .flyout-body');
-        if (tools && !tools.querySelector('[data-nr-agents]')) {
-            var ag = doc.createElement('div');
-            ag.className = 'nav-item'; ag.setAttribute('data-nr-agents', '1'); ag.setAttribute('data-staff-only', '1');
-            ag.setAttribute('onclick', "showTab('agents', this)");
-            ag.innerHTML = SVG + '<circle cx="9" cy="8.5" r="3.3"/><path d="M3.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M16 5.4a3 3 0 0 1 0 6M17.5 14.6c2 .6 3.2 2.4 3.2 5.4"/></svg><span class="nav-item-label">Агенты</span>';
-            tools.appendChild(ag);
-        }
     }
 
     // Какой подраздел открыт сейчас в разделе tab (его id) или '' если не определить.
@@ -209,6 +202,7 @@
     function go(tab, id) {
         var s = SECTIONS[tab]; if (!s) return;
         var it = s.items.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+        if (it.page) { root.showTab(it.page); refresh(); return; }   // своя вкладка сайта
         if (it.act && curTab() === tab + '-' + id) { refresh(); return; }   // страница уже открыта: повторный вызов из меню телефона её не перерисовывает
         if (!it.act) { try { localStorage.setItem('nr_sub_' + tab, id); } catch (_) { /* без памяти */ } }
         try { if (tab === 'advertising' && root._advView === 'detail' && typeof headerGoBack === 'function') headerGoBack(); } catch (e) {}
@@ -279,6 +273,9 @@
         var h = doc.documentElement;
         h.classList.toggle('nr-staff', !!staff);
         try { localStorage.setItem('nr_staff_flag', staff ? '1' : '0'); } catch (_) { /* без памяти */ }
+        // Гость с ограниченным доступом не видит значков закрытых ему страниц
+        var v = root.NrViewer && root.NrViewer.on ? root.NrViewer : null;
+        Array.prototype.forEach.call(doc.querySelectorAll('.nrp-b[data-t]'), function (b) { b.hidden = !!v && !v.allows(b.getAttribute('data-t')); });
         Array.prototype.forEach.call(doc.querySelectorAll('.nrp-bar[data-nrp-bar]'), function (bar) {
             var t = bar.getAttribute('data-nrp-bar');
             if (tab !== t) return;
@@ -329,9 +326,7 @@
             var cur = currentItem(tab) || (s.items.filter(function (x) { return x.dflt; })[0] || {}).id;
             var it = s.items.filter(function (x) { return x.id === cur; })[0];
             if (it) { label = (tab === 'rnp' && it.id === 'rnp') ? '' : (it.id === 'prices' ? 'Товары' : it.crumb || it.label); secTitle = it.crumb || s.title; go1 = it.go || (s.items.filter(function (x) { return x.dflt; })[0] || it).id; }
-        } else if (tab === 'ab-testing') { secTitle = 'Инструменты'; label = 'А/Б тесты'; }
-        else if (tab === 'agents' || tab === 'akylai') { secTitle = 'Инструменты'; label = 'Агенты'; }
-        else if (tab === 'tariffs') { secTitle = 'Настройки'; label = 'Тарифы'; go1 = '*settings'; }
+        } else if (FIXED_T[tab] && !/^rnp/.test(tab)) { secTitle = FIXED_T[tab][0]; label = FIXED_T[tab][1]; go1 = tab === 'tariffs' ? '*settings' : ''; }
         if (!label) {
             el.innerHTML = ''; el.classList.remove('on'); if (!root.performance || root.performance.now() > 4000) doc.documentElement.classList.remove('nr-f-crumb'); return; // при загрузке не снимаем: подраздел (Товары, Юнит-экономика) включается чуть позже первого прохода
         }
@@ -342,7 +337,7 @@
     // Название страницы = «Раздел – Подраздел» (владелец, 22 декабря 2026): часть после тире меняется вместе с выбранным значком на всех вкладках.
     var GOODS_T = { prices: 'Юнит-экономика', unit: 'Юнит-экономика', orders: 'Заказ на производство', gtin: 'Маркировка', seasons: 'Сезоны' };
     var FIXED_T = { 'rnp-settings': ['РНП', 'Настройки'], 'rnp-planfact': ['РНП', 'План/факт'], 'rnp-planning': ['РНП', 'Планирование'], 'rnp-finrep': ['РНП', 'Финансовый отчёт'],
-        'ab-testing': ['Инструменты', 'А/Б тесты'], agents: ['Инструменты', 'Агенты'], akylai: ['Инструменты', 'Агенты'], tariffs: ['Настройки', 'Тарифы'] };
+        'ab-testing': ['Инструменты', 'А/Б тесты'], 'phone-reviews': ['Инструменты', 'Отзывы'], 'phone-fines': ['Логистика', 'Штрафы'], agents: ['Инструменты', 'Агенты'], akylai: ['Инструменты', 'Агенты'], tariffs: ['Настройки', 'Тарифы'] };
     function titleMem() { try { return JSON.parse(localStorage.getItem('nr_ttl_v1') || '{}') || {}; } catch (_) { return {}; } }
     function compose(tab) {
         if (FIXED_T[tab]) return FIXED_T[tab].join(' – ');

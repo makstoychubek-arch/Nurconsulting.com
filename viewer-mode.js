@@ -276,7 +276,7 @@ html[data-owner]:not([data-abmgr]) #ab-new-btn, html[data-owner]:not([data-abmgr
 :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-r span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-r em { font-style: normal; font-size: 11px; color: var(--text-muted); }
 :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) button { border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); border-radius: 10px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; }
 :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-add { display: flex; gap: 8px; margin-top: 10px; } :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 13px; background: var(--surface); color: var(--text-primary); }
-:is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-ok { background: var(--accent); color: #fff; border-color: transparent; } :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-err { color: #dc2626; font-size: 12px; min-height: 16px; margin-top: 6px; }
+:is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-ok { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; } :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-err { color: #dc2626; font-size: 12px; min-height: 16px; margin-top: 6px; }
 :is(#nr-acc, #nr-set-acc, #nr-set-mcp, .nr-mcp-c) .nr-acc-h { display: flex; justify-content: space-between; align-items: start; gap: 10px; }`;
         document.head.appendChild(s);
     }

@@ -107,7 +107,7 @@
   var KIND = {
     dashboard: 'dashboard', rnp: 'rnp', 'rnp-settings': 'rnp', 'rnp-planfact': 'rnp', 'rnp-planning': 'rnp', 'rnp-finrep': 'rnp',
     advertising: 'advertising', 'ab-testing': 'abtests', 'goods-groups': 'tasks', logistics: 'tasks',
-    analytics: 'analytics', settings: 'settings', 'content-factory': 'generic', agents: 'generic', tariffs: 'settings'
+    analytics: 'analytics', settings: 'settings', 'content-factory': 'generic', agents: 'generic', 'phone-fines': 'generic', 'phone-reviews': 'generic', tariffs: 'settings'
   };
   var ALIAS = { cost: 'goods-groups', advertising: 'advertising', ads: 'advertising' };
   var PATHS = { '/advertising': 'advertising', '/rnp': 'rnp', '/ab-testing': 'ab-testing', '/analytics': 'analytics', '/agents': 'agents', '/goods': 'goods-groups', '/settings': 'settings' };

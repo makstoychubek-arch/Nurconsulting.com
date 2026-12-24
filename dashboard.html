@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta id="nr-vp" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <script src="/dist/nr-store.76dffa140a.min.js"></script>
-    <script src="/dist/nr-frame.0ec223323e.min.js"></script>
+    <script src="/dist/nr-frame.795c291aa9.min.js"></script>
     <script id="nr-splash-js">
 (function(){try{if(document.getElementById('nr-splash')||document.getElementById('nr-frame'))return;
 /* Каркас страницы вместо логотипа (nr-frame.js): уходит вместе со своим корнем #nr-frame */
@@ -28,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="8a2051d856">
+    <meta name="nr-build" content="04016a1a3a">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -69,7 +69,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <script defer src="/nr-monitor.js?v=45ca34d3e6"></script>
     <script defer src="/nr-perf.js?v=47f308bf96"></script>
     <script defer src="/nr-fox.js?v=60a8bd4186"></script>
-    <link rel="stylesheet" href="/dist/tailwind.97b8da578f.min.css">
+    <link rel="stylesheet" href="/dist/tailwind.bc8bf590ba.min.css">
     <link rel="preload" href="fonts/gf/Inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -488,41 +488,10 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         }
         .widget-card { padding: 20px; }
         .widget-card:hover { box-shadow: none; background: var(--surface); }
-        .tg-bot-card { padding: 18px 20px; }
-        .tg-bot-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-        .tg-bot-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
-        .tg-bot-role { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-        .tg-bot-meta { font-size: 11px; color: var(--text-secondary); margin-top: 8px; font-family: ui-monospace, monospace; }
-        .tg-status { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
-        .tg-status.online { background: var(--green-soft); color: var(--green); }
-        .tg-status.offline, .tg-status.no_token { background: var(--muted-soft); color: var(--text-muted); }
-        .tg-status.disabled { background: rgba(251,191,36,0.15); color: var(--amber); }
-        .tg-status.deleted { background: rgba(248,113,113,0.12); color: var(--red); }
         .tg-switch { position: relative; width: 36px; height: 20px; border-radius: 999px; border: none; cursor: pointer; background: var(--border); flex-shrink: 0; }
         .tg-switch.on { background: var(--accent); }
         .tg-switch span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.12s ease; }
         .tg-switch.on span { left: 18px; }
-        .tg-mute-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-        .tg-mute-row:last-child { border-bottom: none; }
-        .tg-channel-card { margin-top: 12px; }
-        .agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-        .agents-grid--short { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
-        .agent-fn-card {
-            text-align: left; width: 100%; background: var(--surface-solid);
-            border: 1px solid var(--border); border-radius: 16px; padding: 16px; cursor: pointer;
-            transition: border-color 0.15s ease, background 0.15s ease;
-        }
-        .agents-grid--short .agent-fn-card { border-radius: 12px; padding: 8px 10px; }
-        .agent-fn-card:hover { border-color: var(--accent-border); }
-        .agent-fn-card.active { border-color: var(--accent-border); background: var(--accent-soft); }
-        .agent-fn-num { font-size: 11px; font-weight: 800; color: var(--accent); letter-spacing: 0.04em; }
-        .agents-grid--short .agent-fn-num { font-size: 9px; }
-        .agent-fn-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 6px; }
-        .agents-grid--short .agent-fn-title { font-size: 12px; margin-top: 2px; }
-        .agent-fn-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
-        .agents-grid--short .agent-fn-desc { display: none; }
-        .agent-fn-who { font-size: 10px; font-weight: 700; color: var(--text-secondary); margin-top: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
-        .agents-grid--short .agent-fn-who { margin-top: 4px; }
         .cf-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
         .cf-nav-btn {
             border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary);
@@ -610,212 +579,6 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         @media (max-width: 768px) {
             .cf-cal-day { min-height: 64px; }
             .cf-cal-post { font-size: 10px; }
-        }
-        .agents-hub { display: flex; align-items: stretch; gap: 12px; min-height: 0; }
-        .agents-hub-side {
-            width: 280px; min-width: 280px; display: flex; flex-direction: column; gap: 8px;
-        }
-        .agents-hub-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-        .ah-group {
-            background: var(--surface-solid); border: 1px solid var(--border);
-            border-radius: 14px; padding: 8px 10px 8px;
-        }
-        .ah-head {
-            display: flex; align-items: center; justify-content: space-between; gap: 6px;
-            margin-bottom: 6px;
-        }
-        .ah-title { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
-        .ah-logo { width: 18px; height: 18px; flex: 0 0 18px; display: block; }
-        .ah-logo-wa, .ah-logo-tg { border-radius: 5px; }
-        .ah-add {
-            width: 22px; height: 22px; border: none; border-radius: 7px; padding: 0;
-            background: var(--sel); color: var(--text-primary); font: inherit; font-size: 14px;
-            font-weight: 800; line-height: 1; cursor: pointer;
-        }
-        .ah-add:hover { background: var(--accent-soft); color: var(--accent); }
-        .ah-row {
-            display: flex; align-items: center; gap: 6px; padding: 4px 0;
-            border-top: 1px solid var(--border);
-        }
-        .ah-row:first-of-type { border-top: none; }
-        .ah-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--text-primary);
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ah-sub { font-size: 10px; color: var(--text-muted); font-weight: 600; }
-        .ah-del {
-            width: 20px; height: 20px; border: none; border-radius: 6px; padding: 0;
-            background: transparent; color: var(--text-muted); font: inherit; font-size: 13px;
-            font-weight: 800; cursor: pointer; line-height: 1;
-        }
-        .ah-del:hover { color: var(--red); background: rgba(248,113,113,0.12); }
-        .ah-empty { font-size: 11px; color: var(--text-muted); padding: 2px 0 4px; }
-        .ah-brain {
-            display: flex; align-items: center; gap: 8px;
-        }
-        .ah-brain-meta { flex: 1; min-width: 0; }
-        .ah-brain-prov { font-size: 13px; font-weight: 800; color: var(--text-primary); }
-        .ah-edit {
-            width: 22px; height: 22px; border: none; border-radius: 7px; padding: 0;
-            background: var(--sel); color: var(--text-muted); cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .ah-edit:hover { color: var(--accent); background: var(--accent-soft); }
-        .ah-edit svg { width: 12px; height: 12px; }
-        .ah-form { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
-        .ah-form input, .ah-form select {
-            width: 100%; border: 1px solid var(--border); border-radius: 8px;
-            background: var(--surface); color: var(--text-primary);
-            font: inherit; font-size: 12px; padding: 6px 8px;
-        }
-        .ah-form-actions { display: flex; gap: 6px; }
-        .ah-form-actions button { flex: 1; font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
-        .ah-channels { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
-        .ah-ch { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--sel); color: var(--text-muted); }
-        .ah-ch.ok { background: rgba(52,199,89,0.15); color: var(--green); }
-        .ah-ch.off { background: rgba(248,113,113,0.12); color: var(--red); }
-        .ah-ch-card {
-            width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 10px;
-            background: var(--surface); padding: 6px 8px; cursor: pointer;
-            display: flex; flex-direction: column; gap: 2px;
-        }
-        .ah-ch-card:hover { border-color: var(--accent-border); }
-        .ah-ch-card.is-on { border-color: var(--accent-border); background: var(--accent-soft); }
-        .ah-ch-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-        .ah-ch-name { font-size: 12px; font-weight: 800; color: var(--text-primary); }
-        .ah-ch-why { font-size: 10px; line-height: 1.3; color: var(--text-muted); }
-        .ah-send { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
-        .ah-send-text {
-            width: 100%; min-height: 72px; resize: vertical; border: 1px solid var(--border);
-            border-radius: 8px; background: var(--surface); color: var(--text-primary);
-            font: inherit; font-size: 12px; padding: 7px 8px;
-        }
-        .ah-send-btn { font-size: 11px; font-weight: 700; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
-        @media (max-width: 900px) {
-            .agents-hub { flex-direction: column; }
-            .agents-hub-side { width: 100%; min-width: 0; }
-        }
-        .agents-pages-tabs {
-            display: flex; gap: 4px; background: var(--surface);
-            border: 1px solid var(--border); border-radius: 12px; padding: 4px;
-        }
-        .agents-page-tab {
-            flex: 1; text-align: center; padding: 9px 12px; font-size: 12px; font-weight: 700;
-            border-radius: 9px; border: none; background: transparent;
-            color: var(--text-secondary); cursor: pointer; letter-spacing: -0.01em;
-        }
-        .agents-page-tab.active { background: var(--accent-gradient); color: var(--on-accent, #fff); }
-        .agents-page { display: flex; flex-direction: column; gap: 12px; }
-        .agents-page.hidden { display: none !important; }
-        .agents-chats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-        .agents-chats-grid .agents-hub-side { width: auto; min-width: 0; display: contents; }
-        @media (max-width: 900px) {
-            .agents-chats-grid { grid-template-columns: 1fr; }
-            .agents-page-tab { font-size: 11px; padding: 8px 6px; }
-        }
-        .agents-canvas-card { padding: 0; overflow: hidden; background: #16161a; }
-        .agents-canvas {
-            display: flex; flex-direction: column; height: 520px; overflow: hidden;
-            background: #16161a;
-            background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px);
-            background-size: 18px 18px;
-            color: #f5f5f7;
-        }
-        .agents-canvas.is-editing { height: 680px; }
-        .agents-canvas-stage { position: relative; flex: 1; min-height: 0; }
-        .agents-canvas-bar {
-            display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            padding: 10px 14px 8px; border-bottom: 1px solid rgba(255,255,255,0.06);
-            flex: 0 0 auto;
-        }
-        .agents-canvas-bar-title {
-            font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
-            color: rgba(255,255,255,0.45);
-        }
-        .agents-canvas-bar-meta {
-            font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.72);
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        .ac-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-        .ac-link { fill: none; stroke: rgba(180,180,200,0.22); stroke-width: 1.7; }
-        .ac-link-on { stroke: rgba(16,163,127,0.55); }
-        .ac-link-off { stroke: rgba(180,180,200,0.14); stroke-dasharray: 5 5; }
-        .ac-link-astra { stroke: rgba(167,139,250,0.5); }
-        .ac-node {
-            position: absolute; transform: translate(-50%, -50%);
-            min-width: 112px; max-width: 168px; padding: 8px 12px 8px 14px;
-            border-radius: 10px; background: #2a2a32; border: 1px solid rgba(255,255,255,0.1);
-            color: #f2f2f5; box-shadow: 0 10px 28px rgba(0,0,0,0.38);
-            text-align: left; cursor: pointer; font: inherit; z-index: 1;
-        }
-        .ac-node:hover { border-color: rgba(255,255,255,0.2); background: #303038; }
-        .ac-node-off { opacity: 0.55; }
-        .ac-node-gpt {
-            min-width: 188px; max-width: 240px; padding: 12px 14px 10px;
-            background: linear-gradient(180deg, #32323c 0%, #23232b 100%);
-            border-color: rgba(16,163,127,0.5); cursor: default; z-index: 3;
-        }
-        .ac-node-gpt:hover { background: linear-gradient(180deg, #383842 0%, #26262e 100%); }
-        .ac-node-astra {
-            min-width: 132px; border-color: rgba(167,139,250,0.5);
-            background: linear-gradient(180deg, #2f2a3a 0%, #26222e 100%);
-            z-index: 2; cursor: pointer;
-        }
-        .ac-port {
-            position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 99px;
-            background: #9aa0ae; border: 2px solid #1b1b20; transform: translateY(-50%);
-        }
-        .ac-port-l { left: -5px; }
-        .ac-port-r { right: -5px; }
-        .ac-node-gpt .ac-port { background: #10a37f; }
-        .ac-node-astra .ac-port { background: #a78bfa; top: 10px; left: 50%; transform: translate(-50%, 0); }
-        .ac-top {
-            display: flex; align-items: center; gap: 7px;
-        }
-        .ac-top .ah-logo { width: 16px; height: 16px; flex: 0 0 16px; }
-        .ac-mark {
-            width: 18px; height: 18px; flex: 0 0 18px; border-radius: 6px;
-            display: flex; align-items: center; justify-content: center;
-            background: #3b3b44;
-        }
-        .ac-mark svg { width: 12px; height: 12px; display: block; }
-        .ac-mark-gpt { background: rgba(16,163,127,0.2); color: #10a37f; }
-        .ac-mark-astra { background: rgba(167,139,250,0.18); color: #c4b5fd; }
-        .ac-mark-wa { background: rgba(37,211,102,0.16); }
-        .ac-mark-tg { background: rgba(42,171,238,0.16); }
-        .ac-name { font-size: 12px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
-        .ac-role, .ac-ver {
-            display: block; margin-top: 3px; font-size: 10px; font-weight: 700;
-            color: rgba(255,255,255,0.48);
-        }
-        .ac-ver { color: #5eead4; }
-        .ac-connected {
-            margin-top: 7px; font-size: 10px; font-weight: 650; line-height: 1.35;
-            color: rgba(255,255,255,0.52);
-        }
-        .ac-model-btn {
-            margin-top: 8px; width: 100%; border: 1px solid rgba(16,163,127,0.45);
-            background: rgba(16,163,127,0.12); color: #5eead4;
-            border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 11px;
-            font-weight: 800; cursor: pointer;
-        }
-        .ac-model-btn:hover { background: rgba(16,163,127,0.22); }
-        .ac-bal {
-            margin-top: 4px; font-size: 13px; font-weight: 800; color: #ddd6fe;
-            font-variant-numeric: tabular-nums;
-        }
-        .ac-form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-        .ac-form input, .ac-form select {
-            width: 100%; border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 8px; background: #1c1c22; color: #f5f5f7;
-            font: inherit; font-size: 11px; padding: 5px 7px;
-        }
-        .ac-form-actions { display: flex; gap: 6px; }
-        .ac-form-actions button { flex: 1; font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
-        @media (max-width: 900px) {
-            .agents-canvas { height: 440px; }
-            .ac-node { min-width: 92px; max-width: 130px; padding: 6px 8px 6px 10px; }
-            .ac-node-gpt { min-width: 150px; max-width: 190px; }
-            .ac-name { font-size: 11px; }
-            .ac-connected { display: none; }
         }
         .agent-result-url { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; color: var(--accent); -webkit-user-select: text; user-select: text; }
         .agent-invite-copy-row {
@@ -1192,7 +955,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         [data-theme="ios"] .nr-wow-spot {
             background: radial-gradient(160px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(6,111,209,0.10), transparent 58%);
         }
-        .widget-card, .abtest-card, .adv-kpi-tile, .agents-canvas-card,
+        .widget-card, .abtest-card, .adv-kpi-tile,
         .cf-card-preview, .rnp-stock-donut, .rnp-stock-scheme-wrap, .ev-kpi, .dash-plan-card {
             position: relative;
         }
@@ -4849,27 +4612,6 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             box-shadow: 0 18px 60px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
         }
         .settings-section-tab.hidden-tab { display: none !important; }
-        .ft-select { background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); border-radius: 10px; padding: 7px 10px; font-size: 13px; max-width: 100%; }
-        .ft-list { display: flex; flex-direction: column; gap: 10px; }
-        .ft-row, .ft-all { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
-        .ft-all { margin-bottom: 10px; background: var(--accent-soft); border-color: var(--accent-border); }
-        .ft-title { font-weight: 600; font-size: 14px; color: var(--text-primary); }
-        .ft-agent { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; margin-right: 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); vertical-align: 1px; }
-        .ft-hint { font-size: 12px; color: var(--text-muted); }
-        .ft-chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
-        .ft-chip--on { background: rgba(34,197,94,.16); color: #16a34a; }
-        .ft-chip--pause { background: rgba(245,158,11,.18); color: #b45309; }
-        .ft-chip--off { background: rgba(148,163,184,.22); color: var(--text-secondary); }
-        .ft-chip--bad { background: rgba(239,68,68,.16); color: #dc2626; }
-        .ft-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-        .ft-diag { grid-column: 1 / -1; font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
-        .ft-diag .ft-bad { color: #dc2626; }
-        .ft-sw { position: relative; width: 42px; height: 24px; border-radius: 999px; border: 0; cursor: pointer; background: var(--border); transition: background .15s; flex: none; }
-        .ft-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
-        .ft-sw[aria-checked="true"] { background: #22c55e; }
-        .ft-sw[aria-checked="true"]::after { transform: translateX(18px); }
-        .ft-sw:disabled { opacity: .5; cursor: wait; }
-        @media (max-width: 640px) { .ft-row, .ft-all { grid-template-columns: 1fr; } .ft-ctl { justify-content: flex-start; } }
         .map-placeholder { background: var(--surface); border: 2px dashed var(--border-strong); border-radius: 16px; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); font-size: 13px; gap: 8px; }
         /* Единое определение — раньше .ui-btn/.ui-btn-primary/.ui-btn-secondary
            переопределялись ещё дважды ниже по файлу (border-radius 6→14px,
@@ -5964,7 +5706,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         .rnp-tool-icon svg, .rnp-settings-gear svg { width: 15px !important; height: 15px !important; }
         .ads-hq-search-wrap { height: var(--ctl-h-icon); }
         .ads-hq-search { height: var(--ctl-h-icon) !important; }
-        input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, .ui-input, .ui-select, .ft-select, .picker-date-input, .onb-input {
+        input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, .ui-input, .ui-select, .picker-date-input, .onb-input {
             min-height: var(--ctl-h); box-sizing: border-box; font-size: var(--ctl-fs-input); border-radius: var(--ctl-r) !important;
         }
         .rnp-meta-input, .rnp-meta-select, .picker-date-input, .rnp-action-bar select {
@@ -5998,7 +5740,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             var __nrAliases = { abtests: 'ab-testing', ads: 'advertising', positions: 'seo', goods: 'goods-groups' };
             // Держать в синхроне с PUBLIC_TABS ниже (проверяет public_modules_test.js).
             var __nrPublic = ['dashboard', 'phone-fines', 'phone-reviews', 'settings', 'rnp', 'rnp-settings', 'rnp-planfact', 'rnp-planning', 'advertising', 'ab-testing', 'goods-groups', 'tg-owner', 'akylai', 'summary', 'tariffs'];
-            var __nrLive = { 'cabinets-hub': 1, dashboard: 1, settings: 1, rnp: 1, 'rnp-settings': 1, 'rnp-planfact': 1, 'rnp-planning': 1, 'rnp-finrep': 1, advertising: 1, 'ab-testing': 1, 'goods-groups': 1, 'content-factory': 1, analytics: 1, agents: 1, 'tg-owner': 1, akylai: 1, summary: 1, tariffs: 1 };
+            var __nrLive = { 'cabinets-hub': 1, dashboard: 1, settings: 1, rnp: 1, 'rnp-settings': 1, 'rnp-planfact': 1, 'rnp-planning': 1, 'rnp-finrep': 1, advertising: 1, 'ab-testing': 1, 'goods-groups': 1, 'content-factory': 1, analytics: 1, agents: 1, 'phone-fines': 1, 'phone-reviews': 1, 'tg-owner': 1, akylai: 1, summary: 1, tariffs: 1 };
             var __nrTab = __nrPathMap[__nrPath] || null;
             if (!__nrTab) {
                 var __nrQ = new URLSearchParams(location.search).get('tab');
@@ -6008,6 +5750,8 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             if (__nrTab) __nrTab = __nrAliases[__nrTab] || __nrTab;
             if (__nrTab === 'rnp-settings') __nrTab = 'rnp';
             if (__nrTab === 'cost') __nrTab = 'goods-groups';
+            // «Задачи» только у команды: клиент в «Логистике» видит «Штрафы»
+            if (__nrTab === 'goods-groups' && localStorage.getItem('nr_is_staff') !== '1') __nrTab = 'phone-fines';
             /* Внутренние вкладки открываем сразу только сотруднику команды —
                флаг из прошлой сессии. Клиента на /agents не пускаем ни на кадр,
                точный ответ даёт is_staff() ниже. */
@@ -6035,7 +5779,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             else if (__nrPane === 'advertising') document.documentElement.classList.add('nr-f-adv');
             // Цепочка «Раздел › Подраздел» над заголовком: место под неё держим с первого кадра, иначе заголовок и страница прыгают вниз при загрузке
             try {
-                var __nrCr = ['advertising', 'content-factory', 'goods-groups', 'analytics', 'ab-testing', 'agents', 'akylai', 'tariffs'].indexOf(__nrPane) !== -1;
+                var __nrCr = ['advertising', 'content-factory', 'goods-groups', 'analytics', 'ab-testing', 'phone-fines', 'phone-reviews', 'agents', 'akylai', 'tariffs'].indexOf(__nrPane) !== -1;
                 if (__nrPane === 'rnp') { var __nrRv0 = localStorage.getItem('nr_rnp_view'); __nrCr = __nrRv0 === 'prices' || __nrRv0 === 'unit'; }
                 if (__nrCr) document.documentElement.classList.add('nr-f-crumb');
             } catch (e) { /* без памяти место не резервируем */ }
@@ -6063,7 +5807,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                 }
                 __nrCss += '.rail-btn.active{background:transparent !important}';
                 if (__nrLive[__nrTab] && __nrTab !== 'dashboard' && __nrTab !== 'settings') {
-                    __nrCss += '.rail-btn[data-tab="' + __nrTab + '"]{background:var(--sel) !important}';
+                    __nrCss += '.rail-btn[data-tab="' + ({ 'phone-fines': 'goods-groups', 'phone-reviews': 'ab-testing', agents: 'ab-testing' }[__nrTab] || __nrTab) + '"]{background:var(--sel) !important}';
                 }
                 // Плашка периода (с прошлым текстом из памяти) видна с первого кадра там, где она есть у готовой страницы
                 var __nrDateTab = __nrPane === 'advertising' || __nrPane === 'rnp' || __nrPane === 'rnp-planfact';
@@ -6097,7 +5841,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.15fdcf7052.css">
+<link rel="stylesheet" href="/dist/nr-mono.4d8dd808ba.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6205,6 +5949,14 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/><path d="M6.5 14.5l1.5-5 1.5 5M7 13h2"/><path d="M15 9.5v5M15 9.5h1.3a1.2 1.2 0 0 1 0 2.4H15M15 11.9h1.5a1.3 1.3 0 0 1 0 2.6H15"/></svg>
                     <span class="nav-item-label">А/Б тесты</span>
                 </div>
+                <div class="nav-item" onclick="showTab('phone-reviews', this)">
+                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>
+                    <span class="nav-item-label">Отзывы</span>
+                </div>
+                <div class="nav-item" onclick="showTab('agents', this)" data-staff-only="1">
+                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg>
+                    <span class="nav-item-label">Агенты</span>
+                </div>
             </div>
         </div>
 
@@ -6275,16 +6027,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     <span class="nav-item-label">Калькулятор</span>
                     <span class="nav-beta-badge">BETA</span>
                 </div>
-                <div class="nav-item" onclick="showTab('agents', this)" data-staff-only="1">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <span class="nav-item-label">Агенты</span>
-                    <span class="nav-beta-badge">BETA</span>
-                </div>
-                <div class="nav-item" onclick="showTab('telegram-bots', this)" data-staff-only="1">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
-                    <span class="nav-item-label">Телеграм боты</span>
-                    <span class="nav-beta-badge">BETA</span>
-                </div>
                 <div class="nav-item" onclick="showTab('ozon', this)">
                     <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
                     <span class="nav-item-label">Ozon токен</span>
@@ -6305,13 +6047,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             </div>
         </div>
 
-        <div class="sidebar-flyout" id="fly-agents" data-group="agents">
-            <div class="flyout-header">
-                <span class="flyout-title">Агенты</span>
-                <button type="button" class="flyout-pin" title="Закрепить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3.76z"/></svg></button>
-            </div>
-            <div class="flyout-body" id="fly-agents-body"></div>
-        </div>
     </div>
 
     <div id="date-picker" class="hidden" onclick="event.stopPropagation()">
@@ -6662,7 +6397,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
         <script>try{if(localStorage.getItem("nr_staff_flag")==="1")document.documentElement.classList.add("nr-staff")}catch(e){}</script>
         <div id="tab-goods-groups" class="tab-content">
-            <div class="nrp-bar" data-nrp-bar="goods-groups" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="goods-groups:tasks" data-staff="1" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button></div></div>
+            <div class="nrp-bar" data-nrp-bar="logi" role="tablist" aria-label="Логистика"><div class="nrp-pill"><button type="button" class="nrp-b on" data-t="goods-groups" data-staff="1" onclick="showTab('goods-groups')" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button><button type="button" class="nrp-b" data-t="phone-fines" data-badge="phone-fines" onclick="showTab('phone-fines')" title="Штрафы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5L21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></svg><span>Штрафы</span></button></div></div>
             <div id="gg-view-tasks" class="fz"><div class="tkb"><div class="tkb-bar st"><div class="fz-t">Задачи</div><input class="tkb-q" type="search" placeholder="Поиск" disabled aria-label="Поиск"><select class="tkb-fs" disabled aria-label="Участник"><option>Все участники</option></select><select class="tkb-fs" disabled aria-label="Метка"><option>Все метки</option></select><select class="tkb-fs" disabled aria-label="Срок"><option>Любой срок</option></select><select class="tkb-fs" disabled aria-label="Тип"><option>Все типы</option></select><span class="tk-act"><button type="button" class="tk-scan">Проверить сейчас</button><button type="button" class="fz-q" aria-label="Как это работает">?</button></span></div><div class="tkb-wrap"><div class="tkb-board"><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section></div></div></div></div>
             <div id="gg-view-give" class="gg-give" hidden></div>
         </div>
@@ -7274,11 +7009,11 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         <div id="tab-rnp-planning" class="tab-content"><div class="nrp-bar nrp-rnp" role="tablist" aria-label="Разделы РНП"></div><div id="rnp-plp-host" class="rnp-pfp-host"></div></div>
         <div id="tab-rnp-finrep" class="tab-content"><div class="nrp-bar nrp-rnp" role="tablist" aria-label="Разделы РНП"></div><div id="frp-host"></div></div><script>(function(b){[1,2].forEach(function(n){b[n].innerHTML=b[0].innerHTML;b[n].querySelectorAll('.nrp-b').forEach(function(x,i){x.classList.toggle('on',i===n+3);});});})(document.querySelectorAll('.nrp-rnp'));</script>
 
-        <div id="tab-phone-fines" class="tab-content"><div id="pp-fines" class="pp-host"></div></div>
-        <div id="tab-phone-reviews" class="tab-content"><div id="pp-reviews" class="pp-host"></div></div>
+        <div id="tab-phone-fines" class="tab-content"><div class="nrp-bar" data-nrp-bar="logi" role="tablist" aria-label="Логистика"><div class="nrp-pill"><button type="button" class="nrp-b" data-t="goods-groups" data-staff="1" onclick="showTab('goods-groups')" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button><button type="button" class="nrp-b on" data-t="phone-fines" data-badge="phone-fines" onclick="showTab('phone-fines')" title="Штрафы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5L21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></svg><span>Штрафы</span></button></div></div><div id="pp-fines" class="pp-host"></div></div>
+        <div id="tab-phone-reviews" class="tab-content"><div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b" data-t="ab-testing" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b on" data-t="phone-reviews" data-badge="phone-reviews" onclick="showTab('phone-reviews')" title="Отзывы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Отзывы</span></button><button type="button" class="nrp-b" data-t="agents" data-staff="1" onclick="showTab('agents')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div><div id="pp-reviews" class="pp-host"></div></div>
 
         <div id="tab-ab-testing" class="tab-content space-y-4">
-            <div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b on" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b" data-staff="1" onclick="showTab('agents')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div>
+            <div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b on" data-t="ab-testing" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b" data-t="phone-reviews" data-badge="phone-reviews" onclick="showTab('phone-reviews')" title="Отзывы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Отзывы</span></button><button type="button" class="nrp-b" data-t="agents" data-staff="1" onclick="showTab('agents')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div>
             <div class="ads-hq-bulk ab-toolbar">
                 <button type="button" class="ab-new-pill" id="ab-new-btn" onclick="showNewTestForm()">+ Новый тест</button>
                 <div id="ab-mp" class="nr-mp ab-mp" role="group" aria-label="Площадка"><button type="button" data-mp="wb" class="on" aria-pressed="true" title="WB" aria-label="WB"><svg viewBox="0 0 30 14" aria-hidden="true"><text x="15" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">WB</text></svg></button><button type="button" data-mp="ozon" aria-pressed="false" title="Ozon" aria-label="Ozon"><svg viewBox="0 0 42 14" aria-hidden="true"><text x="21" y="11.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13.5" fill="currentColor" letter-spacing="-.6">Ozon</text></svg></button></div>
@@ -7625,20 +7360,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             </div>
         </div>
 
-        <div id="tab-telegram-bots" class="tab-content space-y-5">
-            <div class="widget-card p-6">
-                <h3 class="font-semibold mb-1" style="color:var(--text-primary)">Телеграм боты</h3>
-                <p class="text-xs mb-4" style="color:var(--text-muted)">Статус актуальных ботов. Выключите канал кабинета ползунком — в этот чат сообщения по кабинету больше не уйдут. Удаление снимает webhook в Telegram и останавливает бота.</p>
-                <div id="tg-bots-list"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:4"></i></div></div>
-            </div>
-            <div class="widget-card p-6">
-                <h3 class="font-semibold mb-1" style="color:var(--text-primary)">Каналы по кабинетам</h3>
-                <p class="text-xs mb-4" style="color:var(--text-muted)">Ползунок выкл = этот кабинет не пишет в выбранный Telegram-канал (например, Элиум).</p>
-                <div class="flex flex-wrap gap-2 mb-4" id="tg-channel-tabs"></div>
-                <div id="tg-channel-mutes"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:4"></i></div></div>
-            </div>
-        </div>
-
         <div id="tab-analytics" class="tab-content" data-staff-only="1"></div>
 
         <div id="tab-content-factory" class="tab-content">
@@ -7650,28 +7371,18 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
 
         <div id="tab-akylai" class="tab-content">
+            <div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b" data-t="ab-testing" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b" data-t="phone-reviews" data-badge="phone-reviews" onclick="showTab('phone-reviews')" title="Отзывы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Отзывы</span></button><button type="button" class="nrp-b on" data-t="akylai" onclick="showTab('akylai')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div>
             <style>
-                .ak-wrap { max-width: 880px; margin: 0 auto; }
-                .ak-head { margin-bottom: 18px; }
-                .ak-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
-                .ak-head p { margin-top: 4px; font-size: 13.5px; color: var(--text-muted); }
-                .ak-agents { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+                .ak-wrap { max-width: 880px; }
                 .ak-agent {
-                    position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
-                    padding: 18px 12px 16px; border-radius: 20px; background: var(--surface-solid);
-                    border: 1px solid var(--border); font-family: inherit; color: inherit; cursor: pointer;
-                    transition: transform .15s ease, box-shadow .15s ease;
+                    display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 0 16px; width: 100%; padding: 14px 22px 14px 16px; text-align: left;
+                    border-radius: 22px; background: var(--surface-solid); border: 1px solid var(--border-strong); font-family: inherit; color: inherit; cursor: pointer;
                 }
-                .ak-agent:not([disabled]):hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.08); }
-                .ak-agent--soon img, .ak-agent--soon b { opacity: .7; }
-                .ak-soon-note { display: block; margin-top: 2px; font-size: 11px; line-height: 1.35; color: var(--text-muted); }
-                .ak-wa { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-                .ak-agent img { width: 76px; height: 76px; border-radius: 50%; }
-                .ak-agent b { font-size: 15px; color: var(--text-primary); }
-                .ak-agent span { font-size: 12px; line-height: 1.35; color: var(--text-muted); }
-                .ak-soon { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--sel); color: var(--text-muted); }
-                .ak-live { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--green-soft, rgba(34,197,94,.14)); color: var(--green, #16a34a); }
-                .ak-stage { margin-top: 22px; border-radius: 24px; background: var(--surface-solid); border: 1px solid var(--border); padding: 22px; }
+                .ak-agent img { width: 56px; height: 56px; border-radius: 50%; grid-row: 1 / 3; }
+                .ak-agent b { font-size: 17px; font-weight: 800; color: var(--text-primary); align-self: end; }
+                .ak-agent span { font-size: 13px; line-height: 1.35; color: var(--text-secondary); align-self: start; }
+                .ak-agent .ak-live { grid-column: 3; grid-row: 1 / 3; align-self: center; font-weight: 700; color: var(--green, #16a34a); }
+                .ak-stage { margin-top: 14px; border-radius: 24px; background: var(--surface-solid); border: 1px solid var(--border); padding: 22px; }
                 @media (min-width: 640px) { .ak-stage { padding: 28px 32px; } }
                 .ak-talk { display: flex; gap: 16px; align-items: flex-start; }
                 .ak-face { width: 88px; height: 88px; border-radius: 50%; flex-shrink: 0; }
@@ -7702,15 +7413,11 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 .ak-list div::before { content: '•'; color: var(--text-muted); }
             </style>
             <div class="ak-wrap">
-                <div class="ak-head">
-                    <h2>Агенты</h2>
-                    <p>Помощники, которые берут на себя рутину магазина. Первым работает Акылай.</p>
-                </div>
                 <div class="ak-agents" id="ak-agents">
                     <button type="button" class="ak-agent" data-agent="akylai" onclick="akylaiOpen()">
+                        <img src="/img/agents/akylai-smile.svg" alt="" width="56" height="56">
+                        <b>Акылай</b><span>Отвечает на отзывы покупателей</span>
                         <span class="ak-live">Работает</span>
-                        <img src="/img/agents/akylai-smile.svg" alt="" width="76" height="76">
-                        <b>Акылай</b><span>Младший менеджер · отзывы</span>
                     </button>
                 </div>
                 <div class="ak-stage hidden" id="ak-stage">
@@ -7722,54 +7429,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 </div>
             </div>
         </div>
-        <div id="tab-agents" class="tab-content space-y-5">
-            <div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b on" data-staff="1" onclick="showTab('agents')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div>
-            <div class="agents-pages-tabs" id="agents-pages-tabs">
-                <button type="button" class="agents-page-tab active" data-agents-page="fns" onclick="showAgentsPage('fns')">Функции</button>
-                <button type="button" class="agents-page-tab" data-agents-page="cabs" onclick="showAgentsPage('cabs')">По кабинетам</button>
-                <button type="button" class="agents-page-tab" data-agents-page="chats" onclick="showAgentsPage('chats')">Ватсап и Телеграм</button>
-                <button type="button" class="agents-page-tab" data-agents-page="brain" onclick="showAgentsPage('brain')">Мозг</button>
-                <button type="button" class="agents-page-tab" data-agents-page="akylai" onclick="showAgentsPage('akylai')">Акылай</button>
-            </div>
-            <div id="agents-page-akylai" class="agents-page hidden">
-                <p class="ak-note" style="margin-bottom:6px">Кабинеты клиентов с Акылай: токен, Telegram, тумблер, последние ответы и расход токенов ИИ. Видно только команде.</p>
-                <div id="akylai-admin"></div>
-            </div>
-            <div id="agents-page-fns" class="agents-page">
-                <div class="widget-card p-4">
-                    <h3 class="font-semibold mb-1" style="color:var(--text-primary)">Функции агента</h3>
-                    <p class="text-xs mb-3" style="color:var(--text-muted)">То, что боты умеют через API выбранного кабинета.</p>
-                    <div id="agents-grid" class="agents-grid"></div>
-                </div>
-                <div id="agents-panel" class="widget-card p-4">
-                    <div class="text-sm" style="color:var(--text-muted)">Выберите функцию</div>
-                </div>
-            </div>
-            <div id="agents-page-cabs" class="agents-page hidden">
-                <div class="widget-card p-6">
-                    <div class="flex items-center justify-between flex-wrap gap-2 mb-1">
-                        <h3 class="font-semibold" style="color:var(--text-primary)">Агенты и функции по кабинетам</h3>
-                        <select id="ft-cabinet" class="ft-select" aria-label="Кабинет"></select>
-                    </div>
-                    <p class="text-xs mb-4" style="color:var(--text-muted)">Включайте и отключайте работу функций по каждому кабинету. Одним действием можно отключить все функции кабинета на время.</p>
-                    <div id="ft-all" class="ft-all"></div>
-                    <div id="ft-list" class="ft-list"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:4"></i></div></div>
-                </div>
-            </div>
-            <div id="agents-page-chats" class="agents-page hidden">
-                <div class="widget-card p-4">
-                    <h3 class="font-semibold mb-1" style="color:var(--text-primary)">Ватсап и Телеграм</h3>
-                    <p class="text-xs mb-3" style="color:var(--text-muted)">Номера и каналы агентов. Сюда пишем в Telegram, тут же добавляем Ватсап.</p>
-                    <div class="agents-chats-grid">
-                        <aside class="agents-hub-side" id="agents-hub-side"></aside>
-                    </div>
-                </div>
-            </div>
-            <div id="agents-page-brain" class="agents-page hidden">
-                <div class="widget-card agents-canvas-card">
-                    <div id="agents-canvas" class="agents-canvas"></div>
-                </div>
-            </div>
+        <div id="tab-agents" class="tab-content">
+            <div class="nrp-bar" data-nrp-bar="tools" role="tablist" aria-label="Инструменты"><div class="nrp-pill"><button type="button" class="nrp-b" data-t="ab-testing" onclick="showTab('ab-testing')" title="А/Б тесты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/></svg><span>А/Б тесты</span></button><button type="button" class="nrp-b" data-t="phone-reviews" data-badge="phone-reviews" onclick="showTab('phone-reviews')" title="Отзывы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Отзывы</span></button><button type="button" class="nrp-b on" data-t="agents" data-staff="1" onclick="showTab('agents')" title="Агенты"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 16h5"/></svg><span>Агенты</span></button></div></div>
+            <div id="ag-root"></div>
         </div>
 
         <div id="tab-ozon" class="tab-content space-y-5">
@@ -8056,7 +7718,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js?v=447e2b3ed4"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.498fb8c4fd.min.js"></script>
+<script src="/dist/rnp-module.5bcb547fba.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8180,7 +7842,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/goods-catalog.29a1ffcc16.min.js"></script>
 <script src="/dist/giveaways.33bbe3258e.min.js"></script><script src="/dist/giveaway-sets.2c59f90625.min.js"></script>
 <script src="/dist/nr-xlsx.1c1fdb63a9.min.js"></script>
-<script src="/dist/viewer-mode.1752f24ace.min.js"></script>
+<script src="/dist/viewer-mode.1dcb4d9adb.min.js"></script>
 <script src="/dist/space-admin-ext.87304f9e78.min.js"></script>
 <script src="/dist/rnp-planning.c0e259ed6e.min.js"></script>
 <script src="/dist/giveaway-calc.011892844f.min.js"></script>
@@ -8212,9 +7874,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.6336ad4283.min.js"></script>
-<script src="/dist/nr-nav.15952e07d5.min.js"></script>
+<script src="/dist/nr-nav.b75dc8c565.min.js"></script>
 <script src="/dist/nr-tariffs.549e9b4694.min.js"></script>
-<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a03f40a71c.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-fincards.731aa4a323.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
+<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a03f40a71c.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-fincards.731aa4a323.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.bec613868a.min.js"></script><script src="/dist/nr-agents.ddf0b8e1b7.min.js"></script>
 <script src="/dist/nr-foot.37771b34d0.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -8242,7 +7904,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     var AUTOBIDDER_RUN_URL = 'https://fiukyfyhotctvfdidktx.supabase.co/functions/v1/autobidder-run';
     var ADMIN_SPACE_URL = 'https://fiukyfyhotctvfdidktx.supabase.co/functions/v1/admin-space';
     var DELETE_USER_URL = 'https://fiukyfyhotctvfdidktx.supabase.co/functions/v1/delete-user';
-    var TELEGRAM_ADMIN_URL = 'https://fiukyfyhotctvfdidktx.supabase.co/functions/v1/telegram-admin';
     const SUPER_ADMIN_EMAIL = 'makstoychubek@gmail.com';
     const SUPER_ADMIN_ID = '' /* корневой владелец определяется по почте и флагу spaces.is_super_admin */;
 
@@ -8260,8 +7921,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         return !!(row.is_super_admin || isSuperAdminEmail(row.email) || row.user_id === SUPER_ADMIN_ID);
     }
 
-    const NO_CABINET_ALLOWED_TABS = new Set(['settings', 'calculator', 'tariffs', 'telegram-bots', 'ozon', 'agents', 'akylai']);
-    const STAFF_ONLY_TABS = new Set(['agents', 'telegram-bots', 'analytics']);
+    const NO_CABINET_ALLOWED_TABS = new Set(['settings', 'calculator', 'tariffs', 'ozon', 'agents', 'akylai']);
+    const STAFF_ONLY_TABS = new Set(['agents', 'analytics']);
     /* Бесплатно доступны только Акылай, настройки и тарифы. Остальные открытые клиенту
        разделы (PUBLIC_TABS) видны с замком и открываются по платному тарифу.
        Решение принимает база (has_paid_access), здесь — только отображение. */
@@ -9471,7 +9132,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     const MODULE_PATHS = {
         'cabinets-hub': '/cabinets', 'ab-testing': '/ab-testing', advertising: '/advertising', seo: '/seo',
         marking: '/marking', logistics: '/logistics', rnp: '/rnp', dashboard: '/space',
-        'telegram-bots': '/telegram-bots', ozon: '/ozon', agents: '/agents',
+        ozon: '/ozon', agents: '/agents',
         'goods-groups': '/goods', 'content-factory': '/content', analytics: '/analytics', summary: '/reports',
     };
     const PATH_TO_TAB = Object.fromEntries(Object.entries(MODULE_PATHS).map(([k, v]) => [v, k]));
@@ -9483,7 +9144,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         rnp:'Модуль РНП', 'rnp-settings':'Настройки РНП', 'rnp-planfact':'План/факт', 'rnp-planning':'Планирование', 'rnp-finrep':'Финансовый отчёт', planning:'Планирование',
         'ab-testing':'А/Б Тесты', advertising:'Продвижение', seo:'SEO-Позиции', marking:'Маркировка & ШК', logistics:'Логистика & Поставки',
         settings:'Настройки', tariffs:'Тарифы', calculator:'Калькулятор юнит-экономики',
-        'telegram-bots':'Телеграм боты', ozon:'Ozon токен', agents:'Агенты', akylai:'Агенты',
+        ozon:'Ozon токен', agents:'Агенты', akylai:'Агенты',
         'content-factory':'Контент-завод', analytics:'Аналитика',
         'cabinets-hub':'Кабинеты',
     };
@@ -9496,7 +9157,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         rnp:'rnp', 'rnp-settings':'rnp', 'rnp-planfact':'rnp', 'rnp-planning':'rnp', 'rnp-finrep':'rnp', planning:'beta',
         advertising:'ads', 'ab-testing':'ads',
         seo:'beta', marking:'beta', logistics:'beta', calculator:'beta',
-        'telegram-bots':'agents', ozon:'beta', agents:'agents',
+        ozon:'beta', agents:'agents',
         cost:'beta', 'goods-groups':'goods', warehouse:'beta',
         'content-factory':'content', analytics:'content',
         dds:'beta', operations:'beta', obligations:'beta', 'finance-extra':'beta',
@@ -9541,11 +9202,11 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             if (b.dataset.flyout === 'fly-beta') {
                 b.classList.toggle('active', !live);
             } else if (b.dataset.flyout === 'fly-tools') {
-                b.classList.toggle('active', tabName === 'ab-testing' || tabName === 'agents' || tabName === 'akylai');
+                b.classList.toggle('active', tabName === 'ab-testing' || tabName === 'phone-reviews' || tabName === 'agents' || tabName === 'akylai');
             } else if (b.dataset.tab) {
                 const match = live && (b.dataset.tab === tabName
                     || (b.dataset.tab === 'rnp' && (tabName === 'rnp-settings' || tabName === 'rnp-planfact' || tabName === 'rnp-planning' || tabName === 'rnp-finrep'))
-                    || (b.dataset.tab === 'agents' && tabName === 'akylai'));
+                    || (b.dataset.tab === 'goods-groups' && tabName === 'phone-fines'));
                 b.classList.toggle('active', !!match);
             }
         });
@@ -9554,7 +9215,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     function syncBottomNav(tabName) {
-        const map = { rnp: 'bn-rnp', 'rnp-settings': 'bn-rnp', 'rnp-planfact': 'bn-rnp', 'rnp-planning': 'bn-rnp', 'rnp-finrep': 'bn-rnp', dashboard: 'bn-dash', 'goods-groups': 'bn-goods', advertising: 'bn-rk' };
+        const map = { rnp: 'bn-rnp', 'rnp-settings': 'bn-rnp', 'rnp-planfact': 'bn-rnp', 'rnp-planning': 'bn-rnp', 'rnp-finrep': 'bn-rnp', dashboard: 'bn-dash', 'goods-groups': 'bn-goods', 'phone-fines': 'bn-goods', advertising: 'bn-rk' };
         document.querySelectorAll('#nr-bottom-nav .bottom-nav-btn[data-tab], #bn-beta').forEach(b => b.classList.remove('active'));
         if (map[tabName]) {
             document.getElementById(map[tabName])?.classList.add('active');
@@ -9845,6 +9506,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             setTimeout(() => window.NrGoodsUi?.openAdsView?.('content'), 0);
             return;
         }
+        // «Задачи» только у команды: клиент в «Логистике» видит «Штрафы»
+        if (name === 'goods-groups' && !isStaff) { showTab('phone-fines', el); return; }
         // Внутренняя страница агентов — только команде. Клиент по «Агентам»
         // попадает на свою страницу с Акылай, по остальным служебным — на дашборд.
         if (STAFF_ONLY_TABS.has(name) && !isStaff) {
@@ -9916,7 +9579,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             }
             if (name === 'rnp') bootRnpTab(true);
             if (name === 'planning' && hasUserCabinets) loadPlanningTab();
-            if (name === 'telegram-bots') loadTelegramBotsPage();
             if (name === 'ozon') setTimeout(() => { showTab('settings'); showSettingsSection('api', document.getElementById('settings-tab-btn-api')); }, 0);
             if (name === 'agents') loadAgentsPage();
             if (name === 'akylai') window.loadAkylaiPage?.();
@@ -13258,18 +12920,17 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         const item = (tab, label, path) => `<div class="nav-item" onclick="showTab('${tab}', this)">${ico(path)}<span class="nav-item-label">${label}</span></div>`;
         const parts = [`<div class="flyout-sec">Кабинет</div>` +
             item('tariffs', 'Тарифы', '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>') +
-            ((document.querySelector("#fly-tools .nav-item[onclick*='ab-testing']") || {}).outerHTML || item('ab-testing', 'А/Б Тесты', '<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18"/>')) +
             item('settings', 'Настройки', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>')];
-        [['fly-rnp', 'РНП', false], ['fly-promo', 'Продвижение', false], ['fly-logi', 'Логистика', false], ['fly-analytics', 'Аналитика', true]].forEach(([id, title, staffOnly]) => {
+        [['fly-rnp', 'РНП', false], ['fly-promo', 'Продвижение', false], ['fly-logi', 'Логистика', false], ['fly-analytics', 'Аналитика', true], ['fly-tools', 'Инструменты', false]].forEach(([id, title, staffOnly]) => {
             if (staffOnly && !staff) return;
             const src = document.querySelector('#' + id + ' .flyout-body'); if (!src) return;
-            const items = [...src.querySelectorAll('.nav-item')].filter(n => !(n.hasAttribute('data-nrn-staff') && !staff)).map(n => n.outerHTML).join('');
+            const items = [...src.querySelectorAll('.nav-item')].filter(n => staff || !(n.hasAttribute('data-nrn-staff') || n.hasAttribute('data-staff-only'))).map(n => n.outerHTML).join('');
             if (items) parts.push(`<div class="flyout-sec">${title}</div>` + items);
         });
-        // Из BETA оставляем SEO-позиции и подключение Ozon; агенты и боты только команде
+        // Из BETA оставляем SEO-позиции и подключение Ozon
         const beta = document.querySelector('#fly-beta .flyout-body');
-        const pull = (tab, onlyStaff) => { const n = beta && beta.querySelector(`.nav-item[onclick^="showTab('${tab}'"]`); return n && (!onlyStaff || staff) ? n.outerHTML : ''; };
-        const more = pull('seo') + pull('ozon') + pull('agents', true) + pull('telegram-bots', true);
+        const pull = (tab) => { const n = beta && beta.querySelector(`.nav-item[onclick^="showTab('${tab}'"]`); return n ? n.outerHTML : ''; };
+        const more = pull('seo') + pull('ozon');
         if (more) parts.push('<div class="flyout-sec">Ещё</div>' + more);
         body.innerHTML = parts.join('');
         if (typeof applyModuleVisibility === 'function') applyModuleVisibility(body);
@@ -17073,194 +16734,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         loadCabinets();
     }
 
-    const TG_CHANNEL_LABELS = {
-        sales: 'Продажи', penalties: 'Штрафы', ads: 'Реклама', ab_tests: 'А/Б тесты',
-        reviews: 'Отзывы',
-        fbs: 'FBS', team: 'Тим',
-    };
-    const TG_CHANNEL_PURPOSE = {
-        sales: 'Ежедневные отчёты по продажам',
-        penalties: 'Штрафы и удержания WB',
-        ads: 'Реклама: пауза, старт и баланс РК',
-        ab_tests: 'Завершение А/Б тестов карточек',
-        reviews: 'Отзывы и автоответы',
-        fbs: 'Отчёты FBS',
-        team: 'Общий чат команды',
-    };
-    const TG_STATUS_LABELS = {
-        online: 'онлайн', offline: 'не отвечает', no_token: 'нет токена',
-        disabled: 'выключен', deleted: 'удалён',
-    };
-    let _tgBotsState = { bots: [], cabinets: [], mutes: [], channels: {}, activeChannel: 'sales' };
-
-    async function callTelegramAdmin(payload) {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error('Сессия истекла');
-        const res = await fetch(TELEGRAM_ADMIN_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + session.access_token,
-            },
-            body: JSON.stringify(payload),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || ('HTTP ' + res.status));
-        return json;
-    }
-
-    async function loadTelegramBotsPage() {
-        const listEl = document.getElementById('tg-bots-list');
-        const muteEl = document.getElementById('tg-channel-mutes');
-        if (listEl) listEl.innerHTML = '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:4"></i></div>';
-        try {
-            const { data: bots } = await supabase.from('telegram_bots').select('*').order('kind').order('title');
-            const { data: cabinetsRaw } = await supabase.from('cabinets').select('id, name').order('name');
-            const cabinets = visibleCabinets(cabinetsRaw || []);
-            const { data: mutes } = await supabase.from('telegram_channel_mutes').select('cabinet_id, channel, muted');
-            let live = { bots: bots || [], channels: {}, cabinets: cabinets || [], mutes: mutes || [] };
-            if (isSuperAdmin) {
-                try { live = await callTelegramAdmin({ action: 'list' }); } catch (e) {
-                    console.warn('[tg-bots] admin list:', e.message);
-                }
-            }
-            if (!live.channels || !Object.keys(live.channels).length) {
-                try {
-                    const pub = await callTelegramAdmin({ action: 'channels' });
-                    live.channels = pub.channels || {};
-                } catch (e) {
-                    console.warn('[tg-bots] channels:', e.message);
-                }
-            }
-            _tgBotsState = {
-                bots: live.bots && live.bots.length ? live.bots : (bots || []),
-                cabinets: visibleCabinets(live.cabinets && live.cabinets.length ? live.cabinets : (cabinets || [])),
-                mutes: live.mutes || mutes || [],
-                channels: live.channels || {},
-                activeChannel: _tgBotsState.activeChannel || 'sales',
-            };
-            renderTelegramBotsPage();
-        } catch (e) {
-            if (listEl) listEl.innerHTML = `<div class="text-center py-8 text-sm" style="color:var(--red)">${escapeHtml(e.message)}</div>`;
-            if (muteEl) muteEl.innerHTML = '';
-        }
-    }
-
-    function renderTelegramBotsPage() {
-        const listEl = document.getElementById('tg-bots-list');
-        const tabsEl = document.getElementById('tg-channel-tabs');
-        const muteEl = document.getElementById('tg-channel-mutes');
-        if (!listEl) return;
-        const bots = _tgBotsState.bots || [];
-        if (!bots.length) {
-            listEl.innerHTML = '<div class="text-center py-8 text-sm" style="color:var(--text-muted)">Реестр ботов ещё не создан. Примените миграцию telegram_bots.</div>';
-        } else {
-            listEl.innerHTML = bots.map(bot => {
-                const status = bot.status || (bot.deleted_at ? 'deleted' : bot.is_enabled === false ? 'disabled' : 'offline');
-                const uname = bot.live_username || bot.username;
-                return `<div class="widget-card tg-bot-card mb-3">
-                    <div class="tg-bot-head">
-                        <div>
-                            <div class="tg-bot-title">${escapeHtml(bot.title)}</div>
-                            <div class="tg-bot-role">${escapeHtml(bot.notes || bot.kind || '')}</div>
-                            <div class="tg-bot-meta">${uname ? '@' + escapeHtml(uname) : 'без username'} · ${escapeHtml(bot.token_env || '—')}</div>
-                        </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="tg-status ${status}">${TG_STATUS_LABELS[status] || status}</span>
-                            ${isSuperAdmin && !bot.deleted_at ? `<button class="ui-btn ui-btn-secondary text-xs" onclick="toggleTelegramBot('${bot.id}', ${bot.is_enabled === false})">${bot.is_enabled === false ? 'Включить' : 'Выключить'}</button>` : ''}
-                            ${isSuperAdmin && !bot.deleted_at ? `<button class="ui-btn text-xs" style="color:var(--red);border:1px solid rgba(248,113,113,0.3)" onclick="deleteTelegramBot('${bot.id}','${escapeHtml(bot.title)}')">Удалить</button>` : ''}
-                            ${isSuperAdmin && bot.deleted_at ? `<button class="ui-btn ui-btn-secondary text-xs" onclick="restoreTelegramBot('${bot.id}')">Вернуть</button>` : ''}
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-        }
-
-        const channelKeys = Object.keys(TG_CHANNEL_LABELS);
-        if (tabsEl) {
-            tabsEl.innerHTML = channelKeys.map(ch => {
-                const on = _tgBotsState.activeChannel === ch;
-                return `<button type="button" class="ui-btn ${on ? 'ui-btn-primary' : 'ui-btn-secondary'} text-xs" onclick="selectTgChannel('${ch}')">${TG_CHANNEL_LABELS[ch]}</button>`;
-            }).join('');
-        }
-        const ch = _tgBotsState.activeChannel;
-        const muteSet = new Set((_tgBotsState.mutes || []).filter(m => m.channel === ch && m.muted).map(m => m.cabinet_id));
-        const cabs = _tgBotsState.cabinets || [];
-        if (muteEl) {
-            if (!cabs.length) {
-                muteEl.innerHTML = '<div class="text-sm" style="color:var(--text-muted)">Нет кабинетов</div>';
-            } else {
-                muteEl.innerHTML = cabs.map(c => {
-                    const muted = muteSet.has(c.id);
-                    return `<div class="tg-mute-row">
-                        <div>
-                            <div style="font-weight:600;color:var(--text-primary)">${escapeHtml(cabinetDisplayName(c.name))}</div>
-                            <div class="text-xs" style="color:var(--text-muted)">${muted ? 'канал выключен — сообщения не уходят' : 'канал включён'}</div>
-                        </div>
-                        <button type="button" class="tg-switch ${muted ? '' : 'on'}" onclick="toggleTgCabinetMute('${c.id}','${ch}',${!muted})" aria-pressed="${muted ? 'false' : 'true'}">
-                            <span></span>
-                        </button>
-                    </div>`;
-                }).join('');
-            }
-        }
-        renderAgentHub();
-    }
-
-    function selectTgChannel(ch) {
-        _tgBotsState.activeChannel = ch;
-        renderTelegramBotsPage();
-    }
-
-    async function toggleTgCabinetMute(cabinetId, channel, muted) {
-        try {
-            if (muted) {
-                const { error } = await supabase.from('telegram_channel_mutes').upsert({
-                    cabinet_id: cabinetId, channel, muted: true, updated_at: new Date().toISOString(),
-                }, { onConflict: 'cabinet_id,channel' });
-                if (error) throw error;
-            } else {
-                const { error } = await supabase.from('telegram_channel_mutes')
-                    .delete().eq('cabinet_id', cabinetId).eq('channel', channel);
-                if (error) throw error;
-            }
-            _tgBotsState.mutes = (_tgBotsState.mutes || []).filter(m => !(m.cabinet_id === cabinetId && m.channel === channel));
-            if (muted) _tgBotsState.mutes.push({ cabinet_id: cabinetId, channel, muted: true });
-            renderTelegramBotsPage();
-        } catch (e) {
-            showPremiumModal('error', 'Не удалось сохранить', e.message);
-        }
-    }
-
-    async function toggleTelegramBot(botId, enable) {
-        try {
-            await callTelegramAdmin({ action: enable ? 'enable' : 'disable', bot_id: botId });
-            await loadTelegramBotsPage();
-        } catch (e) {
-            showPremiumModal('error', 'Ошибка', e.message);
-        }
-    }
-
-    async function deleteTelegramBot(botId, title) {
-        if (!(await nrAsk(`Удалить бота «${title}»? Он перестанет работать: бот отключится от Telegram, рассылки остановятся.`))) return;
-        try {
-            await callTelegramAdmin({ action: 'delete', bot_id: botId });
-            showPremiumModal('success', 'Бот удалён', 'Webhook снят, код рассылок его больше не вызывает.');
-            await loadTelegramBotsPage();
-        } catch (e) {
-            showPremiumModal('error', 'Не удалось удалить', e.message);
-        }
-    }
-
-    async function restoreTelegramBot(botId) {
-        try {
-            await callTelegramAdmin({ action: 'restore', bot_id: botId });
-            await loadTelegramBotsPage();
-        } catch (e) {
-            showPremiumModal('error', 'Ошибка', e.message);
-        }
-    }
-
     async function loadOzonTokenPage() {
         const el = document.getElementById('ozon-token-list');
         if (!el) return;
@@ -17350,580 +16823,28 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         loadOzonTokenPage();
     }
 
-    const GPT_MODELS = ['gpt-5', 'gpt-5-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'gpt-4o-mini', 'o4-mini'];
-    let _agentHub = {
-        wa: [],
-        waSource: 'local',
-        brain: { provider: 'chatgpt', model: 'gpt-4o-mini', astra_balance: null, astra_currency: 'USD' },
-        form: null,
-        channel: 'sales',
-        page: null,
-    };
-
-    function _ahEsc(s) { return escapeHtml(String(s || '')); }
-    function _ahJs(s) { return String(s || '').replace(/['"\\]/g, ''); }
-    function _ahLogoWa() {
-        return '<svg class="ah-logo ah-logo-wa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M16.8 14.35c-.26.72-1.5 1.34-2.07 1.43-.54.08-1.22.11-1.98-.12-.46-.14-1.05-.34-1.81-.65-3.19-1.38-5.26-4.6-5.42-4.81-.16-.21-1.28-1.7-1.28-3.25 0-1.54.81-2.31 1.11-2.62.29-.31.64-.39.86-.39.21 0 .42 0 .6.01.2.01.46-.07.71.54.26.62.88 2.15.96 2.3.08.16.13.34.02.54-.1.21-.16.34-.31.52-.16.18-.32.41-.46.55-.15.16-.31.32-.13.62.18.31.78 1.29 1.67 2.09 1.15 1.03 2.12 1.36 2.42 1.51.31.15.49.13.67-.08.18-.21.78-.9.98-1.21.21-.31.41-.26.71-.15.29.1 1.86.88 2.18 1.04.31.16.52.23.6.36.08.13.08.78-.18 1.5z"/></svg>';
-    }
-    function _ahLogoTg() {
-        return '<svg class="ah-logo ah-logo-tg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#2AABEE"/><path fill="#fff" d="M17.65 7.15 5.95 11.7c-.83.33-.82.8-.15 1l3.13.98 7.28-4.59c.34-.21.65-.1.4.13l-5.88 5.31-.23 3.4c.34 0 .49-.15.67-.33l1.58-1.53 3.28 2.42c.6.33 1.03.16 1.18-.56l2.04-9.61c.21-.93-.35-1.34-.96-1.07z"/></svg>';
-    }
-
-    function renderAgentHub() {
-        const html = _agentHubHTML();
-        const side = document.getElementById('agents-hub-side');
-        const fly = document.getElementById('fly-agents-body');
-        if (side) side.innerHTML = html;
-        if (fly) fly.innerHTML = html;
-        if (_agentHub.page === 'brain') renderAgentsCanvas();
-    }
-
-    function readAgentsPage() {
-        try {
-            const p = localStorage.getItem('nr_agents_page');
-            if (p === 'fns' || p === 'chats' || p === 'brain') return p;
-        } catch (_) {}
-        return 'fns';
-    }
-
-    function showAgentsPage(page) {
-        if (page !== 'fns' && page !== 'cabs' && page !== 'chats' && page !== 'brain' && page !== 'akylai') page = 'fns';
-        _agentHub.page = page;
-        try { localStorage.setItem('nr_agents_page', page); } catch (_) {}
-        document.querySelectorAll('.agents-page').forEach((el) => {
-            el.classList.toggle('hidden', el.id !== 'agents-page-' + page);
-        });
-        document.querySelectorAll('.agents-page-tab').forEach((el) => {
-            el.classList.toggle('active', el.getAttribute('data-agents-page') === page);
-        });
-        if (page === 'brain') renderAgentsCanvas();
-        if (page === 'cabs') window.loadCabinetFeatures?.();
-        if (page === 'fns') {
-            renderAgentFnsGrid();
-            openAgentFn(window._agentFn || 'invite', { stay: true });
-        }
-        if (page === 'chats') renderAgentHub();
-        if (page === 'akylai') window.loadAkylaiAdmin?.();
-    }
-    window.showAgentsPage = showAgentsPage;
-
-    function mergeAgentBrain(data) {
-        const cur = _agentHub.brain || {};
-        const src = data || {};
-        let balance = Object.prototype.hasOwnProperty.call(src, 'astra_balance') ? src.astra_balance : cur.astra_balance;
-        if (typeof balance === 'string') {
-            const trimmed = balance.trim();
-            balance = trimmed === '' ? null : Number(trimmed.replace(',', '.'));
-        }
-        if (typeof balance === 'number' && Number.isNaN(balance)) balance = null;
-        return {
-            provider: src.provider || cur.provider || 'chatgpt',
-            model: src.model || cur.model || 'gpt-4o-mini',
-            astra_balance: balance == null ? null : Number(balance),
-            astra_currency: src.astra_currency || cur.astra_currency || 'USD',
-        };
-    }
-
-    function formatAstraBalance(brain) {
-        const n = brain && brain.astra_balance;
-        if (n == null || Number.isNaN(Number(n))) return 'не задан';
-        const num = Number(n);
-        const formatted = num.toLocaleString('ru-RU', {
-            minimumFractionDigits: Math.abs(num % 1) > 1e-9 ? 2 : 0,
-            maximumFractionDigits: 2,
-        });
-        const cur = String((brain && brain.astra_currency) || 'USD').toUpperCase();
-        if (cur === 'RUB' || cur === '₽') return `${formatted} ₽`;
-        return `$${formatted}`;
-    }
-
-    function connectedAgentNames() {
-        const names = ['Карина', 'Сауле', 'Алина', 'Антон'];
-        if ((_agentHub.wa || []).some((w) => w.is_enabled !== false)) names.push('Ватсап');
-        const channels = (_tgBotsState && _tgBotsState.channels) || {};
-        const tgOn = Object.keys(TG_CHANNEL_LABELS || {}).some((ch) => channels[ch] && channels[ch].configured === true);
-        if (tgOn) names.push('Телеграм');
-        return names;
-    }
-
-    function _brainModelSelect(brain) {
-        const cur = brain.model || 'gpt-4o-mini';
-        const models = GPT_MODELS.includes(cur) ? GPT_MODELS : [cur, ...GPT_MODELS];
-        return `<select class="ah-brain-model">${models.map((m) => `<option value="${_ahEsc(m)}"${m === cur ? ' selected' : ''}>${_ahEsc(m)}</option>`).join('')}</select>`;
-    }
-
-    function _astraBalanceForm(brain, formClass) {
-        const val = brain.astra_balance == null || Number.isNaN(Number(brain.astra_balance)) ? '' : String(brain.astra_balance);
-        const cur = String(brain.astra_currency || 'USD').toUpperCase();
-        return `<div class="${formClass || 'ah-form'}">
-            <input class="ah-astra-balance" type="number" step="0.01" inputmode="decimal" placeholder="Остаток баланса" value="${_ahEsc(val)}">
-            <select class="ah-astra-currency">
-              <option value="USD"${cur === 'USD' ? ' selected' : ''}>USD</option>
-              <option value="RUB"${cur === 'RUB' ? ' selected' : ''}>RUB</option>
-            </select>
-            <div class="${formClass === 'ac-form' ? 'ac-form-actions' : 'ah-form-actions'}">
-              <button type="button" class="ui-btn ui-btn-primary" onclick="saveAgentAstra(this)">Сохранить</button>
-              <button type="button" class="ui-btn ui-btn-secondary" onclick="closeAgentHubForm()">Отмена</button>
-            </div>
-          </div>`;
-    }
-
-    const AC_POS = {
-        gpt: { x: 500, y: 176 },
-        karina: { x: 168, y: 78 },
-        saule: { x: 148, y: 196 },
-        alina: { x: 168, y: 328 },
-        anton: { x: 832, y: 78 },
-        wa: { x: 852, y: 196 },
-        tg: { x: 832, y: 328 },
-        astra: { x: 500, y: 428 },
-    };
-    const AC_BOX = { w: 1000, h: 480 };
-
-    function acStyle(pos) {
-        return `left:${((pos.x / AC_BOX.w) * 100).toFixed(2)}%;top:${((pos.y / AC_BOX.h) * 100).toFixed(2)}%`;
-    }
-
-    function acBezier(x1, y1, x2, y2) {
-        const cx = (x1 + x2) / 2;
-        return `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx.toFixed(1)} ${y1.toFixed(1)}, ${cx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-    }
-
-    function _acMarkGpt() {
-        return '<span class="ac-mark ac-mark-gpt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3.2 19 7.2v9.6L12 20.8 5 16.8V7.2L12 3.2z"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></span>';
-    }
-
-    function _acMarkAstra() {
-        return '<span class="ac-mark ac-mark-astra"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 6.8H22l-5.6 4.2 2.2 6.8L12 16.8 5.4 19.8 7.6 13 2 8.8h7.6L12 2z"/></svg></span>';
-    }
-
-    function renderAgentsCanvas() {
-        const el = document.getElementById('agents-canvas');
-        if (!el) return;
-        el.classList.toggle('is-editing', !!_agentHub.form);
-        el.innerHTML = _agentsCanvasHTML();
-    }
-
-    function _agentsCanvasHTML() {
-        const brain = _agentHub.brain || { provider: 'chatgpt', model: 'gpt-4o-mini' };
-        const model = brain.model || 'gpt-4o-mini';
-        const names = connectedAgentNames();
-        const waOn = (_agentHub.wa || []).some((w) => w.is_enabled !== false);
-        const channels = (_tgBotsState && _tgBotsState.channels) || {};
-        const tgOn = Object.keys(TG_CHANNEL_LABELS || {}).some((ch) => channels[ch] && channels[ch].configured === true);
-        const p = {
-            ...AC_POS,
-            astra: _agentHub.form === 'brain'
-                ? { x: 500, y: 458 }
-                : _agentHub.form === 'astra'
-                    ? { x: 500, y: 336 }
-                    : AC_POS.astra,
-        };
-        const links = [
-            { d: acBezier(p.karina.x + 56, p.karina.y, p.gpt.x - 94, p.gpt.y), on: true },
-            { d: acBezier(p.saule.x + 56, p.saule.y, p.gpt.x - 94, p.gpt.y), on: true },
-            { d: acBezier(p.alina.x + 56, p.alina.y, p.gpt.x - 94, p.gpt.y), on: true },
-            { d: acBezier(p.anton.x - 56, p.anton.y, p.gpt.x + 94, p.gpt.y), on: true },
-            { d: acBezier(p.wa.x - 56, p.wa.y, p.gpt.x + 94, p.gpt.y), on: waOn },
-            { d: acBezier(p.tg.x - 56, p.tg.y, p.gpt.x + 94, p.gpt.y), on: tgOn },
-            { d: acBezier(p.gpt.x, p.gpt.y + 62, p.astra.x, p.astra.y - 38), on: true, astra: true },
-        ].map((l) => `<path class="ac-link ${l.astra ? 'ac-link-astra' : (l.on ? 'ac-link-on' : 'ac-link-off')}" d="${l.d}"/>`).join('');
-        const brainForm = _agentHub.form === 'brain' ? `<div class="ac-form">
-            ${_brainModelSelect(brain)}
-            <div class="ac-form-actions">
-              <button type="button" class="ui-btn ui-btn-primary" onclick="saveAgentBrain(this)">Сохранить</button>
-              <button type="button" class="ui-btn ui-btn-secondary" onclick="closeAgentHubForm()">Отмена</button>
-            </div>
-          </div>` : '';
-        const astraForm = _agentHub.form === 'astra' ? _astraBalanceForm(brain, 'ac-form') : '';
-        return `
-          <div class="agents-canvas-bar">
-            <span class="agents-canvas-bar-title">Мозг</span>
-            <span class="agents-canvas-bar-meta">ChatGPT · актуальная ${_ahEsc(model)}</span>
-          </div>
-          <div class="agents-canvas-stage">
-          <svg class="ac-links" viewBox="0 0 ${AC_BOX.w} ${AC_BOX.h}" preserveAspectRatio="none" aria-hidden="true">${links}</svg>
-          <button type="button" class="ac-node ac-node-person" style="${acStyle(p.karina)}" onclick="openAgentFn('invite')">
-            <span class="ac-port ac-port-l"></span><span class="ac-port ac-port-r"></span>
-            <span class="ac-name">Карина</span><span class="ac-role">доступ</span>
-          </button>
-          <button type="button" class="ac-node ac-node-person" style="${acStyle(p.saule)}" onclick="openAgentFn('prices')">
-            <span class="ac-port ac-port-l"></span><span class="ac-port ac-port-r"></span>
-            <span class="ac-name">Сауле</span><span class="ac-role">цены</span>
-          </button>
-          <button type="button" class="ac-node ac-node-person" style="${acStyle(p.alina)}" onclick="openAgentFn('reviews')">
-            <span class="ac-port ac-port-l"></span><span class="ac-port ac-port-r"></span>
-            <span class="ac-name">Алина</span><span class="ac-role">отзывы</span>
-          </button>
-          <button type="button" class="ac-node ac-node-person" style="${acStyle(p.anton)}" onclick="openAgentFn('fbs')">
-            <span class="ac-port ac-port-l"></span><span class="ac-port ac-port-r"></span>
-            <span class="ac-name">Антон</span><span class="ac-role">FBS</span>
-          </button>
-          <button type="button" class="ac-node${waOn ? '' : ' ac-node-off'}" style="${acStyle(p.wa)}" onclick="showAgentsPage('chats');openAgentHubForm('wa')">
-            <span class="ac-port ac-port-l"></span><span class="ac-port ac-port-r"></span>
-            <div class="ac-top">${_ahLogoWa()}<span class="ac-name">Ватсап</span></div>
-            <span class="ac-role">${waOn ? 'подключен' : 'нет номера'}</span>
-          </button>
-          <button type="button" class="ac-node${tgOn ? '' : ' ac-node-off'}" style="${acStyle(p.tg)}" onclick="showAgentsPage('chats');focusAgentTelegram()">
-            <span class="ac-port ac-port-l"></span><span class="ac-port ac-port-r"></span>
-            <div class="ac-top">${_ahLogoTg()}<span class="ac-name">Телеграм</span></div>
-            <span class="ac-role">${tgOn ? 'подключен' : 'нет чата'}</span>
-          </button>
-          <div class="ac-node ac-node-gpt" style="${acStyle(p.gpt)}">
-            <span class="ac-port ac-port-l"></span><span class="ac-port ac-port-r"></span>
-            <div class="ac-top">${_acMarkGpt()}<span class="ac-name">ChatGPT</span></div>
-            <span class="ac-ver">актуально · ${_ahEsc(model)}</span>
-            <div class="ac-connected">подключены: ${_ahEsc(names.join(' · '))}</div>
-            <button type="button" class="ac-model-btn" onclick="openAgentHubForm('brain')">Модель</button>
-            ${brainForm}
-          </div>
-          <div class="ac-node ac-node-astra" style="${acStyle(p.astra)}" onclick="if(!event.target.closest('.ac-form')) openAgentHubForm('astra')">
-            <span class="ac-port"></span>
-            <div class="ac-top">${_acMarkAstra()}<span class="ac-name">Astra</span></div>
-            <span class="ac-role">баланс</span>
-            <div class="ac-bal">${_ahEsc(formatAstraBalance(brain))}</div>
-            ${astraForm}
-          </div>
-          </div>`;
-    }
-
-    function _agentHubHTML() {
-        const wa = _agentHub.wa || [];
-        const selected = _agentHub.channel || 'sales';
-        const selLabel = TG_CHANNEL_LABELS[selected] || selected;
-        const waRows = wa.length
-            ? wa.map(w => `<div class="ah-row">
-                <span class="tg-status ${w.is_enabled === false ? 'disabled' : 'online'}">${w.is_enabled === false ? 'выкл' : 'ок'}</span>
-                <span class="ah-name" title="${_ahEsc(w.phone || '')}">${_ahEsc(w.title)}${w.phone ? ` <span class="ah-sub">${_ahEsc(w.phone)}</span>` : ''}</span>
-                <button type="button" class="ah-del" title="Удалить" onclick="deleteWhatsAppAgent('${_ahJs(w.id)}','${_ahJs(w.title)}')">×</button>
-              </div>`).join('')
-            : '<div class="ah-empty">нет номеров</div>';
-        const chans = _tgChannelCardsHTML();
-        const waForm = _agentHub.form === 'wa' ? `<div class="ah-form">
-            <input class="ah-wa-title" placeholder="Имя" maxlength="40">
-            <input class="ah-wa-phone" placeholder="WhatsApp +996…">
-            <div class="ah-form-actions">
-              <button type="button" class="ui-btn ui-btn-primary" onclick="submitWhatsAppAgent(this)">Сохранить</button>
-              <button type="button" class="ui-btn ui-btn-secondary" onclick="closeAgentHubForm()">Отмена</button>
-            </div>
-          </div>` : '';
-        return `
-          <div class="ah-group">
-            <div class="ah-head">
-              <span class="ah-title">${_ahLogoWa()} Ватсап</span>
-              <button type="button" class="ah-add" title="Добавить" onclick="openAgentHubForm('wa')">+</button>
-            </div>
-            ${waRows}${waForm}
-          </div>
-          <div class="ah-group">
-            <div class="ah-head">
-              <span class="ah-title">${_ahLogoTg()} Телеграм</span>
-            </div>
-            <div class="ah-channels">${chans}</div>
-            <div class="ah-send">
-              <textarea class="ah-send-text" maxlength="3500" placeholder="Текст в «${_ahEsc(selLabel)}» — уйдёт в этот чат Telegram"></textarea>
-              <button type="button" class="ui-btn ui-btn-primary ah-send-btn" onclick="sendAgentTgMessage(this)">Отправить в Telegram</button>
-            </div>
-          </div>`;
-    }
-
-    function _tgChannelCardsHTML() {
-        const channels = _tgBotsState.channels || {};
-        const keys = Object.keys(TG_CHANNEL_LABELS);
-        const selected = _agentHub.channel || 'sales';
-        const muteSet = new Set((_tgBotsState.mutes || [])
-            .filter(m => m.muted && (!currentCabinetId || m.cabinet_id === currentCabinetId))
-            .map(m => m.channel));
-        return keys.map(ch => {
-            const info = channels[ch] || {};
-            const muted = muteSet.has(ch);
-            let status = 'нет данных';
-            let stCls = 'offline';
-            if (muted) { status = 'выключен'; stCls = 'disabled'; }
-            else if (info.configured === true) { status = 'работает'; stCls = 'online'; }
-            else if (info.configured === false) { status = 'нет чата'; stCls = 'no_token'; }
-            const purpose = info.purpose || TG_CHANNEL_PURPOSE[ch] || '';
-            const on = selected === ch ? ' is-on' : '';
-            return `<button type="button" class="ah-ch-card${on}" onclick="selectAgentTgChannel('${ch}')">
-              <div class="ah-ch-top">
-                <span class="ah-ch-name">${TG_CHANNEL_LABELS[ch]}</span>
-                <span class="tg-status ${stCls}">${status}</span>
-              </div>
-              <div class="ah-ch-why">${_ahEsc(purpose)}</div>
-            </button>`;
-        }).join('');
-    }
-
-    function selectAgentTgChannel(ch) {
-        if (!TG_CHANNEL_LABELS[ch]) return;
-        _agentHub.channel = ch;
-        _tgBotsState.activeChannel = ch;
-        renderAgentHub();
-    }
-
-    function focusAgentTelegram() {
-        selectAgentTgChannel(_agentHub.channel || 'sales');
-    }
-
-    async function sendAgentTgMessage(btn) {
-        const ch = _agentHub.channel || 'sales';
-        const box = btn.closest('.ah-group') || btn.closest('.agents-hub-side') || document;
-        const text = box.querySelector('.ah-send-text')?.value.trim();
-        if (!text) {
-            showPremiumModal('warning', 'Текст', 'Выберите канал и напишите сообщение.');
-            return;
-        }
-        btn.disabled = true;
-        try {
-            await callTelegramAdmin({
-                action: 'send_channel',
-                channel: ch,
-                text,
-                cabinet_id: currentCabinetId || null,
-            });
-            const field = box.querySelector('.ah-send-text');
-            if (field) field.value = '';
-            showPremiumModal('success', 'Отправлено в Telegram', TG_CHANNEL_LABELS[ch] || ch);
-        } catch (e) {
-            showPremiumModal('error', 'Не ушло в Telegram', e.message);
-        } finally {
-            btn.disabled = false;
-        }
-    }
-
-    function openAgentHubForm(kind) {
-        _agentHub.form = _agentHub.form === kind ? null : kind;
-        renderAgentHub();
-    }
-    function closeAgentHubForm() {
-        _agentHub.form = null;
-        renderAgentHub();
-    }
-
-    async function loadWhatsAppAgents() {
-        try {
-            const { data, error } = await supabase.from('whatsapp_agents').select('*').order('created_at');
-            if (error) throw error;
-            _agentHub.wa = data || [];
-            _agentHub.waSource = 'db';
-        } catch (e) {
-            try { _agentHub.wa = JSON.parse(localStorage.getItem('nr_wa_agents') || '[]'); }
-            catch (_) { _agentHub.wa = []; }
-            _agentHub.waSource = 'local';
-        }
-    }
-
-    async function loadAgentBrain() {
-        try {
-            const { data, error } = await supabase.from('agent_brain').select('*').eq('id', 'default').maybeSingle();
-            if (error) throw error;
-            if (data) {
-                let next = mergeAgentBrain(data);
-                if (next.astra_balance == null) {
-                    try {
-                        const raw = JSON.parse(localStorage.getItem('nr_agent_brain') || 'null');
-                        if (raw && (raw.astra_balance != null || raw.astra_currency)) {
-                            next = mergeAgentBrain({
-                                ...next,
-                                astra_balance: raw.astra_balance,
-                                astra_currency: raw.astra_currency,
-                            });
-                        }
-                    } catch (_) {}
-                }
-                _agentHub.brain = next;
-            } else throw new Error('empty');
-        } catch (e) {
-            try {
-                const raw = JSON.parse(localStorage.getItem('nr_agent_brain') || 'null');
-                if (raw && raw.model) _agentHub.brain = mergeAgentBrain(raw);
-            } catch (_) {}
-        }
-    }
-
-    async function loadAgentHub() {
-        await Promise.all([loadTelegramBotsPage(), loadWhatsAppAgents(), loadAgentBrain()]);
-        renderAgentHub();
-    }
-
-    async function submitWhatsAppAgent(btn) {
-        const box = btn.closest('.ah-form');
-        const title = box?.querySelector('.ah-wa-title')?.value.trim();
-        const phone = box?.querySelector('.ah-wa-phone')?.value.trim();
-        if (!title) { showPremiumModal('warning', 'Имя', 'Напишите, как назвать номер.'); return; }
-        try {
-            if (_agentHub.waSource === 'db') {
-                const { error } = await supabase.from('whatsapp_agents').insert({ title, phone: phone || null, is_enabled: true });
-                if (error) throw error;
-            } else {
-                _agentHub.wa.push({ id: 'local-' + Date.now(), title, phone, is_enabled: true });
-                localStorage.setItem('nr_wa_agents', JSON.stringify(_agentHub.wa));
-            }
-            _agentHub.form = null;
-            await loadWhatsAppAgents();
-            renderAgentHub();
-        } catch (e) {
-            showPremiumModal('error', 'Не удалось добавить', e.message);
-        }
-    }
-
-    async function deleteWhatsAppAgent(id, title) {
-        if (!(await nrAsk(`Удалить WhatsApp «${title}»?`))) return;
-        try {
-            if (_agentHub.waSource === 'db' && !String(id).startsWith('local-')) {
-                const { error } = await supabase.from('whatsapp_agents').delete().eq('id', id);
-                if (error) throw error;
-            } else {
-                _agentHub.wa = (_agentHub.wa || []).filter(w => String(w.id) !== String(id));
-                localStorage.setItem('nr_wa_agents', JSON.stringify(_agentHub.wa));
-            }
-            await loadWhatsAppAgents();
-            renderAgentHub();
-        } catch (e) {
-            showPremiumModal('error', 'Не удалось удалить', e.message);
-        }
-    }
-
-    async function submitTelegramBotHub(btn) {
-        const box = btn.closest('.ah-form');
-        const title = box?.querySelector('.ah-tg-title')?.value.trim();
-        const username = box?.querySelector('.ah-tg-user')?.value.trim();
-        const token = box?.querySelector('.ah-tg-token')?.value.trim();
-        if (!title || !token) { showPremiumModal('warning', 'Бот', 'Нужны название и токен от BotFather.'); return; }
-        try {
-            await callTelegramAdmin({ action: 'create', title, username, token, kind: 'agent' });
-            _agentHub.form = null;
-            showPremiumModal('success', 'Бот добавлен', title);
-            await loadTelegramBotsPage();
-        } catch (e) {
-            showPremiumModal('error', 'Не удалось добавить бота', e.message);
-        }
-    }
-
-    async function persistAgentBrain(patch) {
-        const next = mergeAgentBrain({ ...(_agentHub.brain || {}), ...(patch || {}), provider: 'chatgpt' });
-        const row = {
-            id: 'default',
-            provider: 'chatgpt',
-            model: next.model,
-            astra_balance: next.astra_balance,
-            astra_currency: next.astra_currency || 'USD',
-            updated_at: new Date().toISOString(),
-        };
-        try {
-            let { error } = await supabase.from('agent_brain').upsert(row);
-            if (error && /astra_/i.test(String(error.message || error.code || ''))) {
-                const slim = { id: row.id, provider: row.provider, model: row.model, updated_at: row.updated_at };
-                error = (await supabase.from('agent_brain').upsert(slim)).error;
-            }
-            if (error) throw error;
-        } catch (e) { /* local fallback below */ }
-        try { localStorage.setItem('nr_agent_brain', JSON.stringify(next)); } catch (_) {}
-        _agentHub.brain = next;
-        _agentHub.form = null;
-        renderAgentHub();
-    }
-
-    async function saveAgentBrain(btn) {
-        const box = btn.closest('.ah-form') || btn.closest('.ac-form') || document;
-        const model = box.querySelector('.ah-brain-model')?.value || 'gpt-4o-mini';
-        await persistAgentBrain({ model });
-    }
-
-    async function saveAgentAstra(btn) {
-        const box = btn.closest('.ah-form') || btn.closest('.ac-form') || document;
-        const raw = box.querySelector('.ah-astra-balance')?.value;
-        const currency = box.querySelector('.ah-astra-currency')?.value || 'USD';
-        let balance = null;
-        if (raw != null && String(raw).trim() !== '') {
-            balance = Number(String(raw).replace(',', '.'));
-            if (Number.isNaN(balance)) {
-                showPremiumModal('warning', 'Astra', 'Напишите остаток числом.');
-                return;
-            }
-        }
-        await persistAgentBrain({ astra_balance: balance, astra_currency: currency });
-    }
-
-    window.openAgentHubForm = openAgentHubForm;
-    window.closeAgentHubForm = closeAgentHubForm;
-    window.submitWhatsAppAgent = submitWhatsAppAgent;
-    window.deleteWhatsAppAgent = deleteWhatsAppAgent;
-    window.submitTelegramBotHub = submitTelegramBotHub;
-    window.selectAgentTgChannel = selectAgentTgChannel;
-    window.focusAgentTelegram = focusAgentTelegram;
-    window.sendAgentTgMessage = sendAgentTgMessage;
-    window.saveAgentBrain = saveAgentBrain;
-    window.saveAgentAstra = saveAgentAstra;
-
+    // «Инструменты – Агенты», блок «Сделать в кабинете WB»: шесть действий, список плиток в nr-agents.js
     const AGENT_FNS = [
-        { id: 'invite', n: 1, title: 'Пригласительная ссылка', desc: 'Ссылка в кабинет WB по телефону сотрудника и правам доступа.', who: 'Карина' },
-        { id: 'team', n: 2, title: 'Команда кабинета', desc: 'Кто уже в профиле продавца и ожидающие приглашения.', who: 'Карина' },
-        { id: 'prices', n: 3, title: 'Цены и скидки', desc: 'Посмотреть текущие цены и поставить новую цену/скидку.', who: 'Сауле' },
-        { id: 'reviews', n: 4, title: 'Отзывы без ответа', desc: 'Неотвеченные отзывы и ответ прямо из кабинета.', who: 'Алина' },
-        { id: 'questions', n: 5, title: 'Вопросы покупателей', desc: 'Открытые вопросы с карточек и быстрый ответ.', who: 'Алина' },
-        { id: 'fbs', n: 6, title: 'Новые FBS-заказы', desc: 'Сборочные задания, которые ещё не взяли в работу.', who: 'Антон' },
-        { id: 'stickers', n: 7, title: 'Стикеры заказов', desc: 'Печать стикеров FBS по номерам сборочных заданий.', who: 'Антон' },
-        { id: 'pass', n: 8, title: 'Пропуск на склад', desc: 'Оформить пропуск на склад WB на 48 часов.', who: 'Антон' },
-        { id: 'chats', n: 9, title: 'Чаты с покупателями', desc: 'Открытые диалоги покупатель ↔ продавец.', who: 'Алина' },
-        { id: 'balance', n: 10, title: 'Баланс продавца', desc: 'Деньги на счёте и баланс рекламного кабинета.', who: 'Сауле' },
+        { id: 'invite', title: 'Пригласить сотрудника', desc: 'Ссылка-приглашение в кабинет WB по телефону и правам доступа.' },
+        { id: 'team', title: 'Команда кабинета', desc: 'Кто уже в профиле продавца и кто ещё не принял приглашение.' },
+        { id: 'fbs', title: 'Новые заказы FBS', desc: 'Сборочные задания, которые ещё не взяли в работу.' },
+        { id: 'stickers', title: 'Стикеры FBS', desc: 'Стикеры по номерам сборочных заданий.' },
+        { id: 'pass', title: 'Пропуск на склад', desc: 'Пропуск на склад WB на 48 часов.' },
+        { id: 'chats', title: 'Чаты с покупателями', desc: 'Открытые диалоги с покупателями.' },
     ];
 
-    function renderAgentFnsGrid() {
-        const grid = document.getElementById('agents-grid');
-        if (!grid) return;
-        const cur = window._agentFn || 'invite';
-        grid.innerHTML = AGENT_FNS.map((f) => `<button type="button" class="agent-fn-card${f.id === cur ? ' active' : ''}" data-agent-fn="${f.id}" onclick="openAgentFn('${f.id}')">
-            <div class="agent-fn-num">${f.n < 10 ? '0' : ''}${f.n}</div>
-            <div class="agent-fn-title">${escapeHtml(f.title)}</div>
-            <div class="agent-fn-desc">${escapeHtml(f.desc)}</div>
-            <div class="agent-fn-who">${escapeHtml(f.who)}</div>
-        </button>`).join('');
-    }
-
-    function loadAgentsPage() {
-        const grid = document.getElementById('agents-grid');
-        if (!grid || !isStaff) return;
-        renderAgentFnsGrid();
-        showAgentsPage(_agentHub.page || readAgentsPage());
-        loadAgentHub();
-    }
-    window.loadAgentsPage = loadAgentsPage;
-
-    function openAgentFn(id, opts) {
-        window._agentFn = id;
-        if ((!opts || !opts.stay) && _agentHub.page !== 'fns') {
-            showAgentsPage('fns');
-            return;
-        }
-        document.querySelectorAll('.agent-fn-card').forEach((el) => {
-            el.classList.toggle('active', el.getAttribute('data-agent-fn') === id);
-        });
+    function openAgentFn(id) {
         const fn = AGENT_FNS.find((f) => f.id === id);
         const panel = document.getElementById('agents-panel');
         if (!panel || !fn) return;
-        const render = {
-            invite: renderAgentInvite,
-            team: renderAgentTeam,
-            prices: renderAgentPrices,
-            reviews: renderAgentReviews,
-            questions: renderAgentQuestions,
-            fbs: renderAgentFbs,
-            stickers: renderAgentStickers,
-            pass: renderAgentPass,
-            chats: renderAgentChats,
-            balance: renderAgentBalance,
-        }[id];
-        if (render) render(panel, fn);
+        window._agentFn = id;
+        const render = { invite: renderAgentInvite, team: renderAgentTeam, fbs: renderAgentFbs, stickers: renderAgentStickers, pass: renderAgentPass, chats: renderAgentChats }[id];
+        render(panel, fn);
     }
     window.openAgentFn = openAgentFn;
 
     function agentPanelHead(fn, extra) {
-        return `<div class="mb-4">
-            <div class="text-xs font-bold mb-1" style="color:var(--accent)">${fn.n < 10 ? '0' : ''}${fn.n} · ${escapeHtml(fn.who)}</div>
-            <h3 class="font-semibold" style="color:var(--text-primary)">${escapeHtml(fn.title)}</h3>
-            <p class="text-xs mt-1" style="color:var(--text-muted)">${escapeHtml(fn.desc)}${extra || ''}</p>
-        </div>`;
+        return `<div class="ag-ph"><h3>${escapeHtml(fn.title)}</h3><p>${escapeHtml(fn.desc)}${extra || ''}</p></div>`;
     }
     function agentNeedCabinet(panel, fn) {
         if (hasUserCabinets && currentCabinetId) return false;
@@ -18009,7 +16930,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
     function renderAgentInvite(panel, fn) {
         if (agentNeedCabinet(panel, fn)) return;
-        panel.innerHTML = agentPanelHead(fn, ' Ссылка живёт ограниченное время. В тиме Карине: пригласительная Baza 996700123456') + `
+        panel.innerHTML = agentPanelHead(fn, ' Ссылка живёт ограниченное время.') + `
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
                 <label class="text-xs" style="color:var(--text-muted)">Телефон
                     <input id="agent-invite-phone" class="ui-input mt-1" placeholder="996700123456 или 7900…">
@@ -18125,96 +17046,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
     window.changeAgentUserAccess = changeAgentUserAccess;
 
-    async function renderAgentPrices(panel, fn) {
-        if (agentNeedCabinet(panel, fn)) return;
-        agentBusy(panel, fn, 'Читаем цены…');
-        const data = await callWbProxy('prices_list', { limit: 40 }, currentCabinetId);
-        const goods = data?.data?.listGoods || data?.listGoods || [];
-        const rows = goods.slice(0, 40).map((g) => {
-            const sz = (g.sizes && g.sizes[0]) || {};
-            const price = sz.price ?? g.price ?? '';
-            const disc = sz.discount ?? g.discount ?? 0;
-            return `<tr>
-                <td style="color:var(--text-primary)">${escapeHtml(String(g.nmID || g.nmId || ''))}<div class="text-xs" style="color:var(--text-muted)">${escapeHtml(g.vendorCode || g.brand || '')}</div></td>
-                <td>${escapeHtml(String(price))} ₽ · −${escapeHtml(String(disc))}%</td>
-                <td><input id="agent-price-${g.nmID}" type="number" class="ui-input" style="width:110px" placeholder="новая цена"></td>
-                <td><input id="agent-disc-${g.nmID}" type="number" class="ui-input" style="width:80px" placeholder="скидка %" value="${escapeHtml(String(disc || ''))}"></td>
-                <td><button type="button" class="adv-camp-action-btn" onclick="submitAgentPrice(${Number(g.nmID)})">Поставить</button></td>
-            </tr>`;
-        }).join('');
-        panel.innerHTML = agentPanelHead(fn, ' Категория токена: «Цены и скидки».') + `
-            <div class="overflow-x-auto"><table class="data-table text-sm">
-                <thead><tr><th>Артикул</th><th>Сейчас</th><th>Новая цена, ₽</th><th>Скидка %</th><th></th></tr></thead>
-                <tbody>${rows || '<tr><td colspan="5">Нет товаров или нет прав на цены.</td></tr>'}</tbody>
-            </table></div>`;
-    }
-    async function submitAgentPrice(nmID) {
-        const price = Number(document.getElementById('agent-price-' + nmID)?.value || 0);
-        const discount = document.getElementById('agent-disc-' + nmID)?.value;
-        if (!price) { showPremiumModal('warning', 'Цена', 'Укажите новую цену в рублях.'); return; }
-        const data = await callWbProxy('prices_set', { nmID, price, discount: discount === '' ? undefined : Number(discount) }, currentCabinetId);
-        if (!data) return;
-        showPremiumModal('success', 'Цена отправлена', 'WB применит задачу в течение нескольких минут.');
-    }
-    window.submitAgentPrice = submitAgentPrice;
-
-    async function renderAgentReviews(panel, fn) {
-        if (agentNeedCabinet(panel, fn)) return;
-        agentBusy(panel, fn, 'Загружаем отзывы…');
-        const data = await callWbProxy('feedbacks_list', { isAnswered: false, take: 20 }, currentCabinetId);
-        const list = data?.data?.feedbacks || data?.feedbacks || [];
-        const rows = list.map((f) => {
-            const id = f.id || f.feedbackId;
-            const text = f.text || f.feedbackText || '';
-            const product = f.productDetails?.nmName || f.productName || f.nmId || '';
-            const stars = f.productValuation ?? f.valuation ?? '';
-            return `<div class="mb-4 pb-4" style="border-bottom:1px solid var(--border)">
-                <div class="text-sm font-semibold" style="color:var(--text-primary)">${escapeHtml(String(stars))}★ · ${escapeHtml(String(product))}</div>
-                <div class="text-sm mt-1" style="color:var(--text-secondary)">${escapeHtml(String(text).slice(0, 400))}</div>
-                <textarea id="agent-rev-${id}" class="ui-input mt-2" rows="2" placeholder="Ответ покупателю"></textarea>
-                <button type="button" class="adv-camp-action-btn mt-2" onclick="submitAgentReview('${escapeHtml(String(id))}')">Ответить</button>
-            </div>`;
-        }).join('');
-        panel.innerHTML = agentPanelHead(fn, ' Категория токена: «Отзывы и вопросы».') + (rows || '<div class="text-sm" style="color:var(--text-muted)">Неотвеченных отзывов нет — или нет прав на отзывы.</div>');
-    }
-    async function submitAgentReview(id) {
-        const text = document.getElementById('agent-rev-' + id)?.value.trim();
-        if (!text) { showPremiumModal('warning', 'Текст', 'Напишите ответ.'); return; }
-        const data = await callWbProxy('feedbacks_answer', { id, text }, currentCabinetId);
-        if (!data) return;
-        showPremiumModal('success', 'Ответ отправлен', 'Покупатель увидит его в отзыве.');
-        openAgentFn('reviews');
-    }
-    window.submitAgentReview = submitAgentReview;
-
-    async function renderAgentQuestions(panel, fn) {
-        if (agentNeedCabinet(panel, fn)) return;
-        agentBusy(panel, fn, 'Загружаем вопросы…');
-        const data = await callWbProxy('questions_list', { isAnswered: false, take: 20 }, currentCabinetId);
-        const list = data?.data?.questions || data?.questions || [];
-        const rows = list.map((q) => {
-            const id = q.id || q.questionId;
-            const text = q.text || q.questionText || '';
-            const product = q.productDetails?.nmName || q.productName || '';
-            return `<div class="mb-4 pb-4" style="border-bottom:1px solid var(--border)">
-                <div class="text-sm font-semibold" style="color:var(--text-primary)">${escapeHtml(String(product || 'Вопрос'))}</div>
-                <div class="text-sm mt-1" style="color:var(--text-secondary)">${escapeHtml(String(text).slice(0, 400))}</div>
-                <textarea id="agent-q-${id}" class="ui-input mt-2" rows="2" placeholder="Ответ покупателю или в Telegram: завтра / да / 170"></textarea>
-                <button type="button" class="adv-camp-action-btn mt-2" onclick="submitAgentQuestion('${escapeHtml(String(id))}')">Ответить</button>
-            </div>`;
-        }).join('');
-        panel.innerHTML = agentPanelHead(fn, ' Или ответьте в Telegram коротко: завтра / да / 170 — бот дополнит и отправит на WB.') + (rows || '<div class="text-sm" style="color:var(--text-muted)">Открытых вопросов нет.</div>');
-    }
-    async function submitAgentQuestion(id) {
-        const text = document.getElementById('agent-q-' + id)?.value.trim();
-        if (!text) { showPremiumModal('warning', 'Текст', 'Напишите ответ.'); return; }
-        const data = await callWbProxy('questions_answer', { id, text }, currentCabinetId);
-        if (!data) return;
-        showPremiumModal('success', 'Ответ отправлен', 'Вопрос закрыт.');
-        openAgentFn('questions');
-    }
-    window.submitAgentQuestion = submitAgentQuestion;
-
     async function renderAgentFbs(panel, fn) {
         if (agentNeedCabinet(panel, fn)) return;
         agentBusy(panel, fn, 'Ищем новые сборочные задания…');
@@ -18328,31 +17159,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 <thead><tr><th>Покупатель</th><th>Последнее</th><th>Артикул</th></tr></thead>
                 <tbody>${rows || '<tr><td colspan="3">Открытых чатов нет.</td></tr>'}</tbody>
             </table></div>`;
-    }
-
-    async function renderAgentBalance(panel, fn) {
-        if (agentNeedCabinet(panel, fn)) return;
-        agentBusy(panel, fn, 'Считаем балансы…');
-        const data = await callWbProxy('seller_balance', {}, currentCabinetId);
-        const fin = data?.finance || {};
-        const adv = data?.advertising || {};
-        const money = (v) => v == null || v.error ? '—' : (Number(v).toLocaleString('ru-RU') + ' ₽');
-        const fBal = fin.current || fin.balance || fin.total || fin;
-        const aBal = adv.balance ?? adv.current;
-        panel.innerHTML = agentPanelHead(fn) + `
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="adv-kpi-tile">
-                    <div class="adv-kpi-tile-label">Счёт продавца</div>
-                    <div class="adv-kpi-tile-value">${typeof fBal === 'object' ? money(fBal.current ?? fBal.balance) : money(fBal)}</div>
-                    ${fin.error ? `<div class="text-xs mt-2" style="color:var(--red)">${escapeHtml(String(fin.error))}</div>` : ''}
-                </div>
-                <div class="adv-kpi-tile">
-                    <div class="adv-kpi-tile-label">Рекламный кабинет</div>
-                    <div class="adv-kpi-tile-value">${money(aBal)}</div>
-                    ${adv.bonus ? `<div class="text-xs mt-1" style="color:var(--text-muted)">бонус ${escapeHtml(String(adv.bonus))} ₽</div>` : ''}
-                    ${adv.error ? `<div class="text-xs mt-2" style="color:var(--red)">${escapeHtml(String(adv.error))}</div>` : ''}
-                </div>
-            </div>`;
     }
 
     let allSuppliesRaw = [];
@@ -19206,7 +18012,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             clearTimeout(hideTimer);
             flyouts.forEach(f => f.classList.toggle('visible', f.id === id));
             syncFlyoutLayout();
-            if (id === 'fly-agents' && typeof loadAgentHub === 'function') loadAgentHub();
         }
         function hideFlyouts(force) {
             flyouts.forEach(f => {
@@ -19267,7 +18072,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         // рядом с дашбордом при загрузке.
         try {
             const pinnedId = localStorage.getItem('nr_flyout_pinned');
-            if (pinnedId && pinnedId !== 'fly-beta' && pinnedId !== 'fly-agents') localStorage.removeItem('nr_flyout_pinned');
+            if (pinnedId && pinnedId !== 'fly-beta') localStorage.removeItem('nr_flyout_pinned');
         } catch (_) {}
         hideFlyouts(true);
         syncFlyoutLayout();
@@ -19489,171 +18294,6 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         await refresh();
         if (ak.state && ak.state.step && ak.state.step !== 'hello') { showStage(true); ak.view = null; render(); }
     };
-
-    // ── Сводка для команды: вкладка «Акылай» на странице агентов команды ──
-    window.loadAkylaiAdmin = async function () {
-        const box = $('akylai-admin');
-        if (!box) return;
-        box.innerHTML = '<div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><div class="nrs-tx"><i class="nrs" style="width:100%;height:12px"></i><i class="nrs" style="width:92%;height:12px"></i><i class="nrs" style="width:64%;height:12px"></i></div></div>';
-        const out = await call('akylai-admin', {});
-        if (!out || !out.ok) { box.innerHTML = '<p class="ak-note">Не получилось загрузить сводку. Обновите страницу.</p>'; return; }
-        if (!out.cabinets.length) { box.innerHTML = '<p class="ak-note">Пока ни один клиент не подключил Акылай.</p>'; return; }
-        const badge = (ok, text) => `<span class="ak-${ok ? 'live' : 'soon'}" style="position:static">${text}</span>`;
-        box.innerHTML = out.cabinets.map((c) => `
-            <div class="ak-stage" style="margin-top:12px">
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
-                    <div><b style="color:var(--text-primary)">${esc(c.name)}</b> <span class="ak-note">${esc(c.email)}</span></div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap">
-                        ${badge(c.token === 'ok', c.token === 'ok' ? 'Токен ок' : c.token === 'expired' ? 'Токен истёк' : 'Нет токена')}
-                        ${badge(c.telegram === 'connected', c.telegram === 'connected' ? 'Telegram' : c.telegram === 'blocked' ? 'Бот заблокирован' : 'Без Telegram')}
-                        ${badge(c.enabled, c.enabled ? 'Включено' : 'Выключено')}
-                        ${c.auto_publish ? badge(true, 'Автопубликация') : ''}
-                    </div>
-                </div>
-                <p class="ak-note">Опубликовано: ${Number(c.published_count)} · запросов к ИИ за 30 дней: ${Number(c.usage_30d.requests)} · токенов: ${Number(c.usage_30d.tokens).toLocaleString('ru-RU')}</p>
-                ${(c.last_replies || []).map((r) => `<div class="ak-note" style="border-top:1px solid var(--border);padding-top:8px">
-                    ${'Оценка ' + Math.max(0, Math.min(5, Number(r.rating) || 0)) + ' из 5 ·'} ${esc(r.product_name || '')} · <b>${esc(r.status)}</b><br>${esc((r.reply_text || '').slice(0, 220))}</div>`).join('')}
-            </div>`).join('');
-    };
-})();
-</script>
-<script>
-/* ===== Настройки → «Агенты и функции»: тумблеры, пауза и диагностика по кабинету =====
-   Состояние и запись — только через edge-функцию cabinet-features (проверяет доступ к кабинету).
-   Ошибки WB и базы на экран не выводим: только готовые фразы причин. */
-(function () {
-    const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const PAUSES = [
-        ['60', 'на 1 час'], ['360', 'на 6 часов'], ['1440', 'на сутки'], ['manual', 'до ручного включения'],
-    ];
-    const ft = { cabinetId: '', busy: false, items: [], timer: null };
-
-    async function call(body) {
-        try {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) return { ok: false };
-            const res = await fetch(SUPABASE_URL + '/functions/v1/cabinet-features', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-                body: JSON.stringify(body),
-            });
-            const out = await res.json().catch(() => ({}));
-            return out && typeof out === 'object' ? out : { ok: false };
-        } catch (_) { return { ok: false }; }
-    }
-
-    function fmtTime(iso) {
-        if (!iso) return '';
-        const d = new Date(iso);
-        if (isNaN(d)) return '';
-        return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    }
-
-    function chip(it) {
-        if (it.paused_until) return '<span class="ft-chip ft-chip--pause">Пауза до ' + esc(fmtTime(it.paused_until)) + '</span>';
-        if (!it.enabled) return '<span class="ft-chip ft-chip--off">Выключено</span>';
-        if (it.blockers && it.blockers.length) return '<span class="ft-chip ft-chip--bad">Не готово</span>';
-        return '<span class="ft-chip ft-chip--on">Работает</span>';
-    }
-
-    function diag(it) {
-        const parts = [];
-        if (it.last_run_at) {
-            const res = it.last_status === 'ok' ? 'успешно' : it.last_status === 'skipped' ? 'пропущено' : 'с ошибкой';
-            parts.push('Последний запуск: ' + esc(fmtTime(it.last_run_at)) + ', ' + res);
-        } else {
-            parts.push('Запусков пока не видно');
-        }
-        if (it.last_error && it.last_status !== 'ok') parts.push('<span class="ft-bad">' + esc(it.last_error) + '</span>');
-        for (const b of it.blockers || []) parts.push('<span class="ft-bad">' + esc(b.text) + '</span>');
-        return parts.join(' · ');
-    }
-
-    function pauseSelect(feature) {
-        return '<select class="ft-select" data-ft-pause="' + feature + '" aria-label="Отключить на">'
-            + '<option value="">Отключить на…</option>'
-            + PAUSES.map((p) => '<option value="' + p[0] + '">' + p[1] + '</option>').join('') + '</select>';
-    }
-
-    function render() {
-        const list = $('ft-list');
-        const all = $('ft-all');
-        if (!list || !all) return;
-        const shown = isSuperAdmin ? ft.items : ft.items.filter((i) => i.agent !== 'Карина');
-        const anyOn = shown.some((i) => i.active);
-        all.innerHTML = '<div><div class="ft-title">Все функции кабинета</div><div class="ft-hint">Одним действием для всех функций ниже</div></div>'
-            + '<div class="ft-ctl">' + pauseSelect('all')
-            + '<button type="button" class="ui-btn ui-btn-secondary" data-ft-resume="all">Включить все</button></div>';
-        all.dataset.on = anyOn ? '1' : '0';
-        list.innerHTML = shown.map((it) => (
-            '<div class="ft-row" data-feature="' + it.feature + '">'
-            + '<div><div class="ft-title"><span class="ft-agent">' + esc(it.agent || 'Карина') + '</span>' + esc(it.title) + chip(it) + '</div><div class="ft-hint">' + esc(it.hint) + '</div></div>'
-            + '<div class="ft-ctl">'
-            + '<button type="button" class="ft-sw" role="switch" aria-checked="' + (it.enabled && !it.paused_until ? 'true' : 'false') + '" aria-label="' + esc(it.title) + '" data-ft-sw="' + it.feature + '"></button>'
-            + pauseSelect(it.feature) + '</div>'
-            + '<div class="ft-diag">' + diag(it) + '</div></div>'
-        )).join('');
-    }
-
-    async function send(body) {
-        if (ft.busy || !ft.cabinetId) return;
-        ft.busy = true;
-        document.querySelectorAll('#agents-page-cabs button, #agents-page-cabs select').forEach((e) => { e.disabled = true; });
-        const out = await call({ cabinet_id: ft.cabinetId, ...body });
-        ft.busy = false;
-        if (out.ok && Array.isArray(out.features)) {
-            ft.items = out.features;
-        } else {
-            const d = document.createElement('div');
-            d.className = 'text-xs mt-2';
-            d.style.color = '#dc2626';
-            d.textContent = 'Не получилось сохранить. Попробуйте ещё раз.';
-            $('ft-list').prepend(d);
-            setTimeout(() => d.remove(), 5000);
-        }
-        render();
-    }
-
-    async function load() {
-        const sel = $('ft-cabinet');
-        if (!sel) return;
-        if (!sel.options.length) {
-            const { data } = await supabase.from('cabinets').select('id, name').order('name');
-            sel.innerHTML = (data || []).map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
-            const saved = (typeof currentCabinetId !== 'undefined' && currentCabinetId) || '';
-            if (saved && (data || []).some((c) => c.id === saved)) sel.value = saved;
-            sel.onchange = () => { ft.cabinetId = sel.value; load(); };
-        }
-        ft.cabinetId = sel.value;
-        if (!ft.cabinetId) { $('ft-list').innerHTML = '<div class="text-sm" style="color:var(--text-muted)">Кабинетов пока нет.</div>'; return; }
-        const out = await call({ action: 'state', cabinet_id: ft.cabinetId });
-        ft.items = out.ok && Array.isArray(out.features) ? out.features : [];
-        if (!ft.items.length) $('ft-list').innerHTML = '<div class="text-sm" style="color:var(--text-muted)">Не удалось загрузить. Обновите страницу.</div>';
-        else render();
-        clearTimeout(ft.timer);
-        ft.timer = setTimeout(() => { if ($('agents-page-cabs') && !$('agents-page-cabs').classList.contains('hidden')) load(); }, 60000);
-    }
-
-    document.addEventListener('click', (e) => {
-        const sw = e.target.closest && e.target.closest('[data-ft-sw]');
-        if (sw) {
-            const on = sw.getAttribute('aria-checked') === 'true';
-            send({ action: 'set', feature: sw.getAttribute('data-ft-sw'), enabled: !on });
-            return;
-        }
-        const rs = e.target.closest && e.target.closest('[data-ft-resume]');
-        if (rs) send({ action: 'resume', feature: rs.getAttribute('data-ft-resume') });
-    });
-    document.addEventListener('change', (e) => {
-        const p = e.target && e.target.getAttribute && e.target.getAttribute('data-ft-pause');
-        if (!p || !e.target.value) return;
-        const v = e.target.value;
-        if (v === 'manual') send({ action: 'set', feature: p, enabled: false });
-        else send({ action: 'pause', feature: p, minutes: Number(v) });
-    });
-
-    window.loadCabinetFeatures = load;
 })();
 </script>
 <script>

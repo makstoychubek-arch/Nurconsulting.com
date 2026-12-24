@@ -18,12 +18,12 @@ const tables = {
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });
-        for (const [tab, bar, count] of [['advertising', 'advertising', 4], ['goods-groups', 'goods-groups', 1]]) {
+        for (const [tab, bar, count] of [['advertising', 'advertising', 4], ['goods-groups', 'logi', 2]]) {
             await t('«' + tab + '»: таблетка стоит, подраздел в названии', async () => {
                 await page.evaluate((x) => showTab(x), tab);
                 await page.waitForTimeout(700);
                 const r = await page.evaluate((b) => {
-                    const el = document.querySelector('.nrp-bar[data-nrp-bar="' + b + '"]');
+                    const el = document.querySelector('.tab-content.active .nrp-bar[data-nrp-bar="' + b + '"]');
                     const vis = [...el.querySelectorAll('.nrp-b')].filter((x) => x.offsetParent);
                     const on = el.querySelector('.nrp-b.on');
                     const old = ['#nr-ads-tabs', '#rnp-views', '.gg-views'].map((s) => document.querySelector(s)).filter((x) => x && x.offsetParent).length;
