@@ -60,6 +60,18 @@ const tables = {
             await full();
             console.log('ok   возврат на уже открытый период: цифры сразу (' + ms1 + ' мс при ответе базы ' + SLOW + ' мс)');
         }
+        // «По артикулам»: заказы не ждут долгие финансы, а когда всё приходит разом, таблица рисуется один раз
+        {
+            await page.evaluate(() => RNP.pick('byart')); await page.waitForSelector('#rnp-sheet-body .rnp-byart');
+            const t2 = Date.now();
+            await page.evaluate(async ([f, t]) => { window._rnpLastLoadedAt = 0; await RNP.setDateRange(f, t); }, [day(10), day(4)]);
+            assert.strictEqual(await page.evaluate(() => document.getElementById('rnp-sheet-body').style.opacity), '0.3', 'по артикулам: таблица сразу приглушена, старые цифры не выдаются за новый период');
+            await page.waitForFunction(() => !document.querySelector('#rnp-sheet-body[data-rnp-wait]') && !document.getElementById('rnp-sheet-body').style.opacity, null, { timeout: 20000 });
+            const ms2 = Date.now() - t2; assert.ok(ms2 < SLOW, 'по артикулам: заказы не ждут финансы (' + ms2 + ' мс)');
+            await page.waitForFunction(() => window._rnpLastLoadedAt > 0, null, { timeout: 20000 });
+            console.log('ok   по артикулам: таблица приглушена сразу, заказы через ' + ms2 + ' мс, не дожидаясь финансов');
+            await page.evaluate(() => RNP.pick('general'));
+        }
         // обычные долгие запросы не показывают уведомление о загрузке: оно нужно только при первой загрузке нового кабинета
         await page.waitForTimeout(2200);
         assert.strictEqual(await page.locator('.nru-toast').count(), 0, 'при долгой загрузке РНП уведомления о первой синхронизации нет');

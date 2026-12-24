@@ -129,14 +129,14 @@ const RNP = (() => {
     const PHONE_COL_W = 32; // «25,89%» шрифтом 8px: 28px цифры соседних дней слипались
     const PHONE_TOTAL_W = 44; // «ИТОГ за период»: 9 468 крупной строкой помещается целиком
 
-    function _isPhone() {
-        try { return window.matchMedia('(max-width: 768px)').matches; }
+    // Спрашивается на каждую ячейку таблицы: объект запроса держим один, он сам следит за шириной.
+    const _mq = {};
+    function _mqHit(q) {
+        try { return (_mq[q] || (_mq[q] = window.matchMedia(q))).matches; }
         catch (e) { return false; }
     }
-    function _isNarrow() {
-        try { return window.matchMedia('(max-width: 1024px)').matches; }
-        catch (e) { return false; }
-    }
+    function _isPhone() { return _mqHit('(max-width: 768px)'); }
+    function _isNarrow() { return _mqHit('(max-width: 1024px)'); }
     function _metricW() { return _isPhone() ? PHONE_METRIC_W : FROZEN_METRIC_W; }
     function _sparkW() { return _isPhone() ? PHONE_SPARK_W : FROZEN_SPARK_W; }
     function _frozenWeekW() { return _isPhone() ? PHONE_COL_W : _dayColW(); }
@@ -2041,7 +2041,8 @@ const RNP = (() => {
             }
             if (prune) {
                 const keepSet = new Set(allNmIds.map(Number));
-                const staleIds = _cabArticles().filter(a => !keepSet.has(Number(a.nm_id))).map(a => a.nm_id);
+                // manual_data.archive: старый товар, которого на WB уже нет, оставлен ради прошлых периодов
+                const staleIds = _cabArticles().filter(a => !keepSet.has(Number(a.nm_id)) && !a.manual_data?.archive).map(a => a.nm_id);
                 // Неполный ответ WB (например, оборвалась загрузка) не должен стереть половину артикулов кабинета
                 const mass = _partialFetch.has('rnp_articles') || (staleIds.length > 5 && staleIds.length > _cabArticles().length * 0.5);
                 if (mass) console.warn('[RNP] удаление пропущено: пропало слишком много артикулов сразу (' + staleIds.length + '), похоже на неполный ответ WB');
@@ -2382,14 +2383,23 @@ const RNP = (() => {
         // Заказы, планы и остатки (или снимок с устройства) подставляются, как только пришли; финансы и реклама следом.
         // Возвращаем управление сразу после первой отрисовки, экран не висит размытым (владелец, 10 декабря 2026).
         const known = _rangeRestore(_buildCalendar());
-        _setRangeWait(!known);
-        try { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; await _renderActiveTable(); } catch (e) { /* догрузка перерисует */ }
+        // «По артикулам»: колонки не зависят от дат, пустой период рисовать незачем (сотни колонок, каждая перерисовка заметна).
+        const byArt = _activeNm === BYART_TAB && !!document.querySelector('#rnp-sheet-body .rnp-byart');
+        let fullDone = false;
+        _setRangeWait(!known, byArt);
+        try { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; if (known || !byArt) await _renderActiveTable(); } catch (e) { /* догрузка перерисует */ }
         const fullP = (async () => {
             const ok = await _loadRnpData({ onCore: () => {
                 if (known || seq !== _rangeSeq) return; // готовые цифры неполными не заменяем
-                _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
-                Promise.resolve(_renderActiveTable()).catch(() => {}).then(() => { if (seq === _rangeSeq) _setRangeWait(false); });
+                const paint = () => {
+                    if (fullDone || seq !== _rangeSeq) return;
+                    _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
+                    Promise.resolve(_renderActiveTable()).catch(() => {}).then(() => { if (seq === _rangeSeq) _setRangeWait(false); });
+                };
+                // Финансы обычно приходят почти сразу за заказами: рисуем один раз со всем, а если задержались, показываем заказы.
+                if (byArt) setTimeout(paint, 500); else paint();
             } });
+            fullDone = true;
             if (seq !== _rangeSeq) return; // за это время период сменили ещё раз: рисует последняя загрузка
             _setRangeWait(false);
             if (ok === false) return;
@@ -2397,10 +2407,16 @@ const RNP = (() => {
             // Страница План/факт открыта: период в шапке один на РНП и План/факт, перерисовываем и её.
             if (document.getElementById('tab-rnp-planfact')?.classList.contains('active')) await _refreshPlanFactPage();
         })();
-        fullP.catch((e) => { _setRangeWait(false); console.warn('[RNP] период:', e && e.message || e); });
+        fullP.catch((e) => { fullDone = true; _setRangeWait(false); if (byArt && seq === _rangeSeq) _renderActiveTable().catch(() => {}); console.warn('[RNP] период:', e && e.message || e); });
     }
-    function _setRangeWait(on) {
+    // soft: таблица из тысяч ячеек. Плашка в каждой ячейке стоит браузеру полсекунды, это дольше самой загрузки,
+    // поэтому сразу приглушаем таблицу целиком, а плашки ставим, только если ждём дольше 0,7 с.
+    let _waitTimer = 0;
+    function _setRangeWait(on, soft) {
         const b = document.getElementById('rnp-sheet-body');
+        clearTimeout(_waitTimer);
+        if (b) b.style.opacity = on && soft ? '.3' : '';
+        if (on && soft) { _waitTimer = setTimeout(() => _setRangeWait(true), 700); return; }
         if (b) { if (on) b.setAttribute('data-rnp-wait', '1'); else b.removeAttribute('data-rnp-wait'); }
     }
 
