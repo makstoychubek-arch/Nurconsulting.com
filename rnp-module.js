@@ -2326,6 +2326,25 @@ const RNP = (() => {
 
     /** Активные артикулы текущего кабинета для настроек звука заказов. */
 
+    // Готовые периоды в памяти: вернулись на дату, которую уже смотрели, и все цифры сразу на месте; свежие подставятся тихо.
+    const _rangeDone = new Map(), RANGE_KEEP = 24;
+    const _rangeKey = (cal) => _generalKey(cal) + '|' + _mp();
+    function _rangeSave(cal) {
+        const dates = _calAllDates(cal), key = _rangeKey(cal), rows = {};
+        Object.keys(_dataCache).forEach(nm => { const o = {}; dates.forEach(d => { const r = _dataCache[nm][d]; if (r) o[d] = r; }); rows[nm] = o; });
+        _rangeDone.delete(key);
+        _rangeDone.set(key, { rows, totals: _cabTotals, totalsKey: _cabTotalsKey, ghKey: _ghKey, gh: [_ghHealth, _ghLogi, _ghPayouts, _ghBalance], ff: _ffExtra, price: _priceDaily, metrics: _metricsCache, at: Date.now() });
+        if (_rangeDone.size > RANGE_KEEP) _rangeDone.delete(_rangeDone.keys().next().value);
+    }
+    function _rangeRestore(cal) {
+        const s = _rangeDone.get(_rangeKey(cal));
+        if (!s) return null;
+        Object.keys(s.rows).forEach(nm => { _dataCache[nm] = { ...(_dataCache[nm] || {}), ...s.rows[nm] }; });
+        _cabTotals = s.totals; _cabTotalsKey = s.totalsKey; _ghKey = s.ghKey; [_ghHealth, _ghLogi, _ghPayouts, _ghBalance] = s.gh;
+        _ffExtra = s.ff; _priceDaily = s.price; _metricsCache = s.metrics;
+        return s;
+    }
+
     /** Период из общего выбора дат в шапке. opts.noReload — только запомнить (перед первой отрисовкой). */
     let _rangeSeq = 0;
     async function setDateRange(from, to, opts) {
@@ -2362,11 +2381,12 @@ const RNP = (() => {
         // Новый период виден сразу: колонки с датами рисуем в тот же миг, цифры под ними размыты, пока идёт загрузка.
         // Заказы, планы и остатки (или снимок с устройства) подставляются, как только пришли; финансы и реклама следом.
         // Возвращаем управление сразу после первой отрисовки, экран не висит размытым (владелец, 10 декабря 2026).
-        _setRangeWait(true);
+        const known = _rangeRestore(_buildCalendar());
+        _setRangeWait(!known);
         try { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; await _renderActiveTable(); } catch (e) { /* догрузка перерисует */ }
         const fullP = (async () => {
             const ok = await _loadRnpData({ onCore: () => {
-                if (seq !== _rangeSeq) return;
+                if (known || seq !== _rangeSeq) return; // готовые цифры неполными не заменяем
                 _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
                 Promise.resolve(_renderActiveTable()).catch(() => {}).then(() => { if (seq === _rangeSeq) _setRangeWait(false); });
             } });
@@ -5238,7 +5258,7 @@ const RNP = (() => {
         if (next === _planPeriod) return;
         _planPeriod = next;
         try { localStorage.setItem('rnp_plan_period', _planPeriod); } catch (e) {}
-        _dataCache = {};
+        _dataCache = {}; _rangeDone.clear();
         const active = _articles.filter(a => a.is_active);
         await _loadAllDailyData(active.map(a => a.nm_id));
         _refreshActionBar();
@@ -5739,7 +5759,7 @@ const RNP = (() => {
 
     function _invalidateCache(nmId) {
         if (nmId) delete _dataCache[nmId];
-        else _dataCache = {};
+        else { _dataCache = {}; _rangeDone.clear(); }
     }
 
     async function _syncToday(nmId) {
@@ -6174,7 +6194,22 @@ const RNP = (() => {
     const PEN_KEYS = ['pen_dims', 'pen_accept', 'pen_sub', 'pen_cancel', 'pen_pvz', 'pen_supply', 'pen_other'];
     // Функция базы со строками «артикул × день»: ответ обрезается на 1000 строк, поэтому читаем период кусками.
     // Раньше за 28 дней у кабинета с 50+ артикулами последние дни оставались без эквайринга, комиссии и разбивки логистики.
+    // Запрос, начатый заранее (_warmMerges), второй раз не уходит: слияние забирает готовый ответ.
+    const _rpcEarly = new Map();
     function _rpcAll(name, args) {
+        const key = name + JSON.stringify(args), early = _rpcEarly.get(key);
+        if (early) { _rpcEarly.delete(key); return early; }
+        return _rpcAllNow(name, args);
+    }
+    /** Финансы, логистика по причинам и FBS уходят вместе с заказами, а не ждут друг друга: на смене периода это половина ожидания. */
+    function _warmMerges(nmIds, from, to) {
+        _rpcEarly.clear();
+        if (_mp() === 'ozon' || !nmIds.length) return;
+        const args = { p_cabinet: _cab, p_from: from, p_to: to };
+        [['rnp_fbs_split', args], ['rnp_fin_by_nm', { ...args, p_nm_ids: nmIds.map(Number) }], ['rnp_log_split_by_nm', { ...args, p_nm_ids: nmIds.map(Number) }]]
+            .forEach(([n, a]) => _rpcEarly.set(n + JSON.stringify(a), _rpcAllNow(n, a)));
+    }
+    function _rpcAllNow(name, args) {
         const make = (a, b) => _db.rpc(name, { ...args, p_from: a, p_to: b });
         return Promise.resolve(window.NrSnap && window.NrSnap.byDays ? window.NrSnap.byDays(make, args.p_from, args.p_to, ['d', 'nm_id']) : make(args.p_from, args.p_to)).catch(error => ({ data: null, error }));
     }
@@ -6645,6 +6680,7 @@ const RNP = (() => {
                 { op: 'gte', column: 'stat_date', value: allDates[0] },
                 { op: 'lte', column: 'stat_date', value: allDates[allDates.length - 1] },
             ], 'campaign_id,stat_date,views,clicks,spend,orders,atbs,data').catch(() => {});
+            _warmMerges(nmIds, allDates[0], allDates[allDates.length - 1]);
         }
 
         // Планы, заказы и остатки — независимые запросы; раньше шли по очереди
@@ -6714,6 +6750,7 @@ const RNP = (() => {
         _overlayPriceDaily(dailyRows, nmIds);
         _seedTodayLiveZeros(nmIds, cal);
         if (_isStaleLoad2(snapReq, snapCab)) return false;
+        _rangeSave(cal);
 
         window._rnpLastLoadedAt = Date.now();
         _cabinetColsCacheKey = '';
@@ -7403,11 +7440,16 @@ const RNP = (() => {
         // Недели целиком (пн–вс): иначе недельное списание рекламы легло бы на обрезанную неделю
         const wkEdge = (d, sun) => { const x = new Date(d + 'T00:00:00Z'), k = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() + (sun ? 6 - k : -k)); return x.toISOString().slice(0, 10); };
         const wFrom = wkEdge(allDates[0], false), wTo = wkEdge(allDates[allDates.length - 1], true);
+        // Все запросы уходят сразу (раньше шли один за другим), разбираем по порядку: подстроки ложатся на готовые итоги.
+        const dFrom = allDates[0], dTo = allDates[allDates.length - 1], ids = _rnpVisibleArticles().map(a => Number(a.nm_id));
+        const go = (q) => Promise.resolve(q).catch(error => ({ data: null, error }));
+        const rpc = (fn, f, t) => go(_db.rpc(fn, { p_cabinet: _cab, p_from: f, p_to: t, p_nm_ids: ids }));
+        const totQ = rpc('rnp_cabinet_totals', wFrom, wTo), splitQ = rpc('rnp_cabinet_fin_split', wFrom, wTo);
+        const commQ = rpc('rnp_cabinet_comm', dFrom, dTo), logQ = rpc('rnp_cabinet_log_split', dFrom, dTo);
+        const ffQ = go(_db.from('ff_settings').select('rnp_show_ff').eq('cabinet_id', _cab).maybeSingle());
+        const ledQ = go(_db.from('ff_ledger').select('kind,title,amount,entry_date').eq('cabinet_id', _cab).neq('kind', 'payment').gte('entry_date', dFrom).lte('entry_date', dTo).range(0, 999));
         try {
-            const { data, error } = await _db.rpc('rnp_cabinet_totals', {
-                p_cabinet: _cab, p_from: wFrom, p_to: wTo,
-                p_nm_ids: _rnpVisibleArticles().map(a => Number(a.nm_id)),
-            });
+            const { data, error } = await totQ;
             if (error) throw error;
             (data || []).forEach(r => { fresh[String(r.d).split('T')[0]] = r; });
         } catch (e) {
@@ -7415,10 +7457,7 @@ const RNP = (() => {
         }
         // Раскладка «Штрафы» и «Прочие удержания» по видам (подстроки). Нет функции в базе — просто без подстрок.
         try {
-            const { data: sp, error: spErr } = await _db.rpc('rnp_cabinet_fin_split', {
-                p_cabinet: _cab, p_from: wFrom, p_to: wTo,
-                p_nm_ids: _rnpVisibleArticles().map(a => Number(a.nm_id)),
-            });
+            const { data: sp, error: spErr } = await splitQ;
             if (spErr) throw spErr;
             (sp || []).forEach(r => {
                 const k = String(r.d).split('T')[0];
@@ -7431,10 +7470,7 @@ const RNP = (() => {
         { const inCal = new Set(allDates); Object.keys(fresh).forEach(k => { if (!inCal.has(k)) delete fresh[k]; }); }
         // Доп. услуги ФФ из журнала (ff_ledger): без артикула, только в «Общем». Запись с периодом «[с..по]» делится по дням поровну.
         try {
-            const [st, lr] = await Promise.all([
-                _db.from('ff_settings').select('rnp_show_ff').eq('cabinet_id', _cab).maybeSingle(),
-                _db.from('ff_ledger').select('kind,title,amount,entry_date').eq('cabinet_id', _cab).neq('kind', 'payment').gte('entry_date', allDates[0]).lte('entry_date', allDates[allDates.length - 1]).range(0, 999),
-            ]);
+            const [st, lr] = await Promise.all([ffQ, ledQ]);
             const ex = {};
             if (st && st.data && st.data.rnp_show_ff === true && lr && !lr.error) {
                 (lr.data || []).filter(r => r.kind !== 'payment').forEach(r => {
@@ -7448,16 +7484,13 @@ const RNP = (() => {
         } catch (e) { _ffExtra = {}; }
         // Цена продавца и комиссия по ней: для процента комиссии
         try {
-            const { data: cm, error: cmErr } = await _db.rpc('rnp_cabinet_comm', { p_cabinet: _cab, p_from: allDates[0], p_to: allDates[allDates.length - 1], p_nm_ids: _rnpVisibleArticles().map(a => Number(a.nm_id)) });
+            const { data: cm, error: cmErr } = await commQ;
             if (cmErr) throw cmErr;
             (cm || []).forEach(r => { const k = String(r.d).split('T')[0]; if (fresh[k]) { fresh[k].comm_base = r.comm_base; fresh[k].comm_true = r.comm_true; } });
         } catch (e) { console.warn('[RNP] rnp_cabinet_comm:', e.message || e); }
         // Логистика по причинам (подстроки «Логистики»)
         try {
-            const { data: lg, error: lgErr } = await _db.rpc('rnp_cabinet_log_split', {
-                p_cabinet: _cab, p_from: allDates[0], p_to: allDates[allDates.length - 1],
-                p_nm_ids: _rnpVisibleArticles().map(a => Number(a.nm_id)),
-            });
+            const { data: lg, error: lgErr } = await logQ;
             if (lgErr) throw lgErr;
             (lg || []).forEach(r => {
                 const k = String(r.d).split('T')[0];

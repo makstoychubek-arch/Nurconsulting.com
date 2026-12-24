@@ -43,6 +43,23 @@ const tables = {
             await page.waitForFunction(() => !document.documentElement.classList.contains('nr-period-busy'), null, { timeout: 15000 });
             console.log('ok   смена периода: плашки загрузки сразу и снимаются после данных');
         }
+        // вернулись на период, который уже смотрели: все цифры сразу, даже если база отвечает долго
+        {
+            const A = [day(13), day(7)], B = [day(6), day(0)];
+            const txt = () => page.evaluate(() => [...document.querySelectorAll('#rnp-sheet-body tr')].filter((r) => /ЗАКАЗЫ|СУММА ПРОДАЖ/i.test(r.textContent)).map((r) => r.textContent.replace(/\s+/g, ' ')).join('|'));
+            const go = (p) => page.evaluate(async ([f, t]) => { window._rnpLastLoadedAt = 0; await RNP.setDateRange(f, t); }, p);
+            const full = () => page.waitForFunction(() => window._rnpLastLoadedAt > 0, null, { timeout: 20000 }).then(() => page.waitForTimeout(400));
+            await go(A); await full(); const was = await txt();
+            assert.ok(/[1-9]/.test(was), 'в первом периоде есть цифры');
+            await go(B); await full(); assert.notStrictEqual(await txt(), was, 'второй период другой');
+            const t1 = Date.now(); await go(A); const ms1 = Date.now() - t1;
+            assert.strictEqual(await txt(), was, 'цифры периода на месте сразу');
+            assert.strictEqual(await page.locator('#rnp-sheet-body[data-rnp-wait]').count(), 0, 'плашек нет');
+            assert.ok(ms1 < 1500, 'возврат на период: ' + ms1 + ' мс');
+            await page.waitForTimeout(900); assert.strictEqual(await txt(), was, 'пока идёт свежая загрузка, цифры не пропадают');
+            await full();
+            console.log('ok   возврат на уже открытый период: цифры сразу (' + ms1 + ' мс при ответе базы ' + SLOW + ' мс)');
+        }
         // обычные долгие запросы не показывают уведомление о загрузке: оно нужно только при первой загрузке нового кабинета
         await page.waitForTimeout(2200);
         assert.strictEqual(await page.locator('.nru-toast').count(), 0, 'при долгой загрузке РНП уведомления о первой синхронизации нет');
