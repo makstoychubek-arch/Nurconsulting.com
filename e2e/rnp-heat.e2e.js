@@ -53,6 +53,10 @@ const tables = {
             assert.ok(r.pos >= 1 && r.neg >= 1, 'нет лучшего или худшего: ' + JSON.stringify(r));
             assert.ok(r.bg && r.bg !== 'rgba(0, 0, 0, 0)' && parseFloat(r.radius) > 8, 'таблетка не нарисована: ' + JSON.stringify(r));
         });
+        await run('реклама съела прибыль во все дни: худшим в строке ДРР отмечен один день, а не вся строка', async () => {
+            const r = await page.evaluate(() => { const c = [...document.querySelectorAll('.rnp-sheet-table td[data-rnp-metric="drr_pct"]')]; return { all: c.length, neg: c.filter((x) => x.dataset.hr === 'neg').length, hs: c.filter((x) => x.hasAttribute('data-hr')).length }; });
+            assert.ok(r.all > 5 && r.neg >= 1 && r.neg <= 2, 'красных ячеек в строке ДРР: ' + JSON.stringify(r));
+        });
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
         await run('смена стиля применяется сразу, таблица не перерисовывается', async () => {
             await page.evaluate(() => { window.__tbl = document.querySelector('.rnp-sheet-table'); RNP.heatSet('style', 'V'); });

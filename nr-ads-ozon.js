@@ -23,7 +23,11 @@
             var d = String(r.d || '').slice(0, 10); if (d > c.last && (num(r.impressions) > 0 || num(r.spend) > 0)) c.last = d;
         });
         var list = Object.keys(by).map(function (k) { return by[k]; });
+        // Заказы и выручку «Оплаты за заказ» Ozon в статистике не отдаёт: её расход в ДРР и ROAS не считаем, иначе ДРР выходил 200%
+        var known = 0;
         list.forEach(function (c) {
+            c.blind = /оплата за заказ/i.test(c.title) && !c.orders && c.spend > 0;
+            if (c.blind) tot.blind = true; else known += c.spend;
             tot.spend += c.spend; tot.impressions += c.impressions; tot.clicks += c.clicks; tot.orders += c.orders; tot.revenue += c.revenue;
             c.ctr = c.impressions > 0 ? c.clicks / c.impressions * 100 : NaN;
             c.cpc = c.clicks > 0 ? c.spend / c.clicks : NaN;
@@ -32,8 +36,8 @@
         list.sort(function (a, b) { return b.spend - a.spend || b.impressions - a.impressions; });
         tot.ctr = tot.impressions > 0 ? tot.clicks / tot.impressions * 100 : NaN;
         tot.cpc = tot.clicks > 0 ? tot.spend / tot.clicks : NaN;
-        tot.drr = tot.revenue > 0 ? tot.spend / tot.revenue * 100 : NaN;
-        tot.roas = tot.spend > 0 ? tot.revenue / tot.spend : NaN;
+        tot.drr = tot.revenue > 0 ? known / tot.revenue * 100 : NaN;
+        tot.roas = known > 0 ? tot.revenue / known : NaN;
         return { list: list, total: tot };
     }
 
@@ -47,8 +51,9 @@
         h += '<div class="aoz-k">' + k.map(function (x) { return '<div class="aoz-card"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
         h += '<div class="aoz-card aoz-tc"><div class="aoz-t">Кампании</div><div class="aoz-tw"><table><thead><tr><th>Кампания</th><th>Расход</th><th>Показы</th><th>Клики</th><th>CTR</th><th>CPC</th><th>Заказы</th><th>Выручка</th><th>ДРР</th></tr></thead><tbody>' +
             a.list.map(function (c) {
-                return '<tr><td><b>' + esc(c.title || ('Кампания ' + c.id)) + '</b><small>' + esc(c.id) + (c.last ? ' · была активна ' + esc(c.last.slice(8, 10) + '.' + c.last.slice(5, 7)) : '') + '</small></td><td>' + fmt(c.spend) + '</td><td>' + fmt(c.impressions) + '</td><td>' + fmt(c.clicks) + '</td><td>' + pct(c.ctr) + '</td><td>' + money(c.cpc) + '</td><td>' + fmt(c.orders) + '</td><td>' + fmt(c.revenue) + '</td><td>' + pct(c.drr) + '</td></tr>';
+                return '<tr><td><b>' + esc(c.title || ('Кампания ' + c.id)) + '</b><small>' + esc(c.id) + (c.last ? ' · была активна ' + esc(c.last.slice(8, 10) + '.' + c.last.slice(5, 7)) : '') + '</small></td><td>' + fmt(c.spend) + '</td><td>' + fmt(c.impressions) + '</td><td>' + fmt(c.clicks) + '</td><td>' + pct(c.ctr) + '</td><td>' + money(c.cpc) + '</td><td>' + (c.blind ? '—' : fmt(c.orders)) + '</td><td>' + (c.blind ? '—' : fmt(c.revenue)) + '</td><td>' + pct(c.drr) + '</td></tr>';
             }).join('') + '</tbody></table></div></div>';
+        if (t.blind) h += '<p class="aoz-note">Заказы и выручку «Оплаты за заказ» Ozon не отдаёт, поэтому в ДРР и ROAS она не входит.</p>';
         h += '<p class="aoz-note">Запуск, остановка и пополнение кампаний Ozon делаются в кабинете Ozon. Здесь только цифры.</p>';
         return h;
     }
