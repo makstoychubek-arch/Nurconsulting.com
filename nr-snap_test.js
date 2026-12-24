@@ -94,3 +94,17 @@ const F = [
 
     console.log('nr-snap_test: ok');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// Длинный список номеров (сотни кампаний) в одном адресе база отклоняет: fetchAllRows читает частями и ничего не теряет.
+(async () => {
+    const html = require('fs').readFileSync(__dirname + '/dashboard.html', 'utf8');
+    const src = html.slice(html.indexOf('async function fetchAllRows('), html.indexOf("let currentUserEmail = ''"));
+    const sizes = []; let bad = -1;
+    const q = () => { const o = { order: () => o, range: (a) => { o.a = a; return o; }, gte: (c, v) => { o.g = v; return o; }, in: (c, v) => { o.v = v; sizes.push(v.length); return o; }, then: (ok) => ok(o.v.includes(bad) ? { data: null, error: { message: 'сбой' } } : { data: o.g === 'd' ? o.v.map((id) => ({ id })) : [], error: null }) }; return o; };
+    const f = new Function('supabase', 'window', 'PAGE_ORDER', 'console', src + '; return fetchAllRows;')({ from: () => ({ select: q }) }, {}, {}, { error() {} });
+    const ids = Array.from({ length: 731 }, (_, i) => i), F = [{ op: 'in', column: 'campaign_id', value: ids }, { op: 'gte', column: 'date', value: 'd' }];
+    const got = await f('adv_daily_stats', F);
+    assert.deepStrictEqual(got.map((r) => r.id), ids); assert.ok(Math.max(...sizes) <= 200 && !got.failed);
+    bad = 450; assert.strictEqual((await f('adv_daily_stats', F)).failed, true, 'сбой части это сбой всей выгрузки');
+    console.log('ok   длинный список номеров читается частями');
+})().catch((e) => { console.error(e); process.exit(1); });

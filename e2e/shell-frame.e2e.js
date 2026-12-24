@@ -40,6 +40,11 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
         for (const t of ['ios', 'neon']) { await page.evaluate((x) => applyTheme(x), t); await page.waitForTimeout(500); await same('тема ' + t); }
         await page.evaluate(() => { document.documentElement.style.setProperty('--nr-zoom', '0.75'); }); await page.waitForTimeout(300); await same('масштаб страницы');
         console.log('ok   каркас: два блока 28px, зазор 12px, не двигается и не затемняется (разделы, подразделы, окно, тема, масштаб)');
+        // Короткая страница с текстом («Нет данных рекламы Ozon…») это не пустой экран: каркас загрузки уходит сразу, а не через 12 с
+        const two = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'a@b.c', latencyMs: 15, tables: { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'a@b.c', status: 'active', tariff_plan: 'start' }], cabinets: [{ id: CAB, name: 'Только Ozon', wb_token_set: false, ozon_client_id: '1', ozon_api_key_set: true, user_id: ADMIN_ID }] } });
+        await two.page.evaluate(() => showTab('advertising')); await two.page.waitForTimeout(400); await two.page.reload();
+        await two.page.waitForFunction(() => /Нет данных рекламы Ozon/.test((document.querySelector('.tab-content.active') || document.body).innerText) && !document.getElementById('nr-frame'), null, { timeout: 7000 });
+        console.log('ok   короткая страница: каркас загрузки не держит экран');
         assert.deepStrictEqual(env.errors, [], 'ошибок скриптов нет: ' + env.errors.join('; '));
     } catch (e) { console.error('FAIL', e.message); process.exitCode = 1; } finally { await browser.close(); srv.close(); }
 })();
