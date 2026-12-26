@@ -7079,6 +7079,7 @@ const RNP = (() => {
                       'competitor_cro','competitor_ctr'];
         const a = {};
         SUM.forEach(k => a[k] = rows.reduce((s, r) => s + (r[k] || 0), 0));
+        a.ad_charged = rows.reduce((s, r) => s + _adCut(r), 0); // без этого «ИТОГ» артикула WB был без рекламы
         AVG.forEach(k => {
             const vs = rows.map(r => r[k] || 0).filter(v => v > 0);
             a[k] = vs.length ? vs.reduce((s,v) => s + v, 0) / vs.length : 0;
@@ -7473,6 +7474,11 @@ const RNP = (() => {
         return totals;
     }
 
+    /** Списание рекламы строки «артикул × день»: у Ozon своё поле, у WB доля в списании дня. */
+    function _adCut(r, nm) {
+        return Number(r.ad_charged != null ? r.ad_charged : ((_cabTotals[r.date] || {}).adv_nm || {})[Number(nm) || Number(r.nm_id)]) || 0;
+    }
+
     async function _loadCabinetTotals(cal) {
         _cabTotalsKey = _generalKey(cal);
         if (!_db || !_cab) return;
@@ -7767,7 +7773,7 @@ const RNP = (() => {
         d.ff_sum          = (d.ff_ship || 0) + (d.ff_storage || 0);
         d.tax_sum         = _taxPct() / 100 * ((d.realization || 0) * er);
         // Ozon отдаёт списания по дням сам; у WB это доля артикула в недельном списании (_splitAdv), дневной расход кампаний сюда не идёт
-        d.ad_charged      = Number(d.ad_charged != null ? d.ad_charged : ((_cabTotals[d.date] || {}).adv_nm || {})[Number(art && art.nm_id) || Number(d.nm_id)]) || 0;
+        d.ad_charged      = _adCut(d, art && art.nm_id);
         if (_mp() === 'ozon') {
             const adSum = (Number(d.ad_spend_order) || 0) + (Number(d.ad_spend_click) || 0) + (Number(d.ad_spend_site) || 0);
             const adK = adSum > 0 ? (d.ad_charged || 0) / adSum : 0;
