@@ -66,3 +66,9 @@ assert.strictEqual(P.calcBlock(colBlk, wk, undefined).length, wk.length);
 const mf2 = P.moneyPlan([colBlk], wk, 2, ff);
 assert.strictEqual(mf2[3].fpay, 150, 'факт плана вывода денег = сумма фактов цветов');
 console.log('rnp_planning sheets: ok');
+// у цвета свой план по неделям: сумма цветов равна блоку, доли меняются от недели к неделе
+const ob = { id: 'o', params: blk.params, data: { [wk[0].start]: { orders: 70 }, [wk[1].start]: { orders: 70 }, [wk[2].start]: { orders: 10 } },
+    colors: [{ nm: 7, qty: { [wk[0].start]: 300 }, ord: { [wk[0].start]: 63, [wk[1].start]: 14 } }, { nm: 8, qty: { [wk[0].start]: 100 }, ord: { [wk[0].start]: 7, [wk[1].start]: 56 } }] };
+const o0 = P.colorBlock(ob, 0, wk).data, o1 = P.colorBlock(ob, 1, wk).data;
+assert.deepStrictEqual([0, 1, 2].map((i) => [o0[wk[i].start].orders, o1[wk[i].start].orders].map(Math.round)), [[63, 7], [14, 56], [8, 3]], 'план цвета по своим числам, без них по поставкам');
+console.log('rnp_planning colors: ok');
