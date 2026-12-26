@@ -37,7 +37,8 @@ const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR
         await page.setViewportSize({ width: 1400, height: 900 });
         await page.evaluate(() => { document.getElementById('nr-splash')?.remove(); document.getElementById('nr-snow')?.remove(); try { NrMp.set('all'); } catch (_) {} });
         if (process.env.THEME) await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), process.env.THEME);
-        const geo = () => page.evaluate(() => { const r = (s) => { const e = document.querySelector(s); const b = e && e.getBoundingClientRect(); return b ? [Math.round(b.top), Math.round(b.height)] : null; }; return { ob: r('#nr-ob'), sum: r('#nrob-sum'), ch: r('#nrob-chart'), pnl: r('#dash-pnl') }; });
+        // место считаем от начала вкладки: Playwright сам прокручивает страницу к кнопке меню, это не прыжок каркаса
+        const geo = () => page.evaluate(() => { const y0 = document.getElementById('tab-dashboard').getBoundingClientRect().top; const r = (s) => { const e = document.querySelector(s); const b = e && e.getBoundingClientRect(); return b ? [Math.round(b.top - y0), Math.round(b.height)] : null; }; return { ob: r('#nr-ob'), sum: r('#nrob-sum'), ch: r('#nrob-chart'), pnl: r('#dash-pnl') }; });
         const rg = await page.evaluate(() => [activeDateFrom, activeDateTo]); calc(rg[0], rg[1]);
         const g0 = await geo();
         assert.ok(g0.ob && g0.ob[1] > 300, 'каркас блока виден сразу: ' + JSON.stringify(g0));
@@ -103,6 +104,10 @@ const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR
         assert.ok(!ph.hero, 'старой верхней карточки заказов нет');
         assert.ok(ph.sw <= 390, 'без горизонтальной прокрутки: ' + ph.sw);
         assert.ok(ph.chip <= 50, 'вкладки и кнопка периода в одной строке: ' + ph.chip);
+        // «Кабинеты» живут на одном вчерашнем дне: при возврате график снова за 28 дней, а не за тот один день
+        await page.evaluate(() => { showTab('cabinets-hub'); NrOb.refresh(); }); await page.waitForTimeout(300);
+        await page.evaluate(() => showTab('dashboard'));
+        await page.waitForFunction(() => document.querySelectorAll('#nrob-chart g[data-i]').length === 28, null, { timeout: 4000 });
         assert.deepStrictEqual(errs2, [], 'нет ошибок страницы (телефон)');
         console.log('e2e блок «Заказы и выкупы»: все проверки прошли');
     } finally { await browser.close(); srv.close(); }

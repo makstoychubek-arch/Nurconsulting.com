@@ -12,7 +12,7 @@ const tables = {
     rnp_articles: [{ id: 'a0', cabinet_id: CAB, nm_id: 1001, name: 'a', category: 'К', is_active: true, cost_price: 100, sort_order: 0 }],
     rnp_daily_data: Array.from({ length: 5 }, (_, d) => ({ cabinet_id: CAB, nm_id: 1001, date: day(d), orders_count: 10, orders_sum: 10000, sales_count: 10, sales_sum: 10000, realization: 10000, to_transfer: 7000, delivery_sum: 1000, storage_sum: 100, penalty_sum: 50, ad_spend: 200 })),
 };
-const LADDER = ['Реализация', 'Комиссия', 'Эквайринг', 'Логистика', 'Хранение', 'Приёмка и обработка', 'Штрафы', 'Прочие удержания', 'Реклама (РК)', 'Фулфилмент', 'Налог', 'К выводу', 'Себестоимость', 'Прибыль'];
+const LADDER = ['Реализация', 'Комиссия', 'Эквайринг', 'Логистика', 'Хранение', 'Приёмка и обработка', 'Штрафы', 'Прочие удержания', 'Списание рекламы', 'Фулфилмент', 'Налог', 'К выводу', 'Себестоимость', 'Прибыль'];
 
 (async () => {
     const srv = await serve();
@@ -28,7 +28,7 @@ const LADDER = ['Реализация', 'Комиссия', 'Эквайринг'
         // «Общий» видит все строки, в порядке лесенки
         const idx = first.map((t) => LADDER.indexOf(t));
         assert.deepStrictEqual(idx, [...idx].sort((a, b) => a - b), 'порядок строк: ' + first.join(' → '));
-        for (const need of ['Реализация', 'Логистика', 'Реклама (РК)', 'Себестоимость', 'К выводу', 'Прибыль']) assert.ok(first.includes(need), 'есть строка «' + need + '»: ' + first.join(', '));
+        for (const need of ['Реализация', 'Логистика', 'Списание рекламы', 'Себестоимость', 'К выводу', 'Прибыль']) assert.ok(first.includes(need), 'есть строка «' + need + '»: ' + first.join(', '));
         assert.ok(!(await labels()).includes('В доставке'), 'у WB строки «В доставке» нет (она только у Ozon)');
         assert.ok(!first.includes('Налог') && !first.includes('Фулфилмент'), 'по умолчанию «Налог» (тумблер выключен) и «Фулфилмент» (ползунок выключен) не показываются: ' + first.join(', '));
         const ADS = ['Показы', 'Клики', 'Корзины', 'Заказы', 'Выручка', 'CTR', 'CPC', 'CPM', 'CR', 'CPO', 'ДРР %', 'ДРРп %', 'ROAS'];
@@ -39,7 +39,7 @@ const LADDER = ['Реализация', 'Комиссия', 'Эквайринг'
         // сверка с финотчётом: «К выводу» = перечисление − логистика − хранение − штрафы − ВСЕ удержания; реклама = «WB Продвижение», в «Прочие» она не входит
         const readRow = (name) => page.evaluate((n) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => ((x.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*[▸▾]$/, '') === n); if (!r) return null; return Number(String(r.querySelector('td:last-child').innerText).replace(/[^0-9,.-]/g, '').replace(',', '.')); }, name);
         await page.waitForFunction(() => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => /^Прочие удержания/.test((x.children[0] || {}).innerText || '')); return r && /[1-9]/.test(r.querySelector('td:last-child').innerText); }, null, { timeout: 8000 });
-        const adRow = await readRow('Реклама (РК)'), othRow = await readRow('Прочие удержания'), payRow = await readRow('К выводу');
+        const adRow = await readRow('Списание рекламы'), othRow = await readRow('Прочие удержания'), payRow = await readRow('К выводу');
         assert.strictEqual(adRow, 1500, 'реклама в расходах = удержание «WB Продвижение» (300 × 5 дней): ' + adRow);
         assert.strictEqual(othRow, 250, 'в «Прочих удержаниях» нет рекламы, только «Джем» (50 × 5 дней): ' + othRow);
         assert.strictEqual(payRow, 5 * (7000 - 1000 - 100 - 50 - 350), '«К выводу» сходится с формулой WB: ' + payRow);

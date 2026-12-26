@@ -15,4 +15,8 @@ assert.ok(isNaN(a.list[1].cpc) && isNaN(a.list[1].drr), 'без кликов и 
 const h = M.html(a, { range: '01.11 – 16.11', when: '' });
 assert.ok(h.includes('РЕКЛАМА OZON') && h.includes('<b>A</b>') && h.includes('ДРР') && /10,0%/.test(h), 'разметка с кампаниями и ДРР 10,0%');
 assert.ok(M.html(M.agg([]), { range: 'x' }).includes('Нет данных рекламы Ozon'), 'пустой период: понятная заглушка');
+// «Оплата за заказ»: заказов в статистике Ozon нет, её расход не портит ДРР и ROAS
+const z = M.agg([{ d: '2026-12-01', campaign_id: '1', title: 'A', spend: 100, orders: 1, orders_sum: 1000 }, { d: '2026-12-01', campaign_id: '9', title: 'Оплата за заказ - все товары', clicks: 5, spend: 5000, orders: 0, orders_sum: 0 }]);
+assert.ok(z.total.spend === 5100 && Math.abs(z.total.drr - 10) < 1e-9 && Math.abs(z.total.roas - 10) < 1e-9, 'расход показан весь, ДРР без неё');
+assert.ok(/Ozon не отдаёт/.test(M.html(z, { range: 'x' })) && !/Ozon не отдаёт/.test(h), 'пояснение только когда такая кампания есть');
 console.log('nr-ads-ozon_test: ok');

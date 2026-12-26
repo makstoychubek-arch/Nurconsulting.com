@@ -12,7 +12,7 @@ assert.ok(src.includes('let _activeGroup = null;'), 'there is a state for the ac
 assert.ok(src.includes("pick('general', name || undefined)") && src.includes('pickGroup'), 'group button opens the general view for the group');
 assert.ok(src.includes("_activeGroup = (nmId === GENERAL_TAB || nmId === 'general') && group ? String(group) : null;"), 'any other tab leaves the group view');
 assert.ok(src.includes("active.filter(a => _inGroup(a, _activeGroup))") && src.includes('return _isSel(g) ?'), 'only the articles of the group (or the picked ones) are summed');
-assert.ok(src.includes('return _activeGroup ? m : _applyCabinetTotals('), 'cabinet-wide finance totals are not mixed into a group');
+assert.ok(src.includes('if (_activeGroup) return _mergeDerivedMetrics(derive(active));') && src.includes('return t && !_activeGroup ? _applyCabinetTotals(m, t, date) : _ozCabinetDay(m);'), 'cabinet-wide finance totals are not mixed into a group');
 assert.ok(src.includes(':${_activeGroup || \'\'}`;'), 'column cache is separate per group');
 assert.ok(src.includes('class="rnp-cat-sigma') && src.includes('event.stopPropagation();RNP.togGroup('), 'button does not collapse the group');
 assert.ok(/pick, tog, togGroup, pickGroup,/.test(src), 'tog, togGroup and pickGroup are exported');

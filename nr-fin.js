@@ -47,7 +47,9 @@
     function rows(w, o) {
         var r = [['real', 'Реализация', w.real, o.real, 'real'], ['comm', LABELS.comm, -w.comm, -o.comm, 'cost'], ['logi', LABELS.logi, -w.logi, -o.logi, 'cost'], ['pen', LABELS.pen, -w.pen, -o.pen, 'cost'], ['other', LABELS.other, -w.other, -o.other, 'cost'], ['ad', LABELS.ad, -w.ad, -o.ad, 'cost']];
         if (w.tax || o.tax) r.push(['tax', LABELS.tax, -w.tax, -o.tax, 'cost']);
-        r.push(['net', LABELS.net, w.net, o.net, 'key'], ['cost', LABELS.cost, -w.cost, -o.cost, 'cost'], ['profit', LABELS.profit, w.profit, o.profit, 'prof']);
+        r.push(['net', LABELS.net, w.net, o.net, 'key'], ['cost', LABELS.cost, -w.cost, -o.cost, 'cost']);
+        if (w.opx) r.push(['opx', 'Расходы', -w.opx, 0, 'cost']);
+        r.push(['profit', LABELS.profit, w.profit, o.profit, 'prof']);
         return r;
     }
 
@@ -113,9 +115,9 @@
         if (!S.data) { host.classList.add('nrf-loading'); return; }
         host.classList.remove('nrf-loading');
         host.classList.toggle('nrf-stale', !!S.stale);
-        var h = compact(S.data);
+        var rg = range(), data = withExp(S.data, S.cab, rg[0], rg[1]), h = compact(data);
         if (host.__h !== h) { host.innerHTML = h; host.__h = h; }
-        var m = doc.getElementById('nrf-modal'); if (m) m.innerHTML = html(S.data);
+        var m = doc.getElementById('nrf-modal'); if (m) m.innerHTML = html(data);
     }
 
     // ===== Данные =====
@@ -189,6 +191,14 @@
         var opt = r[1] && r[1].data && r[1].data.options || {};
         return fromDaily(r[0].data, from, to, opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0, avail);
     }
+    /** Операционные расходы («Логистика → Расходы», «Финансовый отчёт», РНП) вычитаем из прибыли WB, как в РНП. Расходы внесли или убрали:
+     *  меняется только показ, цифры площадок в памяти устройства остаются без них. Видит только команда (nr-fr). */
+    function withExp(data, c, from, to) {
+        var F = root.NrFinRep; if (!data || !data.wb || !F || !doc || !doc.documentElement.classList.contains('nr-fr')) return data;
+        F.load(c).catch(function () { /* останутся расходы из памяти устройства */ });
+        return addExp(data, F.sum(from, to, null));
+    }
+    function addExp(data, x) { return x ? Object.assign({}, data, { wb: Object.assign({}, data.wb, { opx: x, profit: num(data.wb.profit) - x }) }) : data; }
     async function load(c, from, to) {
         // Таблицы нет или нет доступа, не хватает дней: считаем по-старому. Сбой базы тяжёлым расчётом не добиваем, его повторит блок.
         var fast = await loadDailyTable(c, from, to); if (fast) return fast;
@@ -255,10 +265,11 @@
         var host = $('nr-fin'); if (!host || host.__init) return; host.__init = true;
         host.addEventListener('click', function () { openModal(); });
         ['nr-period', 'cabinet-changed'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(refresh, 0); }); });
+        doc.addEventListener('nr-expenses', paint);
         root.addEventListener('resize', function () { setTimeout(refresh, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
-    var api = { need: need, fromDaily: fromDaily, load: load, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
+    var api = { need: need, fromDaily: fromDaily, load: load, withExp: withExp, _addExp: addExp, loadDaily: loadDaily, calcWb: calcWb, calcOz: calcOz, calcCost: calcCost, rows: rows, html: html, nf: nf, pc: pc, _S: S };
     root.NrFin = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }

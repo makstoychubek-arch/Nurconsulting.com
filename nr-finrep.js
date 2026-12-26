@@ -18,17 +18,13 @@
     function add(a, b) { return a.map(function (x, i) { return x + (b[i] || 0); }); }
     function zero() { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
     function taxRate(d) { return d < '2027-01-01' ? 0.02 : 0.0075; }
-    /** Дни недели a..b. Рекламу WB удерживает одной суммой за неделю: раскладываем её по дневному расходу кампаний, сумма недели не меняется.
-     *  Неделя ещё не списана: берём дневной расход кампаний. */
+    /** Дни недели a..b. Реклама стоит в тот день, когда её удержал WB (раз в неделю), дневной расход кампаний сюда не идёт. */
     function weekDays(a, b, by, sales, today) {
-        var out = [], adv = 0, sp = 0;
+        var out = [];
         for (var d = a; d <= b && d <= today; d = shift(d, 1)) {
             var r = by[d] || {}, t = r.t || {}, s = sales[d] || [0, 0];
-            adv += num(r.adv); sp += num(t.ad_spend);
-            out.push({ a: d, b: d, sp: num(t.ad_spend), v: [num(s[0]), num(t.realization), num(t.to_transfer), num(t.delivery), num(t.storage), num(t.acceptance), num(t.penalty), num(t.deduction) - num(r.adv), num(r.c), num(s[1]), num(t.deduction) - num(r.adv)] });
+            out.push({ a: d, b: d, v: [num(s[0]), num(t.realization), num(t.to_transfer), num(t.delivery), num(t.storage), num(t.acceptance), num(t.penalty), num(t.deduction), num(r.c), num(s[1]), num(t.deduction) - num(r.adv)] });
         }
-        var open = adv === 0 && shift(b, 3) >= today;
-        out.forEach(function (x) { x.v[7] += open ? x.sp : sp > adv * 0.5 ? adv * x.sp / sp : adv / out.length; delete x.sp; });
         return out;
     }
     /** Все недели: перенесённые готовыми, затем собранные из дней. Возвращает {w: недели, d: дни}. */
@@ -84,13 +80,16 @@
     }
     function remember() { lsSet('nr_fr_' + S.cab, Object.assign({}, S.raw || {}, { e: S.e, arts: S.arts })); }
     function changed() { if (visible()) draw(true); try { doc.dispatchEvent(new root.CustomEvent('nr-expenses')); } catch (e) { /* РНП обновится при следующем открытии */ } }
-    // Расходы нужны и отчёту, и РНП: один общий запрос
-    function loadExpenses(cab) {   // внесённое или удалённое, пока ответ шёл, старым ответом не затираем
-        useCab(cab); if (S.loadE || !sb()) return S.loadE || Promise.resolve();
+    function slim(e) { return { id: e.id, d: e.d, d_to: e.d_to, cat: e.cat, nm_id: e.nm_id, amount: e.amount, note: e.note || '', item: e.item || '', who: e.who || '', rub: e.rub || null, rate: e.rate || null }; }
+    // База без новых граф: статью и контрагента кладём в комментарий, запись не теряем
+    function plain(x) { return { d: x.d, d_to: x.d_to, cat: x.cat, nm_id: x.nm_id, amount: x.amount, note: [x.item, x.who, x.note].filter(Boolean).join(' · ') }; }
+    // Расходы нужны и отчёту, и РНП, и дашборду, и «Логистике → Расходы»: один общий запрос
+    function loadExpenses(cab, fresh) {   // внесённое или удалённое, пока ответ шёл, старым ответом не затираем
+        useCab(cab); if (fresh && S.loadE && S.loadE.done) S.loadE = null; if (S.loadE || !sb()) return S.loadE || Promise.resolve();
         var my = S.token, t0 = Date.now();
-        S.loadE = pageAll(function () { return sb().from('fin_expenses').select('id,d,d_to,cat,nm_id,amount,note').eq('cabinet_id', cab).order('d').order('id'); }).then(function (l) {
-            if (my !== S.token) return; var ids = {}; l = l.filter(function (e) { ids[e.id] = 1; return !S.gone[e.id]; });
-            var n = l.concat(S.e.filter(function (e) { return !ids[e.id] && (e.tmp || e.at >= t0); })), was = JSON.stringify(S.e); S.e = n; if (JSON.stringify(n) !== was) { remember(); changed(); }
+        S.loadE = pageAll(function () { return sb().from('fin_expenses').select('*').eq('cabinet_id', cab).order('d').order('id'); }).then(function (l) {   // «*»: графы item, who, rub, rate есть не во всех копиях базы
+            if (my !== S.token) return; var ids = {}; l = l.map(slim).filter(function (e) { ids[e.id] = 1; return !S.gone[e.id]; });
+            var n = l.concat(S.e.filter(function (e) { return !ids[e.id] && (e.tmp || e.at >= t0); })), was = JSON.stringify(S.e); S.e = n; if (S.loadE) S.loadE.done = true; if (JSON.stringify(n) !== was) { remember(); changed(); }
         });
         S.loadE.catch(function () { if (my === S.token) S.loadE = null; });
         return S.loadE;
@@ -106,7 +105,7 @@
             pageAll(function () { return sb().from('rnp_articles').select('nm_id,name').eq('cabinet_id', cab).eq('is_active', true).order('nm_id'); })
         ]).then(function (r) {
             if (my !== S.token) return;
-            var d = {}, s = {}, K = ['realization', 'to_transfer', 'delivery', 'storage', 'acceptance', 'penalty', 'deduction', 'ad_spend'];
+            var d = {}, s = {}, K = ['realization', 'to_transfer', 'delivery', 'storage', 'acceptance', 'penalty', 'deduction'];
             r[1].forEach(function (x) { var t = {}; K.forEach(function (k) { if (x.tot && num(x.tot[k])) t[k] = num(x.tot[k]); }); d[String(x.d).slice(0, 10)] = { c: num(x.cost_wb), adv: num(x.adv), t: t }; });
             r[2].forEach(function (x) { s[String(x.d).slice(0, 10)] = [num(x.base), num(x.qty)]; });
             S.arts = r[4].filter(function (a) { return a.nm_id > 0; }).map(function (a) { return [a.nm_id, a.name || String(a.nm_id)]; }).sort(function (x, y) { return String(x[1]).localeCompare(String(y[1]), 'ru'); });
@@ -120,7 +119,8 @@
     }
     function saveExpense(x) {
         var cab = S.cab, row = Object.assign({ id: 'tmp' + Date.now() + Math.random(), tmp: 1 }, x); S.e = S.e.concat(row); changed();
-        return Promise.resolve(sb().from('fin_expenses').insert(Object.assign({ cabinet_id: cab }, x)).select('id').single()).then(function (r) {
+        var put = function (v) { return Promise.resolve(sb().from('fin_expenses').insert(Object.assign({ cabinet_id: cab }, v)).select('id').single()); };
+        return put(x).then(function (r) { return r.error && r.error.code === 'PGRST204' ? put(plain(x)) : r; }).then(function (r) {
             if (r.error) throw r.error; if (cab !== S.cab) return; row.id = r.data.id; row.at = Date.now(); delete row.tmp; remember(); if (doc.getElementById('frp-ov')) items();
         }).catch(function () { if (cab === S.cab) { S.e = S.e.filter(function (e) { return e !== row; }); changed(); } toast('error', 'Расход не сохранился', 'Внесите его ещё раз.'); });
     }
@@ -220,7 +220,7 @@
     function items() {
         var h = doc.querySelector('#frp-ov .frp-its'); if (!h || !D) return;
         var l = D.a ? S.e.filter(function (e) { return part(e, D.a, D.b) > 0 && (!D.cat || catOf(e) === D.cat) && (!D.nm || String(e.nm_id) === String(D.nm)); }) : [];
-        h.innerHTML = l.map(function (e) { var a = S.arts.filter(function (x) { return String(x[0]) === String(e.nm_id); })[0]; return '<div class="frp-it"><span>' + esc([dm(e.d) + (e.d_to ? '–' + dm(e.d_to) : ''), CAT[e.cat], a && a[1], e.note].filter(Boolean).join(' · ')) + '</span><b>' + nf(num(e.amount)) + '</b><button type="button" data-x="' + esc(e.id) + '" aria-label="Удалить расход ' + nf(num(e.amount)) + '"' + (e.tmp ? ' disabled' : '') + '>×</button></div>'; }).join('');
+        h.innerHTML = l.map(function (e) { var a = S.arts.filter(function (x) { return String(x[0]) === String(e.nm_id); })[0]; return '<div class="frp-it"><span>' + esc([dm(e.d) + (e.d_to ? '–' + dm(e.d_to) : ''), e.item || CAT[e.cat], a && a[1], e.who, e.note].filter(Boolean).join(' · ')) + '</span><b>' + nf(num(e.amount)) + '</b><button type="button" data-x="' + esc(e.id) + '" aria-label="Удалить расход ' + nf(num(e.amount)) + '"' + (e.tmp ? ' disabled' : '') + '>×</button></div>'; }).join('');
     }
     function openDlg(o) {
         closeDlg(); useCab(cabId()); var t = today();
@@ -255,6 +255,6 @@
         (function go(n) { if (!visible()) return; if (cabId() && sb()) load(); else if (n < 60) setTimeout(function () { go(n + 1); }, 300); })(0);
     }
     if (doc) doc.addEventListener('cabinet-changed', function () { closeDlg(); if (visible()) { S.first = true; open(); } });
-    root.NrFinRep = { open: open, dialog: openDlg, sum: sum, load: loadExpenses, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd, _tax: taxRate };
+    root.NrFinRep = { open: open, dialog: openDlg, sum: sum, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd, _tax: taxRate };
     if (typeof module !== 'undefined') module.exports = root.NrFinRep;
 })(typeof window !== 'undefined' ? window : globalThis);

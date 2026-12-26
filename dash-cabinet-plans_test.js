@@ -98,7 +98,10 @@ assert.ok(split.miss.map((s) => s.nm_id).includes(222));
 const skuHtml = P.skusHtml(split, (s) => String(s));
 assert.ok(skuHtml.includes('Выполнили план') && skuHtml.includes('Не добрали'));
 assert.ok(skuHtml.includes('openDashPlanSku(111)') && skuHtml.includes('dash-plan-sku is-done'));
-assert.ok(P.photoUrl(771499220, '').includes('wbbasket.ru') && P.photoUrl(771499220, '').includes('771499220'));
+assert.equal(P.photoUrl(771499220, ''), '', 'без РНП адрес не угадываем: битая картинка хуже пустой плашки');
+globalThis.RNP = { wbPhotoUrl: (nm) => 'https://basket-36.wbbasket.ru/' + nm + '/images/c246x328/1.webp' };
+assert.ok(P.photoUrl(771499220, '').includes('basket-36.wbbasket.ru/771499220'), 'хост фото берём у РНП');
+delete globalThis.RNP;
 
 const sqlSku = fs.readFileSync(path.join(__dirname, 'supabase/migrations/20260921140000_dashboard_plan_skus.sql'), 'utf8');
 assert.ok(sqlSku.includes('dashboard_plan_skus') && sqlSku.includes('funnel_order_conv'));

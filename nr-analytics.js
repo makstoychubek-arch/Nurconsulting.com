@@ -347,7 +347,7 @@
                     { name: 'Было', f: function (x) { return fmtN(x.op); } }, { name: 'Стало', f: function (x) { return fmtN(x.np); } },
                     { name: 'Цена', f: function (x) { return '<span style="color:' + col(x.dp) + '">' + sg(x.dp) + '</span>'; } }] },
                 { title: 'Заказов в день', rows: [{ name: 'До', f: function (x) { return dn(x.before); } },
-                    { name: 'После', f: function (x) { return x.after == null ? '—' : dn(x.after) + (x.ad < 7 ? ' (' + x.ad + ' дн.)' : ''); } },
+                    { name: 'После', f: function (x) { return x.after == null ? '—' : dn(x.after) + (x.ad < 7 ? ' (' + x.ad + 'д)' : ''); } },
                     { name: 'Эффект', f: function (x) { return '<span style="color:' + col(x.eff) + '">' + sg(x.eff) + '</span>'; } }] }
             ], 'Смен цены через сайт за 90 дней нет.');
         } },

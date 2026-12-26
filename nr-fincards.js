@@ -1,5 +1,5 @@
 /* ПК, дашборд: крупные финансовые карточки (владелец, 24 декабря 2026, «дашборд как месяц назад: реализация, далее затраты крупными»).
-   Верхний ряд: Реализация − Услуги − Налоги и затраты = Операционная прибыль. Нижний ряд раскладывает «Услуги» на комиссию, логистику, рекламу и остальное.
+   Верхний ряд: Реализация − Услуги − Налоги и затраты (с расходами из «Логистики») = Операционная прибыль. Нижний ряд раскладывает «Услуги» на комиссию, логистику, рекламу и остальное.
    Расчёт один с телефонным блоком «Финансы» и РНП (NrFin.load), память устройства тоже общая. «Вместе»: строки WB и Ozon, одна площадка: из чего сложилось.
    Каркас стоит в dashboard.html (#nr-fc) с фиксированной высотой, скрипт меняет только содержимое карточек. */
 (function (root) {
@@ -13,8 +13,8 @@
     /** Статьи одной площадки, сложенные по карточкам. */
     function group(x) {
         x = x || {};
-        var g = { real: num(x.real), comm: num(x.comm), logi: num(x.logi), ad: num(x.ad), rest: num(x.pen) + num(x.other), tax: num(x.tax), cost: num(x.cost), net: num(x.net), profit: num(x.profit) };
-        g.serv = g.comm + g.logi + g.ad + g.rest; g.exp = g.tax + g.cost;
+        var g = { real: num(x.real), comm: num(x.comm), logi: num(x.logi), ad: num(x.ad), rest: num(x.pen) + num(x.other), tax: num(x.tax), cost: num(x.cost), opx: num(x.opx), net: num(x.net), profit: num(x.profit) };
+        g.serv = g.comm + g.logi + g.ad + g.rest; g.exp = g.tax + g.cost + g.opx;
         return g;
     }
     function add(a, b) { var r = {}; Object.keys(a).forEach(function (k) { r[k] = a[k] + b[k]; }); return r; }
@@ -30,7 +30,7 @@
             cards: [
                 card('real', d.label || '', [['К выводу', nf(t.net)], ['Доля к выводу', pct(t.net, t.real)]], [[t.net, 'var(--mono-1)'], [t.real - t.net, 'var(--mono-4)']]),
                 card('serv', pct(t.serv, t.real), [['Комиссия', nf(t.comm)], ['Логистика', nf(t.logi)]], [[t.comm, 'var(--mono-1)'], [t.logi, 'var(--mono-2)'], [t.ad, 'var(--mono-3)'], [t.rest, 'var(--mono-4)']]),
-                card('exp', pct(t.exp, t.real), [['Налог', nf(t.tax)], ['Себестоимость', nf(t.cost)]], [[t.tax, 'var(--mono-1)'], [t.cost, 'var(--mono-3)']]),
+                card('exp', pct(t.exp, t.real), t.opx ? [['Налог и себестоимость', nf(t.tax + t.cost)], ['Расходы', nf(t.opx)]] : [['Налог', nf(t.tax)], ['Себестоимость', nf(t.cost)]], [[t.tax, 'var(--mono-1)'], [t.cost, 'var(--mono-3)'], [t.opx, 'var(--mono-2)']]),
                 card('profit', pct(t.profit, t.real), [['Маржинальность', pct(t.profit, t.real)], ['Рентабельность', pct(t.profit, t.cost)]], [[t.profit, t.profit < 0 ? 'var(--red)' : 'var(--green)'], [t.real - Math.abs(t.profit), 'var(--mono-4)']], t.profit < 0 ? 'neg' : 'pos')
             ],
             minis: [mini('comm'), mini('logi'), mini('ad'), mini('rest')]
@@ -56,7 +56,7 @@
     function paint() {
         var h = host(); if (!h) return;
         h.classList.toggle('fc-stale', !!(S.data && S.stale));
-        var v = S.data && view(S.data, mode());
+        var r = range(), v = S.data && view(root.NrFin && root.NrFin.withExp ? root.NrFin.withExp(S.data, S.cab, r[0], r[1]) : S.data, mode());
         h.querySelectorAll('.fc-c').forEach(function (el, i) {
             var box = el.lastElementChild; if (box.__sk === undefined) box.__sk = box.innerHTML; // каркас из разметки: к нему возвращаемся при смене кабинета
             put(box, v ? (i < 4 ? cardHtml(v.cards[i]) : miniHtml(v.minis[i - 4])) : box.__sk);
@@ -93,7 +93,7 @@
     function init() {
         if (!host()) return;
         ['nr-period', 'cabinet-changed'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(refresh, 0); }); });
-        doc.addEventListener('nr-mp-change', function () { setTimeout(paint, 0); });
+        ['nr-mp-change', 'nr-expenses'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(paint, 0); }); });
         root.addEventListener('resize', function () { setTimeout(refresh, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
