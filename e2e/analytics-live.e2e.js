@@ -6,7 +6,7 @@ const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const ABC = [{ nm_id: 1, label: 'Свитер', photo_url: 'https://x/1.jpg', revenue: 9000, orders: 30 }, { nm_id: 2, label: 'Костюм', photo_url: '', revenue: 1000, orders: 5 }];
-const PRICES = [{ nm_id: 1, label: 'Свитер', photo_url: '', changed_at: new Date(Date.now() - 20 * 864e5).toISOString(), old_price: 1000, new_price: 900, before_per_day: 10, after_per_day: 13, after_days: 7 }];
+const PRICES = [{ nm_id: 1, label: 'Свитер', photo_url: '', changed_at: new Date(Date.now() - 20 * 864e5).toISOString(), old_price: 1000, new_price: 900, before_per_day: 10, after_per_day: 13, after_days: 7 }, { nm_id: 2, label: 'Костюм', photo_url: '', changed_at: new Date(Date.now() - 4 * 864e5).toISOString(), old_price: 2000, new_price: 2188, before_per_day: 34.6, after_per_day: 34.7, before_days: 7, after_days: 3, in_site: false }];
 const SEASON = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (i + 1) * 864e5); return { day: d.toISOString().slice(0, 10), orders: 10 + i, revenue: 5000 }; });
 const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@gmail.com', status: 'active', tariff_plan: 'vip', is_super_admin: true, first_name: 'M', last_name: 'T', full_name: 'M T' }],
@@ -48,8 +48,10 @@ const tables = {
         await t('цены: смена и эффект +30%', async () => {
             await page.click('#an2-tabs [data-an="price"]');
             await page.waitForSelector('#an-price .an2-sheet[data-live]', { timeout: 15000 });
+            const cut = await page.evaluate(() => [...document.querySelectorAll('#an-price .an2-r:not(.an2-sc) > span:not(.an2-lb)')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent));
+            assert.deepStrictEqual(cut, [], 'текст в клетке не обрезан');
             const r = await page.evaluate(() => ({ k: [...document.querySelectorAll('#an-price .an2-kv')].map((x) => x.textContent.trim()), eff: [...document.querySelectorAll('#an-price .an2-r:not(.an2-h)')].pop().textContent }));
-            assert.strictEqual(r.k[0], '1'); assert.ok(/30/.test(r.eff), JSON.stringify(r));
+            assert.strictEqual(r.k[0], '2'); assert.ok(/30/.test(r.eff), JSON.stringify(r));
         });
         await t('ABC: широкая таблица листается внутри, название слева и «Итог» справа на месте', async () => {
             const r = await page.evaluate(() => {

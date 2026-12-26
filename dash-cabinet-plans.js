@@ -107,24 +107,9 @@
         return String((art && art.nm_id) || '');
     }
 
-    function basketHost(vol) {
-        const map = [
-            [0, 143, 1], [144, 287, 2], [288, 431, 3], [432, 719, 4],
-            [720, 1007, 5], [1008, 1061, 6], [1062, 1115, 7], [1116, 1169, 8],
-            [1170, 1313, 9], [1314, 1601, 10], [1602, 1655, 11], [1656, 1919, 12],
-            [1920, 2045, 13], [2046, 2189, 14], [2190, 2405, 15],
-        ];
-        const found = map.find(function (row) { return vol >= row[0] && vol <= row[1]; });
-        return found ? found[2] : 16;
-    }
-
+    /** Хост фото WB угадывает РНП: одна таблица хостов на весь сайт, здесь своей не держим. */
     function wbPhotoUrl(nmId) {
-        const n = Number(nmId);
-        if (!n) return '';
-        const vol = Math.floor(n / 100000);
-        const part = Math.floor(n / 1000);
-        const host = String(basketHost(vol)).padStart(2, '0');
-        return 'https://basket-' + host + '.wbbasket.ru/vol' + vol + '/part' + part + '/' + n + '/images/c246x328/1.webp';
+        try { return (root.RNP && root.RNP.wbPhotoUrl && root.RNP.wbPhotoUrl(nmId)) || ''; } catch (_) { return ''; }
     }
 
     function photoUrl(nmId, stored) {
