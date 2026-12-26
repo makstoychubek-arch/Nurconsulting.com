@@ -417,10 +417,6 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
    поверх непрозрачного --surface-solid, как у недель/ИТОГа. (translateZ/will-change здесь не ставим:
    в Safari это иногда отклеивает position:sticky — колонка зависает поверх того, что идёт после таблицы,
    вместо того чтобы честно уехать вместе со своей строкой.) */
-.rnp-sheet-table tbody tr:not(.rnp-row-plan):hover .rnp-metric-col,
-.rnp-sheet-table tbody tr:not(.rnp-row-plan):hover .rnp-spark-col {
-    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-solid) !important;
-}
 /* «Общее по артикулам»: масштаб как в РНП, без названий под фото */
 .rnp-byart { width: max-content !important; min-width: 0 !important; }
 .rnp-byart-img { width: 38px; height: 50px; }

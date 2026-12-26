@@ -71,7 +71,6 @@
 .nrm-drag{touch-action:pan-y;cursor:grab}.nrm-drag.dragging{cursor:grabbing;transition:none}.nrm-drag.gone{transition:transform .25s ease,opacity .25s ease;opacity:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 /* Авто-слой: плавная смена раздела и тряска невалидного поля */
-.tab-content.active{animation:nrm-pane .16s var(--nrm-out)}
 .nrm-bad{border-color:var(--red)!important}
 /* Переключатели сайта: пружина и растяжение при нажатии */
 .tg-switch span{transition:left .28s var(--nrm-spring),width .15s ease!important}

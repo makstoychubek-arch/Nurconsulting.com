@@ -2,8 +2,9 @@
 <html lang="ru" data-theme="neon" data-bg="flow">
 <head>
     <meta charset="UTF-8">
+    <meta id="nr-vp" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <script src="/dist/nr-store.76dffa140a.min.js"></script>
-    <script src="/dist/nr-frame.6514d6b61c.min.js"></script>
+    <script src="/dist/nr-frame.0ec223323e.min.js"></script>
     <script id="nr-splash-js">
 (function(){try{if(document.getElementById('nr-splash')||document.getElementById('nr-frame'))return;
 /* Каркас страницы вместо логотипа (nr-frame.js): уходит вместе со своим корнем #nr-frame */
@@ -27,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="06a2d2a037">
+    <meta name="nr-build" content="4e663ea5e9">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -49,7 +50,6 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             }
         } catch (e) {}
     </script>
-    <meta id="nr-vp" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2456,7 +2456,6 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         .pf-sheet thead .pf-total.pf-c { background: color-mix(in srgb, var(--text-primary) 9%, var(--surface-solid)); }
         .pf-sheet .pf-r1 .pf-plan, .pf-sheet .pf-r1 .pf-fact-h { font-size: var(--fs-micro); font-weight: 700; white-space: normal; line-height: 1.15; height: 36px; }
         .pf-sheet tbody .pf-sum { font-weight: 700; }
-        .pf-sheet tbody tr:hover td { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--text-primary) 5%, transparent); }
         /* условное форматирование как в листе «ПЛАНФАКТ», цвета «Минимализма»: сегодня чёрным, зелёный и красный только у процента плана */
         .pf-sheet thead .pf-date.pf-today { background: var(--accent) !important; color: var(--on-accent, #fff) !important; font-weight: 700; }
         .pf-sheet thead .pf-coeff.pf-cf-ok { color: var(--green); }
@@ -2739,14 +2738,8 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         .pnl-ghost-spark { display: block; width: 100%; height: 44px; margin-top: 8px; animation: nrPulse 1.6s ease-in-out infinite; }
         .pnl-ghost-spark polygon { fill: var(--sel); opacity: 0.7; }
         .pnl-ghost-spark polyline { stroke: var(--border-strong, var(--border)); stroke-width: 2; vector-effect: non-scaling-stroke; }
-        .pnl-ghost-bars { position: absolute; inset: 0 70px 26px 44px; pointer-events: none; animation: nrPulse 1.6s ease-in-out infinite; }
-        .pnl-ghost-grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
-        .pnl-ghost-grid span { display: block; height: 1px; background: var(--border); }
-        .pnl-ghost-cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 8px; padding: 0 6px; }
-        .pnl-ghost-cols i { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; background: var(--sel); border-radius: 4px 4px 0 0; }
-        .pnl-ghost-cols i b { display: block; width: 100%; background: var(--border); border-radius: 4px 4px 0 0; align-self: flex-start; order: 2; }
         @keyframes nrPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-        @media (prefers-reduced-motion: reduce) { .pnl-ghost-line, .pnl-ghost-spark, .pnl-ghost-bars { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .pnl-ghost-line, .pnl-ghost-spark { animation: none; } }
         .pnl-chart-wrap { position: relative; height: 280px; margin-top: 10px; }
         @media (max-width: 1280px) { .pnl-mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 640px) { .pnl-mini-grid { grid-template-columns: 1fr 1fr; } .pnl-mini-val { font-size: 20px; } }
@@ -3869,22 +3862,11 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         .rnp-sheet-table .rnp-cell-competitor { background: rgba(245, 158, 11, 0.08) !important; }
         .rnp-sheet-table .rnp-gs-section-title { font-weight: 700; font-size: var(--fs-label); color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; }
         .rnp-sheet-table .rnp-section-fill { background: var(--surface-solid) !important; }
-        .rnp-sheet-table .rnp-meta-row td { background: var(--bg) !important; font-size: var(--fs-label); }
-        .rnp-meta-cell { text-align: left !important; padding: 2px 6px !important; overflow: hidden; }
-        .rnp-meta-row-inner {
-            display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
-            max-width: 100%; overflow: hidden;
-        }
         .rnp-meta-input {
             border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px;
             font-size: var(--fs-label); width: 100px; max-width: 120px; flex-shrink: 0;
             background: var(--surface); color: var(--text-primary);
         }
-        .rnp-meta-status {
-            display: inline-flex; align-items: center; gap: 4px;
-            color: var(--text-muted); flex-shrink: 0; white-space: nowrap;
-        }
-        .rnp-meta-status b { color: var(--accent); font-weight: 600; }
         .rnp-meta-select {
             border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px;
             font-size: var(--fs-label); max-width: 130px; min-width: 0; cursor: pointer;
@@ -3911,10 +3893,6 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         .rnp-sheet-table .rnp-cell-live { border-bottom: none !important; position: relative; }
         .rnp-live-badge { display: none; }
         .rnp-sheet-table .rnp-cell-month-start { border: none !important; }
-        .rnp-sheet-table tbody tr:not(.rnp-row-plan):hover .rnp-metric-col,
-        .rnp-sheet-table tbody tr:not(.rnp-row-plan):hover .rnp-spark-col {
-            background: var(--accent-soft) !important;
-        }
         .rnp-table-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
         .rnp-table-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
         .rnp-stock-block { padding: 0; border: none; background: transparent; overflow: visible; }
@@ -4020,8 +3998,6 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             background: var(--accent-soft) !important;
             z-index: 2;
         }
-        .rnp-sheet-table tr.rnp-row-plan:hover .rnp-metric-col,
-        .rnp-sheet-table tr.rnp-row-plan:hover .rnp-spark-col { background: var(--surface-solid) !important; }
 
         /* ── Планирование (Задача 3) ─────────────────────────────────────── */
         .plan-grid-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--border); border-radius: 12px; }
@@ -4950,7 +4926,6 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 
         /* Плавный переход всех интерактивных элементов */
         button, select, input, a { transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, opacity .2s ease, transform .2s ease; }
-        button:active { transform: scale(0.97); }
 
         /* Кнопка "Обновить" */
         #refresh-btn, .header-refresh-btn {
@@ -6116,13 +6091,13 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
         } catch (e) {}
     </script>
 <link rel="stylesheet" href="/dist/content-factory.e90044b6a6.css">
-<link rel="stylesheet" href="/dist/nr-motion.e30021022c.css">
-<link rel="stylesheet" href="/dist/rnp-extra.25fb60ae70.css">
+<link rel="stylesheet" href="/dist/nr-motion.dc499afbba.css">
+<link rel="stylesheet" href="/dist/rnp-extra.6ce895fcbf.css">
 <link rel="stylesheet" href="/dist/ads-pulse.f9e582b861.css">
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.c9729efa32.css">
+<link rel="stylesheet" href="/dist/nr-mono.15fdcf7052.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6412,6 +6387,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             </div>
         </div>
         <div id="tab-dashboard" class="tab-content active space-y-4">
+            <div id="nr-fc" aria-label="Финансовый результат"><div class="fc-c"><div class="fc-t">Реализация</div><div><div class="fc-v"><b class="nr-skel">0 000 000</b></div><div class="fc-b"></div><div class="fc-r"><span>Wildberries</span><b class="nr-skel">000 000</b></div><div class="fc-r"><span>Ozon</span><b class="nr-skel">000 000</b></div></div></div><div class="fc-c"><div class="fc-t">Услуги площадок</div><div><div class="fc-v"><b class="nr-skel">0 000 000</b></div><div class="fc-b"></div><div class="fc-r"><span>Wildberries</span><b class="nr-skel">000 000</b></div><div class="fc-r"><span>Ozon</span><b class="nr-skel">000 000</b></div></div></div><div class="fc-c"><div class="fc-t">Налоги и затраты</div><div><div class="fc-v"><b class="nr-skel">0 000 000</b></div><div class="fc-b"></div><div class="fc-r"><span>Wildberries</span><b class="nr-skel">000 000</b></div><div class="fc-r"><span>Ozon</span><b class="nr-skel">000 000</b></div></div></div><div class="fc-c"><div class="fc-t">Операционная прибыль</div><div><div class="fc-v"><b class="nr-skel">0 000 000</b></div><div class="fc-b"></div><div class="fc-r"><span>Wildberries</span><b class="nr-skel">000 000</b></div><div class="fc-r"><span>Ozon</span><b class="nr-skel">000 000</b></div></div></div><div class="fc-c fc-m"><div class="fc-t">Комиссия</div><div><div class="fc-v"><b class="nr-skel">000 000</b></div><div class="fc-s"><span class="nr-skel">000 000</span></div></div></div><div class="fc-c fc-m"><div class="fc-t">Логистика и хранение</div><div><div class="fc-v"><b class="nr-skel">000 000</b></div><div class="fc-s"><span class="nr-skel">000 000</span></div></div></div><div class="fc-c fc-m"><div class="fc-t">Реклама</div><div><div class="fc-v"><b class="nr-skel">000 000</b></div><div class="fc-s"><span class="nr-skel">000 000</span></div></div></div><div class="fc-c fc-m"><div class="fc-t">Штрафы и прочее</div><div><div class="fc-v"><b class="nr-skel">000 000</b></div><div class="fc-s"><span class="nr-skel">000 000</span></div></div></div></div>
             <div class="nr-obrow"><div id="nr-ob" class="nrob nrob-loading" aria-label="Заказы и выкупы по дням">
                 <div class="nrob-hd"><div class="nrob-tabs" role="tablist"><button type="button" role="tab" data-k="o" aria-selected="true">Заказано</button><button type="button" role="tab" data-k="b" aria-selected="false">Выкуплено</button></div>
                     <div class="nrob-pick"><button type="button" class="nrob-chip" id="nrob-chip" aria-haspopup="listbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span id="nrob-chipt">28 дней</span><small id="nrob-chipd"></small></button><div class="nrob-menu" id="nrob-menu" hidden></div></div></div>
@@ -6461,7 +6437,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             <div class="pnl-grid ff-row"><div class="pnl-card ff-card" id="ff-sum"><div class="pnl-title">Фулфилмент</div><div class="pnl-big nr-skel">0</div></div><div class="pnl-card ff-logcard" id="ff-chart"><div class="pnl-title">Динамика заказов</div></div></div>
             <div class="pnl-chart-card" id="pnl-chart-card">
                 <div class="pnl-title">Динамика показателей</div>
-                <div class="pnl-chart-wrap"><div class="pnl-ghost-bars" aria-hidden="true"><div class="pnl-ghost-grid"><span></span><span></span><span></span><span></span><span></span></div><div class="pnl-ghost-cols"><i style="height:52%"><b style="height:36%"></b></i><i style="height:60%"><b style="height:32%"></b></i><i style="height:64%"><b style="height:40%"></b></i><i style="height:58%"><b style="height:28%"></b></i><i style="height:70%"><b style="height:28%"></b></i><i style="height:66%"><b style="height:28%"></b></i><i style="height:50%"><b style="height:36%"></b></i><i style="height:56%"><b style="height:28%"></b></i><i style="height:72%"><b style="height:32%"></b></i><i style="height:68%"><b style="height:28%"></b></i><i style="height:80%"><b style="height:28%"></b></i><i style="height:62%"><b style="height:40%"></b></i><i style="height:95%"><b style="height:40%"></b></i><i style="height:78%"><b style="height:28%"></b></i><i style="height:60%"><b style="height:32%"></b></i><i style="height:54%"><b style="height:28%"></b></i><i style="height:76%"><b style="height:40%"></b></i><i style="height:58%"><b style="height:28%"></b></i><i style="height:64%"><b style="height:28%"></b></i><i style="height:60%"><b style="height:32%"></b></i><i style="height:72%"><b style="height:28%"></b></i><i style="height:70%"><b style="height:40%"></b></i><i style="height:52%"><b style="height:28%"></b></i><i style="height:48%"><b style="height:32%"></b></i><i style="height:66%"><b style="height:28%"></b></i><i style="height:82%"><b style="height:32%"></b></i><i style="height:74%"><b style="height:36%"></b></i><i style="height:78%"><b style="height:40%"></b></i><i style="height:60%"><b style="height:32%"></b></i><i style="height:56%"><b style="height:28%"></b></i></div></div><canvas id="pnl-chart"></canvas></div>
+                <div class="pnl-chart-wrap"><canvas id="pnl-chart"></canvas></div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 dash-kpi-hero dash-legacy">
                 <div class="kpi-hero-card" data-tone="good">
@@ -8080,7 +8056,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js?v=447e2b3ed4"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.11b73dc4fc.min.js"></script>
+<script src="/dist/rnp-module.00637d711d.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8193,7 +8169,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 })();
 </script>
 
-<script src="/dist/rnp-selection.c3f6d82ed4.min.js"></script>
+<script src="/dist/rnp-selection.dd136a5eca.min.js"></script>
 <script src="/dist/rnp-plan-fact.f99db3cd66.min.js"></script>
 <script src="/dist/wb-formulas.67b6ad4046.min.js"></script>
 <script src="/dist/evidence-report.040b9b65db.min.js"></script>
@@ -8228,17 +8204,17 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ff.d4d31e159a.min.js"></script>
 <script src="/dist/nr-hints.6004b3f51f.min.js"></script>
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
-<script src="/dist/nr-motion.aebacc9f52.min.js"></script>
+<script src="/dist/nr-motion.aebacc9f52.min.js"></script><script src="/dist/nr-anim.2df33a6c1c.min.js"></script><script src="/dist/nr-frame-snap.9d56abf73e.min.js"></script>
 <script src="/dist/nr-ui.5d4f6ab1b6.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
-<script src="/dist/nr-analytics.d117a3d31d.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.7506964471.min.js"></script><script src="/dist/nr-finrep.7647892247.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
+<script src="/dist/nr-analytics.d117a3d31d.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.f602cf114c.min.js"></script><script src="/dist/nr-finrep.7647892247.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
 <script src="/dist/rnp-prices.633277fbb7.min.js"></script>
 <script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.6336ad4283.min.js"></script>
 <script src="/dist/nr-nav.15952e07d5.min.js"></script>
 <script src="/dist/nr-tariffs.549e9b4694.min.js"></script>
-<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a03f40a71c.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
+<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a03f40a71c.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-fincards.731aa4a323.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
 <script src="/dist/nr-foot.37771b34d0.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -14361,7 +14337,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         const cv = document.getElementById('pnl-chart');
         if (cardEl && cv && typeof Chart !== 'undefined') {
             cardEl.hidden = false;
-            cardEl.querySelector('.pnl-ghost-bars')?.remove();
+            
             if (_pnlChart) { _pnlChart.destroy(); _pnlChart = null; }
             _pnlChart = window.NrMonoChart ? window.NrMonoChart(Chart, cv, days.map(x => Number(x.d.slice(8))), [
                 { label: 'Заказы', data: days.map(x => Math.round(x.orders)), kind: 'main' },

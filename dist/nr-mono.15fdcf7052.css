@@ -744,8 +744,6 @@ html body #tab-settings #nr-mcp-card.widget-card { border: 1px solid var(--text-
   html body #tab-settings .nrs-prof { grid-template-columns: 1fr; }
 }
 
-/* РНП: мягкая подсветка строки и столбца под курсором */
-html body .rnp-xh { position: absolute; z-index: 5; pointer-events: none; display: none; background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
 /* Страница и каркас приложения не прокручиваются вбок сами (фокус, выделение мышью, scrollIntoView): clip, а не hidden */
 html body .dashboard-app-shell, html body .main-rail, html body #tab-rnp, html body .rnp-workspace { overflow: clip !important; }
 
@@ -3077,14 +3075,13 @@ html body .rnp-sheet-table tr.rnp-section-hdr > td::before { content: ''; positi
 html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-fill { position: relative; z-index: 0; }
 html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-end { position: sticky; right: 0; z-index: 12; padding: 0 !important; }
 html body .rnp-sheet-table tr.rnp-section-hdr > td:first-child::before { border-radius: 8px 0 0 8px; }
-html body .rnp-sheet-table tr.rnp-section-hdr > td:last-child::before { border-radius: 0 8px 8px 0; }
-/* Один тон: плашки блоков и столбец «ИТОГ»; углы у каждого куска «ИТОГ» круглые */
+/* Один тон и одна цельная фигура: столбец «ИТОГ» идёт сплошь сверху вниз, плашки блоков входят в него без зазора и выемок; круглые только края всей фигуры (владелец, 25 декабря 2026) */
+html body .rnp-sheet-table tbody tr.rnp-section-hdr > td.rnp-section-end { border-top-color: var(--rnp-bar) !important; }
 html body .rnp-sheet-table { --rnp-bar: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); }
 html body .rnp-sheet-table tr :is(td.rnp-cell-period.rnp-data-col, th.rnp-period-total-th) { background: var(--surface-solid) !important; box-shadow: none; }
 html body .rnp-sheet-table :is(td.rnp-cell-period, th.rnp-period-total-th)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rnp-bar); }
 html body .rnp-sheet-table th.rnp-period-total-th::before { border-radius: 10px 10px 0 0; }
-html body .rnp-sheet-table tr.rnp-section-hdr + tr > td.rnp-cell-period::before { border-top-left-radius: 8px; border-top-right-radius: 8px; }
-html body .rnp-sheet-table tr:has(+ tr.rnp-section-hdr) > td.rnp-cell-period::before, html body .rnp-sheet-table tbody tr:last-child > td.rnp-cell-period::before { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+html body .rnp-sheet-table tbody tr:last-child > td:is(.rnp-cell-period, .rnp-section-end)::before { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
 html body .rnp-workspace .rnp-head-meta .rnp-meta-input::placeholder { font-size: 10px; letter-spacing: -.03em; }
 /* Ввод плана: тонкая круглая рамка, цифра того же размера, что соседние */
 html body .rnp-sheet-table tr.rnp-row-plan .rnp-cell-plan:focus-within { background: var(--surface-solid) !important; outline: 1.5px solid var(--text-primary); outline-offset: -1px; border-radius: 6px; }
@@ -4011,8 +4008,6 @@ html body [hidden] { display: none !important; }
 html body img.nr-img-bad { opacity: 0; }
 @media (max-width: 768px) {
   /* РНП: строка «Общий РНП · Сводка…» налезала на подписи; текст слева и обрезается многоточием */
-  html body .rnp-meta-row .rnp-meta-cell { text-align: left; padding: 0 8px; max-width: 0; }
-  html body .rnp-meta-row .rnp-meta-status { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
   /* РНП: «ИТОГ за период» обрезалось у края */
   html body .rnp-byart-total-th small { white-space: nowrap; font-size: 8px; letter-spacing: 0; }
   html body .rnp-byart th.rnp-byart-total-th { padding-left: 2px; padding-right: 2px; }
@@ -5029,7 +5024,6 @@ html body #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr > td.rnp-
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) svg, #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) canvas { display: none !important; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(td.rnp-section-fill, td.rnp-spark-col, tr.rnp-section-hdr td)::after { display: none !important; }
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td.rnp-spark-col > * { display: none !important; }
-#rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr.rnp-meta-row td, td.rnp-meta-cell)::after { display: none !important; }
 
 /* ПК: все страницы кроме дашборда стоят как РНП (владелец, 21 декабря 2026, «точно так же, высота и отступы по бокам»):
    название в одну строку без цепочки «Раздел › Подраздел» (шапка 66px), панель вкладок сразу под ней, по бокам 24px. */
@@ -5385,9 +5379,9 @@ html body .mk-no { font-weight: 700; color: var(--red); }
   html body .nt .mk-nt { grid-column: 2 / -1; grid-row: 3; font-size: 11px; }
 }
 
-/* ПК, дашборд: пока только график, «Быстрые разделы» и остатки (владелец, 23 декабря 2026). Вернуть остальные блоки: класс nr-dash-full на <html> или удалить этот блок */
+/* ПК, дашборд: финансовые карточки (#nr-fc), график, «Быстрые разделы» и остатки (владелец, 24 декабря 2026). Вернуть остальные блоки: класс nr-dash-full на <html> или удалить этот блок */
 @media (min-width: 769px) {
-  html:not(.nr-dash-full) body #tab-dashboard > :not(.nr-obrow):not(.dash-charts):not(.ff-row), html:not(.nr-dash-full):not(.nr-pin-stock) body #tab-dashboard > .ff-row,
+  html:not(.nr-dash-full) body #tab-dashboard > :not(#nr-fc):not(.nr-obrow):not(.dash-charts):not(.ff-row), html:not(.nr-dash-full):not(.nr-pin-stock) body #tab-dashboard > .ff-row,
   html:not(.nr-dash-full) body #tab-dashboard > .ff-row > :not(#nrdb-stock), html:not(.nr-dash-full) body #tab-dashboard #dashboard-top-margin-card { display: none !important; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts > .chart-box { min-height: 236px; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts { grid-template-columns: minmax(0, 1fr) !important; }
@@ -5564,3 +5558,34 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--xl { font-s
   html body #adv-view-ads .ads-hq-kpi-label { white-space: nowrap; font-size: 9px !important; letter-spacing: 0 !important; }
 }
 @media (min-width: 769px) and (max-width: 1240px) { html body .rnp-head-wide { overflow-x: auto !important; scrollbar-width: none; } }
+
+/* ───────── Лёгкие анимации (владелец, 24 декабря 2026; скрипт nr-anim.js) ─────────
+   Только opacity, translate и scale, до 260 мс. Фон окна проявляется здесь, само окно всплывает по событию nra-fade. */
+@keyframes nra-fade { from { opacity: 0; } }
+html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal.is-open, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, .nrlg-ov, [data-nr-blur]) { animation: nra-fade .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { html body [data-nr-blur] { animation: none; } }
+
+/* ПК, дашборд: крупные финансовые карточки (nr-fincards.js, владелец, 24 декабря 2026). Высоты фиксированы, данные каркас не двигают */
+html body #nr-fc { display: none; }
+@media (min-width: 769px) {
+  html body #nr-fc:not([hidden]) { display: grid; position: relative; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin-bottom: 16px; }
+  html body #nr-fc .fc-c { box-sizing: border-box; min-width: 0; height: 178px; padding: 18px 20px 14px; border: 1px solid var(--border-strong); border-radius: 26px; background: var(--surface-solid, #fff); color: var(--text-primary); overflow: hidden; font-variant-numeric: tabular-nums; }
+  html body #nr-fc .fc-m { height: 108px; }
+  html body #nr-fc .fc-t { font-size: 12.5px; line-height: 16px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html body #nr-fc .fc-v { display: flex; align-items: center; gap: 10px; height: 40px; margin-top: 8px; white-space: nowrap; }
+  html body #nr-fc .fc-v > b { font-size: clamp(22px, 1.95vw, 34px); line-height: 1.1; font-weight: 900; letter-spacing: -.04em; }
+  html body #nr-fc .fc-m .fc-v { height: 30px; margin-top: 6px; }
+  html body #nr-fc .fc-m .fc-v > b { font-size: 24px; }
+  html body #nr-fc .fc-v > em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+  html body #nr-fc .fc-v.pos > em { color: var(--green); } html body #nr-fc .fc-v.neg > :is(b, em) { color: var(--red); }
+  html body #nr-fc .fc-b { display: flex; gap: 2px; height: 5px; margin: 12px 0 8px; border-radius: 9px; overflow: hidden; background: var(--mono-4); }
+  html body #nr-fc .fc-b > i { min-width: 0; border-radius: 9px; }
+  html body #nr-fc .fc-r { display: flex; align-items: center; gap: 7px; height: 27px; font-size: 12px; font-weight: 700; }
+  html body #nr-fc .fc-r + .fc-r { border-top: 1px solid var(--border); }
+  html body #nr-fc .fc-r > span { flex: 1; min-width: 0; } html body #nr-fc .fc-r > b { font-weight: 800; }
+  html body #nr-fc .fc-d { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+  html body #nr-fc .fc-s { display: flex; gap: 14px; height: 18px; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+  html body #nr-fc .fc-s > span { display: inline-flex; align-items: center; gap: 5px; }
+  html body #nr-fc.fc-stale .fc-c > div:last-child { opacity: .5; }
+}
+@media (min-width: 769px) and (max-width: 1100px) { html body #nr-fc:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
