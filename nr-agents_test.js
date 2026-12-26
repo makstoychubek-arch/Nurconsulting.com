@@ -1,0 +1,11 @@
+const assert = require('assert');
+const A = require('./nr-agents.js');
+const F = [{ feature: 'reviews', enabled: true }, { feature: 'ads', enabled: false }, { feature: 'sync', enabled: true, paused_until: '2026-12-25T10:00:00Z' }];
+assert.deepStrictEqual(F.map(A.isOn), [true, false, false]);
+let l = A.patch(F, 'ads', { enabled: true }); assert.deepStrictEqual(l.map(A.isOn), [true, true, false]); assert.strictEqual(F[1].enabled, false, 'прежний список цел: его возвращаем при ошибке');
+assert.deepStrictEqual(A.patch(F, 'all', { enabled: false }).map(A.isOn), [false, false, false]);
+assert.ok(/^Пауза до/.test(A.line(A.patch(F, 'reviews', { enabled: true, paused_until: '2026-12-25T10:00:00Z' })[0]).t));
+assert.deepStrictEqual(A.line({ enabled: true, blockers: [{ text: 'Нет токена' }], last_run_at: '2026-12-25T10:00:00Z' }), { t: 'Нет токена', k: 'bad' });
+assert.strictEqual(A.line({ enabled: false, blockers: [{ text: 'x' }] }).t, 'Выключено');
+assert.deepStrictEqual(A.toggleMute(['ads'], 'fbs'), ['ads', 'fbs']); assert.deepStrictEqual(A.toggleMute(['ads'], 'ads'), []);
+console.log('nr-agents: все проверки прошли');
