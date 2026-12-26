@@ -16,6 +16,8 @@ const tables = {
         assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('fly-tools')).display === 'none'), 'выезжающего меню нет');
         assert.strictEqual(await page.$$eval('.tab-content.active .nrp-bar[data-nrp-bar="tools"]', (b) => b.length), 1, 'ровно один переключатель сверху');
         await page.click('.tab-content.active .nrp-bar[data-nrp-bar="tools"] .nrp-b:nth-child(2)');
+        await page.waitForSelector('#tab-phone-reviews.active');
+        await page.click('.tab-content.active .nrp-bar[data-nrp-bar="tools"] .nrp-b:nth-child(3)');
         await page.waitForSelector('#tab-agents.active');
         assert.strictEqual(await page.$$eval('.tab-content.active .nrp-bar, .tab-content.active .an2-pill', (b) => b.length), 1, 'на «Агентах» один переключатель');
         await page.screenshot({ path: '/tmp/nr-tools.png' });

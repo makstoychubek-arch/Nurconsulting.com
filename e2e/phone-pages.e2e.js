@@ -36,7 +36,7 @@ const dayAgo = (n) => new Date(Date.now() + 6 * 36e5 - n * 864e5).toISOString().
         await page.click('#nr-tiles [data-nmd="go:phone-fines"]');
         await page.waitForSelector('#tab-phone-fines.active #pp-fines .pp-it', { timeout: 8000 });
         const t = await page.$eval('#page-title', (e) => e.textContent.trim());
-        assert.strictEqual(t, 'Штрафы', 'заголовок: ' + t);
+        assert.strictEqual(t, 'Логистика – Штрафы', 'заголовок: ' + t);
         const active = await page.$$eval('.tab-content.active', (a) => a.map((x) => x.id));
         assert.deepStrictEqual(active, ['tab-phone-fines'], 'одна вкладка: ' + active);
         const f = await page.evaluate(() => ({ items: document.querySelectorAll('#pp-fines .pp-it').length, fresh: document.querySelectorAll('#pp-fines .pp-it.pp-new').length, mp: getComputedStyle(document.querySelector('.nr-mp')).display }));
@@ -54,7 +54,7 @@ const dayAgo = (n) => new Date(Date.now() + 6 * 36e5 - n * 864e5).toISOString().
         await page.click('#nr-tiles [data-nmd="go:phone-reviews"]');
         await page.waitForSelector('#tab-phone-reviews.active #pp-reviews .pp-rv', { timeout: 8000 });
         const r = await page.evaluate(() => ({ title: document.querySelector('#page-title').textContent.trim(), reply: !!document.querySelector('#pp-reviews .pp-rep') }));
-        assert.strictEqual(r.title, 'Отзывы'); assert.ok(r.reply, 'ответ Акылай виден');
+        assert.strictEqual(r.title, 'Инструменты – Отзывы'); assert.ok(r.reply, 'ответ Акылай виден');
         await page.click('#pp-reviews [data-pp="rtab:que"]');
         const q = await page.$$eval('#pp-reviews .pp-rv', (a) => a.length);
         assert.strictEqual(q, 1, 'вопросы');

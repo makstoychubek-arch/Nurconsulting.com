@@ -532,6 +532,12 @@
         if (last) sc.scrollLeft = Math.max(0, last.offsetLeft + last.offsetWidth - sc.clientWidth);
     }
 
+    /** Телефон: ряд недель прокручен так, чтобы выбранная кнопка была видна по центру. */
+    function showChip() {
+        var on = pageHost && pageHost.querySelector('.pf-pg.is-on'), row = on && on.parentElement;
+        if (row && row.scrollWidth > row.clientWidth) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.offsetWidth) / 2;
+    }
+
     var pageHost = null;
     function open(opts) {
         if (typeof document === 'undefined') return build(opts);
@@ -547,6 +553,7 @@
             if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model)); }
             else if (pc && (px || py)) { pc.scrollLeft = px; pc.scrollTop = py; }
             bindAxisLock(pc);
+            showChip();
             return model;
         }
         var overlay = ensureOverlay();

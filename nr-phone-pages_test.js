@@ -33,3 +33,11 @@ assert.strictEqual(P.initialSeen(fines, '2026-12-05').length, 0, 'первый �
 assert.strictEqual(P.initialSeen(fines, '2026-12-20').length, 2, 'старше трёх дней считается показанным');
 assert.strictEqual(P.fmt(1234567.4), '1 234 567');
 console.log('nr-phone-pages: все проверки прошли');
+// Разбор штрафов и сводка по отзывам
+{
+    const P = require('./nr-phone-pages.js'), a = require('assert');
+    a.deepStrictEqual(P.topBy([{ mp: 'wb', title: 'A', amt: 5 }, { mp: 'wb', title: 'B', amt: 9 }, { mp: 'wb', title: 'A', amt: 6 }, { mp: 'oz', title: 'A', amt: 1 }], (i) => i.title).map((x) => [x.mp, x.t, x.amt]), [['wb', 'A', 11], ['wb', 'B', 9], ['oz', 'A', 1]], 'площадки не складываются');
+    const s = P.revStats([{ rating: 5, status: 'published' }, { rating: 2, status: 'pending', reply_text: 'x' }, { rating: 0, status: 'none' }]);
+    a.deepStrictEqual([s.n, s.avg, s.sent, s.wait, s.none], [2, 3.5, 1, 1, 1]);
+    a.deepStrictEqual([1, 3, 5, 11, 21].map((n) => P.plural(n, ['штраф', 'штрафа', 'штрафов'])), ['1 штраф', '3 штрафа', '5 штрафов', '11 штрафов', '21 штраф']);
+}
