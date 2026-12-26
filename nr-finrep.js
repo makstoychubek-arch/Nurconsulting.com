@@ -84,12 +84,12 @@
     // База без новых граф: статью и контрагента кладём в комментарий, запись не теряем
     function plain(x) { return { d: x.d, d_to: x.d_to, cat: x.cat, nm_id: x.nm_id, amount: x.amount, note: [x.item, x.who, x.note].filter(Boolean).join(' · ') }; }
     // Расходы нужны и отчёту, и РНП, и дашборду, и «Логистике → Расходы»: один общий запрос
-    function loadExpenses(cab) {   // внесённое или удалённое, пока ответ шёл, старым ответом не затираем
-        useCab(cab); if (S.loadE || !sb()) return S.loadE || Promise.resolve();
+    function loadExpenses(cab, fresh) {   // внесённое или удалённое, пока ответ шёл, старым ответом не затираем
+        useCab(cab); if (fresh && S.loadE && S.loadE.done) S.loadE = null; if (S.loadE || !sb()) return S.loadE || Promise.resolve();
         var my = S.token, t0 = Date.now();
         S.loadE = pageAll(function () { return sb().from('fin_expenses').select('*').eq('cabinet_id', cab).order('d').order('id'); }).then(function (l) {   // «*»: графы item, who, rub, rate есть не во всех копиях базы
             if (my !== S.token) return; var ids = {}; l = l.map(slim).filter(function (e) { ids[e.id] = 1; return !S.gone[e.id]; });
-            var n = l.concat(S.e.filter(function (e) { return !ids[e.id] && (e.tmp || e.at >= t0); })), was = JSON.stringify(S.e); S.e = n; if (JSON.stringify(n) !== was) { remember(); changed(); }
+            var n = l.concat(S.e.filter(function (e) { return !ids[e.id] && (e.tmp || e.at >= t0); })), was = JSON.stringify(S.e); S.e = n; if (S.loadE) S.loadE.done = true; if (JSON.stringify(n) !== was) { remember(); changed(); }
         });
         S.loadE.catch(function () { if (my === S.token) S.loadE = null; });
         return S.loadE;
