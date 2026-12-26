@@ -14,7 +14,7 @@ const tables = {
     rnp_articles: [{ id: 'a0', cabinet_id: CAB, nm_id: 1001, name: 'a', category: 'К', is_active: true, cost_price: 100, sort_order: 0 }],
     rnp_daily_data: Array.from({ length: 5 }, (_, d) => ({ cabinet_id: CAB, nm_id: 1001, date: day(d), orders_count: 10, orders_sum: 10000, sales_count: 10, sales_sum: 10000, realization: 10000, to_transfer: 7000, delivery_sum: 1000, storage_sum: 100, penalty_sum: 50, ad_spend: 200 })),
 };
-const LADDER = ['Реализация', 'Комиссия', 'Эквайринг', 'Логистика', 'Хранение', 'Приёмка и обработка', 'Штрафы', 'Прочие удержания', 'Реклама (РК)', 'Фулфилмент', 'Налог', 'Себестоимость', 'К выводу', 'Прибыль'];
+const LADDER = ['Реализация', 'Комиссия', 'Эквайринг', 'Логистика', 'Хранение', 'Приёмка и обработка', 'Штрафы', 'Прочие удержания', 'Списание рекламы', 'Фулфилмент', 'Налог', 'Себестоимость', 'К выводу', 'Прибыль'];
 
 const RPCS = { is_super_admin: true, rnp_cabinet_totals: Array.from({ length: 5 }, (_, d) => ({ d: day(d), realization: 10000, to_transfer: 7000, delivery: 1000, storage: 100, penalty: 50, deduction: 0, acceptance: 0, to_withdraw: 5000, ad_spend: 200, acquiring: 0, compensation: 0, additional: 0 })), rnp_cabinet_log_split: Array.from({ length: 5 }, (_, d) => ({ d: day(d), log_sale: 300, log_cancel_to: 400, log_cancel_from: 200, log_return: 50, log_other: 50 })) };
 
@@ -28,7 +28,7 @@ const RPCS = { is_super_admin: true, rnp_cabinet_totals: Array.from({ length: 5 
         await page.waitForFunction(() => [...document.querySelectorAll('#tab-rnp tr')].some((r) => /^Фулфилмент/.test((r.children[0] || {}).innerText || '')), null, { timeout: 15000 });
         const labels = () => page.evaluate(() => [...document.querySelectorAll('#tab-rnp table tr')].map((r) => ((r.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*[▸▾]$/, '')));
         const l = await labels();
-        assert.ok(l.indexOf('Реклама (РК)') < l.indexOf('Фулфилмент') && l.indexOf('Фулфилмент') < l.indexOf('Себестоимость'), 'Фулфилмент между рекламой и себестоимостью: ' + l.join(' | '));
+        assert.ok(l.indexOf('Списание рекламы') < l.indexOf('Фулфилмент') && l.indexOf('Фулфилмент') < l.indexOf('Себестоимость'), 'Фулфилмент между рекламой и себестоимостью: ' + l.join(' | '));
         await page.evaluate(() => RNP.toggleSplit('ff_sum')); await page.waitForTimeout(600);
         const rows = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp table tr')].map((r) => [...r.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim())).filter((c) => /^(Отправки|Хранение|Доп\. услуги)$/.test(c[0])));
         const names = rows.map((r) => r[0]);

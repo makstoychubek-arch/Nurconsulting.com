@@ -201,7 +201,8 @@ const RNP = (() => {
             { key: 'return_pct',         label: 'Процент возврата %',               type: 'pct',  src: 'auto',  hm: 'low' },
         ]},
         { id: 'ads', label: 'Показатели РК', color: '#8b5cf6', rows: [
-            // Расход рекламы живёт одной строкой «Реклама (РК)» в «Всех расходах» и раскрывается по видам (макет от владельца, 26 ноября 2026)
+            // Дневной расход кампаний стоит здесь и в прибыль не идёт; из прибыли вычитается «Списание рекламы» в день, когда деньги удержал WB (владелец, 26 декабря 2026)
+            { key: 'ad_spend',           label: 'Расход',                           type: 'som',  src: 'promo', hm: 'cost' },
             { key: 'plan_ad_spend',      label: 'План расхода',                    type: 'som',  src: 'manual', isPlan: true },
             { key: 'ad_impressions',     label: 'Показы',                           type: 'int',  src: 'promo' },
             { key: 'ad_clicks',          label: 'Клики',                            type: 'int',  src: 'promo' },
@@ -234,7 +235,7 @@ const RNP = (() => {
             { key: 'acceptance_sum',     label: 'Приёмка и обработка',              type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'penalty_sum',        label: 'Штрафы',                           type: 'som',  src: 'auto',  hm: 'cost' },
             { key: 'other_disp',         label: 'Прочие удержания',                 type: 'som',  src: 'auto',  cabinetOnly: true },
-            { key: 'ad_charged',         label: 'Реклама (РК)',                     type: 'som',  src: 'promo', hm: 'cost' },
+            { key: 'ad_charged',         label: 'Списание рекламы',                 type: 'som',  src: 'promo' },
             { key: 'ff_sum',             label: 'Фулфилмент',                       type: 'som',  src: 'calc',  hm: 'cost' },
             { key: 'tax_sum',            label: 'Налог',                            type: 'som',  src: 'calc',  hm: 'cost' },
             { key: 'net_payout',         label: 'К выводу',                         type: 'som',  src: 'calc',  bold: true, big: true },
@@ -3537,8 +3538,8 @@ const RNP = (() => {
         ad_cpo: ['CPO', 'Средняя стоимость одного заказа с рекламы: расход всех РК ÷ заказы с РК, сом. Если РК не запускалась — 0.'],
         ad_cpm: ['CPM', 'Средняя стоимость 1 000 показов: расход РК ÷ показы РК × 1000, сом.'],
         ad_roas: ['ROAS', 'Сумма заказов с рекламы ÷ расход РК. Сумма берётся из статистики WB по РК.'],
-        ad_charged: ['Реклама (РК)', 'Расход рекламы за день. В «Общем»: WB удерживает рекламу одной суммой раз в неделю, мы раскладываем её по дням по расходу кампаний, сумма недели та же, что в отчёте WB. Текущая неделя до списания: расход кампаний. Дважды не вычитается.'],
-        ad_spend: ['Расход РК', 'Затраты на рекламу по артикулу из статистики продвижения WB, сом.'],
+        ad_charged: ['Списание рекламы', 'Сколько площадка удержала за рекламу в этот день. WB списывает раз в неделю, обычно в воскресенье (на стыке месяцев два раза), и прибыль уменьшается только в этот день. У артикула это его доля: по расходу его кампаний за ту же неделю. Дневной расход смотрите в «Показателях РК».'],
+        ad_spend: ['Расход', 'Расход рекламных кампаний за день из статистики продвижения, сом. На «К выводу» и прибыль не влияет: деньги вычитаются строкой «Списание рекламы».'],
         plan_ad_spend: ['Расход план', 'Вводится вручную.'],
         plan_drr: ['ДРР % план', 'Вводится вручную.'],
         drr_pct: ['ДРР %', 'Расход РК ÷ сумма заказов × 100.'],
@@ -6403,6 +6404,15 @@ const RNP = (() => {
         });
     }
 
+    /** Статистика кампаний за период, недели целиком (пн–вс): по ним делится недельное списание рекламы. Запрос один на всех. */
+    function _adRows(allDates) {
+        return _fetchAllRows('advertising_daily_stats', [
+            { op: 'eq', column: 'cabinet_id', value: _cab },
+            { op: 'gte', column: 'stat_date', value: _monday(allDates[0]) },
+            { op: 'lte', column: 'stat_date', value: _rngAdd(_monday(allDates[allDates.length - 1]), 6) },
+        ], 'campaign_id,stat_date,views,clicks,spend,orders,atbs,data');
+    }
+
     async function _mergeAdStatsFromDb(nmIds, cal, opts) {
         const allDates = _calAllDates(cal);
         if (!allDates.length || !nmIds.length || !_cab) return 0;
@@ -6410,11 +6420,7 @@ const RNP = (() => {
         const cab0 = _cab;
         let rows = [];
         try {
-            rows = await _fetchAllRows('advertising_daily_stats', [
-                { op: 'eq', column: 'cabinet_id', value: cab0 },
-                { op: 'gte', column: 'stat_date', value: allDates[0] },
-                { op: 'lte', column: 'stat_date', value: allDates[allDates.length - 1] },
-            ], 'campaign_id,stat_date,views,clicks,spend,orders,atbs,data');
+            rows = await _adRows(allDates);
         } catch (e) {
             console.warn('[RNP] advertising_daily_stats:', e.message);
             return 0;
@@ -6424,7 +6430,7 @@ const RNP = (() => {
         const outside = { views: 0, spend: 0, nms: new Set() };
         (rows || []).forEach(row => {
             const date = String(row.stat_date || '').split('T')[0];
-            if (!date) return;
+            if (!date || date < allDates[0] || date > allDates[allDates.length - 1]) return; // края недели нужны только для долей списания
             const nms = _adNmsFromDay(row.data);
             nms.forEach(n => {
                 const nm = _adNmId(n);
@@ -6697,11 +6703,7 @@ const RNP = (() => {
                 { op: 'gte', column: 'date', value: allDates[0] },
                 { op: 'lte', column: 'date', value: allDates[allDates.length - 1] },
             ]).catch(() => {});
-            _fetchAllRows('advertising_daily_stats', [
-                ..._preDates,
-                { op: 'gte', column: 'stat_date', value: allDates[0] },
-                { op: 'lte', column: 'stat_date', value: allDates[allDates.length - 1] },
-            ], 'campaign_id,stat_date,views,clicks,spend,orders,atbs,data').catch(() => {});
+            _adRows(allDates).catch(() => {});
             _warmMerges(nmIds, allDates[0], allDates[allDates.length - 1]);
         }
 
@@ -7279,26 +7281,44 @@ const RNP = (() => {
 
     function _cabinetDayDerived(active, date) {
         const today = _wbTodayStr();
-        const parts = active.map(a => {
+        const derive = (list) => list.map(a => {
             const raw = _dataCache[a.nm_id]?.[date] || (date > today ? null : {
                 date, orders_count: 0, orders_sum: 0, sales_count: 0, sales_sum: 0,
                 impressions: 0, clicks: 0, ad_impressions: 0, ad_clicks: 0, ad_spend: 0,
             });
             return _derive(raw, a);
         }).filter(Boolean);
-        const m = _mergeDerivedMetrics(parts);
-        // Ozon: итогов кабинета из финотчёта WB нет, «К выводу» и комиссия считаются из строк Ozon (к перечислению и реализации).
-        if (_mp() === 'ozon' && m) { const b = _ozBal[date]; m.ozon_balance = b ? (b.rc != null ? b.rc : b.c) : null; m.ozon_payout = _ozPay[date] != null ? _ozPay[date] : null; }
-        if (_mp() === 'ozon' && m && !_cabTotals[date]) {
-            m.to_withdraw = (Number(m.to_transfer) || 0) - (Number(m.delivery_sum) || 0) - (Number(m.storage_sum) || 0) - (Number(m.penalty_sum) || 0) - (Number(m.ad_spend) || 0);
-            m.wb_commission = Math.max(0, (Number(m.realization) || 0) - (Number(m.to_transfer) || 0));
-            _ozCommAfter(m);
-            const comp = (Number(m.comp_pts) || 0) + (Number(m.comp_adj) || 0);
-            m.other_net_sum = Number(m.deduction_sum) || 0; // удержания по позициям отчёта Ozon: баллы и комиссионные пары сюда не входят
-            m.ded_other = m.other_net_sum;
-            m.other_disp = m.other_net_sum;
+        const mp = _mp(), t = _cabTotals[date];
+        if (mp === 'ozon') {
+            const m = _mergeDerivedMetrics(derive(active));
+            if (!m) return m;
+            const b = _ozBal[date]; m.ozon_balance = b ? (b.rc != null ? b.rc : b.c) : null; m.ozon_payout = _ozPay[date] != null ? _ozPay[date] : null;
+            return t && !_activeGroup ? _applyCabinetTotals(m, t, date) : _ozCabinetDay(m);
         }
-        return _activeGroup ? m : _applyCabinetTotals(m, _cabTotals[date], date);
+        if (_activeGroup) return _mergeDerivedMetrics(derive(active));
+        const oz = mp === 'wb' ? [] : active.filter(a => Number(a.nm_id) >= 8e9);
+        if (!oz.length || !t) return _applyCabinetTotals(_mergeDerivedMetrics(derive(active)), t, date);
+        // «Вместе»: итоги финотчёта есть только у WB, поэтому каждая площадка считается отдельно и складывается.
+        // Раньше из реализации одного WB вычиталась себестоимость обеих площадок.
+        const w = _applyCabinetTotals(_mergeDerivedMetrics(derive(active.filter(a => Number(a.nm_id) < 8e9))), t, date);
+        const o = _ozCabinetDay(_mergeDerivedMetrics(derive(oz)));
+        if (!w || !o) return w || o;
+        o.comm_base = o.realization; o.comm_true = o.wb_commission;
+        const m = _mergeDerivedMetrics([w, o]);
+        m.wb_balance = w.wb_balance; m.wb_for_withdraw = w.wb_for_withdraw;
+        return m;
+    }
+
+    // Ozon: итогов кабинета из финотчёта WB нет, «К выводу» и комиссия считаются из строк Ozon (к перечислению и реализации).
+    function _ozCabinetDay(m) {
+        if (!m) return m;
+        m.to_withdraw = (Number(m.to_transfer) || 0) - (Number(m.delivery_sum) || 0) - (Number(m.storage_sum) || 0) - (Number(m.penalty_sum) || 0) - (Number(m.ad_spend) || 0);
+        m.wb_commission = Math.max(0, (Number(m.realization) || 0) - (Number(m.to_transfer) || 0));
+        _ozCommAfter(m);
+        m.other_net_sum = Number(m.deduction_sum) || 0; // удержания по позициям отчёта Ozon: баллы и комиссионные пары сюда не входят
+        m.ded_other = m.other_net_sum;
+        m.other_disp = m.other_net_sum;
+        return m;
     }
 
     // «Общий» = весь кабинет, а не сумма включённых в РНП товаров: берём итоги дня из финотчёта WB и рекламы кабинета.
@@ -7330,10 +7350,9 @@ const RNP = (() => {
         m.compensation_sum = n(t.compensation);
         m.additional_sum = n(t.additional);
         m.wb_commission = Math.max(0, m.realization - m.acquiring_sum - (m.to_transfer - m.compensation_sum));
-        // Реклама в «К выводу» = то, что WB реально удержал («WB Продвижение») за неделю, разложенное по дням; в «Прочие» она не входит
-        const advLump = n(t.ded_adv); // недельное списание одной суммой: в день не ставим, вместо него доля дня (_spreadAdv)
-        m.ad_charged = t.adv_day != null ? n(t.adv_day) : advLump;
-        m.other_net_sum = m.deduction_sum - advLump - m.additional_sum - m.compensation_sum; // расход со знаком «плюс», как остальные строки; эквайринг отдельной строкой
+        // Реклама в «К выводу» = то, что WB удержал в этот день («WB Продвижение»); в «Прочие» она не входит
+        m.ad_charged = n(t.ded_adv);
+        m.other_net_sum = m.deduction_sum - m.ad_charged - m.additional_sum - m.compensation_sum; // расход со знаком «плюс», как остальные строки; эквайринг отдельной строкой
         m.other_disp = m.other_net_sum + (Number(m.acceptance_sum) || 0); // «Прочие удержания» показывают и приёмку (она раскрывается внутри)
         m.ded_add = -(m.additional_sum + m.compensation_sum);
         m.comm_pct_real = _commPct(m);
@@ -7348,11 +7367,10 @@ const RNP = (() => {
         m.ad_cpc = m.ad_clicks > 0 ? m.ad_spend / m.ad_clicks : 0;
         m.ad_cpm = m.ad_impressions > 0 ? m.ad_spend / m.ad_impressions * 1000 : 0;
         m.ad_roas = m.ad_spend > 0 ? (m.ad_revenue || 0) / m.ad_spend : 0;
-        // Прибыль: реклама WB, списанная с баланса (в «Прочих удержаниях»), не вычитается второй раз — РК учтена расходом.
         m.ff_sum = (m.ff_ship || 0) + (m.ff_storage || 0) + (m.ff_extra || 0);
         m.tax_sum = _taxPct() / 100 * (m.realization || 0);
         // Как «Итого к оплате» WB: перечисление + доплаты − логистика − хранение − приёмка − штрафы − все удержания (в них и реклама), затем ФФ и налог
-        m.net_payout = m.to_transfer + m.additional_sum - m.delivery_sum - m.storage_sum - m.penalty_sum - m.acceptance_sum - (m.deduction_sum - advLump + m.ad_charged) - m.ff_sum - m.tax_sum;
+        m.net_payout = m.to_transfer + m.additional_sum - m.delivery_sum - m.storage_sum - m.penalty_sum - m.acceptance_sum - m.deduction_sum - m.ff_sum - m.tax_sum;
         m.profit = m.net_payout - (m.cost_price_val || 0) - otherCosts;
         m.profit_per_unit = m.sales_count > 0 ? m.profit / m.sales_count : 0;
         m.margin_pct = m.to_transfer > 0 ? m.profit / m.to_transfer * 100 : 0;
@@ -7432,24 +7450,27 @@ const RNP = (() => {
         }
     }
 
-    /** Реклама WB по дням. WB удерживает её одной суммой раз в неделю (обычно в воскресенье), поэтому списание раскладываем
-     *  по дням недели (пн–вс) по дневному расходу кампаний: сумма недели та же, что в финотчёте, второй раз ничего не вычитается.
-     *  Неделя ещё не закрыта: стоит дневной расход кампаний. Статистики почти нет: списание делим поровну.
-     *  rows: { 'ГГГГ-ММ-ДД': { ad_spend, ded_adv } }, результат в поле adv_day. */
-    function _spreadAdv(rows, today) {
-        const n = (v) => Number(v) || 0, weeks = {};
-        const add = (d, k) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
-        const monday = (d) => add(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
-        Object.keys(rows).forEach(d => { const w = monday(d); (weeks[w] = weeks[w] || []).push(d); });
-        Object.keys(weeks).forEach(w => {
-            const days = weeks[w], sun = add(w, 6);
-            const adv = days.reduce((a, d) => a + n(rows[d].ded_adv), 0), spend = days.reduce((a, d) => a + n(rows[d].ad_spend), 0);
-            const closed = n(rows[sun] && rows[sun].ded_adv) > 0 || (adv > 0 && today > add(w, 9)); // деньги WB приходят на день-два позже
-            if (!closed && spend >= adv) { days.forEach(d => { rows[d].adv_day = n(rows[d].ad_spend); }); return; }
-            const bySpend = spend >= adv / 2 && spend > 0;
-            days.forEach(d => { rows[d].adv_day = bySpend ? adv * n(rows[d].ad_spend) / spend : adv / days.length; });
+    const _monday = (d) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); };
+
+    /** Списание рекламы WB по артикулам. WB удерживает рекламу одной суммой за неделю и не говорит, за какой товар,
+     *  поэтому сумма дня делится по расходу кампаний за ту же неделю (пн–вс): доли складываются ровно в списание.
+     *  totals: { 'ГГГГ-ММ-ДД': { ded_adv } }, stats: [{ d, nm, spend }]; результат в поле adv_nm дня списания.
+     *  Статистики за неделю почти нет: не угадываем, сумма остаётся только в «Общем». */
+    function _splitAdv(totals, stats) {
+        const n = (v) => Number(v) || 0, weeks = {}, charged = {};
+        const days = Object.keys(totals).filter(d => n(totals[d].ded_adv) !== 0);
+        days.forEach(d => { const w = _monday(d); charged[w] = (charged[w] || 0) + n(totals[d].ded_adv); });
+        stats.forEach(x => {
+            const w = _monday(x.d); if (!(w in charged) || !(n(x.spend) > 0)) return;
+            const k = weeks[w] = weeks[w] || { sum: 0, by: {} };
+            k.sum += n(x.spend); k.by[x.nm] = (k.by[x.nm] || 0) + n(x.spend);
         });
-        return rows;
+        days.forEach(d => {
+            const w = _monday(d), k = weeks[w], out = {};
+            if (k && k.sum >= charged[w] / 2) Object.keys(k.by).forEach(nm => { out[nm] = n(totals[d].ded_adv) * k.by[nm] / k.sum; });
+            totals[d].adv_nm = out;
+        });
+        return totals;
     }
 
     async function _loadCabinetTotals(cal) {
@@ -7459,14 +7480,11 @@ const RNP = (() => {
         const cab0 = _cab, fresh = {};
         const allDates = _calAllDates(cal);
         if (!allDates.length) return;
-        // Недели целиком (пн–вс): иначе недельное списание рекламы легло бы на обрезанную неделю
-        const wkEdge = (d, sun) => { const x = new Date(d + 'T00:00:00Z'), k = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() + (sun ? 6 - k : -k)); return x.toISOString().slice(0, 10); };
-        const wFrom = wkEdge(allDates[0], false), wTo = wkEdge(allDates[allDates.length - 1], true);
         // Все запросы уходят сразу (раньше шли один за другим), разбираем по порядку: подстроки ложатся на готовые итоги.
         const dFrom = allDates[0], dTo = allDates[allDates.length - 1], ids = _rnpVisibleArticles().map(a => Number(a.nm_id));
         const go = (q) => Promise.resolve(q).catch(error => ({ data: null, error }));
         const rpc = (fn, f, t) => go(_db.rpc(fn, { p_cabinet: _cab, p_from: f, p_to: t, p_nm_ids: ids }));
-        const totQ = rpc('rnp_cabinet_totals', wFrom, wTo), splitQ = rpc('rnp_cabinet_fin_split', wFrom, wTo);
+        const totQ = rpc('rnp_cabinet_totals', dFrom, dTo), splitQ = rpc('rnp_cabinet_fin_split', dFrom, dTo), adQ = _adRows(allDates).catch(() => []);
         const commQ = rpc('rnp_cabinet_comm', dFrom, dTo), logQ = rpc('rnp_cabinet_log_split', dFrom, dTo);
         const ffQ = go(_db.from('ff_settings').select('rnp_show_ff').eq('cabinet_id', _cab).maybeSingle());
         const ledQ = go(_db.from('ff_ledger').select('kind,title,amount,entry_date').eq('cabinet_id', _cab).neq('kind', 'payment').gte('entry_date', dFrom).lte('entry_date', dTo).range(0, 999));
@@ -7485,11 +7503,12 @@ const RNP = (() => {
                 const k = String(r.d).split('T')[0];
                 if (fresh[k]) Object.assign(fresh[k], r, { d: fresh[k].d });
             });
-            _spreadAdv(fresh, _wbTodayStr());
+            if (Object.values(fresh).some(x => Number(x.ded_adv))) {
+                _splitAdv(fresh, (await adQ).flatMap(x => _adNmsFromDay(x.data).map(k => ({ d: String(x.stat_date).slice(0, 10), nm: _adNmId(k), spend: k.sum || k.spend })).filter(k => k.nm)));
+            }
         } catch (e) {
             console.warn('[RNP] rnp_cabinet_fin_split:', e.message || e);
         }
-        { const inCal = new Set(allDates); Object.keys(fresh).forEach(k => { if (!inCal.has(k)) delete fresh[k]; }); }
         // Доп. услуги ФФ из журнала (ff_ledger): без артикула, только в «Общем». Запись с периодом «[с..по]» делится по дням поровну.
         try {
             const [st, lr] = await Promise.all([ffQ, ledQ]);
@@ -7736,7 +7755,6 @@ const RNP = (() => {
         const netUnits = units - (d.returns_count || 0); // со знаком: возврат в день без продаж возвращает себестоимость
         const totalCost = netUnits * cost;
         const otherCosts = netUnits * otherCostsUnitSom;
-        const adSpend  = (d.ad_spend || 0); // расход РК WB для кабинетов КР уже в сомах
         d.cost_price_val  = totalCost; // Себестоимость = (продажи − возвраты), шт × себест. за ед.
         // Фулфилмент (отправки + хранение ФФ) и налог (процент от реализации) идут расходами до себестоимости; прибыль = К выводу.
         _logDerived(d);
@@ -7748,7 +7766,8 @@ const RNP = (() => {
         _ozCommAfter(d);
         d.ff_sum          = (d.ff_ship || 0) + (d.ff_storage || 0);
         d.tax_sum         = _taxPct() / 100 * ((d.realization || 0) * er);
-        d.ad_charged      = d.ad_charged != null ? Number(d.ad_charged) || 0 : (d.ad_spend || 0); // WB-артикул: статистика кампаний; Ozon: списания Ozon, разложенные по дням
+        // Ozon отдаёт списания по дням сам; у WB это доля артикула в недельном списании (_splitAdv), дневной расход кампаний сюда не идёт
+        d.ad_charged      = Number(d.ad_charged != null ? d.ad_charged : ((_cabTotals[d.date] || {}).adv_nm || {})[Number(art && art.nm_id) || Number(d.nm_id)]) || 0;
         if (_mp() === 'ozon') {
             const adSum = (Number(d.ad_spend_order) || 0) + (Number(d.ad_spend_click) || 0) + (Number(d.ad_spend_site) || 0);
             const adK = adSum > 0 ? (d.ad_charged || 0) / adSum : 0;
@@ -10089,7 +10108,7 @@ const RNP = (() => {
     function _adEffK(d) {
         const spend = Number(d.ad_spend) || 0;
         if (spend < AD_MIN_SPEND) return null;
-        const before = (Number(d.profit) || 0) + spend;
+        const before = (Number(d.profit) || 0) + (Number(d.ad_charged) || 0);
         const r = before > 0 ? spend / before : 9;
         const k = r <= 0.35 ? 1 : r >= 0.9 ? -1 : 1 - ((r - 0.35) / 0.55) * 2;
         return { k, a: Math.min(1, Math.abs(k)) * 0.6 };
