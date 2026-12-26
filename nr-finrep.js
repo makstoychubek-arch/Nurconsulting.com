@@ -18,17 +18,13 @@
     function add(a, b) { return a.map(function (x, i) { return x + (b[i] || 0); }); }
     function zero() { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
     function taxRate(d) { return d < '2027-01-01' ? 0.02 : 0.0075; }
-    /** Дни недели a..b. Рекламу WB удерживает одной суммой за неделю: раскладываем её по дневному расходу кампаний, сумма недели не меняется.
-     *  Неделя ещё не списана: берём дневной расход кампаний. */
+    /** Дни недели a..b. Реклама стоит в тот день, когда её удержал WB (раз в неделю), дневной расход кампаний сюда не идёт. */
     function weekDays(a, b, by, sales, today) {
-        var out = [], adv = 0, sp = 0;
+        var out = [];
         for (var d = a; d <= b && d <= today; d = shift(d, 1)) {
             var r = by[d] || {}, t = r.t || {}, s = sales[d] || [0, 0];
-            adv += num(r.adv); sp += num(t.ad_spend);
-            out.push({ a: d, b: d, sp: num(t.ad_spend), v: [num(s[0]), num(t.realization), num(t.to_transfer), num(t.delivery), num(t.storage), num(t.acceptance), num(t.penalty), num(t.deduction) - num(r.adv), num(r.c), num(s[1]), num(t.deduction) - num(r.adv)] });
+            out.push({ a: d, b: d, v: [num(s[0]), num(t.realization), num(t.to_transfer), num(t.delivery), num(t.storage), num(t.acceptance), num(t.penalty), num(t.deduction), num(r.c), num(s[1]), num(t.deduction) - num(r.adv)] });
         }
-        var open = adv === 0 && shift(b, 3) >= today;
-        out.forEach(function (x) { x.v[7] += open ? x.sp : sp > adv * 0.5 ? adv * x.sp / sp : adv / out.length; delete x.sp; });
         return out;
     }
     /** Все недели: перенесённые готовыми, затем собранные из дней. Возвращает {w: недели, d: дни}. */
@@ -109,7 +105,7 @@
             pageAll(function () { return sb().from('rnp_articles').select('nm_id,name').eq('cabinet_id', cab).eq('is_active', true).order('nm_id'); })
         ]).then(function (r) {
             if (my !== S.token) return;
-            var d = {}, s = {}, K = ['realization', 'to_transfer', 'delivery', 'storage', 'acceptance', 'penalty', 'deduction', 'ad_spend'];
+            var d = {}, s = {}, K = ['realization', 'to_transfer', 'delivery', 'storage', 'acceptance', 'penalty', 'deduction'];
             r[1].forEach(function (x) { var t = {}; K.forEach(function (k) { if (x.tot && num(x.tot[k])) t[k] = num(x.tot[k]); }); d[String(x.d).slice(0, 10)] = { c: num(x.cost_wb), adv: num(x.adv), t: t }; });
             r[2].forEach(function (x) { s[String(x.d).slice(0, 10)] = [num(x.base), num(x.qty)]; });
             S.arts = r[4].filter(function (a) { return a.nm_id > 0; }).map(function (a) { return [a.nm_id, a.name || String(a.nm_id)]; }).sort(function (x, y) { return String(x[1]).localeCompare(String(y[1]), 'ru'); });
