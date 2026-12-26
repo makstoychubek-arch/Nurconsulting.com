@@ -1694,6 +1694,14 @@ html body .ps-save + .ps-back { margin-left: 10px !important; }
 html body .ps-block { margin: 0 0 22px; border: 1px solid var(--text-primary); border-radius: 26px; padding: 16px; background: var(--bg, #fff); }
 html body .ps-block .ps-scroll { border: 0; border-top: 1px solid var(--text-primary); border-radius: 0; max-height: none; margin-top: 12px; }
 html body .ps-bh2 { display: flex; align-items: center; gap: 8px; }
+html body .ps-bn { font-size: 15px; font-weight: 800; white-space: nowrap; }
+html body .ps-row { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; border: 0; background: none; color: var(--text-primary); font: inherit; font-size: 13px; padding: 0; cursor: pointer; text-align: left; }
+html body .ps-shut .ps-row { width: 100%; min-height: 28px; }
+html body .ps-shut .ps-bn { min-width: 230px; }
+html body .ps-shut .ps-row span { min-width: 120px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+html body .ps-shut .ps-row span b { color: var(--text-primary); }
+html body .ps-row i { margin-left: auto; font-style: normal; }
+html body .ps-block.ps-shut { padding: 10px 16px !important; margin-bottom: 8px !important; }
 html body .ps-pars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; margin-top: 12px; }
 html body .ps-par { display: grid; gap: 3px; }
 html body .ps-par span { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }

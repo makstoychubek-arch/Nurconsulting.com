@@ -235,6 +235,11 @@
         return any ? out : undefined;
     }
     function colTotal(c, weeks) { var t = 0; weeks.forEach(function (w) { t += num((c.qty || {})[w.start]); }); return t; }
+    // свой план заказов цвета на неделю (colors[].ord): доля недели берётся из него, а не из поставок; у всех пусто или нули: null
+    function ordShare(cols, ci, wk) {
+        var t = cols.reduce(function (n, c) { return n + num((c.ord || {})[wk]); }, 0);
+        return t > 0 ? num((cols[ci].ord || {})[wk]) / t : null;
+    }
     // «Блок цвета» как в «Шаблоне»: план заказов цвета = заказы блока × доля цвета (его поставки ÷ все поставки),
     // цена, ДРР и константы общие, поставки и остаток свои
     function colorBlock(b, ci, weeks) {
@@ -242,7 +247,7 @@
         var grand = tot.reduce(function (a, x) { return a + x; }, 0), share = grand ? tot[ci] / grand : 1 / Math.max(1, cols.length), data = {};
         weeks.forEach(function (w) {
             var x = (b.data || {})[w.start] || {}, d = {};
-            if (has(x.orders)) d.orders = num(x.orders) * share;
+            if (has(x.orders)) d.orders = num(x.orders) * (ordShare(cols, ci, w.start) ?? share);
             if (has(x.price)) d.price = x.price;
             if (has(x.drr)) d.drr = x.drr;
             if (has(x.giveSum)) d.giveSum = num(x.giveSum) * share;
@@ -528,11 +533,20 @@
         st.host.querySelectorAll('.ps-wtab').forEach(function (t) { GROUPS.forEach(function (g) { t.classList.toggle('hide-' + g[0], h.indexOf(g[0]) >= 0); }); });
         st.host.querySelectorAll('.ps-gt').forEach(function (b) { b.classList.toggle('is-on', h.indexOf(b.dataset.psGt) < 0); });
     }
+    // Модель (блок с title) закрыта строкой-итогом: 22 модели целиком это 97 тысяч узлов и 2 секунды на открытие
+    function rowHtml(b, weeks) {
+        var c = calcBlock(b, weeks), t = { orders: 0, sales: 0, pay: 0 };
+        var now = todayMsk(); // итог только по неделям впереди
+        c.forEach(function (x, i) { if (weeks[i].start <= now) return; t.orders += x.orders; t.sales += x.sales; t.pay += x.pay; });
+        var n = function (v, u) { return '<span><b>' + Math.round(v).toLocaleString('ru') + '</b> ' + u + '</span>'; };
+        return '<section class="ps-block ps-shut" data-blk="' + b.id + '"><button type="button" class="ps-row" data-ps-open="' + b.id + '" aria-expanded="false"><b class="ps-bn">' + esc(b.title) + '</b>' + n(t.orders, 'заказов впереди') + n(t.sales, 'продаж') + n(t.pay, 'сом к перечислению') + '<i aria-hidden="true">▾</i></button></section>';
+    }
     function blockHtml(b, weeks, spans) {
+        if (b.title && !(st.openB || {})[b.id]) return rowHtml(b, weeks);
         var calc = calcBlock(b, weeks, factsOf(b, st.facts));
         var opts = '<option value="">Выберите артикул</option>' + st.articles.map(function (a) { return '<option value="' + a.nm_id + '"' + (String(a.nm_id) === String(b.nm) ? ' selected' : '') + '>' + esc(a.name) + ' · ' + a.nm_id + '</option>'; }).join('');
         var keys = COLS.map(function (c) { return c.k; });
-        return '<section class="ps-block" data-blk="' + b.id + '"><div class="ps-bh2"><select class="ps-art" data-ps-art="' + b.id + '">' + opts + '</select>' +
+        return '<section class="ps-block" data-blk="' + b.id + '"><div class="ps-bh2">' + (b.title ? '<button type="button" class="ps-row" data-ps-open="' + b.id + '" aria-expanded="true"><b class="ps-bn">' + esc(b.title) + '</b><i aria-hidden="true">▴</i></button>' : '') + '<select class="ps-art" data-ps-art="' + b.id + '">' + opts + '</select>' +
             '<button type="button" class="ps-wb" data-ps-wb="' + b.id + '"' + (b.nm ? '' : ' disabled') + '>Подтянуть с WB</button><span class="ps-wbn" data-wbn="' + b.id + '"></span>' + (st.sheet.blocks.length > 1 ? '<button type="button" class="ps-del" data-ps-del="' + b.id + '" aria-label="Убрать блок">×</button>' : '') + '</div>' +
             suppliesHtml(b, weeks, spans) +
             '<div class="ps-mid"><div class="ps-pw">' + paramsHtml(b) + '</div><div class="ps-cw" data-charts="' + b.id + '">' + chartsHtml(calc, weeks) + '</div></div>' +
@@ -846,6 +860,11 @@
             }
             return true;
         }
+        if (btn.dataset.psOpen) {
+            var ob = findBlock(btn.dataset.psOpen), sec = btn.closest('.ps-block'), cxo = weekCtx(); if (!ob || !sec) return true;
+            st.openB = st.openB || {}; st.openB[ob.id] = !st.openB[ob.id];
+            var tmo = document.createElement('div'); tmo.innerHTML = blockHtml(ob, cxo.weeks, cxo.spans); sec.replaceWith(tmo.firstChild); applyGroups(); return true;
+        }
         if (btn.dataset.psGt) {
             var hg = hiddenGroups(), gi = hg.indexOf(btn.dataset.psGt);
             if (gi >= 0) hg.splice(gi, 1); else hg.push(btn.dataset.psGt);
@@ -992,5 +1011,5 @@
         if (st === own) render();
     }
 
-    root.NrPlanning = { open: open, close: close, drop: drop, weeksOf: weeksOf, calcBlock: calcBlock, calcParams: calcParams, sheetWeeks: sheetWeeks, moneyPlan: moneyPlan, sumPlan: sumPlan };
+    root.NrPlanning = { open: open, close: close, drop: drop, weeksOf: weeksOf, calcBlock: calcBlock, calcParams: calcParams, colorBlock: colorBlock, sheetWeeks: sheetWeeks, moneyPlan: moneyPlan, sumPlan: sumPlan };
 })(typeof window !== 'undefined' ? window : globalThis);
