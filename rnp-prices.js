@@ -92,6 +92,8 @@
     }
 
     /* ───── загрузка ───── */
+    /** Старые товары (manual_data.archive), которых на WB уже нет, нужны только в РНП: цены и юнит-экономики у них нет. */
+    function live(rows) { return rows.filter(function (a) { return !a.archive; }); }
     function pageAll(make, order) {
         var out = [], page = 0;
         function next() {
@@ -126,7 +128,7 @@
         var per = period(), t0 = Date.now();
         loadRatio(cab, my);
         function done(k) { if (my === S.token) { S.load[k] = false; schedule(); } }
-        pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price').eq('cabinet_id', cab).eq('is_active', true); }, ['id']).then(function (rows) {
+        pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price,archive:manual_data->archive').eq('cabinet_id', cab).eq('is_active', true); }, ['id']).then(live).then(function (rows) {
             if (my !== S.token) return; S.arts = rows; S.err = false;
             // Себестоимость, вписанную во время загрузки, ответ со старым значением не затирает
             rows.forEach(function (a) { var c = CED[a.nm_id]; if (c && c.cab === cab && c.at > t0 - 5000) a.cost_price = c.v; });
@@ -936,7 +938,7 @@
         U.load = true; paintUnit();
         var per = period();
         var wbP = mode === 'ozon' ? Promise.resolve([[], []]) : Promise.all([
-            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price,logistics_unit,other_costs_unit').eq('cabinet_id', cab).eq('is_active', true); }, ['id']),
+            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price,logistics_unit,other_costs_unit,archive:manual_data->archive').eq('cabinet_id', cab).eq('is_active', true); }, ['id']).then(live),
             pageAll(function () { return sb().from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,to_transfer,delivery_sum,storage_sum,penalty_sum,deduction_sum,commission_pct').eq('cabinet_id', cab).gte('date', per.from).lte('date', per.to); }, ['date', 'nm_id'])
         ]);
         // Ozon: артикулы без размера и их расходы из финотчёта Ozon (ozon_unit_rows считает на сервере)

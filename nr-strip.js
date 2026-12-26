@@ -77,8 +77,9 @@
         if (s.cab === o.cabinetId) { paint(s); order(s); return; }
         s.cab = o.cabinetId; s.items = rd('nr_strip_arts_' + s.cab) || []; s.sel = rd('nr_strip_' + id + '_' + s.cab) || []; s.gr = rd('nr_strip_gr_' + s.cab) || null; paint(s); order(s);
         var cab = s.cab;
-        Promise.resolve(o.db.from('rnp_articles').select('nm_id,name,photo_url,subject_name').eq('cabinet_id', cab).eq('is_active', true).order('nm_id')).then(function (r) {
+        Promise.resolve(o.db.from('rnp_articles').select('nm_id,name,photo_url,subject_name,archive:manual_data->archive').eq('cabinet_id', cab).eq('is_active', true).order('nm_id')).then(function (r) {
             if (s.cab !== cab || !r || r.error || !r.data) return;
+            r.data = r.data.filter(function (a) { return !a.archive; }); // старый товар, которого на WB нет, нужен только в РНП
             s.items = r.data; wr('nr_strip_arts_' + cab, r.data);
             var have = {}; r.data.forEach(function (a) { have[a.nm_id] = 1; });
             var n = s.sel.length; s.sel = s.sel.filter(function (x) { return have[x]; });

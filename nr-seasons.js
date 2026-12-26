@@ -140,11 +140,12 @@
         paint();
         var from = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
         Promise.all([
-            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,card_title,subject_name').eq('cabinet_id', cab).eq('is_active', true).order('nm_id'); }),
+            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,card_title,subject_name,archive:manual_data->archive').eq('cabinet_id', cab).eq('is_active', true).order('nm_id'); }),
             pageAll(function () { return sb().from('wb_stocks').select('nm_id,quantity').eq('cabinet_id', cab).order('id'); }).catch(function () { return []; }),
             pageAll(function () { return sb().from('rnp_daily_data').select('nm_id,funnel_orders,orders_count').eq('cabinet_id', cab).gte('date', from).order('date').order('nm_id'); }).catch(function () { return []; })
         ]).then(function (r) {
             if (my !== S.token) return;
+            r[0] = r[0].filter(function (a) { return !a.archive; }); // старые товары нужны только в РНП
             var st = {}, o = {}; r[1].forEach(function (x) { st[x.nm_id] = (st[x.nm_id] || 0) + (Number(x.quantity) || 0); });
             r[2].forEach(function (x) { o[x.nm_id] = (o[x.nm_id] || 0) + (Number(x.funnel_orders) || Number(x.orders_count) || 0); });
             RAW = { arts: r[0], stock: st, ord: o }; lsSet('nr_season_raw_' + cab, { arts: r[0].map(function (a) { return { nm_id: a.nm_id, name: a.name, photo_url: a.photo_url, card_title: a.card_title }; }), stock: st, ord: o });

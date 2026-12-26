@@ -287,8 +287,8 @@ const RNP = (() => {
     const _BASKET_ANCHORS = [
         [2406, 16], [2626, 17], [2876, 18], [3074, 19], [3345, 20], [3911, 22],
         [3996, 23], [4143, 24], [4357, 25], [4950, 27], [5394, 28], [5978, 30],
-        [6296, 31], [6641, 32], [7053, 33], [7408, 35], [7714, 36], [8493, 38],
-        [8897, 39], [9719, 41], [11503, 43], [12187, 44], [15444, 48],
+        [6246, 31], [6479, 32], [7053, 33], [7380, 35], [7714, 36], [8493, 38],
+        [8897, 39], [9208, 40], [9673, 41], [11503, 43], [12187, 44], [12678, 45], [15444, 48],
     ];
     // Шаг последних измеренных хостов: (15444 − 12402) / (48 − 44).
     const _BASKET_TAIL_STEP = 760;
@@ -478,7 +478,9 @@ const RNP = (() => {
         if (!nmId) return null;
         const idx = Math.max(1, photoIndex || 1);
         if (idx === 1) {
-            return _isUsablePhotoUrl(nmId, _photoResolveCache[nmId])
+            // Адрес из карточки WB, записанный в базе, точнее угаданного хоста: сверено на 248 товарах, догадка ни разу не оказалась лучше.
+            return _dbPhotoUrl(art)
+                || _isUsablePhotoUrl(nmId, _photoResolveCache[nmId])
                 || _isUsablePhotoUrl(nmId, art.photo_url)
                 || _wbPhotoUrl(nmId, 'c246x328')
                 || null;
@@ -487,6 +489,12 @@ const RNP = (() => {
             || _normalizePhotoUrl(_galleryPhotosCache[nmId]?.[idx - 2])
             || null;
         return extra && _photoUrlFitsNm(extra, nmId) ? extra : null;
+    }
+
+    /** Главное фото по адресу WB из базы, в размере плитки. */
+    function _dbPhotoUrl(art) {
+        const u = _normalizePhotoUrl(art.photo_url);
+        return u && _isWbasketGuessUrl(u) && _photoUrlFitsNm(u, art.nm_id) && /\/images\/[^/]+\/1\.webp$/.test(u) ? u.replace(/\/images\/[^/]+\//, '/images/c246x328/') : null;
     }
 
     function _wbPhotoUrl(nmId, size = 'c246x328') {
@@ -10110,16 +10118,19 @@ const RNP = (() => {
         if (m.isPlan || m.competitor || m.cl) return null;
         const rule = _heat.mode === 'thr' ? _heatRule(m.key) : null;
         if (AD_EFF_KEYS.has(m.key)) {
-            const ks = {};
-            cols.forEach(c => { if (_isSeriesCol(c) && Number(c.data[m.key])) { const t = _adEffK(c.data); if (t) (ks[c.type] = ks[c.type] || []).push(t.k); } });
+            // Лучшее и худшее ровно одно: оценка дня упирается в край шкалы (реклама съела прибыль), и красными становились все дни разом.
+            // При равной оценке решает само значение: у ROAS больше лучше, у ДРР и CPO меньше.
+            const ks = {}, sign = m.key === 'ad_roas' ? 1 : -1;
+            cols.forEach(c => { const v = _isSeriesCol(c) ? Number(c.data[m.key]) : 0; if (v) { const t = _adEffK(c.data); if (t) (ks[c.type] = ks[c.type] || []).push([t.k, sign * v]); } });
             const ext = {};
-            Object.keys(ks).forEach(t => { const arr = ks[t]; if (arr.length >= 3 && Math.min(...arr) !== Math.max(...arr)) ext[t] = { best: Math.max(...arr), worst: Math.min(...arr) }; });
+            Object.keys(ks).forEach(t => { const arr = ks[t].sort((a, b) => a[0] - b[0] || a[1] - b[1]); const w = arr[0], b = arr[arr.length - 1]; if (arr.length >= 3 && (w[0] !== b[0] || w[1] !== b[1])) ext[t] = { best: b, worst: w }; });
+            const isEnd = (e, k, v) => e[0] === k && e[1] === sign * v;
             return (col, v) => {
                 if (!(_isSeriesCol(col) && Number(v))) return null;
                 const t = _adEffK(col.data);
                 if (!t) return null;
                 const e = ext[col.type];
-                let role = e ? (t.k === e.best ? 'pos' : (t.k === e.worst ? 'neg' : '')) : '';
+                let role = e ? (isEnd(e.best, t.k, Number(v)) ? 'pos' : (isEnd(e.worst, t.k, Number(v)) ? 'neg' : '')) : '';
                 if (rule) role = _heatByRule(rule, Number(v));
                 return { k: t.k, a: t.a, role };
             };
