@@ -34,20 +34,22 @@ const tables = {
         await page.waitForFunction(() => !document.querySelector('#nr-fc .nr-skel') || document.querySelector('.nrfc-pr b'), null, { timeout: 10000 }); await page.waitForTimeout(900);
         const p0 = await profit(); assert.ok(p0 > 0, 'прибыль на дашборде ' + p0);
         await page.evaluate(() => NrNav.go('goods-groups', 'exp'));
-        await page.waitForSelector('#gg-view-exp .xp-t'); const geo = () => page.evaluate(() => ['.xp-top', '.xp-f', '.xp-box'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' '));
+        await page.waitForSelector('#gg-view-exp .xp-t'); const geo = () => page.evaluate(() => ['.xp-top', '.xp-add'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' '));
         const g0 = await geo(); await page.waitForFunction(() => /старый/.test(document.querySelector('.xp-t').textContent)); assert.strictEqual(await geo(), g0, 'каркас не двигается');
         assert.strictEqual(await page.evaluate(() => document.getElementById('page-title').textContent), 'Логистика – Расходы');
         assert.strictEqual(await page.evaluate(() => document.getElementById('gg-view-tasks').hidden && [...document.querySelectorAll('.tab-content.active')].length === 1), true, 'задач на экране нет');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'нет прокрутки вбок');
-        const add = async (o) => { for (const [k, v] of Object.entries(o)) await page.fill(`.xp-f [name="${k === 'item' ? 'art' : k}"]`, v); await page.click('.xp-go'); };
+        const open = async () => { if (!await page.$('#xp-ov')) await page.click('.xp-add'); }, close = async () => { await page.keyboard.press('Escape'); assert.ok(!await page.$('#xp-ov'), 'Esc закрывает окно'); };
+        await open(); const fit = await page.evaluate(() => { const q = (n) => document.querySelector('#xp-ov [name="' + n + '"]').getBoundingClientRect(), d = q('d'), a = q('art'), f = document.querySelector('.xp-f').getBoundingClientRect(); return d.right < a.left && Math.abs(d.top - a.top) < 2 && Math.abs(d.height - a.height) < 2 && f.top >= 0 && f.bottom <= innerHeight && f.left >= 0 && f.right <= innerWidth; }); assert.ok(fit, 'дата и статья рядом, окно целиком на экране'); await shot('exp-form');
+        const add = async (o) => { await open(); for (const [k, v] of Object.entries(o)) await page.fill(`.xp-f [name="${k === 'item' ? 'art' : k}"]`, v); await page.click('.xp-go'); };
         // вчерашний расход: сразу в таблице, поля очищены
         await add({ d: day(1), item: 'Образцы', who: 'Цех', sum: '5 300', note: 'проба' });
         assert.deepStrictEqual((await rows())[0].slice(1, 8), ['Образцы', 'Цех', '', '', '5 300', '5 300', 'проба'], 'строка сразу'); assert.strictEqual(await page.inputValue('.xp-f [name="sum"]'), '');
         await page.click('[data-cur="rub"]'); await add({ d: day(0), item: 'Карго', sum: '400', rate: '1,16' });
         assert.deepStrictEqual((await rows())[0].slice(3, 7), ['1,16', '400', '', '464'], 'рубли по курсу');
-        assert.ok(/Сегодня\s*464/.test(await page.textContent('.xp-sum'))); await shot('exp');
+        assert.ok(/Сегодня\s*464/.test(await page.textContent('.xp-sum'))); await close(); await shot('exp'); await open();
         await page.waitForTimeout(500); const n0 = posts.length; await page.click('[data-cur="som"]'); await page.fill('.xp-f [name="sum"]', ''); await page.fill('.xp-f [name="art"]', 'Карго'); await page.click('.xp-go'); await page.waitForTimeout(100); assert.strictEqual(posts.length, n0, 'без суммы не пишем');
-        await add({ item: 'РК баланс', sum: '500' }); await page.waitForTimeout(100); assert.strictEqual(posts.length, n0, 'реклама второй раз не вносится');
+        await add({ item: 'РК баланс', sum: '500' }); await page.waitForTimeout(100); assert.strictEqual(posts.length, n0, 'реклама второй раз не вносится'); await close();
         // дашборд: прибыль меньше ровно на расходы периода (по вчера)
         await page.waitForTimeout(500); await page.evaluate(() => showTab('dashboard')); await page.waitForTimeout(900); assert.strictEqual(p0 - await profit(), 5300, 'прибыль дашборда'); await shot('exp-dash');
         if (!phone) {
@@ -60,6 +62,9 @@ const tables = {
         assert.strictEqual((await rows())[0][1], 'Образцы', 'удалён вторым нажатием');
         old = true; await add({ d: day(0), item: 'Текшер', who: 'А', sum: '1000', note: 'б' }); await page.waitForTimeout(900);
         assert.strictEqual(tables.fin_expenses.at(-1).note, 'Текшер · А · б', 'старая база: статья в комментарии'); assert.ok(!('item' in posts.at(-1)));
+        await close(); // внесли с другого устройства: при повторном открытии страницы строка видна
+        tables.fin_expenses.push({ id: 'z9', cabinet_id: CAB, d: day(0), d_to: null, cat: 'pay', nm_id: null, amount: 99, note: 'чужой' }); await page.evaluate(() => NrNav.go('goods-groups', 'tasks')); await page.evaluate(() => NrNav.go('goods-groups', 'exp'));
+        await page.waitForFunction(() => /чужой/.test(document.querySelector('.xp-t').textContent), null, { timeout: 5000 });
         await page.reload(); await page.waitForSelector('#gg-view-exp:not([hidden]) .xp-t tbody tr td', { timeout: 15000 }); await page.waitForTimeout(1200);
         assert.ok((await rows()).some((r) => r[1] === 'Образцы'), 'после F5 на месте'); assert.strictEqual(await page.evaluate(() => document.getElementById('page-title').textContent), 'Логистика – Расходы');
         await page.evaluate(() => NrNav.go('goods-groups', 'tasks')); await page.waitForTimeout(300); assert.ok(await page.evaluate(() => document.getElementById('gg-view-exp').hidden && !document.getElementById('gg-view-tasks').hidden));
