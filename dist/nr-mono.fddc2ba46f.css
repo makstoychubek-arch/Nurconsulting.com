@@ -5589,3 +5589,42 @@ html body #nr-fc { display: none; }
   html body #nr-fc.fc-stale .fc-c > div:last-child { opacity: .5; }
 }
 @media (min-width: 769px) and (max-width: 1100px) { html body #nr-fc:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Логистика → «Расходы» (nr-expenses.js, владелец, 26 декабря 2026): строка ввода и таблица с графами листа «Расходы» */
+html body #gg-view-exp:not([hidden]) { display: flex; flex-direction: column; gap: 10px; height: calc((100dvh - 118px) / var(--nr-zoom, 1)); min-height: 360px; color: var(--text-primary); }
+html body #gg-view-exp :is(button, input, select) { box-sizing: border-box; font: inherit; color: inherit; }
+html body #gg-view-exp button { background: none; border: 0; padding: 0; cursor: pointer; }
+html body #gg-view-exp .xp-top { display: flex; gap: 8px; align-items: center; min-height: 38px; }
+html body #gg-view-exp .xp-per { height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 19px; background: var(--surface-solid); font-size: 13px; font-weight: 700; }
+html body #gg-view-exp .xp-sum { display: flex; gap: 6px; }
+html body #gg-view-exp .xp-sum span { padding: 0 13px; border: 1px solid var(--border); border-radius: 19px; font-size: 13px; line-height: 36px; color: var(--text-muted); white-space: nowrap; }
+html body #gg-view-exp .xp-sum b { margin-left: 6px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+html body #gg-view-exp .xp-f { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 0; }
+html body #gg-view-exp .xp-f label { display: flex; flex-direction: column; gap: 3px; flex: 1 1 120px; min-width: 0; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+html body #gg-view-exp .xp-f label.xp-note { flex-grow: 2.4; }
+html body #gg-view-exp .xp-f input { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface-solid); color: var(--text-primary); font-size: 14px; font-weight: 600; }
+html body #gg-view-exp .xp-cur { display: flex; height: 38px; padding: 2px; border: 1px solid var(--border); border-radius: 19px; }
+html body #gg-view-exp .xp-cur button { min-width: 40px; padding: 0 10px; border-radius: 17px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+html body #gg-view-exp :is(.xp-cur button[aria-pressed="true"], .xp-go) { background: var(--accent); color: var(--on-accent, #fff); }
+html body #gg-view-exp .xp-go { height: 38px; padding: 0 20px; border-radius: 19px; font-size: 13px; font-weight: 700; }
+html body #gg-view-exp .xp-f:not(.rub) .xp-rate { display: none; } html body #gg-view-exp .xp-rate { flex: 0 1 80px !important; }
+html body #gg-view-exp .xp-box { flex: 1 1 0; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-solid); }
+html body .xp-t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+html body .xp-t :is(th, td) { height: 28px; padding: 0 12px; text-align: left; white-space: nowrap; font-weight: 500; }
+html body .xp-t th { position: sticky; top: 0; z-index: 1; font-size: 11px; font-weight: 600; color: var(--text-muted); background: var(--surface-solid); border-bottom: 1px solid var(--border); }
+html body .xp-t tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary) 2.5%, var(--surface-solid)); }
+html body .xp-t .n { text-align: right; } html body .xp-t .b { font-weight: 800; }
+html body .xp-t .c { width: 40%; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+html body .xp-t .x { width: 40px; text-align: right; } html body #gg-view-exp .xp-t .x button { min-width: 28px; height: 28px; font-size: 17px; color: var(--text-muted); }
+html body #gg-view-exp .xp-t .x .ask { font-size: 12px; font-weight: 700; color: var(--red); }
+html body .xp-t .z td { height: 120px; text-align: center; color: var(--text-muted); } html body #gg-view-exp .z button { color: var(--text-primary); font-weight: 700; text-decoration: underline; }
+html body #gg-view-exp .xp-w { display: inline-block; width: 56px; height: 10px; border-radius: 5px; vertical-align: middle; animation: none !important; }
+@media (min-width: 769px) { html body #gg-view-exp:not([hidden]) { margin-top: -50px; } html body #gg-view-exp .xp-top { padding-left: 194px; pointer-events: none; } html body #gg-view-exp .xp-top > * { pointer-events: auto; } }
+@media (max-width: 768px) {
+  html body #gg-view-exp:not([hidden]) { height: auto; }
+  html body #gg-view-exp .xp-f { display: grid; grid-template-columns: 1fr 1fr; } html body #gg-view-exp .xp-f input { height: 42px; font-size: 16px; }
+  html body #gg-view-exp .xp-cur { height: 42px; border-radius: 21px; } html body #gg-view-exp .xp-cur button { flex: 1; } html body #gg-view-exp :is(.xp-note, .xp-go) { grid-column: 1 / -1; } html body #gg-view-exp .xp-go { height: 44px; border-radius: 22px; }
+  html body #gg-view-exp .xp-box { flex: none; height: calc(100dvh - 480px); min-height: 300px; } html body .xp-t .c { max-width: 240px; }
+  html body .xp-t tr:not(.z) > :is(:nth-child(4), :nth-child(5), :nth-child(6)) { display: none; } html body .xp-t :is(th, td) { padding: 0 9px; }
+  html body #gg-view-exp .xp-sum span { padding: 0 10px; } html body #gg-view-exp .xp-per { padding: 0 8px; }
+}

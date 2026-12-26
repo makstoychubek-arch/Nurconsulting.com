@@ -28,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="4e663ea5e9">
+    <meta name="nr-build" content="81914355e0">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -6097,7 +6097,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.15fdcf7052.css">
+<link rel="stylesheet" href="/dist/nr-mono.fddc2ba46f.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6662,7 +6662,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 
         <script>try{if(localStorage.getItem("nr_staff_flag")==="1")document.documentElement.classList.add("nr-staff")}catch(e){}</script>
         <div id="tab-goods-groups" class="tab-content">
-            <div class="nrp-bar" data-nrp-bar="goods-groups" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="goods-groups:tasks" data-staff="1" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button></div></div>
+            <div class="nrp-bar" data-nrp-bar="goods-groups" role="tablist" aria-label="Разделы"><div class="nrp-pill"><button type="button" class="nrp-b on" data-nrp="goods-groups:tasks" data-staff="1" title="Задачи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg><span>Задачи</span></button><button type="button" class="nrp-b" data-nrp="goods-groups:exp" data-staff="1" title="Расходы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9 8.5h6M9 12.5h6"/></svg><span>Расходы</span></button></div></div>
+            <div id="gg-view-exp" hidden></div>
             <div id="gg-view-tasks" class="fz"><div class="tkb"><div class="tkb-bar st"><div class="fz-t">Задачи</div><input class="tkb-q" type="search" placeholder="Поиск" disabled aria-label="Поиск"><select class="tkb-fs" disabled aria-label="Участник"><option>Все участники</option></select><select class="tkb-fs" disabled aria-label="Метка"><option>Все метки</option></select><select class="tkb-fs" disabled aria-label="Срок"><option>Любой срок</option></select><select class="tkb-fs" disabled aria-label="Тип"><option>Все типы</option></select><span class="tk-act"><button type="button" class="tk-scan">Проверить сейчас</button><button type="button" class="fz-q" aria-label="Как это работает">?</button></span></div><div class="tkb-wrap"><div class="tkb-board"><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section><section class="tkb-col"><header class="tkb-ch"><i class="nrs" style="width:90px;height:14px;border-radius:6px"></i></header><div class="tkb-list"><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i><i class="nrs" style="width:100%;height:64px;border-radius:14px"></i><i class="nrs" style="width:100%;height:78px;border-radius:14px"></i></div></section></div></div></div></div>
             <div id="gg-view-give" class="gg-give" hidden></div>
         </div>
@@ -8207,14 +8208,14 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-motion.aebacc9f52.min.js"></script><script src="/dist/nr-anim.2df33a6c1c.min.js"></script><script src="/dist/nr-frame-snap.9d56abf73e.min.js"></script>
 <script src="/dist/nr-ui.5d4f6ab1b6.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
-<script src="/dist/nr-analytics.d117a3d31d.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.f602cf114c.min.js"></script><script src="/dist/nr-finrep.7647892247.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
+<script src="/dist/nr-analytics.d117a3d31d.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.f602cf114c.min.js"></script><script src="/dist/nr-finrep.1bbba9d4c6.min.js"></script><script src="/dist/nr-expenses.89bcdc0955.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
 <script src="/dist/rnp-prices.633277fbb7.min.js"></script>
 <script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.6336ad4283.min.js"></script>
-<script src="/dist/nr-nav.15952e07d5.min.js"></script>
+<script src="/dist/nr-nav.0d96b509e2.min.js"></script>
 <script src="/dist/nr-tariffs.549e9b4694.min.js"></script>
-<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a03f40a71c.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-fincards.731aa4a323.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
+<script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a53e564301.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-fincards.06c1880894.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
 <script src="/dist/nr-foot.37771b34d0.min.js"></script>
 <script src="/dist/nr-ig-window.1000029afc.min.js"></script>
 <script>
@@ -11735,7 +11736,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     function setGoodsView(view, opts) {
-        ggView = ['give', 'tasks'].includes(view) ? view : 'tasks';
+        ggView = ['give', 'tasks', 'exp'].includes(view) ? view : 'tasks';
         const nowEl = document.getElementById('gg-view-now');
         const dailyEl = document.getElementById('gg-view-daily');
         const costEl = document.getElementById('gg-view-cost');
@@ -11749,7 +11750,9 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         if (giveEl) giveEl.hidden = ggView !== 'give';
         const tkEl = document.getElementById('gg-view-tasks');
         if (tkEl) tkEl.hidden = ggView !== 'tasks';
-        document.getElementById('gg-view-tasks-btn')?.classList.toggle('is-on', ggView === 'tasks');
+        const xpEl = document.getElementById('gg-view-exp');
+        if (xpEl) xpEl.hidden = ggView !== 'exp';
+        if (ggView === 'exp') window.NrExpenses?.show(currentCabinetId || goodsGroupsCabinetId);
         if (ggView === 'tasks' && tkEl && window.NrTasks && (goodsGroupsCabinetId || currentCabinetId)) window.NrTasks.show({ host: tkEl, supabase, cabinetId: goodsGroupsCabinetId || currentCabinetId });
         if (ggView !== 'give' && window.NrGiveaways) window.NrGiveaways.hide();
         document.getElementById('gg-view-give-btn')?.classList.toggle('is-on', ggView === 'give');
@@ -12281,7 +12284,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
     async function loadGoodsGroups(opts) {
-        try { setGoodsView(sessionStorage.getItem('gg_view') || 'now', { skipLoad: true }); } catch (e) { setGoodsView('now', { skipLoad: true }); }
+        try { setGoodsView(sessionStorage.getItem('gg_view') || localStorage.getItem('nr_sub_goods-groups') || 'now', { skipLoad: true }); } catch (e) { setGoodsView('now', { skipLoad: true }); }
         if (!document.getElementById('gg-view-now')) return;
         await ggFlushSaves();
         ggDropStaleCabinet();
@@ -12310,7 +12313,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             goodsGroupsCabinetName = cab.name || '';
             goodsGroupsCabinetId = cab.id || '';
             // После жёсткого обновления и смены кабинета остаёмся на своём разделе («FBS», «Раздачи»): перерисовать его уже для нужного кабинета.
-            if ((ggView === 'give' || ggView === 'tasks') && window._ggShownCab !== goodsGroupsCabinetId) {
+            if (['give', 'tasks', 'exp'].includes(ggView) && window._ggShownCab !== goodsGroupsCabinetId) {
                 window._ggShownCab = goodsGroupsCabinetId;
                 setGoodsView(ggView, { skipLoad: true });
             }

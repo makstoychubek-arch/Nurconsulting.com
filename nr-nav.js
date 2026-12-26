@@ -91,7 +91,8 @@
         'goods-groups': {
             fly: 'fly-logi', title: 'Логистика',
             items: [
-                { id: 'tasks', label: 'Задачи', ico: 'calc', sel: '#gg-view-tasks-btn', on: '#gg-view-tasks-btn.is-on', staff: true, dflt: true },
+                { id: 'tasks', label: 'Задачи', ico: 'calc', sel: '.nrp-b[data-nrp="goods-groups:tasks"]', on: '#gg-view-tasks:not([hidden])', staff: true, dflt: true },
+                { id: 'exp', label: 'Расходы', ico: 'price', sel: '.nrp-b[data-nrp="goods-groups:exp"]', on: '#gg-view-exp:not([hidden])', staff: true }
             ]
         },
         rnp: {
@@ -220,6 +221,7 @@
         // Нужный подраздел включаем ДО показа вкладки: иначе на долю секунды мелькает прошлый (Раздачи вместо Кампаний, FBS вместо Остатков и т. д.)
         var applyItem = function () {
             if (tab === 'advertising' && root.NrGoodsUi && root.NrGoodsUi.openAdsView) { try { root.NrGoodsUi.openAdsView(id); return true; } catch (e) { return false; } }
+            if (tab === 'goods-groups') { if (typeof root.setGoodsView !== 'function') return false; root.setGoodsView(id); return true; }
             var el = doc.querySelector(it.sel); if (el) { el.click(); return true; }
             return false;
         };
