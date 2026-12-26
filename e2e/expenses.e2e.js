@@ -46,7 +46,7 @@ const tables = {
         await page.click('[data-cur="rub"]'); await add({ d: day(0), item: 'Карго', sum: '400', rate: '1,16' });
         assert.deepStrictEqual((await rows())[0].slice(3, 7), ['1,16', '400', '', '464'], 'рубли по курсу');
         assert.ok(/Сегодня\s*464/.test(await page.textContent('.xp-sum'))); await shot('exp');
-        const n0 = posts.length; await page.click('[data-cur="som"]'); await page.fill('.xp-f [name="sum"]', ''); await page.fill('.xp-f [name="art"]', 'Карго'); await page.click('.xp-go'); await page.waitForTimeout(100); assert.strictEqual(posts.length, n0, 'без суммы не пишем');
+        await page.waitForTimeout(500); const n0 = posts.length; await page.click('[data-cur="som"]'); await page.fill('.xp-f [name="sum"]', ''); await page.fill('.xp-f [name="art"]', 'Карго'); await page.click('.xp-go'); await page.waitForTimeout(100); assert.strictEqual(posts.length, n0, 'без суммы не пишем');
         await add({ item: 'РК баланс', sum: '500' }); await page.waitForTimeout(100); assert.strictEqual(posts.length, n0, 'реклама второй раз не вносится');
         // дашборд: прибыль меньше ровно на расходы периода (по вчера)
         await page.waitForTimeout(500); await page.evaluate(() => showTab('dashboard')); await page.waitForTimeout(900); assert.strictEqual(p0 - await profit(), 5300, 'прибыль дашборда'); await shot('exp-dash');
