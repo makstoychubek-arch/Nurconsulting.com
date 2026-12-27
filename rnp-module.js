@@ -10124,6 +10124,14 @@ const RNP = (() => {
         'acceptance_sum', 'to_withdraw', 'acquiring_sum', 'compensation_sum', 'additional_sum', 'wb_commission', 'other_net_sum', 'other_disp', 'cost_price_val', 'profit', 'net_profit', 'profit_per_unit', 'margin_pct', 'roi_pct',
     ]);
 
+    /** Отчёт WB за вчера приходит утром или днём. Пока его нет, продажи, выкуп и прибыль этого дня не нули и не «худший день»:
+     *  в клетках прочерк (во «Вместе» видна часть Ozon), в подсветку день не входит. Отчёт точно работает, если за другие дни он есть. */
+    function _wbReportWait(col) {
+        if (_mp() === 'ozon' || !col || col.type !== 'day' || col.byArt || col.isFuture || col.isToday) return false;
+        const d = col.colKey, has = (t) => t && Number(t.realization) > 0;
+        return d === _wbAddDays(_wbTodayStr(), -1) && !has(_cabTotals[d]) && has(_cabTotals[_wbAddDays(d, -1)]);
+    }
+
     // Раскрытие «Заказы»/«Продажи» на две строки: склад продавца (FBS) и склад WB (FBO).
     const _splitOpen = new Set();
     try { JSON.parse(localStorage.getItem('rnp_split_open') || '[]').forEach(k => _splitOpen.add(k)); } catch (e) {}
@@ -10373,7 +10381,7 @@ const RNP = (() => {
         const dir = SCALE_DIR[m.key] || HM_DIR[m.hm];
         if (!dir) return null;
         const adRow = m.key.startsWith('ad_');
-        const okCol = c => _isSeriesCol(c) && !(adRow && (Number(c.data.ad_spend) || 0) < AD_MIN_SPEND);
+        const okCol = c => _isSeriesCol(c) && !(FINANCE_DAY_KEYS.has(m.key) && _wbReportWait(c)) && !(adRow && (Number(c.data.ad_spend) || 0) < AD_MIN_SPEND);
         const groups = {};
         cols.forEach(c => {
             if (!okCol(c)) return;
@@ -10608,7 +10616,7 @@ const RNP = (() => {
                         val = _priceAgg(art, col, m.key);
                     }
                 }
-                const financePending = isDay && isToday && FINANCE_DAY_KEYS.has(m.key) && !(Number(val) > 0);
+                const financePending = isDay && FINANCE_DAY_KEYS.has(m.key) && !(Number(val) > 0) && (isToday || (!(art.nm_id >= 8e9) && _wbReportWait(col)));
                 // Будущие дни: фактов ещё нет, поэтому ни нулей, ни процентов не рисуем.
                 // Ручные поля (конкуренты, раздачи) без значения показываем пустыми, а не 0.
                 const manualEmpty = (m.competitor || m.key === 'giveaways') && !(Number(val) > 0);
