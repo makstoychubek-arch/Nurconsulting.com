@@ -214,8 +214,10 @@
         if (ch && ch.__h !== h2) { ch.setAttribute('viewBox', '0 0 ' + (wide ? 900 : 340) + ' ' + (wide ? 230 : 170)); ch.innerHTML = h2.slice(0, h2.lastIndexOf('|')); ch.__h = h2; }
     }
 
+    /** Блок видят только гости: у остальных на его месте терминал (nr-term.js), лишних запросов не шлём. */
+    function hidden() { return !(root.NrViewer && root.NrViewer.on) && !!$('nr-term') && !doc.documentElement.classList.contains('nr-dash-full'); }
     async function refresh() {
-        var c = cab(), r = range(); paint(); if (!c || !r[0] || !r[1]) return;
+        var c = cab(), r = range(); paint(); if (!c || !r[0] || !r[1] || hidden()) return;
         var key = c + '|' + r[0] + '|' + r[1], seq = ++S.seq, store = readCache(dayKey(c)) || {};
         if (S.key !== key) {
             // Любой период собирается из сохранённых дней и показывается сразу; чего нет в памяти, дорисуется после загрузки.

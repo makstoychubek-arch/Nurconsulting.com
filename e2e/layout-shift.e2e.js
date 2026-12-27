@@ -31,7 +31,7 @@ const tables = {
             console.log('ok   ' + tab + (view ? ':' + view : '') + ': заголовок на месте с первого кадра (' + lo + 'px)');
         }
         await page.evaluate(() => { localStorage.setItem('nr_active_tab', 'dashboard'); localStorage.removeItem('nr_rnp_view'); });
-        await page.goto(base + '/space'); await page.waitForSelector('#nr-ob', { timeout: 8000 });
+        await page.goto(base + '/space'); await page.waitForSelector('#nr-term', { timeout: 8000 });
         assert.ok(await page.evaluate(() => !document.getElementById('pnl-mini') && !document.getElementById('nrdb-bal')), 'карточки «Заказы/Выкупы» и «Баланс» с дашборда убраны (21 декабря 2026)');
         const ct = await page.evaluate(() => window.__chart);
         assert.ok(ct.length === 0 /* блок «Динамика» заменён на #nr-ob */ || Math.max(...ct) - Math.min(...ct) <= 2 || Math.max(...ct) - Math.min(...ct) <= 2, 'график «Динамика» на дашборде не уезжает, когда приходят данные: от ' + Math.min(...ct) + ' до ' + Math.max(...ct) + 'px');

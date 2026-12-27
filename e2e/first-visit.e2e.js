@@ -9,7 +9,7 @@ const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: ADMIN_EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'М' }],
     cabinets: [{ id: CAB, name: 'Zevina 1', wb_token_set: true, user_id: ADMIN_ID }],
 };
-const READY = () => { const o = document.getElementById('nr-ob'); return window.currentCabinetId && o && !o.classList.contains('nrob-loading') && !o.classList.contains('nr-failed'); };
+const READY = () => { const o = document.getElementById('nr-term'); return window.currentCabinetId && o && !o.classList.contains('tm-ld') && !o.classList.contains('nr-failed'); };
 const LIE = /Нет данных за этот период/;
 (async () => {
     const srv = await serve(), browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
@@ -37,20 +37,20 @@ const LIE = /Нет данных за этот период/;
             };
             slow = 4000; await fresh();
             await page.waitForFunction(READY, null, { timeout: 15000 });
-            console.log('ok   ' + tag + 'кабинеты пришли через 4 с: блок «Заказы» наполнился сам');
+            console.log('ok   ' + tag + 'кабинеты пришли через 4 с: дашборд наполнился сам');
 
             slow = 0; down = /\/cabinets\?/; await fresh();
-            await page.waitForSelector('#nr-ob.nr-failed > .nr-fail', { timeout: 20000 });
+            await page.waitForSelector('#nr-term.nr-failed > .nr-fail', { timeout: 20000 });
             down = null;
             await page.waitForFunction(READY, null, { timeout: 15000 });
             console.log('ok   ' + tag + 'список кабинетов не прочитался: сайт повторил сам');
 
-            // Одна часть не ответила: ни блок заказов, ни «Финансы» не показывают неполный итог и не запоминают его
+            // Одна часть не ответила: ни терминал, ни общий расчёт не показывают неполный итог и не запоминают его
             down = /rpc\/ozon_|rnp_settings/; await fresh();
-            await page.waitForSelector('#nr-ob.nr-failed > .nr-fail', { timeout: 20000 });
+            await page.waitForSelector('#nr-term.nr-failed > .nr-fail', { timeout: 20000 });
             await page.waitForFunction(() => window.NrFin, null, { timeout: 5000 });
             assert.strictEqual(await page.evaluate(async (c) => { try { await NrFin.load(c, '2026-11-01', '2026-11-28'); return 'итог'; } catch (e) { return 'сбой'; } }, CAB), 'сбой', tag + 'Финансы без части данных');
-            assert.deepStrictEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^nr_fin_last_/.test(k))), [], tag + 'неполный итог не запомнен');
+            assert.deepStrictEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^nr_tm_v1_/.test(k))), [], tag + 'неполный итог не запомнен');
             down = null;
             console.log('ok   ' + tag + 'сбой Ozon или настроек: неполного итога нет');
             const m = await page.evaluate(() => {

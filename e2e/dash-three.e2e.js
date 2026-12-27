@@ -14,9 +14,9 @@ async function run(br, base, phone) {
     await page.evaluate(() => loadFromDB()); await page.waitForTimeout(600);
     assert.ok(!rpc.dashboard_plan_skus && !rpc.dashboard_plan_cabinets, 'скрытый план не должен слать запросы ' + JSON.stringify(rpc));
     if (!phone) { await page.evaluate(() => { document.documentElement.classList.add('nr-dash-full'); window.NrPins.set('plan', true); }); await page.waitForTimeout(800); assert.ok(rpc.dashboard_plan_skus, 'виджет плана добавили: данные запрошены'); await page.evaluate(() => { document.documentElement.classList.remove('nr-dash-full'); window.NrPins.set('plan', false); }); }
-    if (phone) assert.ok(names.includes('nr-fin'), 'телефон: блоки на месте ' + names);
+    if (phone) assert.ok(names.includes('nr-term'), 'телефон: блоки на месте ' + names);
     else {
-        assert.deepStrictEqual(names, ['nr-fc', 'nr-obrow', 'nr-ob', 'nr-qb', 'dash-charts', 'chart-box'], 'ПК: карточки, график, разделы, остатки');
+        assert.deepStrictEqual(names, ['nr-term', 'dash-charts', 'chart-box'], 'ПК: терминал и остатки');
         assert.deepStrictEqual(a, b, 'ПК: каркас не прыгает');
     }
     await page.screenshot({ path: '/tmp/dash-three-' + (phone ? 'phone' : 'pc') + '.png' });

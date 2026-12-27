@@ -11,7 +11,7 @@ const U = '33333333-3333-4333-8333-333333333333';
                 userId: id, email, rpcs: { is_super_admin: team, is_staff: team, has_paid_access: true }, functions: { 'wb-proxy': async () => ({}) },
                 tables: { spaces: [{ id: 's0', user_id: id, email, status: 'active', tariff_plan: 'premium', is_super_admin: team }], cabinets: [{ id: CAB, name: 'Клиент', wb_token_set: true, user_id: id }] },
             });
-            await page.setViewportSize({ width: 1400, height: 500 }); await page.waitForTimeout(4500);
+            await page.setViewportSize({ width: 1400, height: 500 }); await page.evaluate(() => document.documentElement.classList.add('nr-dash-full')); await page.waitForTimeout(4500);
             const keys = await page.$$eval('#nr-qb [data-go]', (a) => a.filter((x) => x.offsetParent).map((x) => x.dataset.go));
             console.log(team ? 'команда' : 'клиент', keys.join());
             for (const k of ['analytics', 'give']) assert.strictEqual(keys.includes(k), team, k + (team ? ' видна команде' : ' скрыта у клиента'));

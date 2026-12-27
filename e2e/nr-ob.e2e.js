@@ -29,7 +29,7 @@ const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
         const base = 'http://127.0.0.1:' + srv.address().port;
-        const mk = async (phone, latency) => openApp(browser, base, { phone, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latency, tables, rpcs: { is_super_admin: true, rnp_orders_daily: wbR.map((r) => ({ nm_id: r.nm_id, order_date: r.order_date, orders_count: r.orders_count })), ozon_orders_daily: ozR }, functions: { 'wb-proxy': async () => ({}) } });
+        const mk = async (phone, latency) => { const e = await openApp(browser, base, { phone, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: latency, tables, rpcs: { is_super_admin: true, rnp_orders_daily: wbR.map((r) => ({ nm_id: r.nm_id, order_date: r.order_date, orders_count: r.orders_count })), ozon_orders_daily: ozR }, functions: { 'wb-proxy': async () => ({}) } }); await e.page.evaluate(() => { document.documentElement.classList.add('nr-dash-full'); NrOb.refresh(); }); return e; }; // блок видят гости; у команды на его месте терминал
 
         // ПК
         let env = await mk(false, 250);

@@ -31,23 +31,10 @@ const tables = {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate(() => { document.getElementById('nr-splash')?.remove(); document.getElementById('nr-snow')?.remove(); try { localStorage.removeItem('nr_fin_last_' + currentCabinetId); } catch (_) {} });
         const t0 = Date.now();
-        await page.waitForFunction(() => /\d/.test((document.getElementById('nrob-sum') || {}).textContent || '') && !/0 000/.test((document.getElementById('nrob-sum') || {}).textContent || '') && !document.getElementById('nr-ob').classList.contains('nrob-loading'), null, { timeout: 4500 });
-        const tOb = Date.now() - t0;
-        const ob = await page.evaluate(() => document.getElementById('nrob-sum').textContent.replace(/\s+/g, ' '));
-        assert.ok(/125/.test(ob) && /WB 100/.test(ob) && /Ozon 25/.test(ob), 'заказы из снимка: WB 40 + 60 = 100, Ozon 25, всего 125: ' + ob);
-        await page.waitForSelector('#nr-fin .nrfc', { timeout: 4500 });
-        const tFin = Date.now() - t0;
-        const fin = await page.evaluate(() => document.getElementById('nr-fin').textContent.replace(/\s+/g, ' '));
-        assert.ok(/3 000/.test(fin) && /1 500/.test(fin), 'реализация WB 3 000 и Ozon 1 500 из готовых цифр по дням: ' + fin);
-        assert.ok(tOb < 4500 && tFin < 4500, 'снимок показан раньше тяжёлых запросов: ' + tOb + ' и ' + tFin + ' мс');
-        // прогрев: дни трёх месяцев из снимка ob3 лежат в памяти устройства, любой период внутри открывается сразу
-        await page.waitForFunction((d) => { try { const o = JSON.parse(localStorage.getItem('nr_ob_d3_' + currentCabinetId) || '{}'); const v = o.v || o.d || o; return !!(JSON.stringify(o).includes(d)); } catch (_) { return false; } }, iso(40), { timeout: 4000 });
-        // «Прошлый месяц» из меню периода: день из снимка ob3 (40 дней назад) виден сразу, без ожидания тяжёлых запросов
-        await page.click('#nrob-chip'); assert.strictEqual(await page.$$eval('#nrob-menu [data-mo]', (a) => a.length), 3, 'три кнопки месяцев');
-        await page.click('#nrob-menu [data-mo="1"]'); await page.waitForTimeout(300);
-        const per = await page.evaluate(() => (document.getElementById('nrob-chipt').textContent + ' ' + document.getElementById('nrob-chipd').textContent));
-        assert.ok(per.length > 3, 'период переключён: ' + per);
+        await page.waitForFunction(() => document.querySelector('#tm-big b') && !document.querySelector('#tm-rows .nrs') && /шт/.test(document.querySelector('#tm-tick b').textContent), null, { timeout: 4500 });
+        const t1 = Date.now() - t0, t = await page.evaluate(() => [document.querySelector('#tm-rows b').textContent, document.querySelector('#tm-tick').textContent].join(' ').replace(/\s/g, ' '));
+        assert.ok(/^4 500 /.test(t), 'реализация WB 3 000 и Ozon 1 500 из готовых цифр по дням: ' + t); assert.ok(/85 шт/.test(t), 'заказы вчера из снимка: WB 60, Ozon 25: ' + t);
         assert.deepStrictEqual(errs, [], 'нет ошибок страницы: ' + errs.join('|'));
-        console.log('e2e снимок дашборда: цифры за ' + tOb + ' и ' + tFin + ' мс при запросах по 6 с — все проверки прошли');
+        console.log('e2e снимок дашборда: цифры за ' + t1 + ' мс при запросах по 6 с — все проверки прошли');
     } finally { await browser.close(); srv.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

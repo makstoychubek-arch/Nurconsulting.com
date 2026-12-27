@@ -3602,54 +3602,6 @@ html body .nrob.nrob-stale .nrob-chart, html body .nrob.nrob-stale .nrob-sumhost
   html body:has(#tab-dashboard.active) header.glass.app-header .header-page-title { display: none !important; }
 }
 
-/* ═══════════ Телефон, дашборд: блок «Финансы» зеркалом WB | Ozon (владелец, 2 декабря 2026, макет «Финансы: зеркало WB и Ozon») ═══════════ */
-html body .nrf { display: none; }
-@media (max-width: 768px) {
-  html body:has(#tab-dashboard.active) .nrf { display: block; margin: 12px 0 0; border: 1px solid var(--accent); border-radius: 26px; padding: 14px 14px 12px; min-height: 640px; box-sizing: border-box; font-variant-numeric: tabular-nums; transition: opacity .2s ease; }
-  html body .nrf.nrf-loading .nrf-skm { display: grid; }
-  html body .nrf.nrf-stale { opacity: .5; }
-  html body .nrf-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  html body .nrf-t { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
-  html body .nrf-mini { display: inline-flex; border: 1px solid var(--accent); border-radius: 99px; padding: 2px; }
-  html body .nrf-mini b { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 800; cursor: pointer; }
-  html body .nrf-mini b.on { background: var(--accent); color: var(--on-accent, #fff); }
-  html body .nrf-sides { display: grid; grid-template-columns: 1fr 78px 1fr; align-items: end; margin-bottom: 8px; }
-  html body .nrf-s { display: flex; flex-direction: column; }
-  html body .nrf-s.nrf-r { align-items: flex-end; text-align: right; }
-  html body .nrf-nm { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 5px; }
-  html body .nrf-nm i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  html body .nrf-vl { font-size: 19px; font-weight: 900; letter-spacing: -.03em; margin-top: 2px; }
-  html body .nrf-c { text-align: center; font-size: 9px; color: var(--text-muted); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-  html body .nrf-row { display: grid; grid-template-columns: 1fr 78px 1fr; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); height: 46px; box-sizing: border-box; }
-  html body .nrf-row.nrf-key { border-top: 1.5px solid var(--accent); height: 66px; }
-  html body .nrf-lc, html body .nrf-rc { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  html body .nrf-bar { height: 9px; border-radius: 99px; background: var(--bg-secondary); position: relative; overflow: hidden; width: 100%; }
-  html body .nrf-bar i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
-  html body .nrf-lc .nrf-bar i { right: 0; }
-  html body .nrf-rc .nrf-bar i { left: 0; }
-  html body .nrf-n { font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-align: center; text-transform: uppercase; letter-spacing: .03em; line-height: 1.1; white-space: nowrap; }
-  html body .nrf-key .nrf-n { color: var(--text-primary); font-weight: 900; }
-  html body .nrf-v { display: grid; align-items: baseline; font-size: 12px; font-weight: 800; letter-spacing: -.02em; }
-  html body .nrf-lc .nrf-v { grid-template-columns: 70px 1fr; }
-  html body .nrf-rc .nrf-v { grid-template-columns: 1fr 70px; text-align: right; }
-  html body .nrf-v u { text-decoration: none; font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
-  html body .nrf-key .nrf-v { font-size: 14px; }
-  html body .nrf-key .nrf-v u { font-size: 10px; }
-  html body .nrf-v.best b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: #16a34a; }
-  html body .nrf-v.gn b { color: #16a34a; }
-  html body .nrf-sh { display: inline-block; font-size: 9px; font-weight: 800; border: 1px solid var(--border-strong); border-radius: 99px; padding: 0 6px; color: var(--text-muted); }
-  html body .nrf-shl { align-self: flex-start; }
-  html body .nrf-shr { align-self: flex-end; }
-  html body .nrf-who { margin-top: 10px; border-top: 1.5px solid var(--accent); padding-top: 10px; }
-  html body .nrf-wt { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
-  html body .nrf-sp { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 2px; }
-  html body .nrf-sp i { display: block; height: 100%; }
-  html body .nrf-lb { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; font-weight: 800; }
-  html body .nrf-lb span { display: flex; gap: 6px; align-items: baseline; }
-  html body .nrf-lb u { text-decoration: none; font-size: 10px; color: var(--text-muted); font-weight: 700; }
-  html body .nrf-pill { display: inline-block; margin-top: 10px; border: 1px solid #16a34a; color: #16a34a; border-radius: 99px; padding: 1px 8px; font-size: 10.5px; font-weight: 800; }
-}
-
 /* ===== Дашборд телефона: ряд кнопок под графиком, «Баланс» WB+Ozon, окна баланса и остатков (владелец, 3 декабря 2026, макет «Телефон: весь дашборд») ===== */
 html body #nr-tiles { display: none; }
 @media (max-width: 768px) {
@@ -3835,23 +3787,6 @@ html body .nmd-ffc.nmd-ffsk { filter: none !important; color: transparent !impor
 
 /* ═══ Телефон (владелец, 5 декабря 2026, «делай все»): «Финансы» коротко, окна одного размера по центру, красные ошибки скрыты ═══ */
 @media (max-width: 768px) {
-  html body:has(#tab-dashboard.active) #nr-fin.nrf { min-height: 0; height: 204px; overflow: hidden; cursor: pointer; padding: 14px 16px; }
-  html body #nr-fin .nrfc { display: grid; gap: 8px; }
-  html body #nr-fin .nrfc-hd { display: flex; justify-content: space-between; align-items: center; }
-  html body #nr-fin .nrfc-ar { color: var(--text-muted); font-size: 16px; }
-  html body #nr-fin .nrfc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  html body #nr-fin .nrfc-two > div { display: flex; flex-direction: column; min-width: 0; }
-  html body #nr-fin .nrfc-big { font-size: 22px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; }
-  html body #nr-fin .nrfc-two u { text-decoration: none; font-size: 11px; color: var(--text-muted); font-weight: 600; }
-  html body #nr-fin .nrfc-pr { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--text-muted); font-weight: 700; }
-  html body #nr-fin .nrfc-pr b { color: var(--text-primary); font-size: 14px; }
-  html body #nr-fin .nrfc-pr b.gn { color: var(--green, #12a150); }
-  html body #nr-fin .nrfc-pr b.neg { color: var(--red, #d93636); }
-  html body #nr-fin .nrfc-pill { font-style: normal; margin-left: 8px; border: 1px solid var(--border-strong, var(--border)); border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 800; color: var(--text-muted); }
-  html body #nr-fin .nrfc-sp { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; }
-  html body #nr-fin .nrfc-sp i { display: block; height: 100%; }
-  html body #nr-fin .nrfc-lb { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
-  html body:has(#tab-dashboard.active) .nrf.nrf-modal, html body .nrf.nrf-modal { display: block; min-height: 0; height: auto; margin: 0; border: 0; padding: 22px 0 0; cursor: default; overflow: visible; }
 
   /* Все окна и листы на телефоне одного размера, по центру, фон размыт (общее правило по [data-nr-blur]) */
   html body .nrx-ov { align-items: center; padding: 16px; }
@@ -4321,7 +4256,7 @@ html body .gpl-tile.xs { padding: 8px 6px; } html body .gpl-tile.xs .gpl-v { fon
    Контур и скругление «Минимализма» остаются; заливка полупрозрачная с размытием, блик и кромка как у окон. Меняет только оформление, размеры не трогает. */
 @media (max-width: 768px) {
   html body #tab-dashboard.nmd-on { background: radial-gradient(60% 22% at 12% 12%, color-mix(in srgb, var(--wb,#8b3dff) 20%, transparent), transparent 70%), radial-gradient(60% 28% at 95% 40%, color-mix(in srgb, var(--oz,#005bff) 16%, transparent), transparent 70%); }
-  html body #tab-dashboard.nmd-on :is(.nmd-card, .nrf, #nr-tiles .nmd-sq) {
+  html body #tab-dashboard.nmd-on :is(.nmd-card, .tm, #nr-tiles .nmd-sq) {
     background-color: rgba(var(--lgm-tint), .46) !important; background-image: linear-gradient(135deg, var(--lgm-sheen), rgba(255,255,255,0) 42%) !important;
     -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
     border-color: var(--lgm-edge) !important; box-shadow: inset 1px 1px 1px var(--lgm-hi), inset -1px -1px 1px var(--lgm-lo) !important;
@@ -4467,10 +4402,6 @@ html body .nsk-lst { display: block; height: calc(var(--n, 4) * 56px); width: 10
 html body #adv-view-ads .ads-hq-kpi.main .ads-hq-kpi-value span.nr-skel { color: transparent !important; --nrs-bg: linear-gradient(90deg, rgba(255,255,255,.14) 0, rgba(255,255,255,.14) 38%, rgba(255,255,255,.3) 50%, rgba(255,255,255,.14) 62%, rgba(255,255,255,.14) 100%); }
 html[data-theme="neon"] body #adv-view-ads .ads-hq-kpi.main .nr-skel { --nrs-bg: linear-gradient(90deg, rgba(0,0,0,.1) 0, rgba(0,0,0,.1) 38%, rgba(0,0,0,.22) 50%, rgba(0,0,0,.1) 62%, rgba(0,0,0,.1) 100%); }
 html body #adv-view-ads .ads-hq-kpi .nr-skel { display: inline-block; min-width: 90px; min-height: 22px; vertical-align: middle; }
-html body .nrf .nrf-skm { display: none; gap: 14px; padding: 6px 0 2px; }
-html body .nrf .nrf-skr { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-html body .nrf .nrf-skr .nrs { height: 22px; }
-html body .nrf .nrf-skb { width: 100%; height: 10px; border-radius: 99px; }
 
 /* «Заказы и выкупы» на ПК: обычный белый блок на белом фоне, в тёмной теме тёмный (владелец, 16 декабря 2026) */
 @media (min-width: 769px) {
@@ -5346,9 +5277,9 @@ html body .mk-no { font-weight: 700; color: var(--red); }
   html body .nt .mk-nt { grid-column: 2 / -1; grid-row: 3; font-size: 11px; }
 }
 
-/* ПК, дашборд: финансовые карточки (#nr-fc), график, «Быстрые разделы» и остатки (владелец, 24 декабря 2026). Вернуть остальные блоки: класс nr-dash-full на <html> или удалить этот блок */
+/* ПК, дашборд: терминал (#nr-term) и остатки (владелец, 27 декабря 2026), у гостей график и «Быстрые разделы». Вернуть остальные блоки: класс nr-dash-full на <html> или удалить этот блок */
 @media (min-width: 769px) {
-  html:not(.nr-dash-full) body #tab-dashboard > :not(#nr-fc):not(.nr-obrow):not(.dash-charts):not(.ff-row), html:not(.nr-dash-full):not(.nr-pin-stock) body #tab-dashboard > .ff-row,
+  html:not(.nr-dash-full) body #tab-dashboard > :not(#nr-term):not(.nr-obrow):not(.dash-charts):not(.ff-row), html:not(.nr-dash-full):not(.nr-pin-stock) body #tab-dashboard > .ff-row,
   html:not(.nr-dash-full) body #tab-dashboard > .ff-row > :not(#nrdb-stock), html:not(.nr-dash-full) body #tab-dashboard #dashboard-top-margin-card { display: none !important; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts > .chart-box { min-height: 236px; }
   html:not(.nr-dash-full) body #tab-dashboard > .dash-charts { grid-template-columns: minmax(0, 1fr) !important; }
@@ -5532,31 +5463,6 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td .rnp-num.rnp-num--xl { font-s
 html body :is(.ffm-ov, .adx-gp-ov, .adp2-ov, .shv-ov, #nrdb-modal, .tg-overlay, .nw-ov, .nx-ov, .gc-overlay, .nru-ov, .rnp-settings-overlay, .rnp-plan-fact-overlay, #premium-modal.is-open, #add-cabinet-modal, #autobidder-modal, #supply-detail-modal, .bottom-beta-overlay, .rnp-photo-lightbox, .rnp-lightbox, .rnp-ded-overlay, .rnp-plan-overlay, #rp-modal, #ab-edit-modal, #ab-report-modal, .nrlg-ov, [data-nr-blur]) { animation: nra-fade .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { html body [data-nr-blur] { animation: none; } }
 
-/* ПК, дашборд: крупные финансовые карточки (nr-fincards.js, владелец, 24 декабря 2026). Высоты фиксированы, данные каркас не двигают */
-html body #nr-fc { display: none; }
-@media (min-width: 769px) {
-  html body #nr-fc:not([hidden]) { display: grid; position: relative; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin-bottom: 16px; }
-  html body #nr-fc .fc-c { box-sizing: border-box; min-width: 0; height: 178px; padding: 18px 20px 14px; border: 1px solid var(--border-strong); border-radius: 26px; background: var(--surface-solid, #fff); color: var(--text-primary); overflow: hidden; font-variant-numeric: tabular-nums; }
-  html body #nr-fc .fc-m { height: 108px; }
-  html body #nr-fc .fc-t { font-size: 12.5px; line-height: 16px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html body #nr-fc .fc-v { display: flex; align-items: center; gap: 10px; height: 40px; margin-top: 8px; white-space: nowrap; }
-  html body #nr-fc .fc-v > b { font-size: clamp(22px, 1.95vw, 34px); line-height: 1.1; font-weight: 900; letter-spacing: -.04em; }
-  html body #nr-fc .fc-m .fc-v { height: 30px; margin-top: 6px; }
-  html body #nr-fc .fc-m .fc-v > b { font-size: 24px; }
-  html body #nr-fc .fc-v > em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
-  html body #nr-fc .fc-v.pos > em { color: var(--green); } html body #nr-fc .fc-v.neg > :is(b, em) { color: var(--red); }
-  html body #nr-fc .fc-b { display: flex; gap: 2px; height: 5px; margin: 12px 0 8px; border-radius: 9px; overflow: hidden; background: var(--mono-4); }
-  html body #nr-fc .fc-b > i { min-width: 0; border-radius: 9px; }
-  html body #nr-fc .fc-r { display: flex; align-items: center; gap: 7px; height: 27px; font-size: 12px; font-weight: 700; }
-  html body #nr-fc .fc-r + .fc-r { border-top: 1px solid var(--border); }
-  html body #nr-fc .fc-r > span { flex: 1; min-width: 0; } html body #nr-fc .fc-r > b { font-weight: 800; }
-  html body #nr-fc .fc-d { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
-  html body #nr-fc .fc-s { display: flex; gap: 14px; height: 18px; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
-  html body #nr-fc .fc-s > span { display: inline-flex; align-items: center; gap: 5px; }
-  html body #nr-fc.fc-stale .fc-c > div:last-child { opacity: .5; }
-}
-@media (min-width: 769px) and (max-width: 1100px) { html body #nr-fc:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
 /* Логистика → «Расходы» (nr-expenses.js, владелец, 26 декабря 2026): строка ввода и таблица с графами листа «Расходы» */
 html body #gg-view-exp:not([hidden]) { display: flex; flex-direction: column; gap: 10px; height: calc((100dvh - 118px) / var(--nr-zoom, 1)); min-height: 360px; color: var(--text-primary); }
 html body #gg-view-exp { --xp-card: color-mix(in srgb, var(--text-primary) 7%, var(--surface-solid)); --xp-line: color-mix(in srgb, var(--text-primary) 20%, var(--surface-solid)); }
@@ -5728,3 +5634,84 @@ html body #tab-cabinets-hub .cbh-toolbar h2 { display: none; }
 html body #tab-cabinets-hub .cbh-wrap { max-width: none; padding-top: 12px; }
 @media (max-width: 768px) { html body #tab-cabinets-hub .cbh-toolbar button { white-space: nowrap; font-size: 13px; } }
 html[data-nr-rv] body .nrl-card { display: none; } /* открыты «Товары»: карточка «Загружаем РНП» не для них */
+
+/* ═══ Дашборд-терминал (nr-term.js, владелец, 27 декабря 2026): слева прибыль и из чего она сложилась, справа график, снизу товары.
+   Высоты фиксированы, данные каркас не двигают. Гостям (data-viewer) терминал не показываем, у них прежний блок заказов. ═══ */
+html[data-viewer] body #nr-term, html:not([data-viewer]):not(.nr-dash-full) body #tab-dashboard > .nr-obrow { display: none !important; }
+html body .tm { box-sizing: border-box; position: relative; isolation: isolate; border: 1px solid var(--border-strong); border-radius: 26px; background: var(--surface-solid); color: var(--text-primary); font-size: 13.5px; line-height: 1.35; font-variant-numeric: tabular-nums; overflow: hidden; --tm-up: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+html body .tm *, html body .tm *::before { box-sizing: border-box; min-width: 0; }
+html body .tm button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
+html body .tm button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+html body .tm [hidden] { display: none !important; }
+html body .tm .nrs { display: inline-block; vertical-align: middle; border-radius: 6px; }
+html body .tm .pos { color: var(--green); } html body .tm .neg { color: var(--red); }
+html body .tm em { font-style: normal; }
+html body .tm-d { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+html body .tm h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 6px; font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+html body .tm h3 span { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+html body .tm.tm-hid .tm-m { filter: blur(9px); }
+html body .tm.tm-empty .nrs { visibility: hidden; }
+html body .tm-tick { display: flex; align-items: center; gap: 28px; height: 44px; padding: 0 18px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; font-size: 12.5px; white-space: nowrap; }
+html body .tm-tick > div { display: flex; flex: none; gap: 8px; align-items: center; } html body .tm-tick > div > span:first-child { color: var(--text-muted); }
+html body .tm-tick b { font-weight: 700; } html body .tm-tick b > .nrs:not([style]) { width: 64px; height: 12px; } html body .tm-tick em { font-weight: 600; }
+html body .tm-side { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 16px 16px 18px; }
+html body .tm-lab { display: flex; align-items: center; gap: 6px; height: 28px; color: var(--text-muted); font-weight: 600; }
+html body #tm-eye { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; } html body #tm-eye:hover { background: var(--tm-up); }
+html body #tm-eye svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; } html body #tm-eye[aria-pressed="true"] { color: var(--text-primary); }
+html body .tm-big { display: flex; align-items: baseline; gap: 8px; height: 46px; white-space: nowrap; } html body .tm-big b { font-size: 40px; line-height: 46px; font-weight: 900; letter-spacing: -.04em; }
+html body .tm-big small { font-size: 16px; font-weight: 700; color: var(--text-muted); } html body .tm-big .nrs { align-self: center; }
+html body .tm-dl { display: flex; align-items: center; gap: 9px; height: 26px; white-space: nowrap; } html body .tm-dl b { font-weight: 700; } html body .tm-dl span { color: var(--text-muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+html body .tm-dl em { padding: 2px 8px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: color-mix(in srgb, currentColor 12%, transparent); }
+html body .tm-rows { min-height: 288px; }
+html body .tm .tm-rows button { display: grid; grid-template-columns: 112px minmax(0, 1fr) 86px 36px; gap: 8px; align-items: center; width: calc(100% + 16px); height: 31px; margin-inline: -8px; padding: 0 8px; border-radius: 9px; white-space: nowrap; }
+html body .tm .tm-rows button:hover { background: var(--tm-up); } html body .tm .tm-rows button[aria-pressed="true"] { background: var(--tm-up); box-shadow: inset 0 0 0 1px var(--border-strong); }
+html body .tm-rows b { text-align: end; font-weight: 700; } html body .tm-rows em { text-align: end; font-size: 12px; color: var(--text-muted); }
+html body .tm .tm-rows .tot { height: 34px; margin-top: 6px; box-shadow: inset 0 0 0 1px var(--border-strong); } html body .tm-rows .tot > :is(span, b) { font-weight: 800; }
+html body .tm-bar { display: flex; gap: 1px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--tm-up); } html body .tm-bar i { display: block; height: 100%; }
+html body .tm-mps { display: grid; gap: 8px; min-height: 60px; }
+html body .tm .tm-mps button { display: grid; grid-template-columns: 32px minmax(0, 1fr) 74px auto; gap: 10px; align-items: center; width: 100%; height: 56px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 16px; }
+html body .tm .tm-mps button:hover { border-color: var(--text-muted); } html body .tm .tm-mps button[aria-pressed="true"] { border-color: var(--text-primary); }
+html body .tm-g { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-size: 11.5px; font-weight: 800; font-style: normal; }
+html body .tm-mps b { display: block; font-weight: 700; } html body .tm-mps small { display: block; font-size: 12px; color: var(--text-muted); white-space: nowrap; } html body .tm-mps small.pos { color: var(--green); } html body .tm-mps small.neg { color: var(--red); }
+html body .tm-mps svg { width: 74px; height: 26px; } html body .tm-mps .r { text-align: end; }
+html body .tm-cash { display: grid; gap: 6px; } html body .tm-cash div { display: flex; align-items: center; gap: 8px; height: 20px; } html body .tm-cash b { margin-inline-start: auto; font-weight: 700; }
+html body .tm-cash .t { height: 28px; border-top: 1px solid var(--border); padding-top: 6px; } html body .tm-cash .t b { font-weight: 900; }
+html body .tm-main { display: flex; flex-direction: column; }
+html body .tm-top { display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 14px 0 18px; } html body .tm-top strong { font-size: 15px; font-weight: 800; white-space: nowrap; }
+html body .tm-leg { display: flex; flex: 1; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+html body .tm .tm-leg button { display: flex; flex: none; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 9px; font-size: 12.5px; white-space: nowrap; } html body .tm .tm-leg button:hover { background: var(--tm-up); }
+html body .tm .tm-leg button[aria-pressed="false"] { color: var(--text-muted); } html body .tm .tm-leg button[aria-pressed="false"] i { opacity: .3; } html body .tm-leg i { flex: none; width: 16px; height: 0; }
+html body .tm-seg { display: flex; flex: none; padding: 3px; border-radius: 99px; background: var(--tm-up); }
+html body .tm .tm-seg button { padding: 5px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; text-align: center; } html body .tm .tm-seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); }
+html body #tm-mp { display: none; }
+html body .tm-cw { position: relative; isolation: isolate; flex: 1; min-height: 420px; border-block: 1px solid var(--border); } html body #tm-ch { position: absolute; inset: 0; zoom: calc(1 / var(--nr-zoom, 1)); } /* холст живёт в масштабе 100%, иначе курсор на графике показывает не тот день */
+html body .tm-sk { position: absolute; inset: 90px 84px 30px 18px; display: flex; align-items: flex-end; gap: 6px; } html body .tm-sk .nrs { flex: 1; } html body .tm-cw:has(#tm-ch.on) .tm-sk { display: none; }
+html body .tm-ro { position: absolute; z-index: 3; top: 7px; left: 18px; right: 84px; display: flex; gap: 2px 15px; flex-wrap: wrap; font-size: 12.5px; pointer-events: none; } html body .tm-ro span { color: var(--text-muted); } html body .tm-ro .tm-d { margin-inline-end: 5px; }
+html body .tm-ro b { font-weight: 700; } html body .tm-ro span b:not(.pos, .neg) { color: var(--text-primary); }
+html body .tm-p { position: absolute; z-index: 3; left: 18px; font-size: 12px; color: var(--text-muted); pointer-events: none; } html body .tm-p b { font-weight: 700; color: var(--text-primary); }
+html body .tm-per { display: flex; align-items: center; gap: 2px; height: 46px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+html body .tm .tm-per button { flex: none; padding: 6px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; } html body .tm .tm-per button:hover { color: var(--text-primary); } html body .tm .tm-per button[aria-pressed="true"] { background: var(--tm-up); color: var(--text-primary); }
+html body .tm-goods { height: 128px; border-top: 1px solid var(--border); padding: 12px 18px 0; }
+html body .tm-gl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(206px, 1fr); gap: 8px; height: 76px; overflow-x: auto; scrollbar-width: none; }
+html body .tm-gc { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 1px 10px; align-content: center; height: 76px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 16px; }
+html body .tm-gc > :is(img, .ph) { grid-row: 1 / 4; width: 42px; height: 56px; border-radius: 9px; object-fit: cover; background-color: var(--tm-up); }
+html body .tm-gc .n { display: flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; overflow: hidden; } html body .tm-gc .n span { overflow: hidden; text-overflow: ellipsis; }
+html body .tm-gc .q { font-weight: 800; white-space: nowrap; } html body .tm-gc .q em { margin-inline-start: 5px; font-size: 12px; font-weight: 700; } html body .tm-gc svg { width: 100%; height: 16px; } html body .tm-no { padding: 20px 0; color: var(--text-muted); }
+html body .tm-tv { position: absolute; right: 18px; bottom: 6px; font-size: 10px; color: var(--text-muted); text-decoration: none; }
+@media (min-width: 1200px) {
+  html body .tm { display: grid; grid-template-columns: 350px minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); height: max(800px, calc((100dvh - 104px) / var(--nr-zoom, 1))); max-height: 1000px; margin-bottom: 16px; }
+  html body .tm-tick { grid-column: 1 / -1; } html body .tm-side { border-inline-end: 1px solid var(--border); } html body .tm-goods { height: 140px; }
+}
+@media (max-width: 1199px) {
+  html body .tm { display: flex; flex-direction: column; margin-bottom: 16px; } html body :is(.tm-side, .tm-main) { display: contents; }
+  html body .tm-side > section { order: 7; padding: 0 16px 18px; } html body .tm-side > .tm-head { order: 1; padding: 14px 16px 6px; }
+  html body .tm-top { order: 2; } html body .tm-cw { order: 3; flex: none; height: 540px; } html body .tm-per { order: 4; border-bottom: 1px solid var(--border); margin-bottom: 14px; } html body .tm-goods { order: 8; height: 144px; padding-inline: 16px; }
+}
+@media (max-width: 768px) {
+  html body .tm { margin: 0 0 12px; } html body .tm .tm-tick { order: 0; padding: 0 16px; gap: 20px; }
+  html body #tm-mp { display: flex; margin-bottom: 8px; } html body .tm #tm-mp button { flex: 1; min-height: 38px; }
+  html body .tm-money { display: none; } /* баланс WB и Ozon на телефоне отдельной карточкой ниже */
+  html body .tm-top { flex-wrap: wrap; height: 88px; gap: 0; padding: 2px 12px 6px; } html body .tm-top strong { display: none; } html body .tm-leg { flex: 1 0 100%; height: 36px; } html body #tm-mode { width: 100%; } html body .tm #tm-mode button { flex: 1; min-height: 34px; }
+  html body .tm .tm-per button { min-height: 36px; } html body .tm .tm-rows button { height: 36px; } html body .tm-rows { min-height: 330px; } html body .tm-gl { grid-auto-columns: 196px; }
+  html body :is(.tm-ro, .tm-p) { left: 14px; } html body .tm-ro { right: 78px; } html body .tm-ro > span:nth-child(n+4) { display: none; } html body .tm-sk { inset: 90px 80px 30px 14px; gap: 3px; }
+}

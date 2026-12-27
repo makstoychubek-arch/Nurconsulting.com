@@ -44,11 +44,11 @@ const PAGES = [
                 await page.evaluate(() => { document.getElementById('nr-splash')?.remove(); });
             };
             await fresh();
-            const h0 = await page.locator('#nr-ob').evaluate((e) => e.offsetHeight);
-            await page.waitForSelector('#nr-ob.nr-failed > .nr-fail', { timeout: 20000 });
-            assert.strictEqual(await page.locator('#nr-ob').evaluate((e) => e.offsetHeight), h0, tag + 'высота блока та же');
-            down = false; await page.click('#nr-ob [data-nr-retry]');
-            await page.waitForFunction(() => !document.querySelector('#nr-ob.nr-failed') && !document.querySelector('#nr-ob.nrob-loading'), null, { timeout: 10000 });
+            const h0 = await page.locator('#nr-term').evaluate((e) => e.offsetHeight);
+            await page.waitForSelector('#nr-term.nr-failed > .nr-fail', { timeout: 20000 });
+            assert.strictEqual(await page.locator('#nr-term').evaluate((e) => e.offsetHeight), h0, tag + 'высота блока та же');
+            down = false; await page.click('#nr-term [data-nr-retry]');
+            await page.waitForFunction(() => !document.querySelector('#nr-term.nr-failed') && !document.querySelector('#nr-term.tm-ld'), null, { timeout: 10000 });
             for (const [tab, sub, root, ok, lie] of PAGES) {
                 await fresh();
                 await page.evaluate(([t, s]) => { if (s) NrNav.go(t, s); else showTab(t); }, [tab, sub]);
