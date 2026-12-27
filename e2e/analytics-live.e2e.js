@@ -24,6 +24,8 @@ const tables = {
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });
         await page.evaluate(() => { showTab('analytics'); });
+        await page.waitForSelector('#an-abc .ab-r[data-nm]', { timeout: 15000 }); // по умолчанию «Обзор» (e2e/abc.e2e.js), здесь таблица
+        await page.click('#an2-mode [data-abv="table"]');
         await t('ABC: свитер класс A, костюм B', async () => {
             await page.waitForSelector('#an-abc .an2-sheet[data-live]', { timeout: 15000, state: 'attached' });
             const k = await page.evaluate(() => [...document.querySelectorAll('#an-abc .an2-kv')].map((x) => x.textContent.trim()));
