@@ -5650,7 +5650,7 @@ html body #gg-view-exp .xp-w { display: inline-block; width: 56px; height: 10px;
 }
 
 /* ABC, «Обзор» (nr-abc.js, 27 декабря 2026): доли классов серые (--mono-*), зелёный и красный только у плюса и минуса */
-html body .an2-mode { flex: none; margin-left: auto; } html body .an2-mode[hidden], html body .ab[hidden], html body .an2-sheet[hidden] { display: none !important; }
+html body .an2-top .an2-mode.an2-mode { flex: none; margin-left: auto; min-width: 0; width: max-content; } html body .an2-top .an2-mode .an2-b.an2-b { width: auto; min-width: 0; padding: 0 14px !important; white-space: nowrap; } html body .an2-mode[hidden], html body .ab[hidden], html body .an2-sheet[hidden] { display: none !important; }
 html body .an2-mode + .an2-per { margin-left: 0; }
 html body .ab { position: relative; padding: 10px 0 24px; min-width: 0; --ka: var(--mono-1); --kb: var(--mono-2); --kc: var(--mono-4); --hair: color-mix(in srgb, var(--text-primary) 14%, transparent); }
 html body .ab :is(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -5691,6 +5691,8 @@ html body .ab-r .rv b { display: block; font-weight: 800; } html body .ab-w { di
 html body .ab-r .pr { font-weight: 800; } html body .ab-r .ac { font-weight: 700; padding-left: 8px; }
 html body .ab-r.ab-h { height: 32px; position: sticky; top: 0; z-index: 3; cursor: default; background: var(--surface-solid, var(--bg)); border-radius: 0; box-shadow: 0 1px 0 var(--text-primary); content-visibility: visible; } html body .ab-h button { font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; height: 32px; } html body .ab-h button[aria-sort] { color: var(--text-primary); font-weight: 800; }
 @media (hover: hover) { html body .ab-list .ab-r[data-nm]:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); } html body .ab :is(.ab-acts, .ab-leg) button:not([aria-pressed="true"]):hover { border-color: var(--text-primary); } }
+/* Шапка списка закреплена под шапкой страницы: своя прокрутка у вкладки в обзоре не нужна */
+@media (min-width: 769px) { html body #tab-analytics:has(#an-abc:not([hidden]) > .ab:not([hidden])) { overflow: clip; } html body .ab-r.ab-h { top: 66px; } }
 html body .ab-r.open { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
 html body .ab-det { columns: 4 240px; column-gap: 28px; padding: 14px 12px 18px; } html body .ab-det dl { break-inside: avoid; margin: 0 0 16px; } html body .ab-det dt { font-size: 13px; font-weight: 800; padding-bottom: 5px; border-bottom: 1px solid var(--text-primary); margin-bottom: 3px; }
 html body .ab-det dd { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 3px 0; font-size: 13px; } html body .ab-det dd span { color: var(--text-secondary); } html body .ab-det dd b { font-weight: 700; font-variant-numeric: tabular-nums; } html body .ab-det dd b span { color: inherit; }
@@ -5698,8 +5700,8 @@ html body .ab-more { display: block; margin: 12px auto 0; height: 38px; padding:
 html body .ab-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; max-width: 240px; padding: 9px 12px; border-radius: 12px; background: var(--text-primary); color: var(--on-accent, #fff); font-size: 12px; line-height: 1.35; } html body .ab-tip :is(b, span) { display: block; } html body .ab-tip img { float: left; width: 36px; height: 48px; object-fit: cover; border-radius: 6px; margin-right: 10px; }
 @media (max-width: 1180px) { html body .ab-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 768px) {
-  html body .an2-top > .an2-mode { margin-left: auto; } html body .an2-mode .an2-b { padding: 0 11px; }
-  html body .ab { padding: 10px 0 90px; } html body .ab-c { height: 250px; padding: 14px; border-radius: 22px; }
+  
+  html body .ab { padding: 10px 0 90px; } html body .ab-c { height: 266px; padding: 14px; border-radius: 22px; }
   html body .ab-acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -12px; padding-right: 16px; } html body .ab-acts button { flex: none; height: 40px; } html body .ab-leg button { height: 36px; }
   html body .ab-r.ab-h { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; height: 40px; padding: 0 2px; position: static; } html body .ab-h button { height: 40px; flex: none; font-size: 13px; }
   html body .ab-r:not(.ab-h) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; height: auto; min-height: 74px; padding: 9px 4px; row-gap: 2px; column-gap: 12px; contain-intrinsic-size: auto 74px; }
