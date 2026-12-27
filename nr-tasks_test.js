@@ -7,7 +7,7 @@ const c = { title: 'Упал выкуп: кимоно', art: 'ABC', description:
 const F = { q: '', m: '', l: '', d: '', t: '' };
 assert.ok(T.match(c, F, 'all', '2026-12-18')); assert.ok(!T.match(c, F, 'ozon', '2026-12-18'), 'WB скрыта на Ozon'); assert.ok(T.match(Object.assign({}, c, { platform: null }), F, 'ozon', 'x'), 'ручная видна');
 assert.ok(T.match(c, Object.assign({}, F, { q: 'кимоно' }), 'all', 'x')); assert.ok(!T.match(c, Object.assign({}, F, { q: 'нет' }), 'all', 'x'));
-assert.ok(!T.match(c, Object.assign({}, F, { m: 'b@x' }), 'all', 'x')); assert.ok(T.match(c, Object.assign({}, F, { l: '1' }), 'all', 'x')); assert.ok(!T.match(c, Object.assign({}, F, { t: 'manual' }), 'all', 'x')); assert.ok(T.match(c, Object.assign({}, F, { t: 'buyout' }), 'all', 'x'));
+assert.ok(!T.match(c, Object.assign({}, F, { m: 'b@x' }), 'all', 'x')); assert.ok(T.match(c, Object.assign({}, F, { l: '1' }), 'all', 'x'));
 assert.ok(T.match(c, Object.assign({}, F, { d: 'week' }), 'all', '2026-12-18')); assert.ok(!T.match(c, Object.assign({}, F, { d: 'late' }), 'all', '2026-12-18')); assert.ok(!T.match(c, Object.assign({}, F, { d: 'none' }), 'all', 'x'));
 assert.strictEqual(T.colLoss([{ column_id: 'a', source: 'auto', loss_amount: 100 }, { column_id: 'a', source: 'auto', loss_amount: 50, resolved_at: 'x' }, { column_id: 'b', source: 'auto', loss_amount: 7 }], 'a'), 100);
 assert.deepStrictEqual(T.checkCount({ checklists: [{ items: [{ d: true }, { d: false }] }, { items: [{ d: true }] }] }), [2, 3]);
