@@ -449,13 +449,13 @@
         var all = '<div class="rnp-pin">' + subTabs('prices') + '<button type="button" class="rnp-all-btn' + (allOn ? ' active' : '') + '" data-pk="all" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>' + total + '</span></button></div>';
         var byNm = {}; S.arts.forEach(function (a) { byNm[a.nm_id] = a; });
         var gs = keys.map(function (k) {
-            var g = S.gmap[k], on = g.nms.length && g.nms.every(isPicked), has = g.nms.some(isPicked);
+            var g = S.gmap[k], on = g.nms.length && g.nms.every(isPicked);
             var tabs = g.nms.map(function (nm) {
                 var a = byNm[nm]; if (!a) return '';
                 var u = pic(a);
                 return '<div class="rnp-sheet-tab rnp-tab-photoonly' + (isPicked(nm) ? ' active' : '') + '" role="button" tabindex="0" data-pk="nm" data-v="' + nm + '" title="' + esc((a.name || '') + ' · WB ' + nm) + '">' + (u ? '<img class="rnp-tab-img" src="' + esc(u) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</div>';
             }).join('');
-            return '<div class="rnp-cat-group"><div class="rnp-cat-header' + (has ? ' has-active' : '') + '"><span class="rnp-cat-name">' + esc(g.title) + '</span><span class="rnp-cat-count">' + g.nms.length + '</span><button type="button" class="rnp-cat-sigma' + (on ? ' active' : '') + '" data-pk="g" data-v="' + k + '" title="Общее по группе" aria-label="Общее по группе"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button></div><div class="rnp-cat-tabs">' + tabs + '</div></div>';
+            return '<div class="rnp-cat-group rnp-cat-pill" data-cat="' + esc(g.title) + '"><button type="button" class="rnp-cat-sigma rnp-cat-n' + (on ? ' active' : '') + '" data-pk="g" data-v="' + k + '" title="' + esc(g.title) + ': выбрать всю группу" aria-label="' + esc(g.title) + ': выбрать всю группу">' + g.nms.length + '</button><div class="rnp-cat-tabs">' + tabs + '</div></div>';
         }).join('');
         return '<div class="rps-row"><div class="rnp-sheet-tabs rps-tabs">' + all + gs + '</div>' + GEAR_BTN + '</div>';
     }

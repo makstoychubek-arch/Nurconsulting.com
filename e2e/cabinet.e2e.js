@@ -100,7 +100,7 @@ async function newCabinetPage(browser, base) {
         const shown = await page.waitForFunction(() => getComputedStyle(document.getElementById('tab-rnp')).display !== 'none', null, { timeout: 2500 }).then(() => true, () => false);
         if (shown) break;
     }
-    await page.locator('.rnp-cat-name', { hasText: 'Укороченные' }).first().waitFor({ state: 'visible' });
+    await page.locator('.rnp-cat-group[data-cat*="Укороченные"]').first().waitFor({ state: 'visible' });
     // карточки сводки теперь в Аналитике → «Сводка РНП»; данные те же, берём их тем же построителем
     await page.waitForFunction(() => { const d = document.createElement('div'); RNP.renderSummary(d); return /заказы\s+[1-9]\d*/.test(d.querySelector('.rnp-gh-sub')?.textContent || ''); });
     return { ctx, page, errors };
@@ -114,8 +114,8 @@ const heroOrders = (page) => page.evaluate(() => {
 const heroChip = (page) => page.evaluate(() => { const d = document.createElement('div'); RNP.renderSummary(d); return d.querySelector('.rnp-gh-profit .rnp-gh-chip')?.textContent || ''; });
 // В «Σ Общее» по группе карточка «Прибыль» (а с ней и её чип) скрыта — какая группа активна,
 // теперь видно по кнопке Σ Общее в списке категорий, не по шапке.
-const activeGroupName = (page) => page.evaluate(() => document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.querySelector('.rnp-cat-name')?.textContent || '');
-const activeGroupCount = (page) => page.evaluate(() => document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.querySelector('.rnp-cat-count')?.textContent || '');
+const activeGroupName = (page) => page.evaluate(() => document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.dataset.cat || '');
+const activeGroupCount = (page) => page.evaluate(() => document.querySelector('.rnp-cat-sigma.active')?.textContent || '');
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -127,9 +127,9 @@ test('РНП открывается: две группы с кнопкой «Σ 
 });
 
 test('«Σ Общее» у группы: заказы только по её артикулам, название группы активно в списке категорий', async ({ page }) => {
-    const sigma = (name) => page.locator('#rnp-sheet-tabs .rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: name }) }).locator('.rnp-cat-sigma');
+    const sigma = (name) => page.locator(`#rnp-sheet-tabs .rnp-cat-group[data-cat*="${name}"] .rnp-cat-sigma`);
     await sigma('Укороченные').click();
-    await page.waitForFunction(() => /Укороченные/.test(document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.querySelector('.rnp-cat-name')?.textContent || ''));
+    await page.waitForFunction(() => /Укороченные/.test(document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.dataset.cat || ''));
     assert.strictEqual(await activeGroupCount(page), '2');
     assert.strictEqual(await page.locator('#tab-rnp .rnp-gh-card').count(), 0, 'карточек сводки на странице РНП больше нет: они в Аналитике → «Сводка РНП»');
     assert.ok(await page.locator('#tab-rnp .rnp-gs, #tab-rnp .rnp-gh-photos').count() >= 1, 'полоса артикулов группы в РНП на месте');
@@ -141,7 +141,7 @@ test('«Σ Общее» у группы: заказы только по её а�
     assert.strictEqual(Number(todayOrders), ORDERS_PER_DAY[0] + ORDERS_PER_DAY[1], 'в таблице за день сумма по группе');
     assert.strictEqual(await page.locator('th.rnp-period-total-th').count(), 1, 'у «Σ Общее» в конце таблицы есть колонка «ИТОГ за период», как у артикула');
     await sigma('Оверсайз').click();
-    await page.waitForFunction(() => /Оверсайз/.test(document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.querySelector('.rnp-cat-name')?.textContent || ''));
+    await page.waitForFunction(() => /Оверсайз/.test(document.querySelector('.rnp-cat-sigma.active')?.closest('.rnp-cat-group')?.dataset.cat || ''));
     assert.strictEqual(await activeGroupCount(page), '2');
 });
 
@@ -153,32 +153,11 @@ test('«Общий» возвращает все артикулы после п�
     assert.strictEqual(await heroOrders(page), DAYS * ORDERS_PER_DAY.reduce((a, b) => a + b, 0));
 });
 
-test('клик по заголовку группы сворачивает её, а не открывает «Σ Общее»', async ({ page }) => {
-    const group = page.locator('#rnp-sheet-tabs .rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: 'Оверсайз' }) });
-    await group.locator('.rnp-cat-name').click();
-    await group.waitFor({ state: 'attached' });
-    await page.waitForFunction(() => document.querySelector('.rnp-cat-group.collapsed'));
-    assert.strictEqual(await heroOrders(page), DAYS * ORDERS_PER_DAY.reduce((a, b) => a + b, 0), 'вид остался общим');
-});
-
-test('один клик по группе сворачивает/разворачивает её мгновенно, второй клик не нужен', async ({ page }) => {
-    // Раньше toggleCategory перерисовывал всю панель вкладок (innerHTML) на каждый клик — на
-    // кабинете с десятками артикулов это заметно лагало, и нетерпеливый повторный клик успевал
-    // отменить первое переключение («приходится нажимать дважды»).
-    const group = page.locator('#rnp-sheet-tabs .rnp-cat-group', { has: page.locator('.rnp-cat-name', { hasText: 'Укороченные' }) });
-    const header = group.locator('.rnp-cat-header');
-    const wasCollapsed = await group.evaluate((el) => el.classList.contains('collapsed'));
-    // время считаем внутри страницы (от нажатия до смены класса): ожидание кнопки в Playwright сюда не входит
-    const ms = await group.evaluate((el) => new Promise((resolve) => {
-        const was = el.classList.contains('collapsed'), t = performance.now();
-        const obs = new MutationObserver(() => { if (el.classList.contains('collapsed') !== was) { obs.disconnect(); resolve(performance.now() - t); } });
-        obs.observe(el, { attributes: true, attributeFilter: ['class'] });
-        el.querySelector('.rnp-cat-header').click();
-        setTimeout(() => { obs.disconnect(); resolve(9999); }, 1500);
-    }));
-    assert.ok(ms < 300, 'группа переключилась за ' + Math.round(ms) + ' мс после одного клика');
-    const nowCollapsed = await group.evaluate((el) => el.classList.contains('collapsed'));
-    assert.notStrictEqual(nowCollapsed, wasCollapsed, 'состояние группы изменилось ровно на один клик');
+test('группа одной плашкой: число артикулов вместо названия, нажатие на число отвечает сразу', async ({ page }) => {
+    const g = page.locator('#rnp-sheet-tabs .rnp-cat-group[data-cat*="Оверсайз"]');
+    assert.strictEqual(await g.locator('.rnp-cat-n').textContent(), '2'); assert.strictEqual(await page.locator('#rnp-sheet-tabs .rnp-cat-name, #rnp-sheet-tabs .rnp-cat-group.collapsed').count(), 0, 'названий и свёрнутых групп в полосе нет');
+    const ms = await g.evaluate((el) => new Promise((resolve) => { const b = el.querySelector('.rnp-cat-n'), t = performance.now(); new MutationObserver(() => resolve(performance.now() - t)).observe(b, { attributes: true, attributeFilter: ['class'] }); b.click(); setTimeout(() => resolve(9999), 1500); }));
+    assert.ok(ms < 300, 'группа выбрана за ' + Math.round(ms) + ' мс');
 });
 
 test('«Настройки РНП»: тумблер артикула/группы переключается мгновенно, не ждёт запись в базу', async ({ page }) => {
@@ -211,7 +190,7 @@ test('«Настройки РНП»: группу можно переимено�
     await page.locator('.nr-gt-g[data-g="arts"]').click(); // группы и артикулы на своей вкладке
     await page.locator('.rnp-st-group').first().waitFor({ state: 'visible' });
     const groupNames = () => page.evaluate(() => [...document.querySelectorAll('.rnp-st-name')].map((i) => i.value));
-    const tabGroups = () => page.evaluate(() => [...document.querySelectorAll('.rnp-cat-name')].map((e) => e.textContent.trim()));
+    const tabGroups = () => page.evaluate(() => [...document.querySelectorAll('.rnp-cat-group')].map((e) => e.dataset.cat));
     const before = await groupNames();
     assert.ok(before.length >= 2, 'группы показаны в настройках: ' + before.join(', '));
     const first = before[0];
@@ -260,7 +239,7 @@ test('«Настройки РНП»: стрелки меняют порядок 
     }
     await page.evaluate(() => RNP.closeSettings());
     await page.waitForTimeout(500);
-    const tabGroups = await page.evaluate(() => [...document.querySelectorAll('.rnp-cat-name')].map((e) => e.textContent.trim()));
+    const tabGroups = await page.evaluate(() => [...document.querySelectorAll('.rnp-cat-group')].map((e) => e.dataset.cat));
     if (tabGroups.length >= 2) assert.strictEqual(tabGroups.indexOf(before[0]) > tabGroups.indexOf(before[1]), true, 'во вкладках тот же порядок: ' + tabGroups.join(', '));
 });
 

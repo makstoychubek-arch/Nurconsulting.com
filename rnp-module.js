@@ -5139,6 +5139,8 @@ const RNP = (() => {
             }).join('');
             const dragAttr = _editMode && cat !== UNCATEGORIZED ? ' draggable="true"' : '';
             const catAttr = cat.replace(/"/g, '&quot;');
+            // Компьютер: группа одной плашкой, вместо названия число артикулов, нажали на число — выбрана вся группа (владелец, 28 декабря 2026)
+            if (!_isPhone() && !_editMode) return `<div class="rnp-cat-group rnp-cat-pill" data-cat="${catAttr}"><button type="button" class="rnp-cat-sigma rnp-cat-n${list.every(a => chosen.includes(String(a.nm_id))) ? ' active' : ''}" onclick="event.stopPropagation();RNP.togGroup('${catEsc}')" title="${catAttr}: выбрать всю группу" aria-label="${catAttr}: выбрать всю группу">${list.length}</button><div class="rnp-cat-tabs">${tabsHtml}</div></div>`;
             return `<div class="rnp-cat-group${collapsed ? ' collapsed' : ''}${_editMode ? ' is-editable' : ''}" data-cat="${catAttr}"${dragAttr}>
               <div class="rnp-cat-header${hasActive ? ' has-active' : ''}" onclick="RNP.${_isPhone() && cat !== UNCATEGORIZED && !_editMode ? 'pickHit' : 'toggleCategory'}('${catEsc}')" title="${_editMode ? 'Перетащите, чтобы поменять порядок групп' : (_isPhone() ? 'Лучший артикул группы' : 'Свернуть/развернуть группу')}">
                 ${_editMode && cat !== UNCATEGORIZED ? '<span class="rnp-cat-grip" aria-hidden="true">⋮⋮</span>' : ''}

@@ -51,8 +51,8 @@ async function run(browser, base, phone) {
     assert.deepStrictEqual(await page.$$eval('.mk-grp', (x) => x.map((e) => e.textContent)), ['Кимоно2', 'Пиджак · нет в РНП1'], tag + 'список делится по связкам РНП');
     if (!phone) {
         const want = await page.evaluate(() => RNP.groupsView().map((g) => g.name + g.nms.join()));
-        assert.deepStrictEqual(await page.$$eval('[data-strip="marking"] .rnp-cat-group', (x) => x.map((e) => e.querySelector('.rnp-cat-name').textContent + [...e.querySelectorAll('[data-sk="nm"]')].map((b) => b.dataset.v).join())), want, tag + 'связки и порядок те же, что в РНП'); assert.strictEqual(want.length, 2);
-        await page.click('[data-strip="marking"] .rnp-cat-header[data-v="Кимоно"] .rnp-cat-name');
+        assert.deepStrictEqual(await page.$$eval('[data-strip="marking"] .rnp-cat-group', (x) => x.map((e) => e.dataset.cat + [...e.querySelectorAll('[data-sk="nm"]')].map((b) => b.dataset.v).join())), want, tag + 'связки и порядок те же, что в РНП'); assert.strictEqual(want.length, 2);
+        await page.click('[data-strip="marking"] .rnp-cat-n[data-v="Кимоно"]');
         assert.deepStrictEqual(await page.$$eval('.mk-grp', (x) => x.map((e) => e.textContent)), ['Кимоно2', 'GTIN не заведены86'], tag + 'видна только выбранная связка'); await page.screenshot({ path: '/tmp/marking-strip.png' });
         await page.click('[data-strip="marking"] .rnp-all-btn');
     }

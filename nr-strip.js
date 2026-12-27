@@ -45,7 +45,7 @@
         var h = '<div class="rnp-sheet-tabs rps-tabs"><div class="rnp-pin"><button type="button" class="rnp-all-btn' + (sel.length ? '' : ' active') + '" data-sk="all" title="Общее по всем артикулам" aria-label="Общее">' + LAYERS + '<span>' + s.items.length + '</span></button></div>';
         groups(s).forEach(function (g) {
             var full = g.items.every(function (a) { return on(a.nm_id); });
-            h += '<div class="rnp-cat-group"><div class="rnp-cat-header" data-sk="g" data-v="' + esc(g.name) + '"><span class="rnp-cat-name">' + esc(g.name) + '</span><span class="rnp-cat-count">' + g.items.length + '</span><button type="button" class="rnp-cat-sigma' + (full ? ' active' : '') + '" data-sk="g" data-v="' + esc(g.name) + '" title="Выбрать всю группу" aria-label="Выбрать всю группу">' + LAYERS + '</button></div><div class="rnp-cat-tabs">' +
+            h += '<div class="rnp-cat-group rnp-cat-pill" data-cat="' + esc(g.name) + '"><button type="button" class="rnp-cat-sigma rnp-cat-n' + (full ? ' active' : '') + '" data-sk="g" data-v="' + esc(g.name) + '" title="' + esc(g.name) + ': выбрать всю группу" aria-label="' + esc(g.name) + ': выбрать всю группу">' + g.items.length + '</button><div class="rnp-cat-tabs">' +
                 g.items.map(function (a) { var u = photo(a); return '<div class="rnp-sheet-tab rnp-tab-photoonly' + (on(a.nm_id) ? ' active' : '') + '" role="button" tabindex="0" data-sk="nm" data-v="' + a.nm_id + '" title="' + esc((a.name || '') + ' · WB ' + a.nm_id) + '">' + (u ? '<img class="rnp-tab-img" src="' + esc(u) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</div>'; }).join('') + '</div></div>';
         });
         s.el.innerHTML = h + '</div>';

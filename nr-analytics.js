@@ -268,7 +268,7 @@
         var o = '<button type="button" class="an2-all' + (any ? ' off' : '') + '" data-g="all" title="Общее: все артикулы">' + LAY + '<b>' + d.L.length + '</b></button>';
         grpOf(d.L).forEach(function (g, gi) {
             var full = g.idx.every(function (i) { return sel[i]; });
-            o += '<div class="an2-grp"><b>' + esc(g.name) + '<i>' + g.idx.length + '</i></b><button type="button" class="an2-gb' + (full ? ' on' : '') + '" data-g="' + gi + '" title="Выбрать всю группу">' + LAY + '</button>';
+            o += '<div class="rnp-cat-pill" data-cat="' + esc(g.name) + '"><button type="button" class="rnp-cat-n' + (full ? ' active' : '') + '" data-g="' + gi + '" title="' + esc(g.name) + ': выбрать всю группу" aria-label="' + esc(g.name) + ': выбрать всю группу">' + g.idx.length + '</button>';
             g.idx.forEach(function (i) { var x = d.L[i]; o += '<button type="button" class="an2-sa' + (sel[i] ? ' on' : '') + '" data-i="' + i + '" title="' + esc(x.label) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '" alt="" loading="lazy">' : '<i></i>') + '</button>'; });
             o += '</div>';
         });
