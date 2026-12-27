@@ -53,17 +53,17 @@
         const x = Number(n);
         const sign = x < 0 ? '-' : '';
         const [i, f] = Math.abs(x).toFixed(2).split('.');
-        return sign + i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '.' + f;
+        return sign + i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + ',' + f;
     }
 
     function formatFixed(n, digits) {
         if (n == null || !Number.isFinite(Number(n))) return '—';
-        return Number(n).toFixed(digits);
+        return Number(n).toFixed(digits).replace('.', ',');
     }
 
     function formatPct2(n) {
         if (n == null || !Number.isFinite(Number(n))) return '—';
-        return Number(n).toFixed(2) + ' %';
+        return Number(n).toFixed(2).replace('.', ',') + '%';
     }
 
     function formatDrr(spend, revenue) {
@@ -77,7 +77,7 @@
     function formatDrrLabel(pct) {
         if (pct == null) return '—';
         if (!Number.isFinite(pct)) return '∞';
-        return pct.toFixed(1) + '%';
+        return pct.toFixed(1).replace('.', ',') + '%';
     }
 
     const WB_METRIC_COLS = [
