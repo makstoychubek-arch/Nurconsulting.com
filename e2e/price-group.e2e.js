@@ -1,5 +1,5 @@
 /**
- * РНП → Товары: плитки с одинаковой ценой склеены в одну с «×N», по нажатию ряд открывается ниже. Запуск: node e2e/price-group.e2e.js (RP_PHONE=1 телефон).
+ * РНП → Товары: каждый артикул своей плиткой, 4 в ряд, остальные листаются вбок, ниже ничего не выпадает. Запуск: node e2e/price-group.e2e.js (RP_PHONE=1 телефон).
  * (основа: price-auto.e2e.js) РНП → Товары: автоцена. Полка в одну строку, плашка «Авто», окно с вкладками «Цена / ↓ Авто / ↑ Авто», выбор цветов, сохранение правил.
  * Запуск: node e2e/price-auto.e2e.js (RP_PHONE=1 для телефона). Снимки: /tmp/price-auto-*.png.
  */
@@ -30,19 +30,14 @@ const tables = {
         await page.evaluate(() => showTab('rnp'));
         await page.waitForSelector('#rnp-views', { state: 'attached', timeout: 10000 });
         await page.evaluate(() => document.querySelector('#rnp-views [data-rv="prices"]').click());
-        await page.waitForSelector('.rp-gt', { timeout: 10000 });
-        const g = await page.evaluate(() => ({ gt: document.querySelectorAll('.rp-gt').length, n: document.querySelector('.rp-gn').textContent, tiles: document.querySelectorAll('.rp-shelf > .rp-it').length, sub: document.querySelectorAll('.rp-sub').length }));
-        assert.strictEqual(g.gt, 1, 'одна склеенная плитка: ' + JSON.stringify(g));
-        assert.strictEqual(g.n, '×3'); assert.strictEqual(g.tiles, 3, 'склейка + 2 одиночных: ' + JSON.stringify(g)); assert.strictEqual(g.sub, 0, 'ряд закрыт');
-        await page.click('.rp-gt');
-        await page.waitForSelector('.rp-sub .rp-it');
-        const o = await page.evaluate(() => ({ sub: document.querySelectorAll('.rp-sub .rp-it').length, below: document.querySelector('.rp-sub').getBoundingClientRect().top > document.querySelector('.rp-shelf').getBoundingClientRect().bottom - 1 }));
-        assert.strictEqual(o.sub, 3, 'три артикула ниже'); assert.ok(o.below, 'ряд ниже полки');
-        await page.screenshot({ path: '/tmp/price-group.png' });
-        await page.click('.rp-gt .rp-ck');
-        assert.ok(await page.evaluate(() => document.querySelectorAll('.rp-sub .rp-it.sel').length === 3), 'кружок склейки выбирает все три');
-        await page.click('.rp-gt');
-        assert.strictEqual(await page.evaluate(() => document.querySelectorAll('.rp-sub').length), 0, 'повторное нажатие закрывает ряд');
+        await page.waitForSelector('.rp-shelf > .rp-it[data-nm]', { timeout: 10000 });
+        const g = () => page.evaluate(() => { const s = document.querySelector('.rp-shelf'), r = s.getBoundingClientRect(), t = [...s.children].map((x) => x.getBoundingClientRect()); return { n: t.length, seen: t.filter((x) => x.left >= r.left - 1 && x.right <= r.right + 1).length, line: t.every((x) => Math.abs(x.bottom - t[0].bottom) < 1), over: s.scrollWidth > s.clientWidth + 10, h: Math.round(document.querySelector('.rp-row').getBoundingClientRect().height), x: Math.round(s.scrollLeft) }; });
+        const a = await g(); assert.deepStrictEqual([a.n, a.seen, a.line, a.over], [5, 4, true, true], '5 артикулов, видно 4 в один ряд: ' + JSON.stringify(a));
+        await page.evaluate(() => { document.querySelector('.rp-shelf').scrollLeft = 999; }); await page.waitForTimeout(300);
+        const b = await g(); await page.click('.rp-it[data-nm="4"] .rp-ph'); await page.evaluate(() => document.querySelector('.rp-ck[data-ck="4"]').click()); await page.waitForTimeout(300);
+        const c = await g(); assert.ok(b.x > 20 && Math.abs(c.x - b.x) < 2, 'после отметки ряд остаётся пролистанным: ' + b.x + ' → ' + c.x); assert.strictEqual(c.h, a.h, 'ниже ничего не выпадает');
+        assert.strictEqual(await page.evaluate(() => document.querySelectorAll('.rp-it.sel').length), 1, 'отмечен один артикул');
+        await page.evaluate(() => document.querySelector('.rp-ck[data-ck="4"]').click()); await page.screenshot({ path: '/tmp/price-group.png' });
         // Окно «Цена»: ввели 1 в «−%», под фото сразу видна новая цена
         await page.evaluate(() => document.querySelector('[data-act="price"][data-g]:not([data-g="sel"])').click());
         await page.waitForSelector('#rp-modal .rp-pk');
@@ -53,6 +48,6 @@ const tables = {
         assert.ok(pv.length >= 1, 'под фото показана новая цена: ' + JSON.stringify(pv));
         pv.forEach((x) => assert.strictEqual(Number(x.now), Math.round(Number(x.was) * 0.99), 'цена −1%: ' + JSON.stringify(x)));
         assert.strictEqual(errs.length, 0, 'ошибки: ' + errs.join('; '));
-        console.log('e2e склейки плиток по цене: все проверки прошли');
+        console.log('e2e полка артикулов: все проверки прошли');
     } finally { await browser.close(); srv.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });
