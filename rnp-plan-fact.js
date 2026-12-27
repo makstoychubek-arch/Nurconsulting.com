@@ -1,14 +1,10 @@
 /**
- * РНП «План/факт» — лист как в Excel: Зевина «Общая РНП», База/Элиум «ПЛАНФАКТ».
- * Факт заказов = воронка WB (Корзина × Заказы%), не строки statistics-api.
+ * РНП «План/факт» (новый вид, владелец, 28 декабря 2026): неделя = 7 дней заказов, потом «Заказы» и «Продажи» план / факт / %.
+ * Впереди идущие дни показывают план серым. Площадка одна: WB или Ozon. Факт заказов = воронка WB (Корзина × Заказы%).
  */
 (function (root) {
-    var DOW = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
-    var DOW_S = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']; // на телефоне колонка узкая: показываем коротко (CSS .pf-dow::after)
-    var FILL_PLAN = '#93C47D';
-    var FILL_FACT = '#B6D7A8';
-    var FILL_DARK = '#274E13';
-    var FILL_TOTAL = '#D9EAD3';
+    var DOW = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+    var MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
     /** Лист строится ровно из артикулов РНП (видимых, в порядке РНП) — без зашитых списков. */
     function sheetMeta() {
@@ -110,21 +106,12 @@
         return n > 0 ? n : 0;
     }
 
-    function planDay(plansByDate, dates) {
-        if (!plansByDate || !dates) return null;
-        var i, v;
-        for (i = 0; i < dates.length; i++) {
-            v = plansByDate[dates[i]] && plansByDate[dates[i]].planned_orders;
-            if (v != null && v !== '') return num(v);
-        }
-        return null;
-    }
-
-    function planSalesWeek(plansByDate, dates) {
+    /** План недели: сумма дней (key: planned_orders или planned_sales); null, если плана нет. */
+    function planWeek(plansByDate, dates, key) {
         if (!plansByDate || !dates) return null;
         var sum = 0, any = false, i, v;
         for (i = 0; i < dates.length; i++) {
-            v = plansByDate[dates[i]] && plansByDate[dates[i]].planned_sales;
+            v = plansByDate[dates[i]] && plansByDate[dates[i]][key];
             if (v != null && v !== '') { sum += num(v); any = true; }
         }
         return any ? sum : null;
@@ -135,27 +122,11 @@
         return String(Math.round(Number(n)));
     }
 
-    function showInt(n, zeroOk) {
-        if (n == null || n === '') return '';
-        var x = Number(n);
-        if (!Number.isFinite(x)) return '';
-        if (!zeroOk && x === 0) return '';
-        return String(Math.round(x));
-    }
-
-    function ratioSku(fact, planSales) {
-        if (planSales == null || Number(planSales) === 0) return '#DIV/0!';
-        return (Number(fact || 0) / Number(planSales)).toFixed(2);
-    }
-
-    function ratioTotal(fact, planSales) {
-        if (!planSales) return '0%';
-        return Math.round(Number(fact || 0) / Number(planSales) * 100) + '%';
-    }
-
-    function coeffPct(part, whole) {
-        if (!whole) return '0%';
-        return Math.round(Number(part || 0) / Number(whole) * 100) + '%';
+    function sum(a) { return a.reduce(function (s, n) { return s + (Number(n) || 0); }, 0); }
+    /** «14 – 20 дек», на стыке месяцев «28 дек – 3 янв». */
+    function weekLabel(w) {
+        var a = w.start.split('-').map(Number), b = w.end.split('-').map(Number);
+        return a[2] + (a[1] === b[1] ? '' : ' ' + MON[a[1] - 1]) + ' – ' + b[2] + ' ' + MON[b[1] - 1];
     }
 
     /* ── Цвет по величине, один на сайт (владелец, 22 декабря 2026): много зелёное, мало красное, середина без заливки ── */
@@ -180,14 +151,6 @@
     var PLAN_SCALE = { min: 0.4, mid: 0.85, max: 1.1 }; // выполнение плана: ниже 40% самый красный, от 110% самый зелёный
     /** Какая доля недели прошла целыми днями: незаконченную неделю сравниваем с частью плана. */
     function weekPassed(w, today) { return w.dates.filter(function (d) { return d < today; }).length / 7; }
-
-    /** Строка коэффициентов (A4:BL4): ≥90% — зелёный, 5–89% — красный. */
-    function coeffClass(pct) {
-        if (pct == null || !isFinite(pct)) return '';
-        if (pct >= 0.9) return ' pf-cf-ok';
-        if (pct >= 0.05) return ' pf-cf-bad';
-        return '';
-    }
 
     function median(arr) {
         var a = arr.slice().sort(function (x, y) { return x - y; });
@@ -218,51 +181,31 @@
             var nm = Number(art.nm_id);
             var dayMap = daily[nm] || daily[String(nm)] || {};
             var planMap = plans[nm] || plans[String(nm)] || {};
-            var weekBlocks = weeks.map(function (w) {
-                var facts = w.dates.map(function (d) { return factOrders(dayMap[d]); });
-                var factSum = facts.reduce(function (s, n) { return s + n; }, 0);
-                var dPlan = planDay(planMap, w.dates);
-                var pSales = planSalesWeek(planMap, w.dates);
-                return {
-                    dates: w.dates,
-                    facts: facts,
-                    factSum: factSum,
-                    dailyPlan: dPlan,
-                    planSales: pSales,
-                    ratio: ratioSku(factSum, pSales),
-                    ratioPct: pSales ? factSum / pSales : null,
-                };
-            });
             return {
                 nm_id: nm,
                 name: art.name || String(nm),
-                weeks: weekBlocks,
+                weeks: weeks.map(function (w) {
+                    var facts = w.dates.map(function (d) { return factOrders(dayMap[d]); });
+                    return {
+                        dates: w.dates, facts: facts, factSum: sum(facts),
+                        dayPlans: w.dates.map(function (d) { return num(planMap[d] && planMap[d].planned_orders); }),
+                        planOrders: planWeek(planMap, w.dates, 'planned_orders'),
+                        planSales: planWeek(planMap, w.dates, 'planned_sales'),
+                        factSales: sum(w.dates.map(function (d) { return num(dayMap[d] && dayMap[d].sales_count); })),
+                    };
+                }),
             };
         });
+        // Артикулы без единого заказа, продажи и плана за период строку не занимают (пока цифры не пришли, показываем все)
+        if (!(opts && opts.loading)) {
+            var busy = rows.filter(function (r) { return r.weeks.some(function (b) { return b.factSum || b.factSales || b.planOrders || b.planSales; }); });
+            if (busy.length) rows = busy;
+        }
         var totals = weeks.map(function (w, wi) {
-            var daySums = [0, 0, 0, 0, 0, 0, 0];
-            var dailyPlan = 0, factSum = 0, planSales = 0;
-            rows.forEach(function (r) {
-                var b = r.weeks[wi];
-                var i;
-                for (i = 0; i < 7; i++) daySums[i] += b.facts[i] || 0;
-                dailyPlan += num(b.dailyPlan);
-                factSum += b.factSum;
-                planSales += num(b.planSales);
-            });
-            var coeffs = daySums.map(function (n) { return coeffPct(n, dailyPlan); });
-            var coeffNums = daySums.map(function (n) { return dailyPlan ? n / dailyPlan : null; });
-            return {
-                daySums: daySums,
-                dailyPlan: dailyPlan,
-                factSum: factSum,
-                planSales: planSales,
-                ratio: ratioTotal(factSum, planSales),
-                coeffs: coeffs,
-                coeffNums: coeffNums,
-                planPct: planSales ? factSum / planSales : null,
-                planCoeff: ratioTotal(factSum, planSales),
-            };
+            var bs = rows.map(function (r) { return r.weeks[wi]; });
+            var col = function (key) { return w.dates.map(function (d, i) { return sum(bs.map(function (b) { return b[key][i]; })); }); };
+            var all = function (key) { return sum(bs.map(function (b) { return b[key]; })); };
+            return { dates: w.dates, facts: col('facts'), dayPlans: col('dayPlans'), factSum: all('factSum'), planOrders: all('planOrders'), planSales: all('planSales'), factSales: all('factSales') };
         });
         return {
             monthKey: monthKey,
@@ -277,137 +220,74 @@
         };
     }
 
-    function th(cls, style, text) {
-        return '<th class="' + cls + '"' + (style ? ' style="' + style + '"' : '') + '>' + text + '</th>';
-    }
-
     function td(cls, style, text) {
         return '<td class="' + cls + '"' + (style ? ' style="' + style + '"' : '') + '>' + text + '</td>';
     }
 
     /** Помечает ячейки недели классом pf-wN — на телефоне показывается одна неделя. */
-    function tagWeek(str, from, n) {
-        return str.slice(0, from) + str.slice(from).replace(/class="/g, 'class="pf-w' + n + ' ');
+    function tagWeek(str, n) { return str.replace(/class="pf-/g, 'class="pf-w' + n + ' pf-'); }
+
+    var GROUPS = [['Заказы', 'planOrders', 'factSum'], ['Продажи', 'planSales', 'factSales']];
+    /** План, факт и процент недели. Процент незаконченной недели красим по прошедшей части плана. */
+    function sumCells(b, passed, cell) {
+        return GROUPS.map(function (g) {
+            var plan = b[g[1]], fact = b[g[2]], k = plan ? fact / plan : null;
+            return cell('pf-p', '', blankInt(plan)) + cell('pf-f', '', blankInt(fact))
+                + cell('pf-k', k != null && passed ? heatCss(k / passed, PLAN_SCALE) : '', passed ? pctText(k) : '');
+        }).join('');
     }
 
     function headerHtml(model) {
-        var w, i, h1 = '', h2 = '', h3 = '', h4 = '', h5 = '';
-        h1 += th('pf-a', '', '');
-        h1 += th('pf-b pf-title', '', 'ПЛАН/ФАКТ');
-        h1 += th('pf-c', '', '');
-        h1 += th('pf-d', '', '');
-        h2 += th('pf-a', '', '');
-        h2 += th('pf-b', '', '');
-        h2 += th('pf-c', '', '');
-        h2 += th('pf-d', '', '');
-        h3 += th('pf-a', '', '');
-        h3 += th('pf-b', '', '');
-        h3 += th('pf-c', '', '');
-        h3 += th('pf-d', '', '');
-        h4 += th('pf-a', '', '');
-        h4 += th('pf-b', '', '');
-        h4 += th('pf-c', '', '');
-        h4 += th('pf-d', '', '');
-        h5 += th('pf-a pf-total', '', '');
-        h5 += th('pf-b pf-total', '', 'Артикул');
-        h5 += th('pf-c pf-total', '', esc(model.skuHeader || ''));
-        h5 += th('pf-d pf-total', '', '');
-        for (w = 0; w < model.weeks.length; w++) {
-            var s1 = h1.length, s2 = h2.length, s3 = h3.length, s4 = h4.length, s5 = h5.length;
-            var week = model.weeks[w];
-            var tot = model.totals[w] || {};
-            // Итог дня: шкала по целым дням недели (сегодня ещё не закончилось, его не красим)
-            var dayScale = heatScale((tot.daySums || []).filter(function (n, k) { return week.dates[k] < model.today; }));
-            var passed = weekPassed(week, model.today);
-            for (i = 0; i < 7; i++) {
-                h1 += th('pf-day', '', '');
-                var future = week.dates[i] > model.today;
-                // сегодняшняя дата — фиолетовая (правило «Сегодня» в Excel)
-                h2 += th('pf-day pf-date' + (week.dates[i] === model.today ? ' pf-today' : ''), '', ddmm(week.dates[i]));
-                h3 += '<th class="pf-day pf-dow" data-s="' + DOW_S[i] + '">' + DOW[i] + '</th>';
-                h4 += th('pf-day pf-coeff' + (future ? '' : coeffClass(tot.coeffNums && tot.coeffNums[i])), week.dates[i] >= model.today ? '' : heatCss(tot.coeffNums && tot.coeffNums[i], PLAN_SCALE), future ? '' : (tot.coeffs ? tot.coeffs[i] : ''));
-                h5 += th('pf-day pf-total', week.dates[i] >= model.today ? '' : heatCss(tot.daySums && tot.daySums[i], dayScale), future ? '' : showInt(tot.daySums && tot.daySums[i], true));
-            }
-            h1 += th('pf-plan', '', 'ПЛАН Заказов, по дням');
-            h1 += '<th class="pf-fact-h" colspan="3">ФАКТ Заказов за неделю</th>';
-            h1 += th('pf-plan', '', 'ПЛАН ПРОДАЖ, за неделю');
-            h2 += th('pf-plan', '', ddmm(week.start));
-            h2 += th('pf-plan', '', '');
-            h2 += th('pf-plan', '', '');
-            h2 += th('pf-plan', '', '');
-            h2 += th('pf-plan', '', '');
-            h3 += th('pf-plan', '', ddmm(week.end));
-            h3 += th('pf-fact-h', '', '');
-            h3 += th('pf-fact-h', '', '');
-            h3 += th('pf-fact-h', '', '');
-            h3 += th('pf-plan', '', '');
-            h4 += th('pf-plan pf-coeff' + coeffClass(tot.planPct), passed && tot.planPct != null ? heatCss(tot.planPct / passed, PLAN_SCALE) : '', tot.planPct == null ? '' : tot.planCoeff);
-            h4 += th('pf-dark', '', '');
-            h4 += th('pf-dark', '', '');
-            h4 += th('pf-dark', '', '');
-            h4 += th('pf-plan', '', '');
-            h5 += th('pf-dark', '', showInt(tot.dailyPlan, false));
-            h5 += th('pf-dark', '', '');
-            h5 += th('pf-dark pf-ratio', '', tot.planPct == null ? '' : tot.ratio);
-            h5 += th('pf-dark', '', showInt(tot.factSum, false));
-            h5 += th('pf-dark', '', showInt(tot.planSales, false));
-            h1 = tagWeek(h1, s1, w); h2 = tagWeek(h2, s2, w); h3 = tagWeek(h3, s3, w); h4 = tagWeek(h4, s4, w); h5 = tagWeek(h5, s5, w);
-        }
-        return '<tr class="pf-r1">' + h1 + '</tr>'
-            + '<tr class="pf-r2">' + h2 + '</tr>'
-            + '<tr class="pf-r3">' + h3 + '</tr>'
-            + '<tr class="pf-r4">' + h4 + '</tr>'
-            + '<tr class="pf-r5">' + h5 + '</tr>';
+        var r1 = '<th class="pf-b" rowspan="2">Артикул</th><th class="pf-c" rowspan="2">' + esc(model.skuHeader) + '</th>', r2 = '';
+        var r3 = '<th class="pf-b">План дня выполнен</th><th class="pf-c"></th>', r4 = '<th class="pf-b">Всего</th><th class="pf-c">' + (model.rows.length || '') + '</th>';
+        // Заливка в шапке внутри ячейки: сама ячейка закреплена и должна оставаться непрозрачной
+        var cell = function (cls, style, text) { return '<th class="' + cls + '">' + (style ? '<span class="pf-h" style="' + style + '">' + text + '</span>' : text) + '</th>'; };
+        model.weeks.forEach(function (w, wi) {
+            var t = model.totals[wi], done = function (i) { return w.dates[i] < model.today; }, scale = heatScale(t.facts.filter(function (n, i) { return done(i); }));
+            var a = '<th class="pf-day pf-week" colspan="7">' + weekLabel(w) + '</th>', b = '', c = '', d = '';
+            GROUPS.forEach(function (g) { a += '<th class="pf-p pf-grp" colspan="3">' + g[0] + '</th>'; });
+            w.dates.forEach(function (day, i) {
+                var k = t.dayPlans[i] ? t.facts[i] / t.dayPlans[i] : null, fut = day > model.today || (day === model.today && !t.facts[i]);
+                b += '<th class="pf-day pf-date' + (day === model.today ? ' pf-today' : '') + (i ? '' : ' pf-first') + '">' + ddmm(day) + '<small>' + DOW[i] + '</small></th>';
+                c += cell('pf-day pf-coeff' + (i ? '' : ' pf-first'), done(i) && k != null ? heatCss(k, PLAN_SCALE) : '', done(i) ? pctText(k) : '');
+                d += cell('pf-day pf-total' + (fut ? ' pf-fut' : '') + (i ? '' : ' pf-first'), done(i) ? heatCss(t.facts[i], scale) : '', blankInt(fut ? t.dayPlans[i] : t.facts[i]));
+            });
+            GROUPS.forEach(function () { b += '<th class="pf-p pf-sub">план</th><th class="pf-f pf-sub">факт</th><th class="pf-k pf-sub">%</th>'; });
+            c += '<th class="pf-p"></th><th class="pf-f"></th><th class="pf-k"></th>'.repeat(2);
+            d += sumCells(t, weekPassed(w, model.today), cell);
+            r1 += tagWeek(a, wi); r2 += tagWeek(b, wi); r3 += tagWeek(c, wi); r4 += tagWeek(d, wi);
+        });
+        return '<tr class="pf-r1">' + r1 + '</tr><tr class="pf-r2">' + r2 + '</tr><tr class="pf-r3">' + r3 + '</tr><tr class="pf-r4">' + r4 + '</tr>';
     }
 
     var SKEL_ROWS = 26;
-    /** Каркас до прихода артикулов: те же строки и колонки, цифры-заглушки размыты стилем (is-loading). */
+    /** Каркас до прихода артикулов: те же строки и колонки, вместо цифр плашки (is-loading). */
     function skeletonBodyHtml(model) {
-        var out = '', r, wi, i;
-        for (r = 0; r < SKEL_ROWS; r++) {
-            var html = td('pf-a', '', '') + td('pf-b', '', 'Артикул товара') + td('pf-c', '', '000000000') + td('pf-d', '', '');
-            for (wi = 0; wi < model.weeks.length; wi++) {
-                var from = html.length;
-                for (i = 0; i < 7; i++) html += td('pf-day', '', '00');
-                html += td('pf-plan', '', '00') + td('pf-fact', '', '') + td('pf-fact pf-ratio', '', '00%') + td('pf-fact pf-sum', '', '00') + td('pf-plan', '', '00');
-                html = tagWeek(html, from, wi);
-            }
-            out += '<tr>' + html + '</tr>';
-        }
-        return out;
+        var wk = model.weeks.map(function (w, wi) {
+            var h = '', i;
+            for (i = 0; i < 7; i++) h += td('pf-day' + (i ? '' : ' pf-first'), '', '');
+            return tagWeek(h + (td('pf-p', '', '') + td('pf-f', '', '') + td('pf-k', '', '')).repeat(2), wi);
+        }).join('');
+        return ('<tr>' + td('pf-b', '', '') + td('pf-c', '', '') + wk + '</tr>').repeat(SKEL_ROWS);
     }
 
     function bodyHtml(model) {
         if (!model.rows.length) return skeletonBodyHtml(model);
-        // Шкала своя у каждой недели: день и сумма недели против остальных артикулов
+        // Шкала своя у каждой недели: день против остальных артикулов
         var scales = model.weeks.map(function (w, wi) {
-            var days = [], sums = [];
-            model.rows.forEach(function (r) {
-                var b = r.weeks[wi];
-                b.facts.forEach(function (n, i) { if (n > 0 && w.dates[i] < model.today) days.push(n); });
-                if (b.factSum > 0) sums.push(b.factSum);
-            });
-            return { day: heatScale(days), sum: heatScale(sums), passed: weekPassed(w, model.today) };
+            var days = [];
+            model.rows.forEach(function (r) { r.weeks[wi].facts.forEach(function (n, i) { if (n > 0 && w.dates[i] < model.today) days.push(n); }); });
+            return { day: heatScale(days), passed: weekPassed(w, model.today) };
         });
         return model.rows.map(function (row) {
-            var html = td('pf-a', '', '')
-                + td('pf-b', '', esc(row.name) + '<small class="pf-nm">' + esc(row.nm_id) + '</small>')
-                + td('pf-c', '', esc(row.nm_id))
-                + td('pf-d', '', '');
-            row.weeks.forEach(function (b, wi) {
-                var i, from = html.length;
-                for (i = 0; i < 7; i++) {
-                    var d = b.dates[i];
-                    html += td('pf-day', d < model.today && b.facts[i] > 0 ? heatCss(b.facts[i], scales[wi].day) : '', blankInt(b.facts[i]));
-                }
-                html += td('pf-plan', '', blankInt(b.dailyPlan));
-                html += td('pf-fact', '', '');
-                html += td('pf-fact pf-ratio', b.ratioPct != null && scales[wi].passed ? heatCss(b.ratioPct / scales[wi].passed, PLAN_SCALE) : '', pctText(b.ratioPct));
-                html += td('pf-fact pf-sum', b.factSum > 0 ? heatCss(b.factSum, scales[wi].sum) : '', blankInt(b.factSum));
-                html += td('pf-plan', '', blankInt(b.planSales));
-                html = tagWeek(html, from, wi);
-            });
-            return '<tr>' + html + '</tr>';
+            return '<tr>' + td('pf-b', '', esc(row.name) + '<small class="pf-nm">' + esc(row.nm_id) + '</small>') + td('pf-c', '', esc(row.nm_id))
+                + row.weeks.map(function (b, wi) {
+                    var h = b.dates.map(function (d, i) {
+                        var n = b.facts[i], fut = d > model.today || (d === model.today && !n);
+                        return td('pf-day' + (fut ? ' pf-fut' : '') + (i ? '' : ' pf-first'), d < model.today && n > 0 ? heatCss(n, scales[wi].day) : '', blankInt(fut ? b.dayPlans[i] : n));
+                    }).join('');
+                    return tagWeek(h + sumCells(b, scales[wi].passed, td), wi);
+                }).join('') + '</tr>';
         }).join('');
     }
 
@@ -446,10 +326,10 @@
     }
 
     function tableHtml(model) {
-        var cols = '<col class="pf-ca" style="width:34px"><col class="pf-cb" style="width:200px"><col class="pf-cc" style="width:84px"><col class="pf-cd" style="width:12px">';
+        var cols = '<col class="pf-cb" style="width:204px"><col class="pf-cc" style="width:92px">';
         model.weeks.forEach(function (wk, wi) {
-            var c = ' class="pf-w' + wi + '" style="width:';
-            cols += ('<col' + c + '40px">').repeat(7) + '<col' + c + '56px"><col' + c + '20px"><col' + c + '52px"><col' + c + '52px"><col' + c + '60px">';
+            var c = '<col class="pf-w' + wi + '" style="width:';
+            cols += c.replace('class="', 'class="pf-d1 ') + '49px">' + (c + '39px">').repeat(6) + (c + '52px">').repeat(6);
         });
         return '<div class="pf-scroll"><table class="pf-sheet' + (model.loading || !model.rows.length ? ' is-loading' : '') + (model.rows.length ? '' : ' is-skel') + '" data-wk="' + activeWeek(model) + '"><colgroup>' + cols + '</colgroup>'
             + '<thead>' + headerHtml(model) + '</thead>'
@@ -457,12 +337,13 @@
             + '</table></div>';
     }
 
-    function shellHtml(model) {
-        return '<div class="pf-bar">'
+    /** page: лист на странице, назад ведёт стрелка шапки, своей панели не нужно. */
+    function shellHtml(model, page) {
+        return (page ? '' : '<div class="pf-bar">'
             + '<button type="button" class="pf-back" onclick="RnpPlanFact.close()" aria-label="Назад">‹ РНП</button>'
             + '<div class="pf-bar-title" id="rnp-plan-fact-title">' + esc(model.title) + '</div>'
             + '<button type="button" class="pf-close" onclick="RnpPlanFact.close()" aria-label="Закрыть">×</button>'
-            + '</div>'
+            + '</div>')
             + pagerHtml(model)
             + tableHtml(model);
     }
@@ -524,11 +405,11 @@
         if (e.key === 'Escape') close();
     }
 
-    /** ПК: все недели периода стоят рядом, как дни в РНП; открываем на текущей неделе (прошлые слева). */
+    /** ПК: все недели периода стоят рядом, как дни в РНП; открываем на текущей неделе и следующей за ней (прошлые слева). */
     var shownKey = '';
     function showWeek(sc, i) {
         if (isPhone()) return;
-        var last = sc.querySelector('thead .pf-r1 .pf-w' + i + '.pf-plan:last-child') || [].slice.call(sc.querySelectorAll('thead .pf-r1 .pf-w' + i)).pop();
+        var last = [].slice.call(sc.querySelectorAll('thead .pf-r1 .pf-w' + i)).pop();
         if (last) sc.scrollLeft = Math.max(0, last.offsetLeft + last.offsetWidth - sc.clientWidth);
     }
 
@@ -570,14 +451,14 @@
         if (opts && opts.host) {
             // страница: лист рисуется прямо во вкладке, без окна и подложки
             pageHost = opts.host;
-            var pg = pageHost.querySelector('.pf-scroll'), html = shellHtml(model), cut = parts(html);
+            var pg = pageHost.querySelector('.pf-scroll'), html = shellHtml(model, true), cut = parts(html);
             if (cut) cut.phone = isPhone();
             if (pg && pg.clientWidth && patch(pageHost, cut)) return model; // тот же лист: меняем только строки с новыми цифрами
             var px = pg ? pg.scrollLeft : 0, py = pg ? pg.scrollTop : 0;
             if (cut) draw(pageHost, cut, !!py); else pageHost.innerHTML = html;
             var pc = pageHost.querySelector('.pf-scroll');
             var shown = curMonth + '|' + isPhone(); // activeWeek уже запомнила период
-            if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model)); }
+            if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, Math.min(activeWeek(model) + 1, model.weeks.length - 1)); }
             else if (pc && (px || py)) { pc.scrollLeft = px; pc.scrollTop = py; }
             bindAxisLock(pc);
             showChip();
@@ -613,11 +494,10 @@
     var api = {
         num: num, factOrders: factOrders, weeksForMonth: weeksForMonth, weeksForRange: weeksForRange,
         mondayOnOrBefore: mondayOnOrBefore, addDays: addDays, ddmm: ddmm,
-        planDay: planDay, planSalesWeek: planSalesWeek, ratioSku: ratioSku,
+        planWeek: planWeek, weekLabel: weekLabel,
         sheetMeta: sheetMeta, applyCatalog: applyCatalog,
         build: build, tableHtml: tableHtml, shellHtml: shellHtml,
         open: open, close: close, setWeek: setWeek,
-        FILL_PLAN: FILL_PLAN, FILL_FACT: FILL_FACT, FILL_DARK: FILL_DARK, FILL_TOTAL: FILL_TOTAL,
     };
     root.RnpPlanFact = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

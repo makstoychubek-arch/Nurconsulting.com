@@ -116,7 +116,7 @@ const tables = {
         const pf = await page.evaluate(() => {
             const sheet = document.querySelector('.pf-scroll').getBoundingClientRect();
             const b = document.querySelector('.pf-sheet tbody td.pf-b').getBoundingClientRect();
-            const back = document.querySelector('.pf-back').getBoundingClientRect();
+            const back = document.querySelector('#header-back-btn').getBoundingClientRect();
             return { sl: sheet.left, sw: sheet.width, vw: innerWidth, bw: b.width, bl: back.left, bt: back.top, bv: back.width > 0, ov: getComputedStyle(document.querySelector('.pf-scroll')).overscrollBehaviorX, title: document.getElementById('page-title').textContent.trim() };
         });
         assert.ok(pf.sl >= 0 && pf.sl + pf.sw <= pf.vw + 1 && /План/.test(pf.title), 'план/факт открыт страницей, прокручиваемая область не шире экрана: ' + JSON.stringify(pf));

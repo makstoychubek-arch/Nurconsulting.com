@@ -1293,9 +1293,9 @@ assert.ok(require('fs').readFileSync(__dirname + '/nr-nav.js', 'utf8').includes(
     'RNP menu has the План/факт item that opens the full-screen sheet');
 assert.ok(html.includes('.rnp-plan-fact-open svg') && html.includes('height: 26px'),
     'План/факт chip is a labeled control, not 10px muted text among icons');
-assert.ok(html.includes('id="rnp-plan-fact-overlay"') && html.includes('.pf-sheet'),
+assert.ok(html.includes('id="rnp-plan-fact-overlay"') && html.includes('.pf-scroll'),
     'plan/fact overlay is the Excel clone sheet');
-assert.ok(html.includes('.pf-cf-ok') && !/\.pf-[^{}]*\{[^}]*(#274e13|#93c47d|#b6d7a8|#d9ead3|#9900ff)/.test(html),
+assert.ok(!/\.pf-[^{}]*\{[^}]*(#274e13|#93c47d|#b6d7a8|#d9ead3|#9900ff)/.test(html),
     'План/факт в «Минимализме»: без зелёных заливок таблицы Google (владелец, 22 декабря 2026)');
 assert.ok(!html.includes('.rnp-cell-week { background: rgba(99,102,241'),
     'RNP week cells are Excel green, not pink/indigo');
