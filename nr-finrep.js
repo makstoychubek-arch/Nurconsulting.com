@@ -17,7 +17,6 @@
     function weekEnd(d) { var w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7, e = shift(d, 6 - w), m = monthEnd(d); return e < m ? e : m; }
     function add(a, b) { return a.map(function (x, i) { return x + (b[i] || 0); }); }
     function zero() { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
-    function taxRate(d) { return d < '2027-01-01' ? 0.02 : 0.0075; }
     /** Дни недели a..b. Реклама стоит в тот день, когда её удержал WB (раз в неделю), дневной расход кампаний сюда не идёт. */
     function weekDays(a, b, by, sales, today) {
         var out = [];
@@ -48,10 +47,9 @@
     function catOf(e) { return e.nm_id ? 'art' : e.cat; }
     function exp(list, a, b, cat) { return list.reduce(function (s, e) { return s + (!cat || catOf(e) === cat ? part(e, a, b) : 0); }, 0); }
     function calc(v, op, tax) { var out = v[2] - v[3] - v[4] - v[5] - v[6] - v[7], gr = out - v[8]; return { out: out, gr: gr, tax: tax, net: gr - tax - op }; }
-    function outOf(v) { return v[2] - v[3] - v[4] - v[5] - v[6] - v[7]; }
-    function columns(m, view, per) {
-        if (view === 'd') return m.d.filter(function (c) { return c.a.slice(0, 7) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, h: String(+c.a.slice(8)), tax: outOf(c.v) * taxRate(c.a) }; });
-        var w = m.w.filter(function (c) { return per === 'all' || c.a.slice(0, 4) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, paid: c.paid, h: c.a === c.b ? dm(c.a) : dm(c.a) + '–' + dm(c.b), tax: outOf(c.v) * taxRate(c.a) }; });
+    function columns(m, view, per, pct) {
+        if (view === 'd') return m.d.filter(function (c) { return c.a.slice(0, 7) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, h: String(+c.a.slice(8)), tax: c.v[1] * (num(pct) / 100) }; });
+        var w = m.w.filter(function (c) { return per === 'all' || c.a.slice(0, 4) === per; }).map(function (c) { return { a: c.a, b: c.b, v: c.v, paid: c.paid, h: c.a === c.b ? dm(c.a) : dm(c.a) + '–' + dm(c.b), tax: c.v[1] * (num(pct) / 100) }; });
         if (view === 'w') return w;
         var o = {}, r = [];
         w.forEach(function (c) { var k = c.a.slice(0, 7), x = o[k]; if (!x) { x = o[k] = { a: k + '-01', b: monthEnd(k + '-01'), v: zero(), h: MN[+k.slice(5) - 1], tax: 0 }; r.push(x); } x.v = add(x.v, c.v); x.tax += c.tax; });
@@ -78,6 +76,8 @@
         S.cab = cab; S.m = null; S.raw = null; S.e = []; S.err = false; S.arts = []; S.loadE = null; S.token++;
         var c = lsGet('nr_fr_' + cab); if (c && c.w) { S.raw = c; S.e = c.e || []; S.arts = c.arts || []; S.m = build(c.w, c.d, c.s, today()); } else if (c && c.e) S.e = c.e;
     }
+    /** Ставка налога из настроек РНП, как в РНП и на дашборде: выключен, значит 0 и строки нет. */
+    function taxPct() { return num(S.raw && S.raw.tax); }
     function remember() { lsSet('nr_fr_' + S.cab, Object.assign({}, S.raw || {}, { e: S.e, arts: S.arts })); }
     function changed() { if (visible()) draw(true); try { doc.dispatchEvent(new root.CustomEvent('nr-expenses')); } catch (e) { /* РНП обновится при следующем открытии */ } }
     function slim(e) { return { id: e.id, d: e.d, d_to: e.d_to, cat: e.cat, nm_id: e.nm_id, amount: e.amount, note: e.note || '', item: e.item || '', who: e.who || '', rub: e.rub || null, rate: e.rate || null }; }
@@ -102,14 +102,15 @@
             pageAll(function () { return sb().from('dash_fin_daily').select('d,cost_wb,adv:wb->adv,tot:wb->tot').eq('cabinet_id', cab).gte('d', LIVE).order('d'); }),
             pageAll(function () { return sb().from('fin_sales_daily').select('d,base,qty').eq('cabinet_id', cab).gte('d', LIVE).order('d'); }),
             loadExpenses(cab),
-            readArts(cab)
+            readArts(cab),
+            Promise.resolve(sb().from('rnp_settings').select('options').eq('cabinet_id', cab).maybeSingle()).then(function (r) { if (r.error) throw r.error; return r.data && r.data.options || {}; })
         ]).then(function (r) {
             if (my !== S.token) return;
             var d = {}, s = {}, K = ['realization', 'to_transfer', 'delivery', 'storage', 'acceptance', 'penalty', 'deduction'];
             r[1].forEach(function (x) { var t = {}; K.forEach(function (k) { if (x.tot && num(x.tot[k])) t[k] = num(x.tot[k]); }); d[String(x.d).slice(0, 10)] = { c: num(x.cost_wb), adv: num(x.adv), t: t }; });
             r[2].forEach(function (x) { s[String(x.d).slice(0, 10)] = [num(x.base), num(x.qty)]; });
             setArts(r[4]);
-            S.raw = { w: r[0], d: d, s: s }; S.err = false; S.m = build(r[0], d, s, today()); remember(); draw(true);
+            S.raw = { w: r[0], d: d, s: s, tax: r[5].taxOn === true ? Math.min(60, Math.max(0, num(r[5].taxPct))) : 0 }; S.err = false; S.m = build(r[0], d, s, today()); remember(); draw(true);
         }).catch(function (e) { if (my !== S.token) return; root.console && root.console.warn('[Финотчёт]', e && e.message); if (!S.m) { S.err = true; draw(); } });
     }
     /** Сумма расходов за даты для РНП: nm число = артикул, список = группа, null = весь кабинет. */
@@ -165,7 +166,7 @@
         ['s', 'wb', 'Расходы Wildberries'], ['', 'wb', 'Комиссия', function (c) { return c.v[0] - c.v[2]; }], ['', 'wb', 'Логистика', V(3)], ['', 'wb', 'Хранение', V(4)], ['', 'wb', 'Приёмка', V(5)], ['', 'wb', 'Штрафы', V(6)], ['', 'wb', 'Продвижение (реклама)', function (c) { return c.v[7] - (c.v[10] || 0); }], ['', 'wb', '«Джем» и прочие удержания', V(10)],
         ['k', '', 'К выводу на счёт', function (c) { return c.k.out; }], ['', '', 'Себестоимость', V(8)], ['k', '', 'Валовая прибыль', function (c) { return c.k.gr; }, 'pm'],
         ['s', 'op', 'Операционные расходы']].concat(Object.keys(CAT).map(function (k) { return ['e', 'op', CAT[k], k]; }), [
-        ['k', '', 'Всего операционных', function (c) { return c.op; }], ['', '', 'Налог от вывода', function (c) { return c.k.tax; }],
+        ['k', '', 'Всего операционных', function (c) { return c.op; }], ['', '', 'Налог', function (c) { return c.k.tax; }, 'tax'],
         ['n', '', 'ЧИСТАЯ ПРИБЫЛЬ', function (c) { return c.k.net; }, 'pm'],
         ['s', 'pct', 'Проценты от продаж до СПП'], ['', 'pct', 'Маржинальность', share(function (c) { return c.k.gr; }), '%c'], ['', 'pct', 'Рентабельность к себестоимости', function (c) { return c.k.gr / c.v[8]; }, '%c'],
         ['', 'pct', 'Комиссия', share(function (c) { return c.v[0] - c.v[2]; }), '%'], ['', 'pct', 'Логистика', share(V(3)), '%'], ['', 'pct', 'Хранение', share(V(4)), '%'], ['', 'pct', 'Реклама (ДРР)', share(function (c) { return c.v[7] - (c.v[10] || 0); }), '%'],
@@ -183,7 +184,7 @@
         ROWS.forEach(function (r) {
             var kind = r[0], sec = r[1], f = r[3], t = r[4];
             if (kind === 's') { h += '<tr class="s"><td class="l"><button type="button" data-s="' + sec + '" aria-expanded="' + !S.hid[sec] + '">' + (S.hid[sec] ? '▸' : '▾') + ' ' + r[2] + '</button></td><td class="t"></td><td colspan="' + cs.length + '"></td></tr>'; return; }
-            if (sec && S.hid[sec]) return;
+            if (sec && S.hid[sec] || t === 'tax' && !taxPct()) return;
             if (kind === 'e') {
                 var all = cs.reduce(function (s, c) { return s + exp(S.e, c.a, c.b, f); }, 0);
                 if (f === 'ads' && !all) return;   // пополнения рекламы приходят сами из отчёта WB («Продвижение»), вручную не вносим, иначе вычтутся дважды
@@ -196,14 +197,14 @@
     }
     function pills(tot, wait) {
         var p = function (n, v, c) { return '<span>' + n + '<b class="' + (c || '') + '">' + (wait ? '<i class="nr-skel frp-w"></i>' : v) + '</b></span>'; };
-        return p('Чистая прибыль', nf(tot.k.net), tot.k.net < 0 ? 'r' : 'g') + p('Продажи', nf(tot.v[0])) + p('К выводу', nf(tot.k.out)) + p('Операционные', nf(tot.op)) + p('Налог', nf(tot.k.tax)) + p('Чистая маржа', tot.v[0] ? pc(tot.k.net / tot.v[0]) : '');
+        return p('Чистая прибыль', nf(tot.k.net), tot.k.net < 0 ? 'r' : 'g') + p('Продажи', nf(tot.v[0])) + p('К выводу', nf(tot.k.out)) + p('Операционные', nf(tot.op)) + (taxPct() ? p('Налог', nf(tot.k.tax)) : '') + p('Чистая маржа', tot.v[0] ? pc(tot.k.net / tot.v[0]) : '');
     }
     function seg(id, list, cur) { return '<div class="frp-sw" data-g="' + id + '">' + list.map(function (x) { return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
     function draw(keep) {
         var host = doc && doc.getElementById('frp-host'); if (!host) return;
         if (!host.firstElementChild) { host.innerHTML = '<div class="frp-top"></div><div class="frp-pills"></div><div class="frp-box" tabindex="0" role="region" aria-label="Финансовый отчёт"><table class="frp-t"></table></div>'; host.addEventListener('click', onClick); keep = false; }
         var ps = periods(); if (!ps.some(function (p) { return p[0] === S.per; })) S.per = S.view === 'd' ? ps[ps.length - 1][0] : ps[0][0];
-        var wait = !S.m, m = S.m || build([], {}, {}, today()), cs = columns(m, S.view, S.per), box = host.querySelector('.frp-box'), x = box.scrollLeft, y = box.scrollTop;
+        var wait = !S.m, m = S.m || build([], {}, {}, today()), cs = columns(m, S.view, S.per, taxPct()), box = host.querySelector('.frp-box'), x = box.scrollLeft, y = box.scrollTop;
         host.querySelector('.frp-top').innerHTML = seg('view', [['d', 'Дни'], ['w', 'Недели'], ['m', 'Месяцы']], S.view) + seg('per', ps, S.per) + '<button type="button" class="frp-add">+ Расход</button>';
         if (S.err) { box.classList.remove('wait'); host.querySelector('.frp-pills').innerHTML = ''; box.innerHTML = '<div class="frp-err">Отчёт не загрузился. <button type="button" data-retry>Повторить</button></div>'; return; }
         if (!box.querySelector('.frp-t')) box.innerHTML = '<table class="frp-t"></table>';
@@ -267,7 +268,8 @@
         var cab = cabId(); if (cab) useCab(cab); draw();
         (function go(n) { if (!visible()) return; if (cabId() && sb()) load(); else if (n < 60) setTimeout(function () { go(n + 1); }, 300); })(0);
     }
+    if (doc) doc.addEventListener('nr-tax', function (e) { if (S.raw && S.cab === cabId()) { S.raw.tax = num(e.detail); remember(); if (visible()) draw(true); } });
     if (doc) doc.addEventListener('cabinet-changed', function () { closeDlg(); if (visible()) { S.first = true; open(); } });
-    root.NrFinRep = { cab: function () { return S.cab; }, open: open, dialog: openDlg, sum: sum, split: split, loadArts: loadArts, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd, _tax: taxRate };
+    root.NrFinRep = { cab: function () { return S.cab; }, open: open, dialog: openDlg, sum: sum, split: split, loadArts: loadArts, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd };
     if (typeof module !== 'undefined') module.exports = root.NrFinRep;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -39,6 +39,11 @@ const tables = {
         assert.strictEqual(await page.evaluate(() => document.getElementById('page-title').textContent), 'РНП – Финансовый отчёт');
         assert.strictEqual((await row('Раздачи', '.frp-t'))[1], '7777');
         assert.ok(await row('Продвижение (реклама)', '.frp-t'), 'продвижение приходит само'); assert.strictEqual(await row('Реклама, внесённая вручную', '.frp-t'), null, 'второй раз рекламу не вычитаем');
+        // налог только по настройке РНП: выключен, строки нет; включили, прибыль меньше ровно на него
+        const nn = (s) => Number(s.replace('−', '-')), was = nn((await row('ЧИСТАЯ ПРИБЫЛЬ', '.frp-t'))[1]), setTax = (v) => page.evaluate((x) => document.dispatchEvent(new CustomEvent('nr-tax', { detail: x })), v);
+        assert.strictEqual(await row('Налог', '.frp-t'), null, 'налог выключен: строки нет');
+        await setTax(2); const tx = nn((await row('Налог', '.frp-t'))[1]), rl = nn((await row('Продажи с СПП', '.frp-t'))[1]); assert.ok(Math.abs(tx - rl * 0.02) < 2, 'налог 2% от реализации ' + tx);
+        assert.ok(Math.abs(was - nn((await row('ЧИСТАЯ ПРИБЫЛЬ', '.frp-t'))[1]) - tx) < 2, 'прибыль меньше на налог'); await setTax(0); assert.strictEqual(await row('Налог', '.frp-t'), null);
         const net0 = (await row('ЧИСТАЯ ПРИБЫЛЬ', '.frp-t'))[1];
         await page.screenshot({ path: '/tmp/finrep' + (phone ? '-m' : '') + '.png' });
         // внести расход: сразу в таблице и в чистой прибыли
