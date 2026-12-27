@@ -9086,10 +9086,12 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             return { win: [window.scrollX, window.scrollY], items };
         }
 
-        function applyPageScroll(snap) {
+        // now: сразу после перерисовки ставим только ненулевую прокрутку, иначе браузер лишний раз раскладывает всю таблицу
+        function applyPageScroll(snap, now) {
             if (!snap) return;
-            window.scrollTo(snap.win[0], snap.win[1]);
+            if (!now || snap.win[0] || snap.win[1]) window.scrollTo(snap.win[0], snap.win[1]);
             snap.items.forEach(it => {
+                if (now && !it.left && !it.top) return;
                 let el = it.id ? document.getElementById(it.id) : null;
                 if (!el && it.sel) el = document.querySelector(it.sel);
                 if (!el) return;
@@ -9102,7 +9104,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             const snap = snapshotPageScroll(elements);
             const restore = () => applyPageScroll(snap);
             const schedule = () => {
-                restore();
+                applyPageScroll(snap, true);
                 if (typeof requestAnimationFrame === 'function') {
                     requestAnimationFrame(() => {
                         restore();
