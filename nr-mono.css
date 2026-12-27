@@ -5521,3 +5521,16 @@ html body .frp-t .frp-wt { color: var(--text-muted); font-weight: 600; }
 @media (max-width: 768px) { html body .rnp-sheet-table tr.rnp-section-hdr .rnp-gs-section-title { font-size: 10px; letter-spacing: 0; } }
 /* Телефон: переключатель РНП на всех страницах раздела в одной точке и одной высоты */
 @media (max-width: 768px) { html body .tab-content > .nrp-rnp { margin-left: 6px; } html body #rnp-sheet-tabs .rnp-vpill.rnp-vpill { height: 38px; min-height: 38px; box-sizing: border-box; } html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab { height: 30px !important; min-height: 30px !important; } }
+
+/* Телефон: сезоны одним рядом, как в «Маркировке»; кружок выбора у крайнего фото полки не обрезается */
+@media (max-width: 768px) {
+  html body .ss-side { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html body .ss-side::-webkit-scrollbar { display: none; }
+  html body .ss-side .ss-sb { flex: none; padding: 8px 11px; }
+  html body .rp-shelf .rp-ck { right: 3px; top: 3px; }
+}
+
+/* Окна: длинное имя артикула не вылезает из плитки */
+html body .gs-art span { min-width: 0; }
+html body .gs-art b { overflow-wrap: anywhere; }
+@media (max-width: 768px) { html body .pf-sheet tbody .pf-b { letter-spacing: -.035em; } }

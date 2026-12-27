@@ -283,7 +283,7 @@
             return { day: heatScale(days), passed: weekPassed(w, model.today) };
         });
         return model.rows.map(function (row) {
-            return '<tr>' + td('pf-b', '', esc(row.name) + '<small class="pf-nm">' + esc(row.nm_id) + '</small>') + td('pf-c', '', esc(row.nm_id))
+            return '<tr>' + td('pf-b', '', esc(row.name).replace(/_/g, '_<wbr>') + '<small class="pf-nm">' + esc(row.nm_id) + '</small>') + td('pf-c', '', esc(row.nm_id))
                 + row.weeks.map(function (b, wi) {
                     var h = b.dates.map(function (d, i) {
                         var n = b.facts[i], fut = d > model.today || (d === model.today && !n);
