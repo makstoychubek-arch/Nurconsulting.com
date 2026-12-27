@@ -1,5 +1,5 @@
 /**
- * РНП: горизонтальная прокрутка колесом и тачпадом родная (браузер двигает таблицу сам), без своего замедления и «догоняния».
+ * РНП: горизонтальная прокрутка колесом и тачпадом один к одному, без своего замедления и «догоняния».
  * Владелец, 23 ноября 2026: ранее прокрутка была плавнее, самодельную убрали. Вертикальный жест по-прежнему не даёт сдвига вбок.
  * Запуск: node e2e/rnp-hscroll.e2e.js
  */
@@ -29,15 +29,13 @@ const tables = {
         await page.evaluate((nm) => RNP.pick(nm), NM);
         await page.waitForSelector('.rnp-sheet-table td[data-rnp-metric="orders_sum"]', { timeout: 20000 });
         await page.waitForTimeout(800);
-        await page.evaluate(() => { window.__wp = []; window.addEventListener('wheel', (e) => window.__wp.push(e.defaultPrevented), { passive: true }); });
         const box = await page.evaluate(() => { const b = document.querySelector('#rnp-sheet-body'), r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, over: b.scrollWidth - b.clientWidth }; });
         await page.mouse.move(box.x, box.y);
         await run('таблица шире окна (есть что прокручивать)', async () => assert.ok(box.over > 100, 'нет горизонтальной прокрутки: ' + box.over));
-        await run('горизонтальное колесо: браузер сам двигает таблицу, событие не отменяется, сдвиг сразу полный', async () => {
-            await page.evaluate(() => { document.querySelector('#rnp-sheet-body').scrollLeft = 0; window.__wp = []; });
+        await run('горизонтальный жест: сдвиг сразу полный, один к одному', async () => {
+            await page.evaluate(() => { document.querySelector('#rnp-sheet-body').scrollLeft = 0; });
             await page.mouse.wheel(300, 0); await page.waitForTimeout(60);
-            const r = await page.evaluate(() => ({ prevented: window.__wp.some(Boolean), left: document.querySelector('#rnp-sheet-body').scrollLeft }));
-            assert.strictEqual(r.prevented, false, 'колесо отменено скриптом');
+            const r = await page.evaluate(() => ({ left: document.querySelector('#rnp-sheet-body').scrollLeft }));
             assert.ok(r.left >= 250, 'сдвиг должен быть родным (≈ 300 пикс), а не замедленным: ' + r.left);
         });
         await run('вертикальный жест не даёт сдвиг вбок', async () => {
@@ -45,6 +43,14 @@ const tables = {
             await page.evaluate(() => { const b = document.querySelector('#rnp-sheet-body'); b.dispatchEvent(new WheelEvent('wheel', { deltaX: 3, deltaY: 120, bubbles: true, cancelable: true })); });
             const l = await page.evaluate(() => document.querySelector('#rnp-sheet-body').scrollLeft);
             assert.strictEqual(l, 100);
+        });
+        // Тачпад: первое событие ровно вниз, дальше ведёт вбок. Браузер даёт отменить остальное, только если отменено первое
+        await run('жест вниз с уводом вбок: таблица стоит ровно с первого события', async () => {
+            await page.waitForTimeout(250);
+            const r = await page.evaluate(() => { const b = document.querySelector('#rnp-sheet-body'), td = b.querySelector('td'), l = b.scrollLeft, no = [];
+                for (const [x, y] of [[0, 1], [0, 3], [2, 9], [6, 14], [9, 16], [7, 12], [3, 5], [1, 1]]) { const e = new WheelEvent('wheel', { deltaX: x, deltaY: y, bubbles: true, cancelable: true }); td.dispatchEvent(e); no.push(e.defaultPrevented); }
+                return { d: b.scrollLeft - l, no }; });
+            assert.deepStrictEqual(r, { d: 0, no: Array(8).fill(true) });
         });
         await run('ошибок скриптов нет', async () => assert.deepStrictEqual(env.errors || [], []));
     } finally { await browser.close(); srv.close(); }

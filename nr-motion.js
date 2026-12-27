@@ -599,11 +599,13 @@
         }, { passive: true, capture: true });
     })();
     /* ПК, тачпад и колесо (владелец, 28 декабря 2026): таблица едет либо вверх-вниз, либо вбок, наискосок не уезжает.
-       Направление берём по началу жеста и держим до паузы; явно повели в другую сторону, переключаемся. Жесты строго
-       по одной оси оставляем браузеру. За левый и правый край не тянем, чтобы браузер не листал историю назад. */
+       Направление берём по первым 4 пикселям жеста и держим до паузы; явно повели в другую сторону, переключаемся.
+       Двигаем таблицу сами с первого события: если первое отдать браузеру, остальной жест он уже не даёт отменить и
+       уводит её вбок. Колесо мыши (крупные равные шаги по одной оси) оставляем браузеру: у него оно плавное.
+       За левый и правый край не тянем, чтобы браузер не листал историю назад. */
     (function () {
         if (!doc || !doc.addEventListener) return;
-        var axis = '', at = 0, turn = 0;
+        var axis = '', at = 0, turn = 0, sx = 0, sy = 0, v = null, held = null;
         function box(n, x) {
             for (; n && n !== doc.documentElement && n.nodeType === 1; n = n.parentNode) {
                 if (x ? n.scrollWidth <= n.clientWidth + 1 : n.scrollHeight <= n.clientHeight + 1) continue;
@@ -612,30 +614,38 @@
             }
             return null;
         }
-        /** Блок, который ещё может ехать по вертикали в эту сторону: таблица, а у её края страница. */
+        /** Блок, который ещё может ехать по вертикали в эту сторону: таблица, а у её края страница (если блок это не запретил). */
         function vert(n, d) {
-            for (n = box(n, false); n; n = box(n.parentNode, false)) if (d < 0 ? n.scrollTop > 0 : n.scrollTop < n.scrollHeight - n.clientHeight - 1) return n;
-            return null;
+            for (n = box(n, false); n; n = box(n.parentNode, false)) {
+                if (d < 0 ? n.scrollTop > 0 : n.scrollTop < n.scrollHeight - n.clientHeight - 1) return n;
+                if (/contain|none/.test(root.getComputedStyle(n).overscrollBehaviorY)) return n;
+            }
+            return doc.scrollingElement;
         }
+        function mouse(e) { var w = Math.abs(e.wheelDeltaY || e.wheelDeltaX || 0); return !(e.deltaX && e.deltaY) && w >= 120 && w % 120 === 0; }
         doc.addEventListener('wheel', function (e) {
-            if (e.defaultPrevented || e.ctrlKey || e.metaKey || !e.cancelable || !e.deltaX && !e.deltaY) return;
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || !e.deltaX && !e.deltaY) return;
             var now = Date.now(), ax = Math.abs(e.deltaX), ay = Math.abs(e.deltaY), want = ax > ay ? 'x' : 'y';
-            if (now - at > 160) { axis = want; turn = 0; }
+            if (now - at > 160) { axis = ''; turn = sx = sy = 0; v = held = null; }
             at = now;
-            if (want === axis || Math.max(ax, ay) < 2 * Math.min(ax, ay)) turn = 0;
-            else if (++turn >= 4 || Math.max(ax, ay) > 20 && Math.max(ax, ay) > 6 * Math.min(ax, ay)) { axis = want; turn = 0; }
-            if (axis === 'y' && !e.deltaX) return;
             var h = box(e.target, true);
             if (!h) return;
-            var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-            if (axis === 'x') {
-                var edge = e.deltaX < 0 ? h.scrollLeft <= 0 : h.scrollLeft >= h.scrollWidth - h.clientWidth - 1;
-                if (!e.deltaY && !edge) return;
-                e.preventDefault(); if (!edge) h.scrollLeft += e.deltaX * k;
-            } else if (e.deltaX) {
-                e.preventDefault(); var v = vert(e.target, e.deltaY); if (v && e.deltaY) v.scrollTop += e.deltaY * k;
-            }
+            var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dx = e.deltaX * k, dy = e.deltaY * k;
+            if (!axis) {
+                sx += dx; sy += dy;
+                if (Math.max(Math.abs(sx), Math.abs(sy)) < 4) { if (e.cancelable) e.preventDefault(); return; }
+                axis = Math.abs(sx) > Math.abs(sy) ? 'x' : 'y'; dx = sx; dy = sy; held = { n: h, l: h.scrollLeft };
+            } else if (want === axis || Math.max(ax, ay) < 2 * Math.min(ax, ay)) turn = 0;
+            else if (++turn >= 4 || Math.max(ax, ay) > 20 && Math.max(ax, ay) > 6 * Math.min(ax, ay)) { axis = want; turn = 0; v = null; held = { n: h, l: h.scrollLeft }; }
+            if (!e.cancelable || mouse(e)) return;
+            e.preventDefault();
+            if (axis === 'x') h.scrollBy({ left: dx, behavior: 'instant' });
+            else if (dy) { v = v || vert(e.target, dy); if (v) v.scrollBy({ top: dy, behavior: 'instant' }); }
         }, { passive: false });
+        // Жест, который браузер всё же ведёт сам: сдвиг вбок возвращаем
+        doc.addEventListener('scroll', function (e) {
+            if (axis === 'y' && held && e.target === held.n && Date.now() - at < 160 && held.n.scrollLeft !== held.l) held.n.scrollLeft = held.l;
+        }, { passive: true, capture: true });
     })();
     root.NrMotion = { shake: shake, count: count, slot: slot, pill: pill, hold: hold, copy: copy, drag: drag, confetti: confetti };
 })(typeof window !== 'undefined' ? window : globalThis);
