@@ -181,12 +181,13 @@
     // Подразделы страницы «Товары»: сами товары и юнит-экономика (одна страница, две вкладки наверху)
     var VW_ICO = {
         prices: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/>',
+        unit: '<circle cx="12" cy="12" r="8.5"/><path d="M12 12V3.5M12 12l7.4 4.2"/>',
         orders: '<path d="M3 21V10l6 4v-4l6 4V5h6v16z"/>',
         gtin: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/>',
         seasons: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>'
     };
     function subTabs(on) {
-        var t = [['prices', 'Юнит', on === 'prices' || on === 'unit'], ['orders', 'Заказ на производство', on === 'orders'], ['gtin', 'Маркировка', on === 'gtin'], ['seasons', 'Сезоны', on === 'seasons']];
+        var t = [['prices', 'Цены', on === 'prices'], ['unit', 'Юнит-экономика', on === 'unit'], ['orders', 'Заказ на производство', on === 'orders'], ['gtin', 'Маркировка', on === 'gtin'], ['seasons', 'Сезоны', on === 'seasons']];
         return '<div class="rp-subtabs nrp-pill">' + t.map(function (x) { return '<button type="button" class="nrp-b' + (x[2] ? ' on' : '') + '" data-vw="' + x[0] + '" title="' + x[1] + '" aria-label="' + x[1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + VW_ICO[x[0]] + '</svg><span>' + x[1] + '</span></button>'; }).join('') + '</div>';
     }
     var GEAR_BTN = '<button type="button" class="rp-gear" data-act="settings" title="Настройки" aria-label="Настройки товаров"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
@@ -376,7 +377,7 @@
        и не перестраивается. Чужие группы (РНП ещё держит прошлый кабинет) не берём: в них должна быть хотя бы половина артикулов. */
     var RG = { cab: '', raw: '', saved: [] };
     function fitGroups(list) {
-        var arts = S.arts.length ? S.arts : U.arts, have = {}, hit = 0;
+        var arts = S.arts, have = {}, hit = 0;
         arts.forEach(function (a) { have[a.nm_id] = 1; });
         list = (list || []).filter(function (g) { return g && g.nms && g.nms.length; });
         list.forEach(function (g) { g.nms.forEach(function (n) { if (have[n]) hit++; }); });
@@ -482,10 +483,9 @@
                 '<button type="button" class="rp-btn w" data-act="price" data-g="sel">Изменить цену</button><button type="button" class="rp-btn" data-act="move" data-g="sel">Перенести в склейку</button><button type="button" class="rp-btn" data-act="clear">Снять выбор</button></div>';
         }
         var sc = pane.scrollTop, old = pane.querySelector('.rps-tabs'), sx = old ? old.scrollLeft : 0;
-        pane.innerHTML = strip + (picked().length ? '<div id="rp-unit-inline"></div>' : '') + '<div class="rp-stage">' + html + '</div><div class="rp-foot">' + total + ' артикулов</div>' + bar;
+        pane.innerHTML = strip + '<div class="rp-stage">' + html + '</div><div class="rp-foot">' + total + ' артикулов</div>' + bar;
         pane.scrollTop = sc;
         if (sx) { var st2 = pane.querySelector('.rps-tabs'); if (st2) st2.scrollLeft = sx; }
-        if (picked().length) { if (!U.arts.length || U.cab !== cabId()) openUnit(); else paintUnit(); }
     }
     /* ───── Загрузка себестоимости таблицей (артикул WB и цена за штуку) ─────
        Вставляем строки «название  артикул  себестоимость» (из Excel). Находим артикулы кабинета и пишем себестоимость; ничего не удаляем,
@@ -820,7 +820,6 @@
             if (e.target === m || e.target.closest('[data-mc="close"]')) { closeModal(); return; }
             var b;
             if ((b = e.target.closest('[data-mt]'))) { M.tab = b.getAttribute('data-mt'); paintModal(); return; }
-            if (e.target.closest('#rp-unit-inline') && !e.target.closest('[data-vw]')) { unitClick(e); return; }
             if ((b = e.target.closest('[data-pk]'))) { M.pick = {}; if (b.getAttribute('data-pk') === 'all') M.all.forEach(function (nm) { M.pick[nm] = true; }); else if (M.all[0]) M.pick[M.all[0]] = true; M.confirm = false; paintModal(); return; }
             if ((b = e.target.closest('[data-pn]'))) {
                 var pn = b.getAttribute('data-pn'), cnt = Object.keys(M.pick).filter(function (k) { return M.pick[k]; }).length, full = cnt === M.all.length;
@@ -888,246 +887,6 @@
     }
 
 
-    /* ───── Юнит-экономика (по формулам РНП): расходы и прибыль с одной штуки по каждому артикулу, без рекламы ───── */
-    var U = { cab: '', arts: [], agg: {}, tax: 0, load: false, token: 0, raf: 0, gi: 0, nm: '', ed: {}, open: false, all: false };
-    var UDAYS = 30;
-    function num(v) { return Number(v) || 0; }
-    // Те же расчёты, что в РНП (wb-formulas.js): к перечислению уже без комиссии, эквайринга и возвратов; себестоимость только на выкупленные (продажи минус возвраты)
-    function unitOf(a, cost, taxRate) {
-        var n = num(a && a.n); if (!(n > 0)) return null;
-        var r = num(a.r), net = Math.max(0, n - r), ss = num(a.ss), price = ss / n, tt = num(a.tt) / n;
-        var comm = ss > 0 ? num(a.cm) / ss : 0;                       // комиссия WB, % от цены (как в РНП)
-        var log = num(a.dl) / n, sto = num(a.st) / n, pen = num(a.pn) / n, cst = (num(cost) * net) / n;
-        var tax = (Number(taxRate) > 0 ? (ss * (net / n)) * Number(taxRate) / 100 : 0) / n;
-        var profit = tt - log - sto - pen - cst - tax;
-        var commU = Math.min(price * comm / 100, Math.max(0, price - tt));
-        return { n: n, r: r, price: price, comm: comm, retPct: r / n * 100, log: log, stoPen: sto + pen, cost: cst, tax: tax,
-            resid: Math.max(0, price - tt - commU), commU: commU, profit: profit, margin: price > 0 ? profit / price * 100 : 0, total: profit * n, sales: ss };
-    }
-    function uCacheKey(cab) { var m = mpMode(); return 'nr_ru_' + cab + (m !== 'wb' ? '_' + m : ''); }
-    function uSchedule() { if (U.raf) return; U.raf = root.requestAnimationFrame ? root.requestAnimationFrame(function () { U.raf = 0; paintUnit(); }) : (paintUnit(), 0); }
-    function openUnit() {
-        whenGroups(function () { return (S.view === 'unit' || S.view === 'prices') && mpMode() === 'wb'; }, function () { if (S.view === 'unit' || S.view === 'prices') uSchedule(); });
-        var cab = cabId(); if (!cab || !sb()) { paintUnit(); return; }
-        var my = ++U.token, mode = mpMode();
-        if (cab !== U.cab || U.mode !== mode || !U.arts.length) {
-            U.cab = cab; U.mode = mode; U.arts = []; U.agg = {}; U.tax = 0;
-            try { var c = JSON.parse(root.localStorage.getItem(uCacheKey(cab)) || 'null'); if (c) { U.arts = c.arts || []; U.agg = c.agg || {}; U.tax = c.tax || 0; } } catch (_) {}
-        }
-        U.load = true; paintUnit();
-        var per = period();
-        var wbP = mode === 'ozon' ? Promise.resolve([[], []]) : Promise.all([
-            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name,photo_url,imt_id,card_title,subject_name,cost_price,logistics_unit,other_costs_unit,archive:manual_data->archive').eq('cabinet_id', cab).eq('is_active', true); }, ['id']).then(live),
-            pageAll(function () { return sb().from('rnp_daily_data').select('nm_id,sales_count,sales_sum,returns_count,to_transfer,delivery_sum,storage_sum,penalty_sum,deduction_sum,commission_pct').eq('cabinet_id', cab).gte('date', per.from).lte('date', per.to); }, ['date', 'nm_id'])
-        ]);
-        // Ozon: артикулы без размера и их расходы из финотчёта Ozon (ozon_unit_rows считает на сервере)
-        var ozP = mode === 'wb' ? Promise.resolve([[], []]) : Promise.all([
-            Promise.resolve(sb().rpc('ozon_rnp_articles', { p_cabinet: cab })).then(function (r) { if (r && r.error) throw r.error; return (r && r.data) || []; }, function (e) { throw e; }),
-            Promise.resolve(sb().rpc('ozon_unit_rows', { p_cabinet: cab, p_from: per.from, p_to: per.to })).then(function (r) { if (r && r.error) throw r.error; return (r && r.data) || []; }, function (e) { throw e; })
-        ]);
-        // Реклама по артикулам: РК пишутся по кампаниям, разбивка по артикулам лежит в data (как читает РНП)
-        var adP = mode === 'ozon' ? Promise.resolve({}) : Promise.resolve(pageAll(function () { return sb().from('advertising_daily_stats').select('stat_date,data').eq('cabinet_id', cab).gte('stat_date', per.from).lte('stat_date', per.to); }, ['stat_date', 'campaign_id'])).then(function (rows) {
-            var out = {}, list = function (v) { return Array.isArray(v) ? v : (v && typeof v === 'object' ? [v] : []); };
-            (rows || []).forEach(function (r) {
-                var d = r.data || {}, nms = [].concat(list(d.nm), list(d.nms), list(d.nmIds));
-                (d.apps || []).forEach(function (ap) { if (ap) nms = nms.concat(list(ap.nm), list(ap.nms), list(ap.nmIds)); });
-                nms.forEach(function (n) { var id = Number(n && (n.nmId != null ? n.nmId : n.nmID != null ? n.nmID : n.nm_id != null ? n.nm_id : n.id)) || 0; if (id) out[id] = (out[id] || 0) + (num(n.sum) || num(n.spend)); });
-            });
-            return out;
-        }, function () { return {}; });
-        var stP = Promise.resolve(sb().from('rnp_settings').select('options').eq('cabinet_id', cab).limit(1)).then(function (r) { return (r && r.data && r.data[0] && r.data[0].options) || {}; }, function () { return {}; });
-        Promise.all([wbP, ozP, stP, adP]).then(function (a) {
-            if (my !== U.token || mpMode() !== mode) return;
-            var agg = {};
-            a[0][1].forEach(function (x) {
-                var g = agg[x.nm_id] = agg[x.nm_id] || { n: 0, r: 0, ss: 0, tt: 0, dl: 0, st: 0, pn: 0, cm: 0 };
-                g.n += num(x.sales_count); g.r += num(x.returns_count); g.ss += num(x.sales_sum); g.tt += num(x.to_transfer); g.dl += num(x.delivery_sum);
-                g.st += num(x.storage_sum); g.pn += num(x.penalty_sum) + num(x.deduction_sum); g.cm += num(x.commission_pct) * num(x.sales_sum);
-            });
-            Object.keys(a[3] || {}).forEach(function (id) { if (agg[id]) agg[id].ad = a[3][id]; });
-            var arts = a[0][0].slice();
-            a[1][1].forEach(function (x) { agg[x.nm_id] = { n: num(x.n), r: num(x.r), ss: num(x.ss), tt: num(x.tt), dl: num(x.dl), st: num(x.st), pn: num(x.pn), cm: num(x.cm) }; });
-            a[1][0].forEach(function (x) { arts.push({ nm_id: x.nm_id, name: x.name, photo_url: x.photo_url, card_title: x.card_title, subject_name: x.subject_name, cost_price: x.cost_price, oz: 1 }); });
-            U.arts = arts; U.agg = agg; U.tax = a[2] && a[2].taxOn === true ? Math.min(60, Math.max(0, num(a[2].taxPct))) : 0; U.load = false; uSchedule();
-            try { root.localStorage.setItem(uCacheKey(cab), JSON.stringify({ arts: U.arts, agg: U.agg, tax: U.tax, at: Date.now() })); } catch (_) {}
-        }, function () { if (my === U.token) { U.load = false; uSchedule(); } });
-    }
-    function ruRow(a, u, ld) {
-        var cell = function (t, cls) { return '<td class="n' + (cls ? ' ' + cls : '') + (ld ? ' rp-ld' : '') + '">' + t + '</td>'; };
-        if (!u) return '';
-        var parts = [[u.commU, '#b9b9b9'], [u.resid, '#8a8a8a'], [u.log, '#5a5a5a'], [u.stoPen, '#3a3a3a'], [u.cost, '#d0d0d0'], [u.tax, '#7a7a7a']].map(function (p) { return '<i style="width:' + Math.max(0, p[0] / u.price * 100).toFixed(1) + '%;background:' + p[1] + '"></i>'; }).join('') +
-            '<i style="width:' + Math.max(0, u.profit / u.price * 100).toFixed(1) + '%;background:var(--text-primary)"></i>';
-        return '<tr data-nm="' + a.nm_id + '"><td class="ru-nm"><span class="ru-im">' + (pic(a) ? '<img src="' + esc(pic(a)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span><div><b>' + esc(a.name || a.nm_id) + '</b><small>' + (a.oz ? 'Ozon' : 'WB ' + a.nm_id) + '</small></div></td>' +
-            cell(fmt(u.n)) + cell('<b>' + fmt(u.price) + '</b>') + cell(u.comm.toFixed(1).replace('.', ',') + '%') + cell(u.retPct.toFixed(0) + '%') + cell(fmt(u.log)) + cell(u.stoPen ? fmt(u.stoPen) : '—') + cell(fmt(u.cost)) +
-            cell('<b class="' + (u.profit <= 0 ? 'dn' : (u.margin >= 15 ? 'up' : '')) + '">' + fmt(u.profit) + '</b>') + cell('<span class="' + (u.margin < 10 ? 'dn' : '') + '">' + u.margin.toFixed(0) + '%</span>') + '<td class="ru-bar"><div class="ru-bw">' + parts + '</div></td></tr>';
-    }
-    /* ───── Юнит-экономика (макет «Юнит-экономика в стиле РНП», 17 ноября 2026) ─────
-       Сверху группы как в РНП, под ними фото артикулов группы; выбрали фото, ниже таблица: «Снимок» (заморожен, как блокнот),
-       «Значения» (можно менять, итоги пересчитываются сразу) и «Разница». Расходы на единицу из финотчёта (WB) или начислений (Ozon). */
-    var UR = [
-        ['sec', 'Цена'], ['ed', 'price', 'Цена продажи, сом'],
-        ['sec', 'Расходы на единицу'], ['ed', 'comm', 'Комиссия, %'], ['calc', 'commR', 'Комиссия площадки, сом'], ['ed', 'log', 'Логистика WB, сом'], ['ed', 'resid', 'Прочие удержания WB, сом'], ['ed', 'sto', 'Хранение и штрафы, сом'],
-        ['ed', 'own', 'Логистика до склада, сом'], ['ed', 'other', 'Прочие расходы, сом'],
-        ['ed', 'ads', 'Реклама, % цены'], ['calc', 'adsR', 'Реклама, сом'], ['ed', 'tax', 'Налог, % цены'], ['ed', 'cost', 'Себестоимость, сом'],
-        ['sec', 'Итог'], ['hero', 'profit', 'Остаётся с единицы, сом'], ['calc', 'margin', 'Маржа от цены, %']
-    ];
-    /* Откуда цифра: короткая подсказка по кнопке «i» рядом с названием строки */
-    var UINFO = {
-        price: ['Из финотчёта', 'Продажи ÷ проданные штуки.'], comm: ['Из финотчёта', 'Комиссия ÷ продажи, как в РНП.'], commR: ['Считается', 'Цена × комиссия %.'],
-        log: ['Из финотчёта', 'Доставка на 1 штуку, с возвратами и невыкупами.'], resid: ['Из финотчёта', 'Цена − «к перечислению» − комиссия: всё остальное, что удержал WB.'],
-        sto: ['Из финотчёта', 'Хранение, штрафы и удержания на 1 штуку.'], own: ['Из РНП', 'Поле «Логистика за шт» у артикула.'], other: ['Из РНП', 'Поле «Прочие расходы за шт» у артикула.'],
-        ads: ['Из рекламы', 'Расход на рекламу артикула ÷ его продажи.'], adsR: ['Считается', 'Цена × реклама %.'], tax: ['Из настроек РНП', 'Ваша ставка налога.'],
-        cost: ['Из «Товары»', 'Себестоимость на 1 выкупленную штуку.'], profit: ['Считается', 'Цена минус все расходы.'], margin: ['Считается', 'Остаётся ÷ цена.']
-    };
-    function uInfoBtn(k) { return UINFO[k] ? '<button type="button" class="ru-i" data-ui="' + k + '" aria-label="Откуда цифра">i</button>' : ''; }
-    function uPop(btn) {
-        var old = doc.getElementById('ru-pop'); if (old) old.remove();
-        Array.prototype.forEach.call(doc.querySelectorAll('.ru-i.on'), function (x) { x.classList.remove('on'); });
-        if (!btn) return; var t = UINFO[btn.getAttribute('data-ui')]; if (!t) return;
-        btn.classList.add('on');
-        var p = doc.createElement('div'); p.id = 'ru-pop'; p.className = 'ru-pop'; p.innerHTML = '<small>' + t[0] + '</small>' + t[1]; doc.body.appendChild(p);
-        var r = btn.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(r.left, root.innerWidth - p.offsetWidth - 12)) + 'px'; p.style.top = (r.bottom + 6) + 'px';
-    }
-    function uSnapKey() { return 'nr_ru_snap_' + (U.cab || cabId()) + '_' + mpMode(); }
-    function uSnaps() { try { return JSON.parse(root.localStorage.getItem(uSnapKey()) || '{}') || {}; } catch (_) { return {}; } }
-    function uSaveSnaps(m) { try { root.localStorage.setItem(uSnapKey(), JSON.stringify(m)); } catch (_) {} }
-    function uVals(a) {
-        var u = unitOf(U.agg[a.nm_id], a.cost_price, U.tax); if (!u) return null;
-        var ag = U.agg[a.nm_id] || {}, adPct = num(ag.ss) > 0 ? num(ag.ad) / num(ag.ss) * 100 : 0;
-        return { price: Math.round(u.price), comm: Math.round(u.comm * 10) / 10, log: Math.round(u.log), resid: Math.round(u.resid), sto: Math.round(u.stoPen),
-            own: Math.round(num(a.logistics_unit)), other: Math.round(num(a.other_costs_unit)), ads: Math.round(adPct * 10) / 10, tax: Number(U.tax) > 0 ? Number(U.tax) : 0, cost: Math.round(u.cost) };
-    }
-    function uCalc(v) {
-        var o = {}; o.commR = v.price * v.comm / 100; o.adsR = v.price * v.ads / 100; var tx = v.price * v.tax / 100;
-        o.profit = v.price - o.commR - v.log - v.resid - v.sto - (v.own || 0) - (v.other || 0) - o.adsR - tx - v.cost; o.margin = v.price ? o.profit / v.price * 100 : 0; return o;
-    }
-    function uGroups() {
-        var byNm = {}; U.arts.forEach(function (a) { byNm[a.nm_id] = a; });
-        var rg = mpMode() === 'wb' ? rnpGroups() : [], out = [];
-        if (rg.length) rg.forEach(function (g) { var items = g.nms.map(function (nm) { return byNm[nm]; }).filter(Boolean); if (items.length) out.push({ name: g.name, items: items }); });
-        else {
-            var cats = {}; U.arts.forEach(function (a) { var c = catOf(a); (cats[c] = cats[c] || []).push(a); });
-            CATS.concat(['Другое']).forEach(function (c) { if (cats[c]) out.push({ name: c, items: cats[c] }); });
-        }
-        // группы без единой продажи за период не показываем
-        return out.filter(function (g) { return g.items.some(function (a) { return !!uVals(a); }); });
-    }
-    function uNum(n, pct) { return pct ? String(n).replace('.', ',') : fmt(n); }
-    /* Карточки справа: чёрная главная метрика и контурная со структурой цены */
-    function uSide(c, v, all) {
-        var hero = '<div class="ru-hero2"><small>Остаётся с единицы' + (all ? ' · в среднем' : '') + '</small><b class="' + (c.profit < 0 ? 'dn' : '') + '">' + fmt(c.profit) + ' сом</b><span class="ru-pill">маржа ' + c.margin.toFixed(1).replace('.', ',') + '%</span></div>';
-        if (all) return hero + all;
-        var parts = [['Комиссия', c.commR, 'var(--text-primary)'], ['Логистика WB', v.log, 'var(--text-muted)'], ['Хранение', v.sto, 'var(--mono-3, #a8a8a8)'], ['Прочее', Math.max(0, v.resid + (v.own || 0) + (v.other || 0) + c.adsR + v.price * v.tax / 100 + v.cost), 'var(--mono-2, #6b6b6b)'], ['Остаётся', Math.max(0, c.profit), 'var(--green, #16803c)']];
-        var tot = parts.reduce(function (a, p) { return a + Math.max(0, p[1]); }, 0) || 1;
-        return hero + '<div class="ru-card2"><small>Из чего складывается цена</small><div class="ru-bar2">' + parts.map(function (p) { return '<i style="flex:' + (Math.max(0, p[1]) / tot) + ';background:' + p[2] + '"></i>'; }).join('') + '</div><div class="ru-leg2">' + parts.map(function (p) { return '<span>' + p[0] + ' ' + fmt(p[1]) + '</span>'; }).join('') + '</div></div>';
-    }
-    /* «Σ Общее»: колонка на артикул группы и колонка «В среднем» */
-    function uAllBody(items) {
-        var cols = items.map(function (a) { var v = uVals(a); return v ? { a: a, v: v, c: uCalc(v) } : null; }).filter(Boolean);
-        if (!cols.length) return '';
-        var pct = function (k) { return k === 'comm' || k === 'ads' || k === 'tax'; };
-        var head = '<thead><tr><th>На 1 штуку</th>' + cols.map(function (x) { return '<th title="' + esc(x.a.name || x.a.nm_id) + '">' + esc(String(x.a.name || x.a.nm_id).replace(/^свитер[-_ ]?/i, '')) + '</th>'; }).join('') + '<th>В среднем</th></tr></thead>';
-        var body = '<tbody>' + UR.map(function (r) {
-            if (r[0] === 'sec') return '<tr class="ru-sec"><td>▾ ' + r[1] + '</td><td colspan="' + (cols.length + 1) + '"></td></tr>';
-            var k = r[1], sum = 0;
-            var cells = cols.map(function (x) {
-                var val = k in x.v ? x.v[k] : x.c[k]; sum += val; var cls = (k === 'profit' || k === 'margin') ? (val < 0 ? ' dn' : ' up') : (k === 'commR' || k === 'adsR') && val > 0 ? ' dn' : '';
-                var txt = (k === 'commR' || k === 'adsR') ? (val > 0 ? '−' + fmt(val) : '—') : (k === 'margin' ? val.toFixed(1).replace('.', ',') + '%' : uNum(pct(k) ? Math.round(val * 10) / 10 : Math.round(val), pct(k)));
-                return '<td class="' + cls.trim() + '">' + txt + '</td>';
-            }).join('');
-            var avg = sum / cols.length, acls = (k === 'profit' || k === 'margin') ? (avg < 0 ? ' dn' : ' up') : '';
-            var atxt = (k === 'commR' || k === 'adsR') ? (avg > 0 ? '−' + fmt(avg) : '—') : (k === 'margin' ? avg.toFixed(1).replace('.', ',') + '%' : uNum(pct(k) ? Math.round(avg * 10) / 10 : Math.round(avg), pct(k)));
-            return '<tr class="' + (r[0] === 'hero' ? 'ru-hero' : 'ru-row') + '"><td>' + r[2] + uInfoBtn(k) + '</td>' + cells + '<td class="ru-c' + acls + '">' + atxt + '</td></tr>';
-        }).join('') + '</tbody>';
-        var avgV = {}, n = cols.length; Object.keys(cols[0].v).forEach(function (k) { avgV[k] = cols.reduce(function (a, x) { return a + (x.v[k] || 0); }, 0) / n; });
-        var ac = uCalc(avgV), mx = Math.max.apply(null, cols.map(function (x) { return x.c.margin; })) || 1;
-        var rank = '<div class="ru-card2"><small>Маржа по артикулам</small>' + cols.map(function (x) { return '<div class="ru-rk"><span>' + esc(String(x.a.name || x.a.nm_id).replace(/^свитер[-_ ]?/i, '')) + '</span><u><i style="width:' + Math.max(0, x.c.margin) / mx * 100 + '%"></i></u><b>' + x.c.margin.toFixed(1).replace('.', ',') + '%</b></div>'; }).join('') + '</div>';
-        return '<div class="ru-stage2"><div class="ru-wrap"><table class="ru-t2 ru-all">' + head + body + '</table></div><aside class="ru-side">' + uSide(ac, avgV, rank) + '</aside></div>' +
-            '<p class="rp-hint">В общем виде цифры только смотрим. Чтобы поменять значение, выберите один артикул. Кнопка «i» у строки объясняет, откуда цифра.</p>';
-    }
-    function paintUnit() {
-        var inl = S.view === 'prices';   // «Юнит»: цены и юнит-экономика одной страницей, расчёт под выбранным артикулом
-        var pane = doc.getElementById(inl ? 'rp-unit-inline' : 'rnp-unit-pane'); if (!pane || (!inl && S.view !== 'unit')) return;
-        if (inl) {
-            if (!picked().length) { pane.innerHTML = ''; return; }
-            if (picked().length > 1 && U.arts.length) { var many = U.arts.filter(function (a) { return isPicked(a.nm_id); }); pane.innerHTML = '<div class="ru-inl">' + (uAllBody(many) || '<p class="rp-hint">По выбранным артикулам за ' + UDAYS + ' дней продаж не было.</p>') + '</div>'; return; }
-        }
-        if (inl) { U.nm = picked()[0]; U.all = false; var ugs = uGroups(); for (var ui = 0; ui < ugs.length; ui++) if (ugs[ui].items.some(function (a) { return String(a.nm_id) === U.nm; })) { U.gi = ui; break; } }
-        if (!U.arts.length) { pane.innerHTML = (inl ? '' : '<div class="rp-tools">' + subTabs('unit') + '</div>') + '<div class="rp-stage">' + (U.load ? skeleton() : '<div class="rp-empty"><b>Пока нет данных для юнит-экономики</b><p>Нужны артикулы РНП и продажи за последние ' + UDAYS + ' дней.</p></div>') + '</div>'; return; }
-        var groups = uGroups();
-        if (!groups.length) { pane.innerHTML = '<div class="rp-tools">' + subTabs('unit') + '</div><div class="rp-stage"><div class="rp-empty"><b>Нет артикулов с продажами</b><p>За последние ' + UDAYS + ' дней продаж не было, расчёт строить не из чего.</p></div></div>'; return; }
-        if (!groups[U.gi]) U.gi = 0;
-        var g = groups[U.gi], items = g.items;
-        if (!items.some(function (a) { return String(a.nm_id) === String(U.nm) && uVals(a); })) { var f = items.filter(function (a) { return uVals(a); })[0]; U.nm = f ? String(f.nm_id) : ''; }
-        var sel = items.filter(function (a) { return String(a.nm_id) === String(U.nm); })[0], base = sel ? uVals(sel) : null;
-        var snaps = uSnaps(), key = String(U.nm), snap = snaps[key];
-        if (base && !snap) { snap = snaps[key] = { at: Date.now(), v: base }; uSaveSnaps(snaps); }
-        // Заморожены цена и расходы WB; себестоимость, налог, реклама и расходы артикула из РНП всегда свежие
-        var snapV = base ? Object.assign({}, snap.v, { cost: base.cost, tax: base.tax, ads: base.ads, own: base.own, other: base.other }) : null;
-        U.ed = U.ed || {}; var cur = base ? Object.assign({}, snapV, U.ed[key] || {}) : null;
-        // Как в РНП: сверху одна кнопка с текущей группой, по нажатию раскрывается список групп, рядом сразу фото артикулов выбранной группы
-        var menu = U.open ? '<div class="ru-gmenu" role="listbox">' + groups.map(function (x, i) { return '<button type="button" class="ru-gi' + (i === U.gi ? ' on' : '') + '" role="option" data-ug="' + i + '"><b>' + esc(x.name) + '</b><span>' + x.items.length + '</span></button>'; }).join('') + '</div>' : '';
-        var allBtn = '<button type="button" class="ru-allb' + (U.all ? ' on' : '') + '" data-uall="1">Σ Общее</button><span class="ru-sepv"></span>';
-        var tabs = allBtn + '<div class="ru-gwrap"><button type="button" class="ru-gbtn" data-ugo="1" aria-expanded="' + (U.open ? 'true' : 'false') + '"><i>▾</i>' + esc(g.name) + '<small>' + items.length + '</small></button>' + menu + '</div>';
-        var photos = '<div class="ru-ph">' + items.map(function (a) {
-            var v = uVals(a), on = !U.all && String(a.nm_id) === String(U.nm);
-            return '<button type="button" class="ru-pt' + (on ? ' on' : '') + (v ? '' : ' off') + '" data-un="' + a.nm_id + '" aria-label="' + esc(a.name || a.nm_id) + '"><span class="ru-pi">' + (pic(a) ? '<img src="' + esc(pic(a)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span><b>' + (v ? fmt(v.price) : '—') + '</b><em>' + esc(String(a.name || a.nm_id).slice(0, 14)) + '</em></button>';
-        }).join('') + '</div>';
-        var body = '';
-        if (cur) {
-            var cs = uCalc(cur), cp = uCalc(snapV), h = '';
-            UR.forEach(function (r) {
-                if (r[0] === 'sec') { h += '<tr class="ru-sec"><td>▾ ' + r[1] + '</td><td colspan="3"></td></tr>'; return; }
-                var k = r[1], pct = k === 'comm' || k === 'ads' || k === 'tax', vp, vc, d, dv;
-                h += '<tr class="' + (r[0] === 'hero' ? 'ru-hero' : 'ru-row') + '"><td>' + r[2] + uInfoBtn(k) + '</td>';
-                if (r[0] === 'ed') {
-                    vp = uNum(snapV[k], pct); dv = cur[k] - snapV[k];
-                    vc = '<input class="ru-ed' + (dv ? ' chg' : '') + '" data-k="' + k + '" value="' + uNum(cur[k], pct) + '" inputmode="decimal" aria-label="' + esc(r[2]) + '">';
-                    d = dv ? '<span class="' + ((k === 'price') ? (dv > 0 ? 'up' : 'dn') : (dv > 0 ? 'dn' : 'up')) + '">' + (dv > 0 ? '+' : '') + uNum(Math.round(dv * 10) / 10, pct) + '</span>' : '—';
-                } else if (k === 'commR' || k === 'adsR') { vp = cp[k] > 0 ? '−' + fmt(cp[k]) : '—'; vc = cs[k] > 0 ? '<span class="dn">−' + fmt(cs[k]) + '</span>' : '—'; dv = cs[k] - cp[k]; d = Math.round(dv) ? '<span class="' + (dv > 0 ? 'dn' : 'up') + '">' + (dv < 0 ? '+' : '−') + fmt(Math.abs(dv)) + '</span>' : '—'; }
-                else if (k === 'profit') { vp = fmt(cp[k]); vc = '<span class="' + (cs[k] < 0 ? 'dn' : 'up') + '">' + fmt(cs[k]) + '</span>'; dv = cs[k] - cp[k]; d = Math.round(dv) ? '<span class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '+' : '−') + fmt(Math.abs(dv)) + '</span>' : '—'; }
-                else if (k === 'margin') { vp = cp.margin.toFixed(1).replace('.', ',') + '%'; vc = cs.margin.toFixed(1).replace('.', ',') + '%'; dv = cs.margin - cp.margin; d = Math.abs(dv) < 0.05 ? '—' : '<span class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '+' : '−') + Math.abs(dv).toFixed(1).replace('.', ',') + ' п.п.</span>'; }
-                h += '<td class="ru-s">' + vp + '</td><td class="ru-c">' + vc + '</td><td>' + d + '</td></tr>';
-            });
-            var ds = new Date(snap.at), dstr = ds.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', ' + ('0' + ds.getHours()).slice(-2) + ':' + ('0' + ds.getMinutes()).slice(-2);
-            body = '<div class="ru-snap"><b>Снимок от ' + esc(dstr) + '</b><span class="ru-tag">заморожено: расходы и продажи за ' + UDAYS + ' дней</span><span class="ru-sp"></span><button type="button" class="rp-btn" data-ua="reset">Сбросить значения</button><button type="button" class="rp-btn" data-ua="snap">Сделать новый снимок</button></div>' +
-                '<div class="ru-wrap"><table class="ru-t2"><thead><tr><th>на 1 штуку · ' + esc(sel.name || sel.nm_id) + '</th><th>Снимок</th><th class="c">Значения<small>можно менять</small></th><th>Разница</th></tr></thead><tbody>' + h + '</tbody></table></div>' +
-                '<p class="rp-hint">Пунктирные значения правятся на месте. Себестоимость, реклама, налог и расходы из РНП всегда свежие, остальное заморожено на момент снимка. Кнопка «i» у строки объясняет, откуда цифра.</p>';
-        }
-        if (U.all) body = uAllBody(items);
-        else if (cur && body) {
-            var csd = uCalc(cur), side = uSide(csd, cur, null);
-            body = body.replace('<div class="ru-wrap">', '<div class="ru-stage2"><div class="ru-wrap">').replace('<p class="rp-hint">', '<aside class="ru-side">' + side + '</aside></div><p class="rp-hint">');
-        }
-        var actKey = doc.activeElement && doc.activeElement.dataset && doc.activeElement.dataset.k ? doc.activeElement.dataset.k : '';
-        var raw = actKey ? doc.activeElement.value : '', at = actKey ? doc.activeElement.selectionStart : 0; // «12,» и место курсора сохраняем как набрано
-        var sc = pane.scrollTop;
-        pane.innerHTML = inl ? '<div class="ru-inl">' + body + '</div>' : '<div class="rp-tools">' + subTabs('unit') + '</div><div class="ru-bar">' + tabs + photos + '</div>' + body;
-        pane.scrollTop = sc;
-        if (actKey) { var n = pane.querySelector('input[data-k="' + actKey + '"]'); if (n) { n.value = raw; n.focus(); try { n.setSelectionRange(at, at); } catch (_) {} } }
-    }
-    function unitClick(e) {
-        var b;
-        if ((b = e.target.closest('.ru-i'))) { var same = b.classList.contains('on'); uPop(same ? null : b); return; }
-        if (!e.target.closest('.ru-pop')) uPop(null);
-        if ((b = e.target.closest('[data-vw]'))) { setView(b.getAttribute('data-vw')); return; }
-        if ((b = e.target.closest('[data-ugo]'))) { U.open = !U.open; paintUnit(); return; }
-        if ((b = e.target.closest('[data-ug]'))) { U.gi = Number(b.getAttribute('data-ug')); U.nm = ''; U.open = false; paintUnit(); return; }
-        if (U.open && !e.target.closest('.ru-gwrap')) { U.open = false; paintUnit(); }
-        if ((b = e.target.closest('[data-un]'))) { U.nm = b.getAttribute('data-un'); U.all = false; paintUnit(); return; }
-        if ((b = e.target.closest('[data-uall]'))) { U.all = !U.all; paintUnit(); return; }
-        if ((b = e.target.closest('[data-ua]'))) {
-            var a = b.getAttribute('data-ua'); U.ed = U.ed || {};
-            if (a === 'reset') { delete U.ed[String(U.nm)]; paintUnit(); return; }
-            if (a === 'snap') { var art = U.arts.filter(function (x) { return String(x.nm_id) === String(U.nm); })[0], v = art && uVals(art); if (v) { var sn = uSnaps(); sn[String(U.nm)] = { at: Date.now(), v: v }; uSaveSnaps(sn); delete U.ed[String(U.nm)]; paintUnit(); toast('success', 'Снимок обновлён', 'Цифры взяты из свежих данных'); } }
-        }
-    }
-    function unitInput(e) {
-        var t = e.target; if (!t.classList || !t.classList.contains('ru-ed')) return;
-        var v = parseFloat(String(t.value).replace(/\s/g, '').replace(',', '.')); if (!isFinite(v)) v = 0;
-        U.ed = U.ed || {}; var k = String(U.nm); U.ed[k] = Object.assign({}, U.ed[k] || {}); U.ed[k][t.getAttribute('data-k')] = v; paintUnit();
-    }
-
     /* ───── страница внутри вкладки РНП ───── */
     function setView(v) {
         try { if (v === 'prices' || v === 'unit' || v === 'seasons' || v === 'orders' || v === 'gtin') doc.documentElement.setAttribute('data-nr-rv', v); else doc.documentElement.removeAttribute('data-nr-rv'); } catch (_) {}
@@ -1139,7 +898,7 @@
         try { root.localStorage.setItem('nr_sub_rnp', v); } catch (_) {}
         if (root.NrNav && root.NrNav.refresh) setTimeout(function () { try { root.NrNav.refresh(); } catch (_) {} }, 0);
         if (v === 'prices') open();
-        else if (v === 'unit') openUnit();
+        else if (v === 'unit') { try { root.NrUnit.open(); } catch (_) {} }
         else if (v === 'seasons') { try { root.NrSeasons.open(); } catch (_) {} }
         else if (v === 'orders') { try { root.NrProdOrders.open(); } catch (_) {} }
         else if (v === 'gtin') { try { root.NrMarking.open(); } catch (_) {} }
@@ -1151,16 +910,15 @@
         if (!watching && root.MutationObserver) {
             // модуль РНП иногда перерисовывает всю вкладку (смена кабинета): возвращаем полоску и страницу на место
             watching = true; var t = 0;
-            new MutationObserver(function () { if (t || doc.getElementById('rnp-views')) return; t = setTimeout(function () { t = 0; mount(); if (S.view === 'prices') paint(); else if (S.view === 'unit') paintUnit(); }, 0); }).observe(tab, { childList: true });
+            new MutationObserver(function () { if (t || doc.getElementById('rnp-views')) return; t = setTimeout(function () { t = 0; mount(); if (S.view === 'prices') paint(); else if (S.view === 'unit') root.NrUnit.open(); }, 0); }).observe(tab, { childList: true });
         }
         if (doc.getElementById('rnp-views')) return;
         var bar = doc.createElement('div'); bar.id = 'rnp-views'; bar.setAttribute('role', 'tablist');
-        bar.innerHTML = '<button type="button" class="gg-view-btn is-on" role="tab" aria-selected="true" data-rv="rnp">РНП</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="prices">Товары</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="unit">Юнит-экономика</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="seasons">Сезоны</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="orders">Заказ на производство</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="gtin">Маркировка</button>';
+        bar.innerHTML = '<button type="button" class="gg-view-btn is-on" role="tab" aria-selected="true" data-rv="rnp">РНП</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="prices">Цены</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="unit">Юнит-экономика</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="seasons">Сезоны</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="orders">Заказ на производство</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="gtin">Маркировка</button>';
         var pane = doc.createElement('div'); pane.id = 'rnp-prices-pane'; pane.className = 'rp-pane';
         var upane = doc.createElement('div'); upane.id = 'rnp-unit-pane'; upane.className = 'rp-pane';
         var gpane = doc.createElement('div'); gpane.id = 'rnp-gtin-pane'; gpane.className = 'rp-pane';
         tab.insertBefore(bar, tab.firstChild); tab.appendChild(pane); tab.appendChild(upane); tab.appendChild(gpane);
-        upane.addEventListener('click', unitClick); upane.addEventListener('input', unitInput);
         // после обновления страницы остаёмся на «Ценах», если были на них (открываем, когда вкладка РНП действительно показана)
         try { var sv = root.localStorage.getItem('nr_rnp_view'); if (sv === 'gtin') { S.view = 'gtin'; tab.classList.add('gt-on'); } else if (sv === 'prices') { S.view = 'prices'; tab.classList.add('rp-on'); } else if (sv === 'unit') { S.view = 'unit'; tab.classList.add('ru-on'); } else if (sv === 'seasons') { S.view = 'seasons'; tab.classList.add('ss-on'); } else if (sv === 'orders') { S.view = 'orders'; tab.classList.add('po-on'); } } catch (_) {}
         function kick() { if ((S.view === 'prices' || S.view === 'unit' || S.view === 'seasons' || S.view === 'orders' || S.view === 'gtin') && tab.classList.contains('active') && !S.opened) { S.opened = true; setView(S.view); } }
@@ -1182,7 +940,6 @@
                 openModal(act, b.getAttribute('data-g')); var tb = b.getAttribute('data-tab'); if (tb && S.modal && S.modal.rule) { S.modal.tab = tb; paintModal(); } return;
             }
         });
-        pane.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#rp-unit-inline')) unitInput(e); });
         pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) { i.defaultValue = i.value; saveGroupCost(i.getAttribute('data-gc'), i.value, i.getAttribute('data-cm')); } });
         pane.addEventListener('focusout', function (e) { if (S.later && e.target.classList && e.target.classList.contains('rp-cost-in')) setTimeout(paint, 0); });
         pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } });
@@ -1190,12 +947,10 @@
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }
     // Сайт сообщает о смене кабинета событием document «cabinet-changed» (кабинет к этому моменту уже выбран): сбрасываем чужие данные и грузим новые
-    function onCabinetChanged() { S.pick = { nms: [] }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; U.cab = ''; U.arts = []; U.agg = {}; U.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'unit') openUnit(); else if (S.view === 'gtin') { try { root.NrMarking.open(); } catch (_) {} } }
+    function onCabinetChanged() { S.pick = { nms: [] }; S.rules = {}; S.rulesCab = ''; OZ.cab = ''; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; OZ.token++; S.cab = ''; S.arts = []; S.prices = {}; S.stock = {}; S.fbo = {}; S.fbs = {}; S.pd = {}; S.ratio = {}; S.ord = {}; S.sal = {}; S.sel = {}; S.token++; closeModal(); if (S.view === 'prices') open(); else if (S.view === 'gtin') { try { root.NrMarking.open(); } catch (_) {} } }
     doc.addEventListener('cabinet-changed', onCabinetChanged);
-    doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') uPop(null); });
     doc.addEventListener('nr-mp-change', function () { if (S.view === 'prices') { if (mpMode() !== 'wb') loadOz(); else paint(); } });
-    doc.addEventListener('nr-mp-change', function () { if (S.view === 'unit' && doc.getElementById('tab-rnp') && doc.getElementById('tab-rnp').classList.contains('active')) openUnit(); });
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
 
-    root.NrRnpPrices = { open: open, setView: setView, tabsHtml: subTabs, cabId: cabId, _catOf: catOf, _build: build, _nextPrice: nextPrice, _beforeDiscount: beforeDiscount, _ratioPct: ratioPct, _unitOf: unitOf };
+    root.NrRnpPrices = { open: open, setView: setView, tabsHtml: subTabs, cabId: cabId, _catOf: catOf, _build: build, _nextPrice: nextPrice, _beforeDiscount: beforeDiscount, _ratioPct: ratioPct };
 })(typeof window !== 'undefined' ? window : globalThis);

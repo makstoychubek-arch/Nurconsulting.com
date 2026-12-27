@@ -9451,6 +9451,7 @@ const RNP = (() => {
                 _refreshMarqueeBaseHtml(body);
                 _syncMarqueeFill(body);
             });
+            _viewWarm();
             _saveRnpShell();
             return;
         }
@@ -11042,9 +11043,9 @@ const RNP = (() => {
 
     function _planFactArticles() {
         const articles = [];
-        _groupByCategory(_rnpVisibleArticles()).forEach(([, list]) => {
+        _groupByCategory(_rnpVisibleArticles()).forEach(([cat, list]) => {
             list.forEach((a) => {
-                articles.push({ nm_id: a.nm_id, name: _sellerArticle(a) });
+                articles.push({ nm_id: a.nm_id, name: _sellerArticle(a), cat, photo: _cachedPhotoUrl(a, 1) || '' });
             });
         });
         return articles;
@@ -11273,7 +11274,57 @@ const RNP = (() => {
         // шторка нужна только при смене площадки WB / Ozon / Вместе (nr-nav.js, NrMp).
         return _pickInner(nmId, group);
     }
+    /* ───── Готовые виды в памяти: «Общий», «по артикулам», «Логистика» (от владельца, 28 декабря 2026: «страница с задержкой выходит») ─────
+     * Уходим с вида: его таблица снимается со страницы целиком и ждёт. Возвращаемся: встаёт тем же кадром, цифры сверяются следом.
+     * «По артикулам» готовится заранее, пока человек читает «Общий». Подходит только своя таблица: кабинет, площадка, период, выбор. */
+    const _viewKeep = {};
+    const _viewKey = () => _activeNm === GENERAL_TAB || _colView() ? _activeNm + '|' + (_cab || '') + '|' + _mp() + '|' + (_extRange ? _extRange.from + _extRange.to : '') : '';
+    const _viewScroll = (body) => [body, body.querySelector('.rnp-table-scroll')].map(e => e ? [e.scrollTop, e.scrollLeft] : [0, 0]);
+    function _viewStash(key) {
+        const body = document.getElementById('rnp-sheet-body');
+        if (!key || _loading || !body || body.getAttribute('data-rnp-cab') !== _cab || (body.getAttribute('data-rnp-mp') || 'wb') !== _mp()) return;
+        const lock = body.getAttribute('data-rnp-lock') || '';
+        if (lock.split('|')[0] !== key.split('|')[0] || !body.querySelector('.rnp-sheet-table') || body.querySelector('.nrs-wrap')) return;
+        const at = _viewScroll(body), box = document.createDocumentFragment(), lazy = body.querySelector('tr.rnp-lazy-sec') ? _lazyPending : null;
+        if (!lazy && body.querySelector('tr.rnp-lazy-sec')) return;
+        while (body.firstChild) box.appendChild(body.firstChild);
+        _viewKeep[key.split('|')[0]] = { key, lock, box, at, lazy };
+    }
+    function _viewRestore() {
+        const body = document.getElementById('rnp-sheet-body'), key = _viewKey(), k = key && _viewKeep[key.split('|')[0]];
+        if (!k || !body) return false;
+        delete _viewKeep[key.split('|')[0]];
+        const cal = _buildCalendar();
+        if (k.key !== key || k.lock !== _sheetLockKey(cal)) return false;
+        _cancelLazyFill();
+        body.replaceChildren(k.box);
+        body.setAttribute('data-rnp-lock', k.lock); body.setAttribute('data-rnp-mp', _mp());
+        _markPaintedCab(body);
+        const sc = body.querySelector('.rnp-table-scroll');
+        [body, sc].forEach((e, i) => { if (e) { e.scrollTop = k.at[i][0]; e.scrollLeft = k.at[i][1]; } });
+        if (k.lazy) { _lazyPending = k.lazy; _startLazyFill(body); }
+        return true;
+    }
+    /** Заранее собираем «по артикулам» в стороне от страницы: только видимые строки, остальные дорисует _startLazyFill. */
+    let _viewWarmT = 0;
+    function _viewWarm() {
+        if (_viewWarmT || _isPhone()) return;
+        _viewWarmT = setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 50)))(() => {
+            _viewWarmT = 0;
+            const body = document.getElementById('rnp-sheet-body'), id = String(BYART_TAB);
+            if (_activeNm !== GENERAL_TAB || _loading || _viewKeep[id] || _lazyPending || !body || body.getAttribute('data-rnp-cab') !== _cab || !body.getClientRects().length) return;
+            const was = _activeNm, active = _rnpVisibleArticles(), cal = _buildCalendar(); if (!active.length) return;
+            _activeNm = BYART_TAB; _lazyRowsOn = true;
+            try {
+                const t = document.createElement('div');
+                t.innerHTML = `<div class="rnp-table-scroll rnp-byart-wrap" id="rnp-table-wrap">${_buildByArtTableHTML(_viewArts(active), cal)}</div>`;
+                const box = document.createDocumentFragment(); while (t.firstChild) box.appendChild(t.firstChild);
+                _viewKeep[id] = { key: _viewKey(), lock: _sheetLockKey(cal), box, at: [[0, 0], [0, 0]], lazy: _lazyPending };
+            } catch (e) { console.warn('[RNP] заготовка вида:', e); } finally { _lazyRowsOn = false; _lazyPending = null; _activeNm = was; }
+        }, { timeout: 3000 }), 900);
+    }
     async function _pickInner(nmId, group) {
+        const wasView = _viewKey();
         _activeGroup = (nmId === GENERAL_TAB || nmId === 'general') && group ? String(group) : null;
         if (nmId === BYART_TAB) _activeNm = BYART_TAB;
         else if (nmId === LOGI_TAB) _activeNm = LOGI_TAB;
@@ -11284,6 +11335,7 @@ const RNP = (() => {
         _writeSavedActiveNm();
         try { if (_cab) localStorage.setItem(_selKey(), _isSel(_activeGroup) ? _activeGroup : ''); } catch (e) { /* без памяти */ }
         _updateTabHighlight(); // вкладки и фото подсвечиваются сразу, до перерисовки таблицы
+        if (!_isPhone() && _viewKey() !== wasView) { _viewStash(wasView); if (_viewRestore()) { _updateTabHighlight(); const at = _activeNm; await new Promise(r => setTimeout(r, 280)); if (_activeNm !== at) return; } } // сверка цифр после анимации
         await _afterPaint();
         if (_isPhone()) _phoneKpiOpen = false;
         const body = document.getElementById('rnp-sheet-body');

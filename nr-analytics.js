@@ -16,8 +16,8 @@
 
     /* kpi: подписи четырёх карточек; cols: колонки таблицы (первая шире); rows: сколько строк-заготовок; hint: что покажет раздел */
     var SECTIONS = [
-        { id: 'abc', title: 'ABC', hint: '28 дней по вчерашний и сравнение с прошлыми 28. A это 80% выручки, B следующие 15%, C остальные 5%. X ровный спрос, Y средний, Z скачет. Прибыль и маржа считаются как в РНП, без фулфилмента.',
-            kpi: ['Класс A', 'Класс B', 'Класс C', 'Доля выручки класса A'],
+        { id: 'abc', title: 'ABC', hint: '28 дней по вчерашний. A это артикулы, которые дают 80% прибыли, B следующие 15%, C остальные. Прибыль после всех расходов WB, рекламы, налога и себестоимости, как в РНП.',
+            kpi: ['Класс A', 'Класс B', 'Класс C', 'Доля прибыли класса A'],
             cols: ['Артикул', 'Выручка', 'Доля', 'Накоплено', 'Класс', 'Заказов', 'Что делать'], rows: 12 },
         { id: 'season', title: 'Сезонность', hint: 'В какие дни недели заказов больше, за 12 недель (среднее за день). Для рекламы и раздач.',
             kpi: ['Лучший день недели', 'Худший день недели', 'Пик месяца', 'Разброс заказов'],
@@ -99,44 +99,44 @@
     /** Деньги артикула по формулам РНП: к выводу = к перечислению − расходы WB − реклама − налог от реализации; прибыль = к выводу − себестоимость − прочие расходы. */
     function money(x) {
         var net = Math.max(0, x.sc - x.rc);
-        x.comm = Math.max(0, x.real - x.acq - (x.tt - x.comp)); x.tax = x.taxPct / 100 * x.real;
+        x.tax = x.taxPct / 100 * x.real;
         x.costSum = net * x.cost; x.otherSum = net * x.other;
         x.payout = x.tt - x.dl - x.st - x.pn - x.ad - x.tax; x.profit = x.payout - x.costSum - x.otherSum;
         // Себестоимость не внесена: прибыль была бы завышена, поэтому её не показываем и в итог не берём
         x.noCost = !(x.cost > 0); if (x.noCost) x.profit = 0; x.ttc = x.noCost ? 0 : x.tt; x.scc = x.noCost ? 0 : x.sc;
         return x;
     }
-    var SUMS = ['revenue', 'orders', 'os', 'sc', 'rc', 'cc', 'cl', 'bk', 'tt', 'real', 'acq', 'comp', 'dl', 'st', 'pn', 'ad', 'adv', 'adc', 'ado', 'stock', 'prevRev', 'prevOrd', 'comm', 'tax', 'costSum', 'otherSum', 'payout', 'profit', 'frozen', 'ttc', 'scc'];
+    var SUMS = ['revenue', 'orders', 'sc', 'rc', 'tt', 'real', 'dl', 'st', 'pn', 'ad', 'stock', 'prevRev', 'costSum', 'otherSum', 'payout', 'profit', 'frozen', 'ttc', 'scc'];
     /** Итог по набору артикулов: складываем слагаемые, проценты считаются из сумм, а не усредняются. */
     function total(list) { var t = { ext: list.some(function (x) { return x.ext; }) }; SUMS.forEach(function (k) { t[k] = list.reduce(function (a, x) { return a + n0(x[k]); }, 0); }); return t; }
 
-    /** ABC по выручке: A до 80% накопленной, B до 95%, остальное C. Строки с ext несут все метрики, без ext только выручку и заказы. */
+    /** ABC по прибыли: A до 80% накопленной, B до 95%, остальное и убыточные C. Себестоимость не внесена: класса нет, артикул в конце списка.
+     *  Запасной короткий ответ сервера (без ext) прибыли не знает, тогда классы по выручке. */
     function abcCalc(rows) {
         var list = (rows || []).map(function (r) {
             var x = { nm: r.nm_id, label: r.label, fam: r.fam || '', photo: r.photo_url || '', revenue: n0(r.revenue), orders: n0(r.orders), ext: !!r.ext };
-            if (x.ext) { ['os', 'sc', 'rc', 'cc', 'cl', 'bk', 'tt', 'real', 'acq', 'comp', 'dl', 'st', 'pn', 'ad', 'adv', 'adc', 'ado', 'stock', 'prevRev', 'prevOrd', 'cost', 'other', 'taxPct'].forEach(function (k) { x[k] = n0(r[k]); }); x.frozen = x.stock * x.cost; x.xyz = xyz(r.w); money(x); }
+            if (x.ext) { ['sc', 'rc', 'tt', 'real', 'dl', 'st', 'pn', 'ad', 'stock', 'prevRev', 'cost', 'other', 'taxPct'].forEach(function (k) { x[k] = n0(r[k]); }); x.frozen = x.stock * x.cost; x.xyz = xyz(r.w); money(x); }
             return x;
         });
         var dead = list.filter(function (x) { return !(x.revenue > 0) && x.ext && x.stock > 0; }).sort(function (a, b) { return b.frozen - a.frozen || b.stock - a.stock; });
-        dead.forEach(function (x) { x.dead = 1; x.cls = '−'; x.actS = 'Без продаж'; x.act = 'Остаток есть, выкупов за 28 дней нет'; });
-        // Класс прошлых 28 дней: видно, кто поднялся и кто упал
-        classes(list.filter(function (x) { return x.ext && x.prevRev > 0; }).sort(function (a, b) { return b.prevRev - a.prevRev; }), function (x) { return x.prevRev; }, 'prevCls');
+        dead.forEach(function (x) { x.dead = 1; x.cls = ''; x.actS = 'Без продаж'; x.act = 'Остаток есть, выкупов за 28 дней нет'; });
         list = list.filter(function (x) { return x.revenue > 0; });
-        var byProfit = list.filter(function (x) { return x.ext && !x.noCost; }).sort(function (a, b) { return b.profit - a.profit; }); classes(byProfit, function (x) { return x.profit; }, 'pcls');
-        list.sort(function (a, b) { return b.revenue - a.revenue; });
-        var tot = classes(list, function (x) { return x.revenue; }, 'cls'), acc = 0, cnt = { A: 0, B: 0, C: 0 }, shareA = 0;
+        var by = list.some(function (x) { return x.ext; }) ? 'profit' : 'revenue', val = function (x) { return by === 'profit' && x.noCost ? 0 : n0(x[by]); };
+        list.sort(function (a, b) { return by === 'profit' && !a.noCost !== !b.noCost ? (a.noCost ? 1 : -1) : val(b) - val(a) || b.revenue - a.revenue; });
+        var tot = classes(list, val, 'cls'), acc = 0, cnt = { A: 0, B: 0, C: 0 }, shareA = 0;
         list.forEach(function (x) {
-            acc += x.revenue; x.share = x.revenue / tot * 100; x.acc = acc / tot * 100;
+            x.cls = by === 'profit' && x.noCost ? '' : x.cls === '−' ? 'C' : x.cls;
+            x.val = val(x); var v = Math.max(0, x.val); acc += v; x.share = tot > 0 && x.cls ? v / tot * 100 : null; x.acc = tot > 0 && x.cls ? acc / tot * 100 : null;
             x.days = x.ext ? div(x.stock, x.orders / 28) : null;
-            var a = x.cls === 'A' ? ['Беречь', 'Беречь: запас и реклама'] : x.cls === 'B' ? ['Развить', 'Развивать'] : ['Проверить', 'Проверить: вывод или распродажа'];
-            if (x.noCost) a = ['Нет себеса', 'Внесите себестоимость в «Товары → Юнит», тогда посчитается прибыль'];
+            var a = x.cls === 'A' ? ['Беречь', 'Даёт основную прибыль: держать запас и цену'] : x.cls === 'B' ? ['Развить', 'Прибыльный, можно растить'] : ['Проверить', 'Прибыли почти нет: поднять цену или вывести'];
+            if (x.noCost) a = ['Нет себеса', 'Внесите себестоимость в «Товары → Цены», тогда посчитается прибыль'];
             else if (x.ext && x.profit < 0) a = ['Убыток', 'Продаётся в минус: цена, реклама или себестоимость'];
             else if (x.cls !== 'C' && x.days != null && x.days < 14) a = ['Пополнить', 'Остатка меньше чем на 14 дней'];
             else if (x.cls === 'C' && x.days != null && x.days > 90) a = ['Распродать', 'Остатка больше чем на 90 дней'];
             x.actS = a[0]; x.act = a[1];
-            cnt[x.cls]++; if (x.cls === 'A') shareA += x.share;
+            if (x.cls) cnt[x.cls]++; if (x.cls === 'A') shareA += x.share;
         });
-        return { list: list, dead: dead, A: cnt.A, B: cnt.B, C: cnt.C, shareA: tot > 0 ? shareA : null };
+        return { list: list, dead: dead, by: by, A: cnt.A, B: cnt.B, C: cnt.C, shareA: tot > 0 ? shareA : null };
     }
 
     /** Строки по дням (WB), карточки, остатки и реклама → по одной записи на артикул. from это первый день текущих 28, раньше него прошлый период. */
@@ -146,16 +146,16 @@
         (src.daily || []).forEach(function (d) {
             var x = by[d.nm_id]; if (!x) { x = by[d.nm_id] = { w: [0, 0, 0, 0, 0, 0, 0, 0] }; SUMS.forEach(function (k) { x[k] = 0; }); }
             var day = String(d.date).slice(0, 10), wi = Math.floor((Date.parse(day) - t0) / 6048e5); if (wi >= 0 && wi < 8) x.w[wi] += n0(d.orders_count);
-            if (day < from) { x.prevRev += n0(d.sales_sum); x.prevOrd += n0(d.orders_count); return; }
-            x.revenue += n0(d.sales_sum); x.orders += n0(d.orders_count); x.os += n0(d.orders_sum); x.sc += n0(d.sales_count); x.rc += n0(d.returns_count); x.cc += n0(d.cancels_count);
-            x.cl += n0(d.clicks); x.bk += n0(d.basket_count); x.tt += n0(d.to_transfer); x.real += n0(d.realization); x.acq += n0(d.acquiring_sum); x.comp += n0(d.compensation_sum);
+            if (day < from) { x.prevRev += n0(d.sales_sum); return; }
+            x.revenue += n0(d.sales_sum); x.orders += n0(d.orders_count); x.sc += n0(d.sales_count); x.rc += n0(d.returns_count);
+            x.tt += n0(d.to_transfer); x.real += n0(d.realization);
             x.dl += n0(d.delivery_sum); x.st += n0(d.storage_sum); x.pn += n0(d.penalty_sum) + n0(d.deduction_sum) + n0(d.acceptance_sum);
         });
         var arr = function (v) { return Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []; };
         (src.ads || []).forEach(function (r) {
             var d = r.data || {}, nms = [].concat(arr(d.nm), arr(d.nms), arr(d.nmIds));
             arr(d.apps).forEach(function (ap) { if (ap) nms = nms.concat(arr(ap.nm), arr(ap.nms), arr(ap.nmIds)); });
-            nms.forEach(function (m) { var x = m && by[m.nmId != null ? m.nmId : m.nm_id]; if (x) { x.ad += n0(m.sum) || n0(m.spend); x.adv += n0(m.views); x.adc += n0(m.clicks); x.ado += n0(m.orders); } });
+            nms.forEach(function (m) { var x = m && by[m.nmId != null ? m.nmId : m.nm_id]; if (x) x.ad += n0(m.sum) || n0(m.spend); });
         });
         // Товар с остатком, но без единой строки по дням, тоже показываем: в нём лежат деньги
         (src.stocks || []).forEach(function (s0) { var x = by[s0.nm_id], q = n0(s0.quantity); if (!x && q > 0 && art[s0.nm_id]) { x = by[s0.nm_id] = { w: [0, 0, 0, 0, 0, 0, 0, 0] }; SUMS.forEach(function (k) { x[k] = 0; }); } if (x) x.stock += q; });
@@ -168,27 +168,18 @@
 
     /** Разделы и строки ABC. f(x) работает и для артикула, и для итога (сумма слагаемых); at: false значит «в итоге прочерк». */
     function abcSections() {
-        var one = function (v) { return v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('ru-RU'); };
-        var N = function (g) { return function (x) { return x.ext ? fmtN(g(x)) : '—'; }; }, P = function (g) { return function (x) { return x.ext ? pct(g(x)) : '—'; }; }, D = function (g) { return function (x) { return x.ext ? one(g(x)) : '—'; }; };
+        var N = function (g) { return function (x) { return x.ext ? fmtN(g(x)) : '—'; }; }, P = function (g) { return function (x) { return x.ext ? pct(g(x)) : '—'; }; };
         var sg = function (g, p) { return function (x) { var v = x.ext ? g(x) : null; if (v == null) return '—'; return '<span style="color:' + (v > 0 ? 'var(--green,#16a34a)' : v < 0 ? 'var(--red,#dc2626)' : 'inherit') + '">' + (p === 'delta' && v > 0 ? '+' : '') + (p ? pct(v) : fmtN(v)) + '</span>'; }; };
         var gr = function (a, b) { return function (x) { return x[b] > 0 ? (x[a] - x[b]) / x[b] * 100 : null; }; };
         var letter = function (c, bad) { return c ? '<span class="an2-num' + (c === 'A' ? ' an2-cA' : bad.indexOf(c) >= 0 ? ' an2-cC' : '') + '">' + c + '</span>' : '—'; };
         var r = function (name, f, at, ok) { return { name: name, f: f, at: at !== false, ok: ok }; };
         var pr = function (g) { return function (x) { return x.noCost ? null : g(x); }; }, many = function (k, n) { return function (x) { return n0(x[k]) >= n; }; };
         return [
-            { title: 'Класс', rows: [r('Класс по выручке', function (x) { return letter(x.cls, 'C'); }, false), r('Класс по прибыли', function (x) { return letter(x.pcls, 'C−'); }, false),
-                r('Ровность спроса', function (x) { return x.xyz ? '<span title="Разброс заказов по неделям ' + Math.round(x.xyz.cv) + '%">' + x.xyz.cls + '</span>' : '—'; }, false),
+            { title: 'Класс', rows: [r('Класс', function (x) { return letter(x.cls, 'C'); }, false), r('Ровность спроса', function (x) { return x.xyz ? '<span title="Разброс заказов по неделям ' + Math.round(x.xyz.cv) + '%">' + x.xyz.cls + '</span>' : '—'; }, false),
                 r('Что делать', function (x) { return '<span title="' + esc(x.act) + '">' + x.actS + '</span>'; }, false)] },
-            { title: 'Выручка', rows: [r('Выручка', function (x) { return fmtN(x.revenue); }), r('К прошлым 28 дн.', sg(gr('revenue', 'prevRev'), 'delta')), r('Доля %', function (x) { return pct(x.share); }), r('Накоплено %', function (x) { return pct(x.acc); }, false)] },
-            { title: 'Заказы и выкупы', rows: [r('Заказов', function (x) { return fmtN(x.orders); }), r('К прошлым 28 дн.', sg(gr('orders', 'prevOrd'), 'delta')), r('Заказов в день', D(function (x) { return x.orders / 28; })), r('Сумма заказов', N(function (x) { return x.os; })),
-                r('Выкуплено', N(function (x) { return x.sc; })), r('Выкуп %', P(function (x) { return div(x.sc, x.orders, 100); }), true, many('orders', 10)), r('Отказов', N(function (x) { return x.cc; })), r('Возвратов', N(function (x) { return x.rc; })), r('Возврат %', P(function (x) { return div(x.rc, x.sc + x.rc, 100); }), true, many('sc', 10)), r('Средний чек', N(function (x) { return div(x.revenue, x.sc); }))] },
-            { title: 'Воронка', rows: [r('Переходы', N(function (x) { return x.cl; })), r('Корзины', N(function (x) { return x.bk; })), r('В корзину %', P(function (x) { return div(x.bk, x.cl, 100); }), true, many('cl', 100)), r('Из корзины в заказ %', P(function (x) { return div(x.orders, x.bk, 100); }), true, many('bk', 20)), r('Переход в заказ %', P(function (x) { return div(x.orders, x.cl, 100); }), true, many('cl', 100))] },
-            { title: 'Реклама', rows: [r('Расход', N(function (x) { return x.ad; })), r('ДРР %', P(function (x) { return div(x.ad, x.os, 100); })), r('ДРР от выручки %', P(function (x) { return div(x.ad, x.revenue, 100); })), r('Показы', N(function (x) { return x.adv; })), r('CTR %', P(function (x) { return div(x.adc, x.adv, 100); }), true, many('adv', 500)),
-                r('Цена клика', D(function (x) { return div(x.ad, x.adc); }), true, many('adc', 10)), r('Заказов с рекламы', N(function (x) { return x.ado; })), r('Цена заказа', D(function (x) { return div(x.ad, x.ado); }), true, many('ado', 3))] },
-            { title: 'Деньги', rows: [r('Реализация', N(function (x) { return x.real; })), r('Комиссия и эквайринг', N(function (x) { return x.comm; })), r('Логистика', N(function (x) { return x.dl; })), r('Логистика на 1 шт', N(function (x) { return div(x.dl, x.sc); })), r('Хранение', N(function (x) { return x.st; })), r('Штрафы и удержания', N(function (x) { return x.pn; })),
-                r('Налог', N(function (x) { return x.tax; })), r('К выводу', sg(function (x) { return x.payout; })), r('Себестоимость', N(function (x) { return x.costSum + x.otherSum; })), r('Прибыль', sg(pr(function (x) { return x.profit; }))), r('Прибыль на 1 шт', sg(pr(function (x) { return div(x.profit, x.scc); }))),
+            { title: 'Прибыль', rows: [r('Прибыль', sg(pr(function (x) { return x.profit; }))), r('Доля прибыли %', function (x) { return pct(x.share); }, false), r('Накоплено %', function (x) { return pct(x.acc); }, false), r('Прибыль на 1 шт', sg(pr(function (x) { return div(x.profit, x.scc); }))),
                 r('Маржа %', sg(pr(function (x) { return div(x.profit, x.ttc, 100); }), 'pct')), r('Окупаемость %', sg(pr(function (x) { return div(x.profit, x.costSum, 100); }), 'pct'))] },
-            { title: 'Запас', rows: [r('Остаток', N(function (x) { return x.stock; })), r('Хватит на дней', N(function (x) { return div(x.stock, x.orders / 28); })), r('Деньги в остатке', N(function (x) { return x.frozen; }))] }
+            { title: 'Продажи', rows: [r('Выручка', function (x) { return fmtN(x.revenue); }), r('К прошлым 28 дн.', sg(gr('revenue', 'prevRev'), 'delta')), r('Заказов', function (x) { return fmtN(x.orders); }), r('Выкуплено', N(function (x) { return x.sc; })), r('Выкуп %', P(function (x) { return div(x.sc, x.orders, 100); }), true, many('orders', 10))] }
         ];
     }
 
@@ -242,7 +233,7 @@
     function paintMap() {
         var el = doc.querySelector('#an-abc .ab'); if (!el || !ABC) return;
         var sel = SEL.abc || {}, any = Object.keys(sel).some(function (k) { return sel[k]; });
-        root.NrAbc.paint(el, { list: any ? ABC.list.filter(function (x, i) { return sel[i]; }) : ABC.list, dead: any ? [] : ABC.dead, sections: abcSections() });
+        root.NrAbc.paint(el, { list: any ? ABC.list.filter(function (x, i) { return sel[i]; }) : ABC.list, dead: any ? [] : ABC.dead, by: ABC.by, sections: abcSections() });
     }
     function setView(v) {
         VIEW = v; try { root.localStorage.setItem('nr_abc_view', v); } catch (e) { /* без памяти */ }

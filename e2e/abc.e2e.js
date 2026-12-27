@@ -33,13 +33,13 @@ const tables = {
             const now = await box(); assert.deepStrictEqual(now.slice(0, 4), first.slice(0, 4));
         });
         await t('классы, список и «Нет себеса» вместо прибыли', async () => {
-            assert.deepStrictEqual(await names(), ['Свитер_0', 'Костюм_1', 'Пиджак_2', 'Рубашка_3', 'Брюки_4']);
-            const r = await page.evaluate(() => ({ leg: [...document.querySelectorAll('.ab-leg button')].map((b) => b.innerText.replace(/\s/g, '')), pr: document.querySelector('.ab-r[data-nm="103"] .pr').textContent, up: document.querySelector('.ab-r[data-nm="101"] .cl em') && document.querySelector('.ab-r[data-nm="101"] .cl em').textContent }));
-            assert.deepStrictEqual(r.leg, ['A1', 'B2', 'C2']); assert.strictEqual(r.pr, 'нет себеса');
+            assert.deepStrictEqual(await names(), ['Свитер_0', 'Костюм_1', 'Брюки_4', 'Рубашка_3', 'Пиджак_2']);
+            const r = await page.evaluate(() => ({ leg: [...document.querySelectorAll('.ab-leg button')].map((b) => b.innerText.replace(/\s/g, '')), pr: document.querySelector('.ab-r[data-nm="103"] .pr').textContent }));
+            assert.deepStrictEqual(r.leg, ['A1', 'B1', 'C2']); assert.strictEqual(r.pr, 'нет себеса');
         });
         await t('«Что делать»: убыток, пополнить, без продаж; нажатие оставляет только их', async () => {
             const k = await page.evaluate(() => [...document.querySelectorAll('.ab-acts button')].map((b) => b.dataset.act + b.querySelector('i').textContent));
-            for (const x of ['Убыток2', 'Пополнить1', 'Нет себеса1', 'dead1', 'down1']) assert.ok(k.includes(x), x + ' в ' + k);
+            for (const x of ['Убыток2', 'Пополнить1', 'Нет себеса1', 'dead1']) assert.ok(k.includes(x), x + ' в ' + k);
             await page.click('.ab-acts [data-act="dead"]'); assert.deepStrictEqual(await names(), ['Жилет_5']);
             await page.click('.ab-acts [data-act="dead"]'); assert.strictEqual((await names()).length, 5, 'второе нажатие возвращает всё');
         });
@@ -50,13 +50,13 @@ const tables = {
             await page.click('[data-clear]'); assert.strictEqual((await names()).length, 5);
         });
         await t('сортировка по столбцу, повторное нажатие переворачивает', async () => {
-            await page.click('[data-sort="revenue"]'); assert.strictEqual((await names())[0], 'Брюки_4');
-            await page.click('[data-sort="revenue"]'); assert.strictEqual((await names())[0], 'Свитер_0');
+            await page.click('[data-sort="profit"]'); assert.strictEqual((await names())[0], 'Рубашка_3');
+            await page.click('[data-sort="profit"]'); assert.strictEqual((await names())[0], 'Свитер_0');
         });
         await t('строка раскрывается со всеми метриками и закрывается', async () => {
             await page.click('.ab-r[data-nm="101"]');
             const d = await page.evaluate(() => ({ dl: document.querySelectorAll('.ab-det dl').length, dd: document.querySelectorAll('.ab-det dd').length }));
-            assert.strictEqual(d.dl, 7); assert.ok(d.dd > 40, String(d.dd));
+            assert.strictEqual(d.dl, 3); assert.ok(d.dd === 14, String(d.dd));
             await page.click('.ab-r[data-nm="101"]'); assert.strictEqual(await page.locator('.ab-det').count(), 0);
         });
         await t('подсказка на графике называет артикул', async () => {

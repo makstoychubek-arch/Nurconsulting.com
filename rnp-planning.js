@@ -1,7 +1,9 @@
 /**
- * РНП «Планирование»: все планы в одном окне, по неделям.
- * Строка — артикул, колонка — неделя месяца (пн–вс), вкладки — показатель (заказы, продажи, ДРР, расход РК…).
- * Число в ячейке записывается на все 7 дней недели в rnp_plans, и РНП показывает его в строках плана этих дней.
+ * РНП «Планирование» (вид от 28 декабря 2026, владелец: «красиво и минималистично»). Три вкладки:
+ *   «План продаж»: список моделей (мини-график, итоги впереди), внутри модели разделы «Недели / Поставки / Расчёт / Графики / Цвета»;
+ *   «Вывод денег»: столбики план и факт, таблица по неделям с итогом каждого месяца;
+ *   «План для РНП»: артикул × неделя месяца, число пишется на все 7 дней недели в rnp_plans.
+ * Классы вида pn-*, классы ps-* это крючки для нажатий и ввода. Стили: конец nr-mono.css, блок «Планирование».
  */
 (function (root) {
     var METRICS = [
@@ -98,44 +100,52 @@
     /** Штуки в плане показываем целыми, вверх (владелец, 28 декабря 2026); в базе остаётся точное значение. */
     function up(v) { return v > 0 ? Math.max(1, Math.ceil(v - 0.05)) : v; }
 
+    function photo(nm) { var a = artOf(nm); return a && a.photo ? '<img class="pn-ph" src="' + esc(a.photo) + '" alt="" loading="lazy" decoding="async">' : '<i class="pn-ph"></i>'; }
+    function artOf(nm) { return st.articles.filter(function (x) { return String(x.nm_id) === String(nm); })[0]; }
+    function nfmt(v) { return Math.round(v).toLocaleString('ru'); }
+    /** Неделя артикула числом для итогов: у штук и денег сумма за 7 дней, у процентов среднее; null, если плана нет. */
+    function weekTotal(nm, w) { var x = weekStats(nm, w), m = metric(); return !x.n ? null : m.sum ? x.sum : x.avg; }
     function cellHtml(a, w) {
-        var v = weekValue(a.nm_id, w);
-        var m = metric();
-        var shown = v === '' ? '' : (v === null ? '' : String(PCS[m.id] ? up(v) : v));
-        var mixed = v === null ? weekStats(a.nm_id, w) : null;
-        var ph = v === null ? 'ср. ' + (PCS[m.id] ? up(mixed.avg) : Math.round(mixed.avg * 10) / 10) : '—';
-        var tot = m.sum && typeof v === 'number' && v > 0
-            ? '<span class="rnp-plan-sum" title="Итого за неделю">Σ ' + (PCS[m.id] ? up(v * 7) : Math.round(v * 7)).toLocaleString('ru') + '</span>'
-            : (m.sum && mixed ? '<span class="rnp-plan-sum" title="По дням: ' + esc(mixed.per) + '">Σ ' + (PCS[m.id] ? up(mixed.sum) : Math.round(mixed.sum)).toLocaleString('ru') + ' · по дням</span>' : '');
-        return '<td class="rnp-plan-cell' + (v === null ? ' is-mixed' : '') + '"><div class="rnp-plan-cellbox">' +
-            '<input type="text" inputmode="decimal" data-nm="' + a.nm_id + '" data-w="' + w.n + '" value="' + esc(shown) + '" placeholder="' + ph + '">' +
-            '<button type="button" class="rnp-plan-fill" data-fill data-nm="' + a.nm_id + '" data-w="' + w.n + '" title="Поставить это значение на все недели месяца">⇉</button></div>' + tot + '</td>';
+        var v = weekValue(a.nm_id, w), m = metric(), mixed = v === null ? weekStats(a.nm_id, w) : null;
+        var shown = v === '' || v === null ? '' : String(PCS[m.id] ? up(v) : v);
+        var ph = mixed ? '≈ ' + (PCS[m.id] ? up(mixed.avg) : Math.round(mixed.avg * 10) / 10) : '';
+        var t = m.sum ? weekTotal(a.nm_id, w) : null;
+        return '<td class="rnp-plan-cell' + (w.now ? ' now' : '') + '"><div>' +
+            '<input type="text" inputmode="decimal" aria-label="' + esc(a.name) + ', ' + ddmm(w.start) + '" data-nm="' + a.nm_id + '" data-w="' + w.n + '" value="' + esc(shown) + '" placeholder="' + ph + '"' + (mixed ? ' title="По дням: ' + esc(mixed.per) + '"' : '') + '>' +
+            '<small>' + (t ? nfmt(PCS[m.id] ? up(t) : t) : '') + '</small>' +
+            '<button type="button" data-fill data-nm="' + a.nm_id + '" data-w="' + w.n + '" title="Поставить это значение на все недели месяца" aria-label="На все недели">⇉</button></div></td>';
     }
-
+    /** Итоги недель по списку артикулов: строка группы или всего кабинета. */
+    function sumCells(list) {
+        var m = metric(), all = 0, n = 0;
+        return st.weeks.map(function (w) {
+            var t = 0, k = 0; list.forEach(function (a) { var v = weekTotal(a.nm_id, w); if (v != null) { t += v; k++; } });
+            var r = !k ? null : m.sum ? t : t / k; if (r != null) { all += r; n++; }
+            return '<td' + (w.now ? ' class="now"' : '') + '>' + (r ? sumText(r) : '') + '</td>';
+        }).join('') + '<td class="pn-all">' + (n ? sumText(m.sum ? all : all / n) : '') + '</td>';
+    }
+    function sumText(v) { var m = metric(); return m.sum ? nfmt(PCS[m.id] ? up(v) : v) : (Math.round(v * 10) / 10).toLocaleString('ru') + '%'; }
+    function rnpList() { var q = (st.query || '').toLowerCase(); return st.articles.filter(function (a) { return !q || String(a.name).toLowerCase().indexOf(q) >= 0 || String(a.nm_id).indexOf(q) >= 0; }); }
+    function rnpBody() {
+        var list = rnpList(), cats = [], by = {}, today = todayMsk();
+        st.weeks.forEach(function (w) { w.now = w.start <= today && today <= w.end; });
+        list.forEach(function (a) { var c = a.cat || ''; if (!by[c]) { by[c] = []; cats.push(c); } by[c].push(a); });
+        if (!list.length) return '<tr><td class="pn-none" colspan="' + (st.weeks.length + 2) + '">' + (st.query ? 'Ничего не нашлось.' : 'В кабинете нет артикулов РНП.') + '</td></tr>';
+        return '<tr class="pn-sum" data-sum="*"><th>Все артикулы</th>' + sumCells(list) + '</tr>' + cats.map(function (c, i) {
+            return (cats.length > 1 ? '<tr class="pn-cat" data-sum="' + i + '"><th>' + esc(c || 'Без группы') + '</th>' + sumCells(by[c]) + '</tr>' : '') + by[c].map(function (a) {
+                return '<tr data-art="' + a.nm_id + '"><th title="' + esc(a.name) + '"><span>' + photo(a.nm_id) + '<b>' + esc(a.name) + '</b></span></th>' + st.weeks.map(function (w) { return cellHtml(a, w); }).join('') + '<td class="pn-all">' + artAll(a) + '</td></tr>';
+            }).join('');
+        }).join('');
+    }
+    function artAll(a) { var m = metric(), t = 0, n = 0; st.weeks.forEach(function (w) { var v = weekTotal(a.nm_id, w); if (v != null) { t += v; n++; } }); return n && t ? sumText(m.sum ? t : t / n) : ''; }
     function renderRnp() {
-        var host = st.host;
-        var m = metric();
-        var q = (st.query || '').toLowerCase();
-        var list = st.articles.filter(function (a) { return !q || String(a.name).toLowerCase().indexOf(q) >= 0 || String(a.nm_id).indexOf(q) >= 0; });
-        var p = st.monthKey.split('-').map(Number);
-        var tabs = METRICS.map(function (x) {
-            return '<button type="button" class="rnp-plan-tab' + (x.id === st.metric ? ' is-on' : '') + '" data-metric="' + x.id + '">' + x.label + '</button>';
-        }).join('');
-        var head = st.weeks.map(function (w) {
-            return '<th><b>' + w.n + ' нед</b><span>' + ddmm(w.start) + '–' + ddmm(w.end) + '</span></th>';
-        }).join('');
-        var body = list.map(function (a) {
-            return '<tr><th class="rnp-plan-art" title="' + esc(a.name) + '">' + esc(a.name) + '</th>' + st.weeks.map(function (w) { return cellHtml(a, w); }).join('') + '</tr>';
-        }).join('');
-        host.innerHTML =
-            '<div class="rnp-plan-head"><div class="rnp-plan-title">Планирование</div>' +
-            '<div class="rnp-plan-month"><button type="button" data-month="-1" aria-label="Предыдущий месяц">‹</button><b>' + MONTHS[p[1] - 1] + ' ' + p[0] + '</b><button type="button" data-month="1" aria-label="Следующий месяц">›</button></div>' +
-            '<input class="rnp-plan-search" type="search" placeholder="Поиск артикула" value="' + esc(st.query || '') + '">' +
-            '<button type="button" class="rnp-plan-close" data-close aria-label="Закрыть">' + (st.pageHost ? '‹ РНП' : '×') + '</button></div>' +
-            '<div class="rnp-plan-tabs">' + tabs + '<span class="rnp-plan-unit">' + m.unit + '</span></div>' +
-            '<div class="rnp-plan-hint">Впиши число в неделю: оно встанет на все 7 дней этой недели в РНП (строка плана). Пусто — план не задан.</div>' +
-            '<div class="rnp-plan-scroll"><table class="rnp-plan-table"><thead><tr><th>Артикул</th>' + head + '</tr></thead><tbody>' +
-            (body || '<tr><td colspan="' + (st.weeks.length + 1) + '" class="rnp-plan-empty">Нет артикулов</td></tr>') + '</tbody></table></div>';
+        var m = metric(), p = st.monthKey.split('-').map(Number);
+        st.host.innerHTML = viewTabs() + '<div class="pn-tools"><div class="pn-seg" role="group" aria-label="Показатель">' + METRICS.map(function (x) {
+            return '<button type="button" data-metric="' + x.id + '" aria-pressed="' + (x.id === st.metric) + '">' + x.label + '</button>';
+        }).join('') + '</div><span class="pn-mu">' + m.unit + '</span><span class="pn-sp"></span>' +
+            '<div class="pn-mon"><button type="button" data-month="-1" aria-label="Предыдущий месяц">‹</button><b>' + MONTHS[p[1] - 1] + ' ' + p[0] + '</b><button type="button" data-month="1" aria-label="Следующий месяц">›</button></div>' +
+            '<input class="rnp-plan-search" type="search" placeholder="Найти артикул" value="' + esc(st.query || '') + '"></div>' +
+            '<div class="pn-scroll"><table class="pn-t pn-rt"><thead><tr><th>Артикул</th>' + st.weeks.map(function (w) { return '<th>' + ddmm(w.start) + ' – ' + ddmm(w.end) + '</th>'; }).join('') + '<th>' + (m.sum ? 'Всего' : 'Среднее') + '</th></tr></thead><tbody>' + rnpBody() + '</tbody></table></div>';
     }
 
 
@@ -152,19 +162,19 @@
     var COLS = [
         { k: 'month', label: 'Месяц', g: 'per', w: 58 }, { k: 'wk', label: 'Неделя', g: 'per', w: 54 }, { k: 'period', label: 'Период', g: 'per', w: 112 },
         { k: 'status', label: 'статус', g: 'ord', w: 52 },
-        { k: 'orders', label: 'План заказов (шт.)', g: 'ord', input: 1, heat: 'up' }, { k: 'ordersDay', label: 'План заказов в день', g: 'ord', heat: 'up' },
-        { k: 'sales', label: 'План продаж (шт.)', g: 'ord', heat: 'up' }, { k: 'ret', label: 'Возвраты', g: 'ord' },
-        { k: 'price', label: 'Цена до СПП', g: 'price', input: 1, heat: 'up' }, { k: 'priceSpp', label: 'Цена после СПП', g: 'price' },
-        { k: 'giveNet', label: 'Раздачи (чистыми)', g: 'money', input: 1 }, { k: 'giveSum', label: 'Раздачи (сумм)', g: 'money', input: 1 }, { k: 'drr', label: 'План ДРР, %', g: 'money', input: 1 },
-        { k: 'mkt', label: 'Внутренний маркетинг', g: 'money' }, { k: 'logiU', label: 'Логистика на 1 шт.', g: 'money' }, { k: 'logi', label: 'Логистика', g: 'money' },
-        { k: 'commR', label: 'Комиссия', g: 'money' }, { k: 'storR', label: 'Хранение', g: 'money' }, { k: 'taxR', label: 'Налог', g: 'money' }, { k: 'cogsU', label: 'Себес 1 ед', g: 'money' },
-        { k: 'profit', label: 'План ЧП', g: 'money', heat: 'z', bold: 1 }, { k: 'roi', label: '% прибыли от себеса', g: 'money', heat: 'z' },
-        { k: 'pay', label: 'План к перечислению', g: 'res', heat: 'z', bold: 1 }, { k: 'cashPlan', label: 'План кассовая прибыль', g: 'res', heat: 'z' },
-        { k: 'stock', label: 'Остаток МП', g: 'stock', heat: 'up' }, { k: 'stockAll', label: 'Общий остаток', g: 'stock' }, { k: 'cumSup', label: 'Для расчёта кассы', g: 'stock' }, { k: 'sup', label: 'Поставки', g: 'stock' },
-        { k: 'fOrders', label: 'Факт заказов (нед)', g: 'fact', heat: 'up' }, { k: 'fSales', label: 'Факт продаж (нед)', g: 'fact', heat: 'up' }, { k: 'fProfit', label: 'Факт ЧП', g: 'fact', heat: 'z' },
-        { k: 'fPay', label: 'Факт к перечислению', g: 'fact', heat: 'z' }, { k: 'cashFact', label: 'Факт кассовая прибыль', g: 'fact', heat: 'z' },
-        { k: 'pfOrders', label: 'Заказы: факт к плану, %', g: 'fact' }, { k: 'pfProfit', label: 'ЧП: факт к плану, %', g: 'fact' },
-        { k: 'comment', label: 'КОММЕНТ', g: 'fact', input: 1, text: 1, w: 160 },
+        { k: 'orders', label: 'Заказы', g: 'ord', input: 1, heat: 'up' }, { k: 'ordersDay', label: 'В день', g: 'ord', heat: 'up' },
+        { k: 'sales', label: 'Продажи', g: 'ord', heat: 'up' }, { k: 'ret', label: 'Возвраты', g: 'ord' },
+        { k: 'price', label: 'До СПП', g: 'price', input: 1, heat: 'up' }, { k: 'priceSpp', label: 'После СПП', g: 'price' },
+        { k: 'giveNet', label: 'Раздачи, чистыми', g: 'money', input: 1 }, { k: 'giveSum', label: 'Раздачи, сом', g: 'money', input: 1 }, { k: 'drr', label: 'ДРР, %', g: 'money', input: 1 },
+        { k: 'mkt', label: 'Маркетинг', g: 'money' }, { k: 'logiU', label: 'Логистика, 1 шт', g: 'money' }, { k: 'logi', label: 'Логистика', g: 'money' },
+        { k: 'commR', label: 'Комиссия', g: 'money' }, { k: 'storR', label: 'Хранение', g: 'money' }, { k: 'taxR', label: 'Налог', g: 'money' }, { k: 'cogsU', label: 'Себестоимость, 1 шт', g: 'money' },
+        { k: 'profit', label: 'ЧП', g: 'res', heat: 'z', bold: 1 }, { k: 'roi', label: 'ЧП к себестоимости, %', g: 'res', heat: 'z' },
+        { k: 'pay', label: 'К перечислению', g: 'res', heat: 'z', bold: 1 }, { k: 'cashPlan', label: 'Касса', g: 'res', heat: 'z' },
+        { k: 'stock', label: 'На складах', g: 'stock', heat: 'up' }, { k: 'stockAll', label: 'Всего', g: 'stock' }, { k: 'cumSup', label: 'Завезено', g: 'stock' }, { k: 'sup', label: 'Поставки', g: 'stock' },
+        { k: 'fOrders', label: 'Заказы', g: 'fact', heat: 'up' }, { k: 'fSales', label: 'Продажи', g: 'fact', heat: 'up' }, { k: 'fProfit', label: 'ЧП', g: 'fact', heat: 'z' },
+        { k: 'fPay', label: 'К перечислению', g: 'fact', heat: 'z' }, { k: 'cashFact', label: 'Касса', g: 'fact', heat: 'z' },
+        { k: 'pfOrders', label: 'Заказы к плану, %', g: 'fact' }, { k: 'pfProfit', label: 'ЧП к плану, %', g: 'fact' },
+        { k: 'comment', label: 'Комментарий', g: 'fact', input: 1, text: 1, w: 160 },
     ];
     var COLOR_COLS = ['month', 'wk', 'period', 'status', 'orders', 'sales', 'ret', 'sup', 'stock', 'pay', 'profit', 'fOrders', 'fSales', 'fPay', 'fProfit', 'pfOrders', 'pfProfit'];
     function colDef(k) { return COLS.filter(function (c) { return c.k === k; })[0]; }
@@ -199,7 +209,8 @@
         facts = facts || {};
         weeks.forEach(function (w, i) {
             var x = d[w.start] || {};
-            var g = num(x.orders), k = num(x.price), o = num(x.drr) / 100, sup = supOf(b, w.start), give = num(x.giveSum);
+            var g = num(x.orders), k = has(x.price) ? num(x.price) : i > 0 ? K[i - 1] : 0, // цены недели нет, а выкупы прошлых заказов ещё идут: берём прошлую цену
+                o = num(x.drr) / 100, sup = supOf(b, w.start), give = num(x.giveSum);
             var gp = i > 0 ? G[i - 1] : 0, gpp = i > 1 ? G[i - 2] : 0, ip = i > 0 ? I[i - 1] : 0, kp = i > 0 ? K[i - 1] : k;
             var sales = gp * P.buyout;
             var ret = 0.5 * (gpp - ip) + 0.5 * (gp - sales);
@@ -297,9 +308,9 @@
     }
     var saveTimer = null, saveState = 'saved';
     function setSaveState(v) {
-        saveState = v;
+        saveState = v; if (st) st.touched = true;
         var el = st && st.host && st.host.querySelector('.ps-save');
-        if (el) { el.textContent = v === 'saved' ? 'Сохранено' : v === 'saving' ? 'Сохраняю…' : 'Не сохранилось, повторю'; el.setAttribute('data-s', v); }
+        if (el) { el.hidden = false; el.textContent = saveText(v); el.setAttribute('data-s', v); }
     }
     // Метка «есть несохранённое» живёт в памяти браузера: F5, закрытие или смена кабинета в эти 0,7 с правку не теряют.
     function dirtyKey(cab) { return 'nr_plansheet_dirty_' + cab; }
@@ -349,28 +360,35 @@
     }
     function fnum(v, any) { return any ? Math.round(v).toLocaleString('ru') : ''; }
     function fval(v, any, k) { if (!any || v === null || v === undefined || !Number.isFinite(v)) return ''; return PCT_KEYS.indexOf(k) >= 0 ? (Math.round(v * 10) / 10).toLocaleString('ru') : Math.round(v).toLocaleString('ru'); }
-    // цвет только у чисел: зелёный хорошо, серый внимание, красный плохо (как в РНП)
-    var TONES = ['ps-pos', 'ps-amb', 'ps-neg', 'ps-bgp', 'ps-bgm', 'ps-bgn'];
-    function isFactKey(k) { return k.charAt(0) === 'f' || k.indexOf('pf') === 0 || k === 'cashFact'; }
+    // Красим только цифры (как в «Аналитике»): зелёный хорошо, красный плохо
     function tone(k, c) {
         var v = c[k];
         if (v === null || v === undefined || !Number.isFinite(v) || !cellAny(c, k)) return '';
-        if (k === 'pfOrders' || k === 'pfProfit') return v >= 100 ? ' ps-pos ps-bgp' : v >= 80 ? ' ps-amb ps-bgm' : ' ps-neg ps-bgn';
-        if (k === 'profit' || k === 'fProfit') return v < 0 ? ' ps-neg' : v > 0 ? ' ps-pos' : '';
-        if (k === 'cashPlan' || k === 'cashFact' || k === 'pay' || k === 'fPay') return v < 0 ? ' ps-neg' : '';
-        if (k === 'stock') return v <= 0 ? ' ps-neg ps-bgn' : (v < c.orders ? ' ps-amb ps-bgm' : '');
+        if (k === 'pfOrders' || k === 'pfProfit') return v >= 100 ? 'pos' : v < 80 ? 'neg' : '';
+        if (k === 'profit' || k === 'fProfit') return v < 0 ? 'neg' : '';
+        if (k === 'cashPlan' || k === 'cashFact' || k === 'pay' || k === 'fPay') return v < 0 ? 'neg' : '';
+        if (k === 'stock') return v <= 0 ? 'neg' : '';
         return '';
     }
-    function setTone(el, k, c) { TONES.forEach(function (t) { el.classList.remove(t); }); el.classList.toggle('ps-fact', isFactKey(k) && cellAny(c, k) && c[k] !== null && c[k] !== undefined); var t = tone(k, c).trim(); if (t) t.split(' ').forEach(function (x) { el.classList.add(x); }); }
     function cellAny(c, k) { return FACT_KEYS.indexOf(k) >= 0 || k.indexOf('pf') === 0 ? c.fAny : (k === 'cashPlan' ? c.cashShow : c.any); }
 
     // после обновления страницы остаёмся на том же листе
     function savedView() { try { var v = localStorage.getItem('nr_plan_view'); return v === 'money' || v === 'rnp' ? v : 'sales'; } catch (e) { return 'sales'; } }
-    function viewTabs() {
-        var V = [['sales', 'План продаж'], ['money', 'План вывода денег'], ['rnp', 'План для РНП']];
-        return '<div class="ps-tabs">' + V.map(function (x) { return '<button type="button" class="ps-tab' + (st.view === x[0] ? ' is-on' : '') + '" data-view="' + x[0] + '">' + x[1] + '</button>'; }).join('') + (st.view === 'rnp' ? '' : '<button type="button" class="ps-help' + (st.help ? ' is-on' : '') + '" data-help aria-expanded="' + !!st.help + '" title="Как это считается">?</button>') +
-            (st.view === 'rnp' ? '' : '<label class="ps-startl" title="С какого месяца считается план: до него недель в таблице нет">Старт <input class="ps-start" type="month" value="' + (st.sheet ? addDays(st.sheet.start, 6).slice(0, 7) : '') + '"></label><span class="ps-save" data-s="' + saveState + '">' + (saveState === 'saved' ? 'Сохранено' : saveState === 'saving' ? 'Сохраняю…' : 'Не сохранилось, повторю') + '</span><button type="button" class="rnp-plan-close ps-back" data-close>‹ РНП</button>') + '</div>';
+    var VIEWS = [['sales', 'План продаж'], ['money', 'Вывод денег'], ['rnp', 'План для РНП']];
+    function startMonths() { // с какого месяца считается план: год назад и год вперёд
+        var cur = addDays(st.sheet.start, 6).slice(0, 7), now = todayMsk().slice(0, 7), out = '', seen = {};
+        for (var i = -12; i <= 6; i++) { var k = shiftMonth(now, i); seen[k] = 1; out += opt(k); }
+        function opt(k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + MONTHS[Number(k.slice(5)) - 1] + ' ' + k.slice(0, 4) + '</option>'; }
+        return seen[cur] ? out : opt(cur) + out;
     }
+    function saveText(v) { return v === 'saving' ? 'Сохраняю…' : v === 'error' ? 'Не сохранилось, повторю' : 'Сохранено'; }
+    function viewTabs() {
+        var sheet = st.view !== 'rnp';
+        return '<div class="pn-bar"><div class="pn-seg pn-views" role="tablist">' + VIEWS.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (st.view === x[0]) + '" data-view="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+            (sheet ? '<span class="pn-sp"></span><span class="ps-save" data-s="' + saveState + '"' + (st.touched ? '' : ' hidden') + '>' + saveText(saveState) + '</span><label class="pn-from">с <select class="ps-start" title="С какого месяца считается план">' + startMonths() + '</select></label>' +
+                (st.view === 'money' ? '<button type="button" class="pn-btn" data-ps-xlsx>Excel</button>' : '') + '<button type="button" class="pn-btn pn-q" data-help aria-expanded="' + !!st.help + '" title="Как это считается">?</button>' : '') + '</div>';
+    }
+    function note(t) { return '<p class="ps-note"' + (st.help ? '' : ' hidden') + '>' + t + '</p>'; }
     function monthSpans(weeks) {
         var out = [], last = null;
         weeks.forEach(function (w) {
@@ -391,7 +409,9 @@
         if (root.NrHeat) cols.forEach(function (c) { if (c.heat) out[c.k] = root.NrHeat.scale(calc.filter(function (x) { return cellAny(x, c.k) && (c.heat === 'z' || x[c.k] > 0); }).map(function (x) { return x[c.k]; }), c.heat === 'z'); });
         return out;
     }
-    function heatOf(col, c, heat) { var k = col.k; return col.heat && heat[k] && cellAny(c, k) && (col.heat === 'z' || c[k] > 0) ? root.NrHeat.bg(c[k], heat[k], col.heat === 'inv') : ''; }
+    function heatOf(col, c, heat) { var k = col.k; return col.heat && heat[k] && cellAny(c, k) && (col.heat === 'z' || c[k] > 0) ? hue(root.NrHeat.tone(c[k], heat[k], col.heat === 'inv')) : ''; }
+    function hue(t) { return t ? '--hc:var(' + (t > 0 ? '--green' : '--red') + ');--hv:' + Math.abs(t).toFixed(2) : ''; }
+    function paintCell(el, col, c, heat) { var k = col.k, h = heatOf(col, c, heat); el.textContent = fval(c[k], cellAny(c, k), k); el.setAttribute('data-t', tone(k, c)); el.toggleAttribute('data-hc', !!h); el.style.cssText = h; }
     var SUM_KEYS = ['orders', 'sales', 'ret', 'giveNet', 'giveSum', 'mkt', 'logi', 'commR', 'storR', 'taxR', 'profit', 'pay', 'sup', 'fOrders', 'fSales', 'fProfit', 'fPay'], AVG_KEYS = ['ordersDay', 'price', 'priceSpp', 'drr', 'roi'];
     function totalOf(calc, k) {
         var vals = calc.filter(function (c) { return cellAny(c, k) && Number.isFinite(c[k]); }).map(function (c) { return c[k]; });
@@ -401,184 +421,161 @@
         return '';
     }
     // недельная таблица: недели строками, показатели колонками. ci = индекс цвета (для таблицы цвета), иначе основной блок
+    var HEADS = { per: '', ord: 'Заказы и продажи', price: 'Цена', money: 'Расходы', res: 'Результат', stock: 'Остатки', fact: 'Факт' };
     function weeklyHtml(b, weeks, calc, keys, ci) {
         var isColor = ci !== undefined && ci !== null, attr = isColor ? 'data-ccalc' : 'data-calc', pre = isColor ? b.id + '|' + ci + '|' : b.id + '|';
-        var cols = keys.map(colDef), heat = heatRanges(calc, cols);
-        var tot = '<tr class="ps-totrow"><th class="ps-t0" colspan="3">Итого</th>' + cols.slice(3).map(function (c) { return '<td class="ps-g-' + c.g + '" data-tot="' + pre + c.k + '">' + totalOf(calc, c.k) + '</td>'; }).join('') + '</tr>';
-        var head = '<tr class="ps-hrow">' + cols.map(function (c, j) { return '<th class="ps-gh-' + c.g + ' ps-cj' + j + '"' + (c.w ? ' style="min-width:' + c.w + 'px"' : '') + '>' + c.label + '</th>'; }).join('') + '</tr>';
+        var hide = isColor ? [] : hiddenGroups(), today = todayMsk();
+        var cols = keys.map(colDef).filter(function (c) { return c.k !== 'month' && c.k !== 'wk' && c.k !== 'status' && hide.indexOf(c.g) < 0; }), heat = heatRanges(calc, cols);
+        var gr = '', run = null; cols.forEach(function (c, i) { if (run && run.g === c.g) run.n++; else { if (run) gr += '<th colspan="' + run.n + '">' + HEADS[run.g] + '</th>'; run = { g: c.g, n: 1 }; } c = i; }); if (run) gr += '<th colspan="' + run.n + '">' + HEADS[run.g] + '</th>';
+        var first = function (i) { return i > 0 && cols[i - 1].g !== cols[i].g ? ' g' : ''; };
+        var head = '<tr class="pn-gr">' + gr + '</tr><tr class="pn-hd">' + cols.map(function (c, j) { return '<th class="' + first(j) + '">' + (c.k === 'period' ? 'Неделя' : c.label) + '</th>'; }).join('') + '</tr>' +
+            '<tr class="pn-sum"><th>Итого</th>' + cols.slice(1).map(function (c, j) { return '<td class="' + first(j + 1) + '" data-tot="' + pre + c.k + '">' + totalOf(calc, c.k) + '</td>'; }).join('') + '</tr>';
         var body = weeks.map(function (w, i) {
-            var c = calc[i], alt = w.alt ? ' ps-malt' : '';
-            return '<tr class="ps-wr' + (w.first ? ' ps-mfirst' : '') + '">' + cols.map(function (col, j) {
-                var k = col.k, cls = 'ps-cj' + j + ' ps-g-' + col.g + (col.bold ? ' ps-bold' : '');
-                if (k === 'month') return '<th class="' + cls + alt + '">' + MSHORT[w.month] + '</th>';
-                if (k === 'wk') return '<th class="' + cls + alt + '">' + isoWeek(w.start) + '</th>';
-                if (k === 'period') return '<th class="' + cls + alt + '">' + ddmm(w.start) + ' – ' + ddmm(w.end) + '</th>';
-                if (k === 'status') return '<td class="ps-st ' + cls + '" ' + attr + '="' + pre.replace(/\|$/, '') + '|' + i + '|status">' + (c.fAny ? 'факт' : '') + '</td>';
-                if (col.input && !isColor) {
-                    var v = ((b.data || {})[w.start] || {})[k];
-                    return '<td class="ps-c ' + cls + '"><input class="ps-in' + (col.text ? ' ps-txt' : '') + '" type="text"' + (col.text ? '' : ' inputmode="decimal"') + ' data-b="' + b.id + '" data-w="' + w.start + '" data-k="' + k + '" value="' + esc(has(v) ? v : '') + '"></td>';
-                }
-                if (k === 'comment') return '<td class="ps-c ' + cls + '"></td>';
-                var bg = heatOf(col, c, heat);
-                var fact = isFactKey(k) && cellAny(c, k) && c[k] !== null && c[k] !== undefined ? ' ps-fact' : '';
-                return '<td class="ps-c ps-calc ' + cls + tone(k, c) + fact + '" ' + attr + '="' + pre + i + '|' + k + '"' + (bg ? ' style="background:' + bg + '"' : '') + '>' + fval(c[k], cellAny(c, k), k) + '</td>';
-            }).join('') + '</tr>';
-        }).join('');
-        return '<div class="ps-scroll ps-wk"><table class="ps-table ps-wtab"><thead>' + tot + head + '</thead><tbody>' + body + '</tbody></table></div>';
-    }
-    // обновление на месте: текст, цвет чисел, тепловая заливка и итоги, фокус не сбивается
-    function paintWeekly(root, attr, pre, calc, keys) {
-        var heat = heatRanges(calc, keys.map(colDef));
-        root.querySelectorAll('[' + attr + '^="' + pre + '"]').forEach(function (el) {
-            var p = el.getAttribute(attr).split('|'), k = p[p.length - 1], c = calc[Number(p[p.length - 2])], col = colDef(k);
-            if (!c || k === 'status') { if (k === 'status' && c) el.textContent = c.fAny ? 'факт' : ''; return; }
-            el.textContent = fval(c[k], cellAny(c, k), k); setTone(el, k, c);
-            el.style.background = col ? heatOf(col, c, heat) : '';
-        });
-        root.querySelectorAll('[data-tot^="' + pre + '"]').forEach(function (el) { el.textContent = totalOf(calc, el.getAttribute('data-tot').split('|').pop()); });
-    }
-    // таблица «цвет × неделя» (поставки): недели колонками, внизу итого/дозаказ
-    function suppliesHtml(b, weeks, spans) {
-        var cols = b.colors || [], tot = cols.map(function (c) { return colTotal(c, weeks); }), grand = tot.reduce(function (a, x) { return a + x; }, 0);
-        var wh = function (cls, f) { return weeks.map(function (w) { return '<th class="' + cls + (w.first ? ' ps-m' : '') + '">' + f(w) + '</th>'; }).join(''); };
-        var head = '<tr class="ps-sh1"><th colspan="3" class="ps-shl"></th>' + spans.map(function (m) { return '<th colspan="' + m.n + '" class="ps-m">' + m.label + '</th>'; }).join('') + '</tr>' +
-            '<tr class="ps-sh2"><th colspan="3" class="ps-shl">Начало</th>' + wh('', function (w) { return ddmm(w.start); }) + '</tr>' +
-            '<tr class="ps-sh3"><th colspan="3" class="ps-shl">Конец</th>' + wh('', function (w) { return ddmm(w.end); }) + '</tr>' +
-            '<tr class="ps-sh4"><th>Цвет / артикул</th><th>Кол-во</th><th>% распр.</th>' + wh('', function (w) { return isoWeek(w.start); }) + '</tr>';
-        var rows = cols.map(function (c, ci) {
-            return '<tr class="ps-cr"><td class="ps-cname"><input class="ps-cn" type="text" data-b="' + b.id + '" data-ci="' + ci + '" placeholder="Цвет / артикул" value="' + esc(c.name || '') + '"></td>' +
-                '<td class="ps-cq" data-ctotq="' + b.id + '|' + ci + '">' + (tot[ci] ? Math.round(tot[ci]).toLocaleString('ru') : '0') + '</td>' +
-                '<td class="ps-cp" data-ctotp="' + b.id + '|' + ci + '">' + (grand ? Math.round(tot[ci] / grand * 100) : 0) + '%</td>' + weeks.map(function (w) {
-                    var v = (c.qty || {})[w.start];
-                    return '<td class="ps-c' + (w.first ? ' ps-m' : '') + '"><input class="ps-in" type="text" inputmode="decimal" data-b="' + b.id + '" data-ci="' + ci + '" data-w="' + w.start + '" data-k="qty" value="' + esc(has(v) ? v : '') + '"></td>';
+            var c = calc[i], now = w.start <= today && today <= w.end;
+            return (i === 0 || weeks[i - 1].month !== w.month ? '<tr class="pn-mo"><th>' + MONTHS[w.month] + '</th><td colspan="' + (cols.length - 1) + '"></td></tr>' : '') +
+                '<tr class="' + (now ? 'now' : w.end < today ? 'past' : '') + '">' + cols.map(function (col, j) {
+                    var k = col.k, cls = (first(j) + (col.bold ? ' b' : '')).trim();
+                    if (k === 'period') return '<th>' + ddmm(w.start) + ' – ' + ddmm(w.end) + '</th>';
+                    if (col.input && !isColor) {
+                        var v = ((b.data || {})[w.start] || {})[k];
+                        return '<td class="pn-in ' + cls + '"><input class="ps-in' + (col.text ? ' pn-txt' : '') + '" type="text"' + (col.text ? '' : ' inputmode="decimal"') + ' aria-label="' + col.label + ', ' + ddmm(w.start) + '" data-b="' + b.id + '" data-w="' + w.start + '" data-k="' + k + '" value="' + esc(has(v) ? v : '') + '"></td>';
+                    }
+                    if (k === 'comment') return '<td></td>';
+                    var h = heatOf(col, c, heat);
+                    return '<td class="' + cls + '" ' + attr + '="' + pre + i + '|' + k + '" data-t="' + tone(k, c) + '"' + (h ? ' data-hc style="' + h + '"' : '') + '>' + fval(c[k], cellAny(c, k), k) + '</td>';
                 }).join('') + '</tr>';
         }).join('');
-        var foot = '<tr class="ps-sf"><td>Итого</td><td data-ctotq="' + b.id + '|all">' + Math.round(grand).toLocaleString('ru') + '</td><td>Дозаказ</td>' + weeks.map(function (w, i) {
-            var t = 0; cols.forEach(function (c) { t += num((c.qty || {})[w.start]); });
-            return '<td class="' + (w.first ? 'ps-m' : '') + '" data-suptot="' + b.id + '|' + i + '">' + (t ? Math.round(t).toLocaleString('ru') : 0) + '</td>';
-        }).join('') + '</tr>';
-        return '<div class="ps-scroll ps-sup"><table class="ps-table ps-suptab"><thead>' + head + '</thead><tbody>' + rows + (cols.length < 12 ? '<tr class="ps-addrow"><td colspan="3"><button type="button" class="ps-addc" data-ps-color="' + b.id + '">+ цвет</button></td><td colspan="' + weeks.length + '"></td></tr>' : '') + foot + '</tbody></table></div>';
+        return '<div class="pn-scroll pn-wk"><table class="pn-t pn-wt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
     }
-    // константы артикула таблицей: ключевые (выкуп, комиссия, налог, СПП) зелёные, расчётные серые
+    // обновление на месте: текст, цвет чисел и итоги, фокус не сбивается
+    function paintWeekly(host, attr, pre, calc, keys) {
+        var heat = heatRanges(calc, keys.map(colDef));
+        host.querySelectorAll('[' + attr + '^="' + pre + '"]').forEach(function (el) {
+            var p = el.getAttribute(attr).split('|'), c = calc[Number(p[p.length - 2])], col = colDef(p[p.length - 1]);
+            if (c && col) paintCell(el, col, c, heat);
+        });
+        host.querySelectorAll('[data-tot^="' + pre + '"]').forEach(function (el) { el.textContent = totalOf(calc, el.getAttribute('data-tot').split('|').pop()); });
+    }
+    // таблица «цвет × неделя» (поставки): недели колонками, сверху итог
+    function suppliesHtml(b, weeks) {
+        var cols = b.colors || [], tot = cols.map(function (c) { return colTotal(c, weeks); }), grand = tot.reduce(function (a, x) { return a + x; }, 0), today = todayMsk();
+        var wk = function (f) { return weeks.map(function (w, i) { return f(w, (i === 0 || weeks[i - 1].month !== w.month ? 'g' : '') + (w.start <= today && today <= w.end ? ' now' : ''), i); }).join(''); };
+        var head = '<tr class="pn-gr"><th colspan="3"></th>' + monthSpans(weeks).map(function (m) { return '<th colspan="' + m.n + '">' + m.label + '</th>'; }).join('') + '</tr>' +
+            '<tr class="pn-hd"><th>Цвет</th><th>Всего</th><th>Доля</th>' + wk(function (w, c) { return '<th class="' + c + '" title="' + ddmm(w.start) + ' – ' + ddmm(w.end) + '">' + ddmm(w.start) + '</th>'; }) + '</tr>' +
+            '<tr class="pn-sum"><th>Итого</th><td data-ctotq="' + b.id + '|all">' + nfmt(grand) + '</td><td></td>' + wk(function (w, c, i) {
+                var t = 0; cols.forEach(function (x) { t += num((x.qty || {})[w.start]); });
+                return '<td class="' + c + '" data-suptot="' + b.id + '|' + i + '">' + (t ? nfmt(t) : '') + '</td>';
+            }) + '</tr>';
+        var rows = cols.map(function (c, ci) {
+            return '<tr><th><span>' + photo(c.nm) + '<input class="ps-cn" type="text" data-b="' + b.id + '" data-ci="' + ci + '" placeholder="Название цвета" value="' + esc(c.name || '') + '"></span></th>' +
+                '<td class="b" data-ctotq="' + b.id + '|' + ci + '">' + nfmt(tot[ci]) + '</td><td data-ctotp="' + b.id + '|' + ci + '">' + (grand ? Math.round(tot[ci] / grand * 100) : 0) + '%</td>' + wk(function (w, cl) {
+                    var v = (c.qty || {})[w.start];
+                    return '<td class="pn-in ' + cl + '"><input class="ps-in" type="text" inputmode="decimal" aria-label="Поставка ' + esc(c.name || '') + ', ' + ddmm(w.start) + '" data-b="' + b.id + '" data-ci="' + ci + '" data-w="' + w.start + '" data-k="qty" value="' + esc(has(v) ? v : '') + '"></td>';
+                }) + '</tr>';
+        }).join('');
+        return '<div class="pn-scroll"><table class="pn-t pn-st"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>' + (cols.length < 12 ? '<button type="button" class="pn-btn" data-ps-color="' + b.id + '">Добавить цвет</button>' : '');
+    }
+    // из чего считается план: вводимые числа двумя списками, рядом то, что посчиталось
+    var PSETS = [['Деньги', ['cogs', 'buyout', 'comm', 'tax', 'spp']], ['Доставка и хранение', ['logi', 'extra', 'back', 'stor']], ['Габариты', ['dl', 'dw', 'dh', 'vol']]];
     function paramsHtml(b) {
         var Pc = calcParams(b.params), pr = b.params || {}, weeks = sheetWeeks(st.sheet.start, st.sheet.count);
-        var inRow = function (p, key) {
-            var v = pr[p.k], ph = p.k === 'vol' && num(pr.dl) * num(pr.dw) * num(pr.dh) > 0 ? volOf(pr) + ' (по габаритам)' : '';
-            return '<tr class="' + (key ? 'ps-pk' : '') + '"><th>' + p.label + '</th><td><input class="ps-pin" type="text" inputmode="decimal" data-b="' + b.id + '" data-p="' + p.k + '" value="' + esc(has(v) ? v : '') + '" placeholder="' + esc(ph) + '"></td></tr>';
+        var line = function (k) {
+            var p = PARAMS.filter(function (x) { return x.k === k; })[0], v = pr[k];
+            return '<label><span>' + p.label + '</span><input class="ps-pin" type="text" inputmode="decimal" data-b="' + b.id + '" data-p="' + k + '" value="' + esc(has(v) ? v : '') + '" placeholder="' + (k === 'vol' && num(pr.dl) * num(pr.dw) * num(pr.dh) > 0 ? volOf(pr) : '') + '"></label>';
         };
-        var KEY = ['buyout', 'comm', 'tax', 'spp'];
-        var calcRow = function (id, label, val) { return '<tr class="ps-pc"><th>' + label + '</th><td data-pcalc="' + b.id + '|' + id + '">' + val + '</td></tr>'; };
+        var out = function (id, label, val) { return '<div><span>' + label + '</span><b data-pcalc="' + b.id + '|' + id + '">' + val + '</b></div>'; };
         var toClient = num(pr.logi) + (volOf(pr) - 1) * num(pr.extra), invest = Pc.cogs * weeks.reduce(function (a, w) { return a + supOf(b, w.start); }, 0);
-        return '<table class="ps-table ps-ptab"><tbody>' + PARAMS.map(function (p) { return inRow(p, KEY.indexOf(p.k) >= 0); }).join('') +
-            calcRow('vol', 'Объём (л)', volOf(pr)) + calcRow('toClient', 'Логистика до клиента', fnum(toClient, true)) + calcRow('unitLogi', 'Юнит логистика', fnum(Pc.unitLogi, true)) +
-            calcRow('unitStor', 'Юнит хранение', (Math.round(Pc.unitStor * 1000) / 1000).toLocaleString('ru')) + calcRow('invest', 'Вложения', fnum(invest, true)) + '</tbody></table>';
+        return '<div class="pn-par">' + PSETS.map(function (g) { return '<section><h4>' + g[0] + '</h4>' + g[1].map(line).join('') + '</section>'; }).join('') +
+            '<section class="pn-res"><h4>Получилось</h4>' + out('vol', 'Объём, л', volOf(pr)) + out('toClient', 'Логистика до клиента', fnum(toClient, true)) + out('unitLogi', 'Логистика на 1 выкуп', fnum(Pc.unitLogi, true)) +
+            out('unitStor', 'Хранение в день', (Math.round(Pc.unitStor * 1000) / 1000).toLocaleString('ru')) + out('invest', 'Вложения в товар', fnum(invest, true)) + '</section></div>';
     }
-    function smoothPath(pts, lo, hi) {
-        if (!pts.length) return '';
-        var cl = function (v) { return lo === undefined ? v : Math.min(hi, Math.max(lo, v)); };
-        var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
-        for (var i = 0; i < pts.length - 1; i++) {
-            var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-            d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ',' + cl(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ',' + cl(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
-        }
-        return d;
+    function kfmt(v) { var a = Math.abs(v); return a >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString('ru') + ' млн' : a >= 1e4 ? nfmt(v / 1e3) + ' тыс' : nfmt(v); }
+    /** Столбики по неделям: план серым, факт поверх чёрным. rows: [{p, f, w}]; рисуем html-блоками, ширина любая. */
+    function barsHtml(title, rows, unit) {
+        var last = -1, today = todayMsk(); rows.forEach(function (r, i) { if (r.any ? r.p || r.f : false) last = i; });
+        rows = rows.slice(0, last + 1);
+        if (!rows.length) return '<section class="pn-ch"><h4>' + title + '</h4><p class="pn-mu">Плана пока нет.</p></section>';
+        var mx = rows.reduce(function (a, r) { return Math.max(a, Math.abs(r.p || 0), r.f || 0); }, 0) || 1;
+        var bar = function (t, v) { return '<' + t + (v < 0 ? ' class="neg"' : '') + ' style="height:' + (Math.abs(v || 0) / mx * 100).toFixed(1) + '%"></' + t + '>'; };
+        return '<section class="pn-ch"><h4>' + title + ' <span>до ' + kfmt(mx) + ' ' + unit + ' в неделю</span></h4><div class="pn-bars">' + rows.map(function (r, i) {
+            var now = r.w.start <= today && today <= r.w.end, nx = rows[i + 1], m = (i === 0 || rows[i - 1].w.month !== r.w.month) && (!nx || nx.w.month === r.w.month);
+            var t = ddmm(r.w.start) + ' – ' + ddmm(r.w.end) + '\nПлан: ' + nfmt(r.p || 0) + (r.f ? '\nФакт: ' + nfmt(r.f) : '');
+            return '<div class="' + (now ? 'now' : '') + '" title="' + t + '">' + bar('i', r.p) + (r.f ? bar('u', r.f) : '') + (m ? '<em>' + MSHORT[r.w.month] + '</em>' : '') + '</div>';
+        }).join('') + '</div></section>';
     }
-    // график-область справа вверху, как в вашей таблице: продажи (шт.) и выручка по неделям, две шкалы
-    function areaChart(calc, weeks) {
-        var last = -1; calc.forEach(function (c, i) { if (c.any) last = i; });
-        if (last < 0) return '<div class="ps-ch ps-chw"><div class="ps-cht">Продажи и выручка</div><div class="ps-che">нет данных</div></div>';
-        var n = Math.max(last + 2, 8), W = 1040, H = 230, L = 56, R = 56, T = 12, B = 26, iw = W - L - R, ih = H - T - B;
-        var S = calc.slice(0, n).map(function (c) { return Math.max(0, num(c.sales)); }), V = calc.slice(0, n).map(function (c) { return Math.max(0, num(c.sales) * num(c.price)); });
-        var mS = Math.max.apply(null, S.concat([1])), mV = Math.max.apply(null, V.concat([1]));
-        var x = function (i) { return L + (n > 1 ? iw * i / (n - 1) : iw / 2); };
-        var yS = function (v) { return T + ih - ih * v / mS; }, yV = function (v) { return T + ih - ih * v / mV; };
-        var ptsS = S.map(function (v, i) { return [x(i), yS(v)]; }), ptsV = V.map(function (v, i) { return [x(i), yV(v)]; });
-        var area = function (pts, cls) { return '<path class="' + cls + '" d="' + smoothPath(pts, T, T + ih) + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + (T + ih) + ' L' + pts[0][0].toFixed(1) + ',' + (T + ih) + ' Z"/>'; };
-        var grid = '';
-        for (var g = 0; g <= 4; g++) {
-            var yy = T + ih - ih * g / 4, f = function (v) { return v >= 1e6 ? (v / 1e6).toFixed(1).replace('.0', '') + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : Math.round(v); };
-            grid += '<line class="psc-g" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/><text class="psc-t" x="' + (L - 6) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end">' + f(mV * g / 4) + '</text><text class="psc-t" x="' + (W - R + 6) + '" y="' + (yy + 3).toFixed(1) + '">' + f(mS * g / 4) + '</text>';
-        }
-        var lab = ''; weeks.slice(0, n).forEach(function (w, i) { if (i === 0 || weeks[i - 1].month !== w.month) lab += '<text class="psc-t" x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '">' + MSHORT[w.month] + '</text>'; });
-        return '<div class="ps-ch ps-chw"><div class="ps-cht">Продажи и выручка по неделям</div><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Продажи и выручка">' + grid + area(ptsV, 'psc-av') + area(ptsS, 'psc-as') + '<path class="psc-lv" d="' + smoothPath(ptsV, T, T + ih) + '"/><path class="psc-ls" d="' + smoothPath(ptsS, T, T + ih) + '"/>' + lab + '</svg>' +
-            '<div class="ps-leg"><span><i class="psc-kv"></i>Выручка, сом (слева)</span><span><i class="psc-ks"></i>Продажи, шт (справа)</span></div></div>';
-    }
-    function planFactChart(title, key, fkey, calc, weeks, money) {
-        var last = -1; calc.forEach(function (c, i) { if (c.any || c.fAny) last = i; });
-        if (last < 0) return '<div class="ps-ch"><div class="ps-cht">' + title + '</div><div class="ps-che">нет данных</div></div>';
-        var n = Math.max(last + 2, 6), W = 520, H = 210, L = 52, R = 8, T = 10, B = 24, iw = W - L - R, ih = H - T - B;
-        var P = calc.slice(0, n).map(function (c) { return Math.max(0, num(c[key])); }), F = calc.slice(0, n).map(function (c) { return c.fAny && c[fkey] != null ? Math.max(0, num(c[fkey])) : 0; });
-        var max = Math.max.apply(null, P.concat(F).concat([1])), step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
-        var bw = iw / n, y = function (v) { return T + ih - ih * v / top; }, grid = '';
-        for (var g = 0; g <= 3; g++) { var v = top * g / 3; grid += '<line class="psc-g" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text class="psc-t" x="' + (L - 6) + '" y="' + (y(v) + 3).toFixed(1) + '" text-anchor="end">' + (v >= 1e6 ? (v / 1e6).toFixed(1).replace('.0', '') + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : Math.round(v)) + '</text>'; }
-        var bars = P.map(function (p, i) {
-            var x0 = L + i * bw + bw * 0.12, w2 = bw * 0.38;
-            return '<rect class="psc-bp" x="' + x0.toFixed(1) + '" y="' + y(p).toFixed(1) + '" width="' + w2.toFixed(1) + '" height="' + (T + ih - y(p)).toFixed(1) + '"/><rect class="psc-bf" x="' + (x0 + w2).toFixed(1) + '" y="' + y(F[i]).toFixed(1) + '" width="' + w2.toFixed(1) + '" height="' + (T + ih - y(F[i])).toFixed(1) + '"/>';
-        }).join('');
-        var pts = P.map(function (p, i) { return [L + i * bw + bw * 0.31, y(p)]; });
-        var line = '<path class="psc-pl" d="' + smoothPath(pts, T, T + ih) + '"/>';
-        var lab = ''; weeks.slice(0, n).forEach(function (w, i) { if (i === 0 || weeks[i - 1].month !== w.month) lab += '<text class="psc-t" x="' + (L + i * bw).toFixed(1) + '" y="' + (H - 7) + '">' + MSHORT[w.month] + '</text>'; });
-        return '<div class="ps-ch"><div class="ps-cht">' + title + '</div><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + title + '">' + grid + bars + line + lab + '</svg></div>';
-    }
+    var LEG = '<div class="pn-leg"><span><i></i>План</span><span><u></u>Факт</span></div>';
     function chartsHtml(calc, weeks) {
-        return '<div class="ps-charts">' + areaChart(calc, weeks) + planFactChart('План / факт к перечислению', 'pay', 'fPay', calc, weeks) + planFactChart('План / факт кассовая прибыль', 'cashPlan', 'cashFact', calc, weeks) +
-            planFactChart('План / факт ЧП', 'profit', 'fProfit', calc, weeks) + planFactChart('План / факт заказов', 'orders', 'fOrders', calc, weeks) +
-            '<div class="ps-leg ps-chl"><span><i class="psc-kp"></i>План</span><span><i class="psc-kf"></i>Факт</span></div></div>';
+        var row = function (p, f) { return calc.map(function (c, i) { return { w: weeks[i], any: c.any || c.fAny, p: c[p], f: c.fAny ? c[f] : 0 }; }); };
+        return '<div class="pn-chs">' + barsHtml('Заказы', row('orders', 'fOrders'), 'шт') + barsHtml('Продажи', row('sales', 'fSales'), 'шт') + barsHtml('К перечислению', row('pay', 'fPay'), 'сом') + barsHtml('Чистая прибыль', row('profit', 'fProfit'), 'сом') + '</div>' + LEG;
     }
     // скрыть или показать группы колонок недельной таблицы (как группировка столбцов в Excel), выбор запоминается
-    var GROUPS = [['per', 'Период'], ['ord', 'Заказы и продажи'], ['price', 'Цена'], ['money', 'Расходы'], ['res', 'Результат'], ['stock', 'Остатки'], ['fact', 'Факт']];
-    function hiddenGroups() { try { return JSON.parse(localStorage.getItem('nr_plan_hide') || '[]'); } catch (e) { return []; } }
+    var GROUPS = [['ord', 'Заказы и продажи'], ['price', 'Цена'], ['money', 'Расходы'], ['res', 'Результат'], ['stock', 'Остатки'], ['fact', 'Факт']];
+    function hiddenGroups() { try { return JSON.parse(localStorage.getItem('nr_plan_hide') || '["stock"]'); } catch (e) { return ['stock']; } }
     function groupBar() {
         var h = hiddenGroups();
-        return '<div class="ps-gbar"><span>Колонки:</span>' + GROUPS.map(function (g) { return '<button type="button" class="ps-gt' + (h.indexOf(g[0]) >= 0 ? '' : ' is-on') + '" data-ps-gt="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div>';
+        return '<div class="pn-seg pn-cols" role="group" aria-label="Колонки">' + GROUPS.map(function (g) { return '<button type="button" data-ps-gt="' + g[0] + '" aria-pressed="' + (h.indexOf(g[0]) < 0) + '">' + g[1] + '</button>'; }).join('') + '</div>';
     }
-    function applyGroups() {
-        var h = hiddenGroups();
-        st.host.querySelectorAll('.ps-wtab').forEach(function (t) { GROUPS.forEach(function (g) { t.classList.toggle('hide-' + g[0], h.indexOf(g[0]) >= 0); }); });
-        st.host.querySelectorAll('.ps-gt').forEach(function (b) { b.classList.toggle('is-on', h.indexOf(b.dataset.psGt) < 0); });
+    // Модель в списке: мини-график заказов по неделям и итоги впереди. Внутренности рисуются только у открытой (22 модели целиком это 97 тысяч узлов)
+    function ahead(b, weeks) {
+        var c = calcBlock(b, weeks), now = todayMsk(), t = { orders: 0, sales: 0, pay: 0, profit: 0, w: [] };
+        c.forEach(function (x, i) { if (weeks[i].end < now) return; t.w.push(x.orders); if (weeks[i].start <= now) return; t.orders += x.orders; t.sales += x.sales; t.pay += x.pay; t.profit += x.profit; });
+        return t;
     }
-    // Модель (блок с title) закрыта строкой-итогом: 22 модели целиком это 97 тысяч узлов и 2 секунды на открытие
-    function rowHtml(b, weeks) {
-        var c = calcBlock(b, weeks), t = { orders: 0, sales: 0, pay: 0 };
-        var now = todayMsk(); // итог только по неделям впереди
-        c.forEach(function (x, i) { if (weeks[i].start <= now) return; t.orders += x.orders; t.sales += x.sales; t.pay += x.pay; });
-        var n = function (v, u) { return '<span><b>' + Math.round(v).toLocaleString('ru') + '</b> ' + u + '</span>'; };
-        return '<section class="ps-block ps-shut" data-blk="' + b.id + '"><button type="button" class="ps-row" data-ps-open="' + b.id + '" aria-expanded="false"><b class="ps-bn">' + esc(b.title) + '</b>' + n(t.orders, 'заказов впереди') + n(t.sales, 'продаж') + n(t.pay, 'сом к перечислению') + '<i aria-hidden="true">▾</i></button></section>';
+    function spark(w) {
+        var last = -1; w.forEach(function (v, i) { if (v > 0) last = i; }); w = w.slice(0, Math.max(last + 1, 1)).slice(0, 30);
+        var mx = Math.max.apply(null, w.concat([1]));
+        return '<svg class="pn-sk" viewBox="0 0 120 22" aria-hidden="true">' + w.map(function (v, i) { var h = v > 0 ? Math.max(1.5, v / mx * 22) : 0; return '<rect x="' + i * 4 + '" y="' + (22 - h).toFixed(1) + '" width="2.6" height="' + h.toFixed(1) + '" rx=".8"/>'; }).join('') + '</svg>';
     }
-    function blockHtml(b, weeks, spans) {
-        if (b.title && !(st.openB || {})[b.id]) return rowHtml(b, weeks);
+    function blockName(b) { var a = artOf(b.nm); return b.title || (a && a.name) || 'Новый план'; }
+    function firstNm(b) { return b.nm || ((b.colors || []).filter(function (c) { return c.nm; })[0] || {}).nm; }
+    function isOpen(b) { var o = st.openB || {}; return b.id in o ? o[b.id] : !b.title; }
+    function cells(t) { return ['orders', 'sales', 'pay', 'profit'].map(function (k) { return '<span data-l="' + { orders: 'Заказов', sales: 'Продаж', pay: 'К перечислению', profit: 'ЧП' }[k] + '"' + (k === 'profit' && t[k] < 0 ? ' data-t="neg"' : '') + '>' + nfmt(t[k]) + '</span>'; }).join(''); }
+    function rowHtml(b, weeks, op) {
+        var t = ahead(b, weeks), n = (b.colors || []).filter(function (c) { return c.name || c.nm; }).length;
+        return '<button type="button" class="pn-row" data-ps-open="' + b.id + '" aria-expanded="' + !!op + '"><span class="pn-nm">' + photo(firstNm(b)) + '<b>' + esc(blockName(b)) + '</b>' + (n > 1 ? '<small>' + n + ' цв.</small>' : '') + '</span>' + spark(t.w) + cells(t) + '<i aria-hidden="true"></i></button>';
+    }
+    var SECS = [['weeks', 'Недели'], ['sup', 'Поставки'], ['par', 'Расчёт'], ['charts', 'Графики'], ['colors', 'Цвета']];
+    function secNow() { var v; try { v = localStorage.getItem('nr_plan_sec'); } catch (e) { /* без памяти */ } return SECS.some(function (x) { return x[0] === v; }) ? v : 'weeks'; }
+    function secHtml(b, weeks, sec) {
+        if (sec === 'sup') return suppliesHtml(b, weeks);
+        if (sec === 'par') return paramsHtml(b);
+        if (sec === 'colors') return '<div class="pn-csl">' + (b.colors || []).map(function (c, ci) { return colorSectionHtml(b, ci, weeks); }).join('') + '</div>';
         var calc = calcBlock(b, weeks, factsOf(b, st.facts));
-        var opts = '<option value="">Выберите артикул</option>' + st.articles.map(function (a) { return '<option value="' + a.nm_id + '"' + (String(a.nm_id) === String(b.nm) ? ' selected' : '') + '>' + esc(a.name) + ' · ' + a.nm_id + '</option>'; }).join('');
-        var keys = COLS.map(function (c) { return c.k; });
-        return '<section class="ps-block" data-blk="' + b.id + '"><div class="ps-bh2">' + (b.title ? '<button type="button" class="ps-row" data-ps-open="' + b.id + '" aria-expanded="true"><b class="ps-bn">' + esc(b.title) + '</b><i aria-hidden="true">▴</i></button>' : '') + '<select class="ps-art" data-ps-art="' + b.id + '">' + opts + '</select>' +
-            '<button type="button" class="ps-wb" data-ps-wb="' + b.id + '"' + (b.nm ? '' : ' disabled') + '>Подтянуть с WB</button><span class="ps-wbn" data-wbn="' + b.id + '"></span>' + (st.sheet.blocks.length > 1 ? '<button type="button" class="ps-del" data-ps-del="' + b.id + '" aria-label="Убрать блок">×</button>' : '') + '</div>' +
-            suppliesHtml(b, weeks, spans) +
-            '<div class="ps-mid"><div class="ps-pw">' + paramsHtml(b) + '</div><div class="ps-cw" data-charts="' + b.id + '">' + chartsHtml(calc, weeks) + '</div></div>' +
-            groupBar() + weeklyHtml(b, weeks, calc, keys) +
-            '<div class="ps-colsec">' + (b.colors || []).map(function (c, ci) { return colorSectionHtml(b, ci, weeks, spans); }).join('') + '</div></section>';
+        if (sec === 'charts') return '<div data-charts="' + b.id + '">' + chartsHtml(calc, weeks) + '</div>';
+        return weeklyHtml(b, weeks, calc, COLS.map(function (c) { return c.k; }));
     }
+    function blockHtml(b, weeks) {
+        var op = isOpen(b); if (!op) return '<section class="pn-blk" data-blk="' + b.id + '">' + rowHtml(b, weeks) + '</section>';
+        var sec = secNow();
+        var opts = '<option value="">Выберите артикул</option>' + st.articles.map(function (a) { return '<option value="' + a.nm_id + '"' + (String(a.nm_id) === String(b.nm) ? ' selected' : '') + '>' + esc(a.name) + ' · ' + a.nm_id + '</option>'; }).join('');
+        return '<section class="pn-blk open" data-blk="' + b.id + '">' + rowHtml(b, weeks, true) + '<div class="pn-in-b"><div class="pn-tools"><div class="pn-seg" role="tablist">' + SECS.map(function (x) { return '<button type="button" role="tab" data-ps-sec="' + x[0] + '" aria-selected="' + (x[0] === sec) + '">' + x[1] + '</button>'; }).join('') + '</div>' + (sec === 'weeks' ? groupBar() : '') + '<span class="pn-sp"></span>' + (sec === 'par' ? '<span class="ps-wbn" data-wbn="' + b.id + '"></span><select class="ps-art" data-ps-art="' + b.id + '" aria-label="Артикул для расчёта">' + opts + '</select><button type="button" class="pn-btn" data-ps-wb="' + b.id + '"' + (b.nm ? '' : ' disabled') + ' title="Габариты, тарифы, комиссия, выкуп и СПП с WB">Обновить с WB</button>' : '') +
+            (st.sheet.blocks.length > 1 ? '<button type="button" class="pn-btn pn-del" data-ps-del="' + b.id + '" aria-label="Убрать модель из плана" title="Убрать модель из плана">×</button>' : '') + '</div>' + secHtml(b, weeks, sec) + '</div></section>';
+    }
+    /** Открыли модель: прокручиваем её недели к текущей, прошлое остаётся выше */
+    function toNow(box) { [].forEach.call((box || st.host).querySelectorAll('.pn-wk'), function (s) { var n = s.querySelector('tr.now'), h = s.querySelector('thead'); if (n && h) s.scrollTop = Math.max(0, n.offsetTop - h.offsetHeight - 26); }); }
+    function redraw(b) { var sec = st.host.querySelector('[data-blk="' + b.id + '"]'); if (!sec) return; var t = document.createElement('div'); t.innerHTML = blockHtml(b, weekCtx().weeks); var n = t.firstChild; sec.replaceWith(n); toNow(n); }
     function weekCtx() {
         var sh = st.sheet, weeks = sheetWeeks(sh.start, sh.count), seen = {};
         var mi = -1, last = '';
         weeks.forEach(function (w) { var k = w.year + '-' + w.month; w.first = !seen[k]; seen[k] = 1; if (k !== last) { mi++; last = k; } w.alt = mi % 2 === 1; });
-        return { weeks: weeks, spans: monthSpans(weeks) };
+        return { weeks: weeks };
     }
     function artOptions(sel) {
         return '<option value="">Артикул цвета (для факта)</option>' + st.articles.map(function (a) { return '<option value="' + a.nm_id + '"' + (String(a.nm_id) === String(sel) ? ' selected' : '') + '>' + esc(a.name) + ' · ' + a.nm_id + '</option>'; }).join('');
     }
-    function colorSectionHtml(b, ci, weeks, spans) {
-        var c = b.colors[ci], key = b.id + '|' + ci, open = !!(st.open && st.open[key]), cb = colorBlock(b, ci, weeks), body = '';
-        if (open) body = weeklyHtml(b, weeks, calcBlock(cb, weeks, (st.facts || {})[cb.nm]), COLOR_COLS, ci);
-        return '<div class="ps-cs" data-cs="' + key + '"><div class="ps-csh"><button type="button" class="ps-cst" data-ps-ctoggle="' + key + '">' + (open ? '▾' : '▸') + ' Блок цвета: ' + esc(c.name || ('цвет ' + (ci + 1))) + ' <span>доля ' + Math.round(cb.share * 100) + '%</span></button>' +
-            '<select class="ps-cart" data-ps-cart="' + key + '">' + artOptions(c.nm) + '</select></div>' + body + '</div>';
+    function colorSectionHtml(b, ci, weeks) {
+        var c = b.colors[ci], key = b.id + '|' + ci, open = !!(st.open && st.open[key]), cb = colorBlock(b, ci, weeks);
+        return '<div class="pn-cs" data-cs="' + key + '"><div><button type="button" data-ps-ctoggle="' + key + '" aria-expanded="' + open + '"><i aria-hidden="true"></i>' + photo(c.nm) + '<b>' + esc(c.name || ('Цвет ' + (ci + 1))) + '</b><span>' + Math.round(cb.share * 100) + '% заказов</span></button>' +
+            '<select class="ps-cart" data-ps-cart="' + key + '" aria-label="Артикул цвета">' + artOptions(c.nm) + '</select></div>' + (open ? weeklyHtml(b, weeks, calcBlock(cb, weeks, (st.facts || {})[cb.nm]), COLOR_COLS, ci) : '') + '</div>';
     }
     function renderSales() {
-        var cx = weekCtx(), sh = st.sheet, weeks = cx.weeks, spans = cx.spans;
-        st.host.innerHTML = viewTabs() +
-            '<div class="ps-note"' + (st.help ? '' : ' hidden') + '>Один блок на артикул. Вверху константы артикула, ниже недели. Вводите план заказов, цену, ДРР, раздачи и поставки: продажи, возвраты, расходы, перечисление и ЧП считаются сами по формулам вашей таблицы. План заказов и продаж сам попадает в строки «План заказов» и «План продаж» РНП (неделя ÷ 7 на день). Внизу блока факт недель подтягивается из РНП (заказы, продажи, к перечислению, ЧП по финотчёту WB) и сравнивается с планом: зелёный от 100% плана, серый 80–99%, красный ниже. Заливка в колонках: много зелёное, мало красное.</div>' +
-            sh.blocks.map(function (b) { return blockHtml(b, weeks, spans); }).join('') +
-            '<div class="ps-foot"><button type="button" class="ps-add" data-ps-add>+ Добавить артикул</button></div>';
-        applyGroups();
+        var weeks = weekCtx().weeks, t = { orders: 0, sales: 0, pay: 0, profit: 0, w: [] }, many = st.sheet.blocks.length > 1;
+        if (many) st.sheet.blocks.forEach(function (b) { var x = ahead(b, weeks); ['orders', 'sales', 'pay', 'profit'].forEach(function (k) { t[k] += x[k]; }); x.w.forEach(function (v, i) { t.w[i] = (t.w[i] || 0) + v; }); });
+        st.host.innerHTML = viewTabs() + note('Строка это модель, суммы считаются по неделям впереди. Внутри вводите заказы, цену, ДРР, раздачи и поставки: продажи, расходы, перечисление и прибыль посчитаются сами. План заказов и продаж сам уходит в РНП, поровну на 7 дней недели.') +
+            '<div class="pn-list"><div class="pn-row pn-lh"><span>Модель</span><span>Заказы по неделям</span><span>Заказов</span><span>Продаж</span><span>К перечислению</span><span>ЧП</span><i></i></div>' +
+            (many ? '<div class="pn-row pn-lt"><span class="pn-nm"><b>Всего впереди</b></span>' + spark(t.w) + cells(t) + '<i></i></div>' : '') +
+            st.sheet.blocks.map(function (b) { return blockHtml(b, weeks); }).join('') + '</div><button type="button" class="pn-btn" data-ps-add>Добавить модель</button>';
+        toNow();
     }
     // Факт недель из РНП (заказы, продажи, к перечислению, ЧП по финотчёту): подтягивается сам, в фоне
     var factsTimer = null;
@@ -597,23 +594,6 @@
             else if (cur.view === 'sales') cur.sheet.blocks.forEach(function (b) { refreshCalc(b); });
         }, 200);
     }
-    // график по неделям: перечисление, ЧП и маркетинг (линии в серой шкале, без цвета)
-    function moneyChart(plan, weeks) {
-        var last = -1; plan.forEach(function (t, i) { if (t.any) last = i; });
-        if (last < 0) return '';
-        plan = plan.slice(0, Math.max(last + 2, 6)); weeks = weeks.slice(0, plan.length);
-        var W = 880, H = 230, L = 64, R = 12, T = 14, B = 34, iw = W - L - R, ih = H - T - B;
-        var max = 0; plan.forEach(function (t) { max = Math.max(max, t.pay, t.profit, t.mkt); });
-        var step = Math.pow(10, Math.floor(Math.log10(max || 1))); var top = Math.ceil(max / step) * step || 1;
-        var x = function (i) { return L + (plan.length > 1 ? iw * i / (plan.length - 1) : iw / 2); }, y = function (v) { return T + ih - ih * Math.max(0, v) / top; };
-        var line = function (k, cls) { return '<polyline class="' + cls + '" fill="none" points="' + plan.map(function (t, i) { return x(i).toFixed(1) + ',' + y(t[k]).toFixed(1); }).join(' ') + '"/>'; };
-        var grid = ''; for (var g = 0; g <= 4; g++) { var v = top * g / 4; grid += '<line class="psc-g" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text class="psc-t" x="' + (L - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + (v >= 1e6 ? (v / 1e6).toFixed(1).replace('.0', '') + ' млн' : Math.round(v / 1e3) + ' тыс') + '</text>'; }
-        var months = ''; weeks.forEach(function (w, i) { if (i === 0 || weeks[i - 1].month !== w.month) months += '<text class="psc-t" x="' + x(i).toFixed(1) + '" y="' + (H - 12) + '">' + MSHORT[w.month] + '</text>'; });
-        return '<div class="ps-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="План вывода денег по неделям">' + grid + months + line('mkt', 'psc-l3') + line('profit', 'psc-l2') + line('pay', 'psc-l1') + '</svg>' +
-            '<div class="ps-leg"><span><i class="psc-k1"></i>К перечислению</span><span><i class="psc-k2"></i>ЧП</span><span><i class="psc-k3"></i>Маркетинг</span></div></div>';
-    }
-    // факт к плану: от 100% зелёный, 80–99% оранжевый, ниже красный
-    function devTone(f, p, any) { if (!any || !(p > 0)) return ''; var r = f / p * 100; return r >= 100 ? 'ps-pos ps-bgp' : r >= 80 ? 'ps-amb ps-bgm' : 'ps-neg ps-bgn'; }
     // выгрузка «Плана вывода денег» в Excel: те же колонки, что на экране
     function exportMoney() {
         if (!root.NrXlsx) return;
@@ -628,21 +608,29 @@
         root.NrXlsx.download(rows, 'plan-vyvoda-deneg.xlsx');
     }
     function renderMoney() {
-        var sh = st.sheet, weeks = sheetWeeks(sh.start, sh.count), plan = moneyPlan(sh.blocks, weeks, undefined, st.facts), tot = sumPlan(plan);
-        var sc = {}, H = root.NrHeat;
-        [['pay', 'any'], ['profit', 'any'], ['sup', 'any'], ['fpay', 'fany'], ['fprofit', 'fany']].forEach(function (x) { if (H) sc[x[0]] = H.scale(plan.filter(function (t) { return t[x[1]]; }).map(function (t) { return t[x[0]]; }), x[0] !== 'sup'); });
-        var hb = function (t, k, any) { var b = any && t[k] && sc[k] ? H.bg(t[k], sc[k]) : ''; return b ? ' style="background:' + b + '"' : ''; };
-        var rows = weeks.map(function (w, i) {
-            var t = plan[i], first = i === 0 || weeks[i - 1].month !== w.month;
-            return '<tr class="' + (first ? 'ps-mrow' : '') + '"><td class="ps-mo">' + MSHORT[w.month] + '</td><td>' + ddmm(w.start) + '</td><td' + hb(t, 'pay', t.any) + '>' + fnum(t.pay, t.any) + '</td><td class="' + (t.any && t.profit < 0 ? 'ps-neg' : t.any && t.profit > 0 ? 'ps-pos' : '') + '"' + hb(t, 'profit', t.any) + '>' + fnum(t.profit, t.any) + '</td><td>' + fnum(t.mkt, t.any) + '</td><td' + hb(t, 'sup', t.any) + '>' + fnum(t.sup, t.any) + '</td><td class="ps-fc ' + devTone(t.fpay, t.pay, t.fany) + '"' + hb(t, 'fpay', t.fany) + '>' + fnum(t.fpay, t.fany) + '</td><td class="ps-fc ' + (t.fany && t.fprofit < 0 ? 'ps-neg' : t.fany && t.fprofit > 0 ? 'ps-pos' : '') + '"' + hb(t, 'fprofit', t.fany) + '>' + fnum(t.fprofit, t.fany) + '</td></tr>';
+        var sh = st.sheet, weeks = sheetWeeks(sh.start, sh.count), plan = moneyPlan(sh.blocks, weeks, undefined, st.facts), tot = sumPlan(plan), today = todayMsk(), H = root.NrHeat, sc = {};
+        plan.forEach(function (t) { t.fany = t.fany && !!(t.fpay || t.fprofit); }); // финотчёта за неделю ещё нет: пусто, а не ноль
+        ['pay', 'profit'].forEach(function (k) { if (H) sc[k] = H.scale(plan.filter(function (t) { return t.any; }).map(function (t) { return t[k]; }), true); });
+        var tint = function (k, v) { var h = H && sc[k] ? hue(H.tone(v, sc[k])) : ''; return h ? ' data-hc style="' + h + '"' : ''; };
+        var fact = function (f, p, any) { return '<td data-t="' + (!any || !(p > 0) ? '' : f >= p ? 'pos' : f < p * 0.8 ? 'neg' : '') + '">' + fnum(f, any) + '</td>'; };
+        var z = function (v, any) { return v ? fnum(v, any) : ''; };
+        var line = function (t, any, fany, heat) {
+            return '<td class="b"' + (heat && any ? tint('pay', t.pay) : '') + '>' + z(t.pay, any) + '</td><td' + (heat && any ? tint('profit', t.profit) : '') + '>' + z(t.profit, any) + '</td><td>' + z(t.mkt, any) + '</td><td>' + z(t.sup, any) + '</td>' + fact(t.fpay, t.pay, fany).replace('<td', '<td class="g"') + fact(t.fprofit, t.profit, fany);
+        };
+        var last = -1; plan.forEach(function (t, i) { if (t.any || t.fany) last = i; });
+        var months = []; plan.slice(0, last + 1).forEach(function (t, i) { var w = weeks[i], k = w.year + '-' + w.month, m = months[months.length - 1]; if (!m || m.k !== k) months.push(m = { k: k, w: w, l: [] }); m.l.push(i); });
+        var body = months.map(function (m) {
+            var s = sumPlan(m.l.map(function (i) { return plan[i]; }));
+            return '<tr class="pn-mo"><th>' + MONTHS[m.w.month] + '</th>' + line(s, true, m.l.some(function (i) { return plan[i].fany; })) + '</tr>' + m.l.map(function (i) {
+                var w = weeks[i], t = plan[i];
+                return '<tr class="' + (w.start <= today && today <= w.end ? 'now' : w.end < today ? 'past' : '') + '"><th>' + ddmm(w.start) + ' – ' + ddmm(w.end) + '</th>' + line(t, t.any, t.fany, true) + '</tr>';
+            }).join('');
         }).join('');
-        var any = plan.some(function (t) { return t.any; }), anyF = plan.some(function (t) { return t.fany; });
-        st.host.innerHTML = viewTabs() +
-            '<div class="ps-note"' + (st.help ? '' : ' hidden') + '>Считается само из листа «План продаж»: перечисление и ЧП приходят через ' + PAYOUT_LAG + ' недели после продаж, маркетинг (внутренний и раздачи) и поставки стоят в той же неделе. Факт к перечислению и ЧП берутся из РНП (финотчёт WB) с тем же сдвигом. Вводить ничего не нужно.</div>' + moneyChart(plan, weeks) +
-            '<div class="ps-foot ps-exp"><button type="button" class="ps-add" data-ps-xlsx>Скачать Excel</button></div>' +
-            '<div class="ps-scroll ps-money"><table class="ps-table ps-mt"><thead><tr><th colspan="8" class="ps-title">Приблизительный план вывода денег</th></tr>' +
-            '<tr class="ps-mh"><th>Месяц</th><th>Неделя</th><th class="ps-hg">План к перечислению, сом</th><th class="ps-hg">План ЧП, сом</th><th class="ps-ha">Затраты на маркетинг, сом</th><th class="ps-hs">Поставки, шт</th><th class="ps-fh">Факт к перечислению, сом</th><th class="ps-fh">Факт ЧП, сом</th></tr></thead><tbody>' + rows +
-            '<tr class="ps-tot"><td colspan="2">Итого</td><td>' + fnum(tot.pay, any) + '</td><td>' + fnum(tot.profit, any) + '</td><td>' + fnum(tot.mkt, any) + '</td><td>' + fnum(tot.sup, any) + '</td><td>' + fnum(tot.fpay, anyF) + '</td><td>' + fnum(tot.fprofit, anyF) + '</td></tr></tbody></table></div>';
+        st.host.innerHTML = viewTabs() + note('Считается из «Плана продаж». Деньги и прибыль приходят через ' + PAYOUT_LAG + ' недели после продаж, маркетинг и поставки стоят в своей неделе. Факт из РНП (финотчёт WB) с тем же сдвигом. Вводить здесь ничего не нужно.') +
+            (last < 0 ? '<p class="pn-none">Плана пока нет. Внесите заказы и цену в «Плане продаж», и здесь появятся недели.</p>' :
+                barsHtml('К выводу по неделям', plan.map(function (t, i) { return { w: weeks[i], any: t.any || t.fany, p: t.any ? t.pay : 0, f: t.fany ? t.fpay : 0 }; }), 'сом') + LEG +
+                '<div class="pn-scroll pn-mw"><table class="pn-t pn-mt"><thead><tr class="pn-hd"><th>Неделя</th><th>К выводу</th><th>ЧП</th><th>Маркетинг</th><th>Поставки, шт</th><th class="g">К выводу, факт</th><th>ЧП, факт</th></tr>' +
+                '<tr class="pn-sum"><th>Всего</th>' + line(tot, true, plan.some(function (t) { return t.fany; })) + '</tr></thead><tbody>' + body + '</tbody></table></div>');
     }
     // пересчёт блока на месте после ввода: фокус и прокрутка не сбиваются
     function refreshCalc(b) {
@@ -650,7 +638,7 @@
         var tots = (b.colors || []).map(function (c) { return colTotal(c, weeks); }), grand = tots.reduce(function (a, x) { return a + x; }, 0);
         st.host.querySelectorAll('[data-ctotq^="' + b.id + '|"]').forEach(function (el) {
             var i = el.getAttribute('data-ctotq').split('|')[1];
-            el.textContent = i === 'all' ? Math.round(grand).toLocaleString('ru') : Math.round(tots[Number(i)] || 0).toLocaleString('ru');
+            el.textContent = nfmt(i === 'all' ? grand : tots[Number(i)] || 0);
         });
         st.host.querySelectorAll('[data-ctotp^="' + b.id + '|"]').forEach(function (el) {
             var i = Number(el.getAttribute('data-ctotp').split('|')[1]);
@@ -659,7 +647,7 @@
         st.host.querySelectorAll('[data-suptot^="' + b.id + '|"]').forEach(function (el) {
             var i = Number(el.getAttribute('data-suptot').split('|')[1]), t = 0;
             (b.colors || []).forEach(function (c) { t += num((c.qty || {})[weeks[i].start]); });
-            el.textContent = t ? Math.round(t).toLocaleString('ru') : 0;
+            el.textContent = t ? nfmt(t) : '';
         });
         // константы артикула, посчитанные по формулам
         var Pc = calcParams(b.params), pr = b.params || {}, toClient = num(pr.logi) + (volOf(pr) - 1) * num(pr.extra);
@@ -667,6 +655,7 @@
         st.host.querySelectorAll('[data-pcalc^="' + b.id + '|"]').forEach(function (el) { var k = el.getAttribute('data-pcalc').split('|')[1]; if (k in pc) el.textContent = pc[k]; });
         paintWeekly(st.host, 'data-calc', b.id + '|', calc, keys);
         var ch = st.host.querySelector('[data-charts="' + b.id + '"]'); if (ch) ch.innerHTML = chartsHtml(calc, weeks);
+        var rw = st.host.querySelector('[data-blk="' + b.id + '"] > .pn-row'); if (rw) rw.outerHTML = rowHtml(b, weeks, isOpen(b));
         var cc = {};
         st.host.querySelectorAll('[data-ccalc^="' + b.id + '|"]').forEach(function (el) {
             var ci = Number(el.getAttribute('data-ccalc').split('|')[1]);
@@ -845,7 +834,7 @@
                 if (t.value && !cc2.name) { var art = st.articles.filter(function (a) { return String(a.nm_id) === String(t.value); })[0]; if (art) { cc2.name = art.name; var ni = st.host.querySelector('.ps-cn[data-b="' + cbk.id + '"][data-ci="' + cp[1] + '"]'); if (ni) ni.value = cc2.name; } }
                 saveSheet(); queueSync(cbk); loadFacts();
                 var cxy = weekCtx(), bx = st.host.querySelector('[data-cs="' + t.dataset.psCart + '"]');
-                if (bx) { var tm2 = document.createElement('div'); tm2.innerHTML = colorSectionHtml(cbk, Number(cp[1]), cxy.weeks, cxy.spans); bx.replaceWith(tm2.firstChild); }
+                if (bx) { var tm2 = document.createElement('div'); tm2.innerHTML = colorSectionHtml(cbk, Number(cp[1]), cxy.weeks); bx.replaceWith(tm2.firstChild); }
             }
             return true;
         }
@@ -860,40 +849,42 @@
             if (tb && tb.colors[Number(kp[1])]) {
                 st.open = st.open || {}; st.open[btn.dataset.psCtoggle] = !st.open[btn.dataset.psCtoggle];
                 var cxx = weekCtx(), box = st.host.querySelector('[data-cs="' + btn.dataset.psCtoggle + '"]');
-                if (box) { var tmp = document.createElement('div'); tmp.innerHTML = colorSectionHtml(tb, Number(kp[1]), cxx.weeks, cxx.spans); box.replaceWith(tmp.firstChild); applyGroups(); }
+                if (box) { var tmp = document.createElement('div'); tmp.innerHTML = colorSectionHtml(tb, Number(kp[1]), cxx.weeks); box.replaceWith(tmp.firstChild); }
             }
             return true;
         }
-        if (btn.dataset.psOpen) {
-            var ob = findBlock(btn.dataset.psOpen), sec = btn.closest('.ps-block'), cxo = weekCtx(); if (!ob || !sec) return true;
-            st.openB = st.openB || {}; st.openB[ob.id] = !st.openB[ob.id];
-            var tmo = document.createElement('div'); tmo.innerHTML = blockHtml(ob, cxo.weeks, cxo.spans); sec.replaceWith(tmo.firstChild); applyGroups(); return true;
+        if (btn.dataset.psOpen) { var ob = findBlock(btn.dataset.psOpen); if (ob) { st.openB = st.openB || {}; st.openB[ob.id] = !isOpen(ob); redraw(ob); } return true; }
+        if (btn.dataset.psSec) {
+            try { localStorage.setItem('nr_plan_sec', btn.dataset.psSec); } catch (e) { /* без памяти */ }
+            st.sheet.blocks.filter(isOpen).forEach(redraw); return true;
         }
         if (btn.dataset.psGt) {
             var hg = hiddenGroups(), gi = hg.indexOf(btn.dataset.psGt);
             if (gi >= 0) hg.splice(gi, 1); else hg.push(btn.dataset.psGt);
             try { localStorage.setItem('nr_plan_hide', JSON.stringify(hg)); } catch (e) { /* без памяти */ }
-            applyGroups(); return true;
+            st.sheet.blocks.filter(isOpen).forEach(redraw); return true;
         }
         if (btn.hasAttribute('data-ps-xlsx')) { exportMoney(); return true; }
-        if (btn.dataset.psColor) { var ab = findBlock(btn.dataset.psColor); if (ab && ab.colors.length < 12) { ab.colors.push({ name: '', nm: '', qty: {} }); saveSheet(); keepScroll(renderSales); } return true; }
+        if (btn.dataset.psColor) { var ab = findBlock(btn.dataset.psColor); if (ab && ab.colors.length < 12) { ab.colors.push({ name: '', nm: '', qty: {} }); saveSheet(); redraw(ab); } return true; }
         if (btn.dataset.psWb) { var wb = findBlock(btn.dataset.psWb); if (wb && wb.nm) autofill(wb, true); return true; }
-        if (btn.hasAttribute('data-ps-add')) { st.sheet.blocks.push(newBlock('b' + Date.now().toString(36))); saveSheet(); keepScroll(renderSales); return true; }
+        if (btn.hasAttribute('data-ps-add')) { var nb = newBlock('b' + Date.now().toString(36)); st.sheet.blocks.push(nb); (st.openB = st.openB || {})[nb.id] = true; try { localStorage.setItem('nr_plan_sec', 'par'); } catch (e) { /* без памяти */ } saveSheet(); renderSales(); var ns = st.host.querySelector('[data-blk="' + nb.id + '"]'); if (ns) ns.scrollIntoView({ block: 'nearest' }); return true; }
         if (btn.dataset.psDel) {
             var del = findBlock(btn.dataset.psDel);
+            if (del && del.title && !btn._ok) { askDel(btn); return true; } // план модели удаляется по второму нажатию
             if (del) queueSync(Object.assign({}, del, { nm: '', colors: (del.colors || []).map(function (c) { return Object.assign({}, c, { nm: '' }); }) }));
             st.sheet.blocks = st.sheet.blocks.filter(function (x) { return x.id !== btn.dataset.psDel; }); saveSheet(); keepScroll(renderSales); return true;
         }
         return false;
     }
+    function askDel(btn) { btn._ok = true; btn.textContent = 'Убрать?'; btn.classList.add('ask'); setTimeout(function () { btn._ok = false; if (btn.isConnected) { btn.textContent = '×'; btn.classList.remove('ask'); } }, 3000); }
     function keepScroll(fn) {
-        var sc = st.host.querySelector('.ps-scroll'), x = sc ? sc.scrollLeft : 0, y = sc ? sc.scrollTop : 0, py = window.scrollY;
-        fn(); sc = st.host.querySelector('.ps-scroll'); if (sc) { sc.scrollLeft = x; sc.scrollTop = y; }
+        var q = '.pn-scroll', at = [].map.call(st.host.querySelectorAll(q), function (e) { return [e.scrollLeft, e.scrollTop]; });
+        fn(); [].forEach.call(st.host.querySelectorAll(q), function (e, i) { if (at[i]) { e.scrollLeft = at[i][0]; e.scrollTop = at[i][1]; } });
     }
     function render() {
-        if (st.pageHost && st.view !== 'rnp') { if (!st.sheet) st.sheet = loadSheet(); if (st.view === 'money') renderMoney(); else renderSales(); return; }
-        renderRnp();
-        if (st.pageHost) st.host.insertAdjacentHTML('afterbegin', viewTabs());
+        if (st.view === 'rnp') { renderRnp(); return; }
+        if (!st.sheet) st.sheet = loadSheet();
+        if (st.view === 'money') renderMoney(); else renderSales();
     }
 
     /** Свежие планы подставляем по клеткам: ту, где человек сейчас набирает, не трогаем, курсор остаётся. */
@@ -902,6 +893,13 @@
             if (i === document.activeElement) return;
             var a = st.articles.filter(function (x) { return String(x.nm_id) === i.dataset.nm; })[0], w = st.weeks[Number(i.dataset.w) - 1];
             if (a && w) i.closest('td').outerHTML = cellHtml(a, w);
+        });
+        // итоги строки, группы и кабинета: на месте, без перерисовки
+        var list = rnpList(), cats = []; list.forEach(function (a) { if (cats.indexOf(a.cat || '') < 0) cats.push(a.cat || ''); });
+        st.host.querySelectorAll('tr[data-art]').forEach(function (r) { r.lastElementChild.textContent = artAll(artOf(r.dataset.art)); });
+        st.host.querySelectorAll('tr[data-sum]').forEach(function (r) {
+            var l = r.dataset.sum === '*' ? list : list.filter(function (a) { return (a.cat || '') === cats[Number(r.dataset.sum)]; });
+            while (r.children.length > 1) r.lastElementChild.remove(); r.insertAdjacentHTML('beforeend', sumCells(l));
         });
     }
 
@@ -928,7 +926,7 @@
 
     function onEvent(e) {
         var t = e.target;
-        if (st && st.pageHost && onSheetEvent(e)) return;
+        if (!st || onSheetEvent(e)) return;
         if (e.type === 'change' && t.matches('.rnp-plan-cell input')) {
             var w = st.weeks[Number(t.dataset.w) - 1];
             saveWeek(t.dataset.nm, w, t.value).then(function (ok) {
@@ -937,17 +935,16 @@
             });
             return;
         }
-        if (e.type === 'input' && t.matches('.rnp-plan-search')) { st.query = t.value; var pos = t.selectionStart; render(); var s = st.host.querySelector('.rnp-plan-search'); s.focus(); s.setSelectionRange(pos, pos); return; }
+        if (e.type === 'input' && t.matches('.rnp-plan-search')) { st.query = t.value; st.host.querySelector('.pn-rt tbody').innerHTML = rnpBody(); return; }
         if (e.type !== 'click') return;
         var b = t.closest('button');
         if (!b) return;
-        if (b.hasAttribute('data-close')) { close(); return; }
-        if (b.hasAttribute('data-help')) { st.help = !st.help; b.classList.toggle('is-on', st.help); b.setAttribute('aria-expanded', String(st.help)); var nt = st.host.querySelector('.ps-note'); if (nt) nt.hidden = !st.help; return; }
+        if (b.hasAttribute('data-help')) { st.help = !st.help; b.setAttribute('aria-expanded', String(st.help)); var nt = st.host.querySelector('.ps-note'); if (nt) nt.hidden = !st.help; return; }
         if (b.dataset.metric) { st.metric = b.dataset.metric; render(); return; }
         if (b.dataset.month) {
             st.monthKey = shiftMonth(st.monthKey, Number(b.dataset.month));
             st.weeks = weeksOf(st.monthKey);
-            loadPlans().then(render).catch(function () { render(); });
+            render(); var mk = st.monthKey; loadPlans().then(function () { if (st && st.monthKey === mk && st.view === 'rnp') patchCells(); }).catch(function () { /* останется то, что есть */ });
             return;
         }
         if (b.hasAttribute('data-fill')) {
@@ -961,59 +958,32 @@
         }
     }
 
-    var pageMode = false;
-    function close() {
-        var el = document.getElementById('rnp-planning-overlay');
-        if (el) el.remove();
-        document.removeEventListener('keydown', onKey, true);
-        if (st && st.pageHost && st._h) { ['click', 'change', 'input'].forEach(function (t) { st.pageHost.removeEventListener(t, st._h); }); st.pageHost.removeEventListener('keydown', onCellKey); st.pageHost.removeEventListener('paste', onCellPaste); }
-        var wasPage = pageMode; pageMode = false;
+    var EV = ['click', 'change', 'input'];
+    /** Ушли со страницы или сменили кабинет: последнюю правку дописываем в прежний кабинет, нажатия снимаем. */
+    function detach() {
+        if (!st) return; var ph = st.pageHost;
         flushAll();
-        st = null;
-        if (wasPage && typeof root.showTab === 'function') root.showTab('rnp');
+        EV.forEach(function (t) { ph.removeEventListener(t, onEvent); }); ph.removeEventListener('keydown', onCellKey); ph.removeEventListener('paste', onCellPaste);
+        st = null; return ph;
     }
-    /** Кабинет сменили: последнюю правку дописываем в прежний кабинет и убираем его лист с экрана. */
-    function drop() {
-        if (!pageMode || !st) return;
-        var ph = st.pageHost, go = root.showTab;
-        root.showTab = null; try { close(); } finally { root.showTab = go; }
-        if (ph) ph.innerHTML = '';
-    }
-    function onKey(e) { if (e.key === 'Escape') close(); }
+    /** Кабинет сменили: лист прежнего кабинета убираем с экрана. */
+    function drop() { var ph = detach(); if (ph) ph.innerHTML = ''; }
 
-    async function open(opts) {
-        var ph = opts.host || null;
-        flushAll();
-        if (pageMode && st && st.pageHost) { pageMode = false; ['click', 'change', 'input'].forEach(function (t) { st.pageHost.removeEventListener(t, st._h); }); st.pageHost.removeEventListener('keydown', onCellKey); st.pageHost.removeEventListener('paste', onCellPaste); st = null; } else { pageMode = false; close(); }
-        var overlay = null;
-        if (ph) {
-            pageMode = true;
-            ph.innerHTML = '<div class="rnp-plan-panel rnp-plan-page" aria-label="Планирование"></div>';
-        } else {
-            overlay = document.createElement('div');
-            overlay.id = 'rnp-planning-overlay';
-            overlay.className = 'rnp-plan-overlay';
-            overlay.innerHTML = '<div class="rnp-plan-panel" role="dialog" aria-label="Планирование"></div>';
-            document.body.appendChild(overlay);
-        }
+    function open(opts) {
+        var ph = opts.host; if (!ph) return;
+        var was = st && st.cab === opts.cabinetId ? { openB: st.openB, open: st.open } : {}; // тот же кабинет открыли ещё раз: раскрытые модели остаются
+        detach();
+        ph.innerHTML = '<div class="pn-page" aria-label="Планирование"></div>';
         var key = String(opts.monthKey || '').slice(0, 7);
         if (!/^\d{4}-\d{2}$/.test(key)) key = todayMsk().slice(0, 7);
-        st = { factsFn: opts.facts || null, facts: {}, db: opts.db, cab: opts.cabinetId, articles: opts.articles || [], monthKey: key, weeks: weeksOf(key), metric: 'planned_orders', plans: {}, query: '', host: (overlay || ph).firstChild, pageHost: ph, view: ph ? savedView() : 'rnp', onSaved: opts.onSaved };
-        var evHost = overlay || ph;
-        st._h = onEvent;
-        if (overlay) overlay.addEventListener('mousedown', function (e) { if (e.target === overlay) close(); });
-        evHost.addEventListener('click', onEvent);
-        evHost.addEventListener('change', onEvent);
-        evHost.addEventListener('input', onEvent);
-        evHost.addEventListener('keydown', onCellKey);
-        evHost.addEventListener('paste', onCellPaste);
-        document.addEventListener('keydown', onKey, true);
-        if (ph) { render(); pullSheet().then(loadFacts).catch(function () { /* останется память браузера */ }); loadFacts(); loadPlans().then(function () { if (st && st.view === 'rnp') patchCells(); }).catch(function () { /* планы РНП подгрузятся при открытии вкладки */ }); return; }
-        st.host.innerHTML = '<div class="rnp-plan-loading"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:8"></i></div></div>';
-        var own = st;
-        try { await loadPlans(); } catch (e) { if (st !== own) return; st.host.innerHTML = '<div class="rnp-plan-loading">Не удалось загрузить планы: ' + esc(e && e.message) + '</div>'; return; }
-        if (st === own) render();
+        saveState = 'saved';
+        st = { factsFn: opts.facts || null, facts: {}, db: opts.db, cab: opts.cabinetId, articles: opts.articles || [], monthKey: key, weeks: weeksOf(key), metric: 'planned_orders', plans: {}, query: '', host: ph.firstChild, pageHost: ph, view: savedView(), onSaved: opts.onSaved };
+        st.openB = was.openB; st.open = was.open;
+        EV.forEach(function (t) { ph.addEventListener(t, onEvent); }); ph.addEventListener('keydown', onCellKey); ph.addEventListener('paste', onCellPaste);
+        render();
+        pullSheet().then(loadFacts).catch(function () { /* останется память браузера */ }); loadFacts();
+        loadPlans().then(function () { if (st && st.view === 'rnp') patchCells(); }).catch(function () { /* планы РНП подгрузятся при открытии вкладки */ });
     }
 
-    root.NrPlanning = { open: open, close: close, drop: drop, weeksOf: weeksOf, calcBlock: calcBlock, calcParams: calcParams, colorBlock: colorBlock, sheetWeeks: sheetWeeks, moneyPlan: moneyPlan, sumPlan: sumPlan };
+    root.NrPlanning = { open: open, drop: drop, weeksOf: weeksOf, calcBlock: calcBlock, calcParams: calcParams, colorBlock: colorBlock, sheetWeeks: sheetWeeks, moneyPlan: moneyPlan, sumPlan: sumPlan };
 })(typeof window !== 'undefined' ? window : globalThis);

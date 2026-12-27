@@ -35,11 +35,11 @@ const tables = {
             await page.screenshot({ path: '/tmp/ttl-g.png' });
             await page.hover('.rail-btn[data-tab="rnp"]'); await page.waitForTimeout(700);
             if (await page.evaluate(() => !!document.querySelector('#fly-rnp.visible') || document.body.classList.contains('flyout-expanded'))) bad.push('у РНП при наведении выходит список');
-            await see('Товары – Юнит-экономика', () => NrNav.go('rnp', 'prices'));
+            await see('Товары – Цены', () => NrNav.go('rnp', 'prices'));
             await page.click('.rail-btn[data-tab="rnp"]:not([data-go])');
             await see('РНП – Общий', () => 0);
         }
-        await see('Товары – Юнит-экономика', () => NrNav.go('rnp', 'prices'));
+        await see('Товары – Цены', () => NrNav.go('rnp', 'prices'));
         if (phone) await page.screenshot({ path: '/tmp/ttl-m.png' });
         await see('Товары – Маркировка', () => document.querySelector('#tab-rnp .rp-subtabs [data-vw="gtin"]').click());
         await see('Товары – Сезоны', () => [...document.querySelectorAll('#tab-rnp .rp-subtabs [data-vw="seasons"]')].filter((b) => b.offsetParent)[0].click());
