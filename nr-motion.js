@@ -598,5 +598,44 @@
             if (saved && !touching) { clearTimeout(timer); timer = setTimeout(restore, 160); }
         }, { passive: true, capture: true });
     })();
+    /* ПК, тачпад и колесо (владелец, 28 декабря 2026): таблица едет либо вверх-вниз, либо вбок, наискосок не уезжает.
+       Направление берём по началу жеста и держим до паузы; явно повели в другую сторону, переключаемся. Жесты строго
+       по одной оси оставляем браузеру. За левый и правый край не тянем, чтобы браузер не листал историю назад. */
+    (function () {
+        if (!doc || !doc.addEventListener) return;
+        var axis = '', at = 0, turn = 0;
+        function box(n, x) {
+            for (; n && n !== doc.documentElement && n.nodeType === 1; n = n.parentNode) {
+                if (x ? n.scrollWidth <= n.clientWidth + 1 : n.scrollHeight <= n.clientHeight + 1) continue;
+                var cs = root.getComputedStyle(n);
+                if (/(auto|scroll)/.test(x ? cs.overflowX : cs.overflowY)) return n;
+            }
+            return null;
+        }
+        /** Блок, который ещё может ехать по вертикали в эту сторону: таблица, а у её края страница. */
+        function vert(n, d) {
+            for (n = box(n, false); n; n = box(n.parentNode, false)) if (d < 0 ? n.scrollTop > 0 : n.scrollTop < n.scrollHeight - n.clientHeight - 1) return n;
+            return null;
+        }
+        doc.addEventListener('wheel', function (e) {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || !e.cancelable || !e.deltaX && !e.deltaY) return;
+            var now = Date.now(), ax = Math.abs(e.deltaX), ay = Math.abs(e.deltaY), want = ax > ay ? 'x' : 'y';
+            if (now - at > 160) { axis = want; turn = 0; }
+            at = now;
+            if (want === axis || Math.max(ax, ay) < 2 * Math.min(ax, ay)) turn = 0;
+            else if (++turn >= 4 || Math.max(ax, ay) > 20 && Math.max(ax, ay) > 6 * Math.min(ax, ay)) { axis = want; turn = 0; }
+            if (axis === 'y' && !e.deltaX) return;
+            var h = box(e.target, true);
+            if (!h) return;
+            var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+            if (axis === 'x') {
+                var edge = e.deltaX < 0 ? h.scrollLeft <= 0 : h.scrollLeft >= h.scrollWidth - h.clientWidth - 1;
+                if (!e.deltaY && !edge) return;
+                e.preventDefault(); if (!edge) h.scrollLeft += e.deltaX * k;
+            } else if (e.deltaX) {
+                e.preventDefault(); var v = vert(e.target, e.deltaY); if (v && e.deltaY) v.scrollTop += e.deltaY * k;
+            }
+        }, { passive: false });
+    })();
     root.NrMotion = { shake: shake, count: count, slot: slot, pill: pill, hold: hold, copy: copy, drag: drag, confetti: confetti };
 })(typeof window !== 'undefined' ? window : globalThis);
