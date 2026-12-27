@@ -10616,14 +10616,16 @@ const RNP = (() => {
                         val = _priceAgg(art, col, m.key);
                     }
                 }
-                const financePending = isDay && FINANCE_DAY_KEYS.has(m.key) && !(Number(val) > 0) && (isToday || (!(art.nm_id >= 8e9) && _wbReportWait(col)));
+                const repWait = isDay && !(art.nm_id >= 8e9) && _wbReportWait(col);
+                // Выполнение плана и доля рекламы от продаж без отчёта считались бы по нулевым продажам WB
+                const financePending = isDay && FINANCE_DAY_KEYS.has(m.key) && !(Number(val) > 0) && (isToday || repWait) || repWait && (m.key === 'plan_fulfillment_pct' || m.key === 'drr_sales_pct');
                 // Будущие дни: фактов ещё нет, поэтому ни нулей, ни процентов не рисуем.
                 // Ручные поля (конкуренты, раздачи) без значения показываем пустыми, а не 0.
                 const manualEmpty = (m.competitor || m.key === 'giveaways') && !(Number(val) > 0);
                 const noBalance = (m.key === 'wb_balance' || m.key === 'wb_for_withdraw' || m.key === 'ozon_balance' || m.key === 'ozon_opening' || m.key === 'ozon_payout') && val == null;
                 const balDayEmpty = m.key === 'ozon_balance' && isDay; // баланс Ozon только итогом за период (макет владельца, 26 ноября 2026)
                 const str = (isFuture || manualEmpty || balDayEmpty) ? '' : ((financePending || noBalance) ? '—' : _fmt(val, m.type));
-                const cc  = (m.hm && !scaleFn) ? _cellColor(val, m.hm) : (m.cl ? _cellColor(val, m.cl === 'planStrong' ? 'planStrong' : 'plan') : '');
+                const cc  = financePending ? '' : (m.hm && !scaleFn) ? _cellColor(val, m.hm) : (m.cl ? _cellColor(val, m.cl === 'planStrong' ? 'planStrong' : 'plan') : '');
                 let style = sticky.style || '';
                 if (cc === 'rnp-green')  style += (style ? ';' : '') + 'color:var(--green, #16a34a);font-weight:700';
                 else if (cc === 'rnp-yellow') style += (style ? ';' : '') + 'font-weight:600';
@@ -10633,7 +10635,7 @@ const RNP = (() => {
                 if (priceChanged) style += (style ? ';' : '') + 'color:var(--green, #16a34a);font-weight:800';
                 // Подсветка «хорошо / плохо»: только атрибуты, вид задаёт CSS по выбранному стилю (Настройки РНП → Подсветка таблицы).
                 let heatAttrs = '';
-                if (scaleFn && !isFuture) {
+                if (scaleFn && !isFuture && !financePending) {
                     const ht = _heatCellAttrs(scaleFn(col, val));
                     if (ht.attrs) {
                         heatAttrs = ht.attrs;
