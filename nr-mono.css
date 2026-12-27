@@ -4881,7 +4881,12 @@ html body #frp-ov .frp-go { display: flex; gap: 8px; margin-top: 16px; } html bo
 html body #frp-ov .frp-its { max-height: 150px; overflow-y: auto; } html body #frp-ov .frp-it { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 html body #frp-ov .frp-it span { flex: 1; min-width: 0; overflow-wrap: anywhere; } html body #frp-ov .frp-it button { width: 30px; height: 30px; color: var(--text-muted); font-size: 18px; }
 @media (max-width: 768px) {
-  html body #frp-host { --frp-l: 132px; height: auto; } html body #frp-host .frp-t .t { min-width: 80px; }
+  html body #frp-host { --frp-l: 112px; --frp-c: calc((100vw - 14px - 112px - 82px) / 3); height: auto; } html body #frp-host .frp-t .t { min-width: 82px; }
+  /* рядом с «ИТОГ» видны ровно три недели, без обрезанной колонки */
+  html body #frp-host .frp-t { font-size: 11px; } html body #frp-host .frp-t :is(th, td) { padding: 0 4px; } html body #frp-host .frp-t .l { padding-left: 8px; }
+  html body #frp-host .frp-t :is(td, thead tr + tr th):not(.l):not(.t):not([colspan]) { min-width: var(--frp-c); box-sizing: border-box; } html body #frp-host .frp-t thead tr + tr th:not(.l):not(.t) { font-size: 9px; letter-spacing: -.02em; padding: 0 2px 0 0; } html body #frp-host .frp-t .l { letter-spacing: -.025em; }
+  html body #frp-host .frp-t tr.e td.c { padding: 0; } html body #frp-host .frp-t tr.e td.c button { padding: 0 4px; }
+  html body #frp-host .frp-t tr.n td { font-size: 11px; letter-spacing: -.02em; }
   html body #frp-host .frp-box { flex: none; height: calc(100dvh - 330px); min-height: 380px; }
   html body #frp-host .frp-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html body #frp-host .frp-pills span { flex: none; }
   html body #frp-host .frp-sw button { padding: 0 11px; } html body #frp-host .frp-sw[data-g="per"] { order: 2; }
