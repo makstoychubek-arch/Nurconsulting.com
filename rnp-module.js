@@ -1365,9 +1365,11 @@ const RNP = (() => {
 
     // Налог, % от реализации (одна ставка на кабинет, хранится в настройках РНП в аккаунте; в финотчётах WB и Ozon налога нет).
     function _taxPct() { return _settings.taxOn === true ? Math.min(60, Math.max(0, Number(_settings.taxPct) || 0)) : 0; }
+    function _taxTell() { try { document.dispatchEvent(new CustomEvent('nr-tax', { detail: _taxPct() })); } catch (e) { /* дашборд перечитает сам */ } }
     async function setTaxOn(on) {
         _settings.taxOn = !!on;
         _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
+        _taxTell();
         try { await _saveSettings({ options: { taxOn: !!on } }); } catch (e) { console.warn('[RNP] налог:', e.message || e); }
         try { _renderActiveTable(); } catch (e) { /* таблица обновится при следующем открытии */ }
     }
@@ -1375,6 +1377,7 @@ const RNP = (() => {
         const n = Math.min(60, Math.max(0, parseFloat(String(v).replace(',', '.')) || 0));
         _settings.taxPct = n;
         _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
+        _taxTell();
         try { await _saveSettings({ options: { taxPct: n } }); } catch (e) { console.warn('[RNP] налог:', e.message || e); }
         try { _renderActiveTable(); } catch (e) { /* таблица обновится при следующем открытии */ }
     }
