@@ -329,7 +329,7 @@
     }
 
     function tableHtml(model) {
-        var cols = '<col class="pf-cb" style="width:204px"><col class="pf-cc" style="width:92px">';
+        var cols = '<col class="pf-cb" style="width:236px"><col class="pf-cc" style="width:92px">';
         model.weeks.forEach(function (wk, wi) {
             var c = '<col class="pf-w' + wi + '" style="width:';
             cols += c.replace('class="', 'class="pf-d1 ') + '49px">' + (c + '39px">').repeat(6) + (c + '52px">').repeat(6);
@@ -415,7 +415,7 @@
         var last = [].slice.call(sc.querySelectorAll('thead .pf-r1 .pf-w' + i)).pop();
         if (!last) return;
         var x = last.offsetLeft + last.offsetWidth - sc.clientWidth, cur = sc.querySelector('thead .pf-r1 .pf-w' + now);
-        var from = cur ? cur.offsetLeft - 296 : x;   // 296: закреплённые «Артикул» и «SKU»
+        var from = cur ? cur.offsetLeft - 328 : x;   // 328: закреплённые «Артикул» и «SKU»
         sc.scrollLeft = Math.max(0, Math.min(x, from));
     }
 
