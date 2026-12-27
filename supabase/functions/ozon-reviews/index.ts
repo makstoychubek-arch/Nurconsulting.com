@@ -6,7 +6,7 @@ import { isServiceAuthorized } from '../_shared/service-auth.ts';
 import { filterFeatureActive } from '../_shared/cabinet-features.ts';
 import { geminiChat } from '../_shared/gemini-fallback.ts';
 import { OZON_HOST, ozonCall, type FetchFn, type OzonCreds } from '../_shared/ozon-api.ts';
-import { clean, hasText, messages, noTextReply, pick, PREFIX, type LogRow, type OzonReview } from '../_shared/ozon-reviews.ts';
+import { clean, hasText, messages, pick, PREFIX, type LogRow, type OzonReview } from '../_shared/ozon-reviews.ts';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
             const { data: staff } = await admin.from('team_staff').select('email').eq('email', String(user.email || '').toLowerCase()).maybeSingle();
             if (cab?.user_id !== user.id && !staff) return json({ error: 'Нет доступа к кабинету' }, 403);
             if (!cab?.ozon_api_key) return json({ error: 'В кабинете не подключён Ozon' }, 400);
-            const list = await unanswered(cab), nm = await names(admin, cab.id, list);
+            const list = (await unanswered(cab)).filter(hasText), nm = await names(admin, cab.id, list);
             if (body.action === 'list') return json({ ok: true, reviews: list.map((r) => ({ ...r, product_name: nm.get(Number(r.sku)) || '' })) });
             const r = list.find((x) => x.id === String(body.id)), text = String(body.text || '').trim();
             if (!r) return json({ error: 'Отзыв уже отвечен или не найден' }, 404);
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
                 if (le) throw le; // без журнала не отвечаем: можно ответить дважды
                 const go = pick(list, (log || []) as LogRow[], Date.now(), LIMIT), nm = await names(admin, c.id, go), done: unknown[] = [];
                 for (const r of go) {
-                    const product = nm.get(Number(r.sku)) || '', a = hasText(r) ? await think(r, product) : { text: noTextReply(r), model: 'template' };
+                    const product = nm.get(Number(r.sku)) || '', a = await think(r, product);
                     if (!a) { done.push({ rating: r.rating, skipped: 'нет ответа модели' }); continue; }
                     const err = dry ? null : await save(admin, c, r, product, a.text, a.model);
                     done.push({ rating: r.rating, review: r.text, reply: a.text, model: a.model, error: err || undefined });

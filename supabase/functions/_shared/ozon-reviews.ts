@@ -12,25 +12,13 @@ export function pick(list: OzonReview[], log: LogRow[], now: number, limit: numb
     const by = new Map(log.map((r) => [r.feedback_id, r]));
     return list.filter((r) => {
         const at = Date.parse(r.published_at);
-        if (!r.id || !(at >= Date.parse(SINCE)) || Number(r.comments_amount) > 0 || r.status === 'PROCESSED') return false;
+        if (!r.id || !(at >= Date.parse(SINCE)) || Number(r.comments_amount) > 0 || r.status === 'PROCESSED' || !hasText(r)) return false;
         const old = by.get(PREFIX + r.id);
         return !old || (old.status === 'failed' && now - Date.parse(old.created_at) > 3600e3 && now - at < 3 * DAY);
     }).sort((a, b) => a.published_at < b.published_at ? -1 : 1).slice(0, limit);
 }
 
-const GOOD = [
-    'Здравствуйте! Спасибо за высокую оценку. Носите с удовольствием!',
-    'Здравствуйте! Благодарим за оценку, нам очень приятно. Будем рады видеть вас снова.',
-    'Здравствуйте! Спасибо, что выбрали нас и нашли минуту поставить оценку.',
-    'Здравствуйте! Спасибо за вашу оценку. Пусть вещь радует вас долго!',
-    'Здравствуйте! Благодарим за доверие и отличную оценку.',
-    'Здравствуйте! Рады, что покупка вам понравилась. Спасибо за оценку!',
-];
-/** Оценка без текста: готовый ответ, один и тот же отзыв всегда получает один и тот же вариант. */
-export function noTextReply(r: Pick<OzonReview, 'id' | 'rating'>): string {
-    if (r.rating >= 4) return GOOD[[...r.id].reduce((s, c) => s + c.charCodeAt(0), 0) % GOOD.length];
-    return 'Здравствуйте! Спасибо за оценку. Жаль, что покупка не порадовала. Напишите, пожалуйста, в чат с продавцом, что именно не подошло, мы постараемся помочь.';
-}
+/** Есть ли что комментировать: на оценку без текста Ozon ответ не принимает (400 cannot comment on empty review). */
 export const hasText = (r: Pick<OzonReview, 'text'>) => String(r.text || '').replace(/[^\p{L}\p{N}]/gu, '').length > 1;
 
 export function messages(r: OzonReview, product: string) {

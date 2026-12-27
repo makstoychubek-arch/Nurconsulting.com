@@ -59,7 +59,7 @@
         var f = S.feats && S.feats.filter(function (x) { return x.feature === 'reviews'; })[0], on = isOn(f), l = f && line(f), st = root.NrPhonePages && root.NrPhonePages.stats && root.NrPhonePages.stats();
         function n(v, t, k) { return '<button type="button" data-ag-rev="' + k + '"><b>' + (st ? v : sk('34px', 22)) + '</b><span>' + t + '</span></button>'; }
         return '<section class="ag-hero' + (f && !on ? ' off' : '') + '"><img src="/img/agents/akylai-' + (f && !on ? 'neutral' : 'smile') + '.svg" alt="" width="72" height="72"><div class="ag-ht"><h2>Автоответчик отзывов</h2><p>' +
-            (!f ? sk('220px') : on ? (l.k === 'bad' ? '<span class="bad">' + esc(l.t) + '</span>' : 'Отвечает на отзывы покупателей. ' + (f.last_run_at ? 'Последний ответ ' + when(f.last_run_at) + '.' : '')) : esc(l.t) + '. Новые отзывы остаются без ответа.') + '</p></div>' +
+            (!f ? sk('220px') : on ? (l.k === 'bad' ? '<span class="bad">' + esc(l.t) + '</span>' : 'Отвечает на отзывы ' + (root.NrMp && root.NrMp.avail && root.NrMp.avail().ozon ? 'Wildberries и Ozon. ' : 'Wildberries. ') + (f.last_run_at ? 'Последний ответ ' + when(f.last_run_at) + '.' : '')) : esc(l.t) + '. Новые отзывы остаются без ответа.') + '</p></div>' +
             '<div class="ag-hn">' + n(st && st.sent, 'отвечены', 'sent') + n(st && st.wait, 'ждут проверки', 'wait') + n(st && st.none, 'без ответа', 'none') + '</div>' +
             '<div class="ag-hc">' + (f ? pause('reviews', 'автоответчик') + sw('data-ag-f="reviews"', on, 'Автоответчик отзывов') : sk('46px', 28)) + '</div></section>';
     }
