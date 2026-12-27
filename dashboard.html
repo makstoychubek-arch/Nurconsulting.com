@@ -9611,6 +9611,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             showAdvertisingAdsView({ cabinetId: currentCabinetId || '' });
             return;
         }
+        if (/^tab-rnp-/.test(tab || '')) { nrOpenRnp('rnp'); return; } // отчёт, планы: назад в РНП, а не на дашборд
         showTab('dashboard');
         if (window.innerWidth <= 768) closeMobileMenu();
     }
