@@ -213,6 +213,12 @@
       return true;
     }
     if (s) ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(function (n) { root.addEventListener(n, function () { if (t0 > 0) { t0 = -1; hide(); } }, { passive: true, capture: true, once: false }); });
+    // Человек уже ушёл в другой раздел: каркас прежней страницы снимаем сразу, иначе он до 12 с закрывал новую
+    function pane0() { return doc.querySelector('.tab-content.active'); }
+    root.addEventListener('click', function () {
+      if (gone) return; var was = pane0();
+      setTimeout(function () { if (!gone && was && pane0() !== was) { t0 = -1; hide(); if (root.NrSplash) root.NrSplash.hide(); } }, 0);
+    }, true);
     return { el: el, hide: hide, exact: !!s };
   }
   var API = { save: save, load: load, theme: theme, mount: mount, html: html, pane: currentPane, kind: kindOf, PAGES: PAGES, KIND: KIND };

@@ -28,6 +28,7 @@ const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 864e5).toISOString().s
             await go('rnp', 'prices', '.rp-shelf .rp-it .rp-ph');
             const cut = await page.evaluate(() => { const s = document.querySelector('.rp-shelf'); return s.querySelector('.rp-ph').getBoundingClientRect().left - s.getBoundingClientRect().left; });
             assert.ok(cut >= 2, tag + 'рамка первого фото видна слева: ' + cut);
+            await go('analytics', 'abc', '.ab-r[data-nm]'); await page.click('#an2-mode [data-abv="table"]');
             await go('analytics', 'abc', '.an2-tr .an2-sc');
             const a = await page.evaluate(() => { const b = (q) => getComputedStyle(document.querySelector('.an2-tr ' + q)); return { sc: b('.an2-sc').backgroundColor, tot: b('.an2-r[data-sec] .an2-tot').backgroundColor, r: b('.an2-sc').borderTopLeftRadius }; });
             assert.ok(a.sc === a.tot && a.r === '8px', tag + 'ABC: плашки и «ИТОГ» одного тона, углы круглые: ' + JSON.stringify(a));

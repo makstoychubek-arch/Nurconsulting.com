@@ -13,7 +13,8 @@
   /* ───────── ОСНОВА ───────── */
   var OUT = 'cubic-bezier(.22,1,.36,1)';
   function run(el, frames, ms, ease, fill) { try { return el.animate(frames, { duration: ms, easing: ease || OUT, fill: fill || 'none' }); } catch (e) { return null; } }
-  function seen(el) { return !!(el && el.getClientRects().length); }
+  /** Видно ли на странице. checkVisibility не заставляет браузер пересчитывать раскладку (на таблице РНП это 40 мс на каждое нажатие). */
+  function seen(el) { return !!el && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0); }
   function solid(c) { return c && c !== 'transparent' && !/rgba\([^)]*,\s*0(\.0\d*)?\)$/.test(c); }
   /** Общий слой для «теней» анимаций: нулевого размера, кликов не ловит */
   function stage() {
@@ -101,7 +102,18 @@
 
   /* ───────── СПИСКИ И СТРОКИ: то, что открылось от нажатия, выходит из-под своей кнопки. Перерисовка данных это не трогает ───────── */
   var DROP = '.nrob-menu,.gs-menu,.nr-rail-pop,.tkb-pop,#ss-menu,.nh-pop,.rnp-note-pop,.nrt-pop,.ru-pop,.ru-gmenu,.rnp-gh-pop,.rnp-ctx-menu,.ads-hq-cols-pop,.ads-hq-when-pop,.ggx-dd,#date-picker,.cabinet-dropdown-menu,.adm-det,.mk-in,details>:not(summary)';
-  function drops() { return [].filter.call(doc.querySelectorAll(DROP), function (e) { return seen(e) && root.getComputedStyle(e).visibility !== 'hidden'; }); }
+  // Живые списки по имени класса: браузер помнит их сам, всю страницу на каждое нажатие не просматриваем
+  var LIVE = DROP.split(',').map(function (s) { return s[0] === '.' ? doc.getElementsByClassName(s.slice(1)) : s[0] === '#' ? { id: s.slice(1) } : { tag: doc.getElementsByTagName('details') }; });
+  function shown(e) { return seen(e) && root.getComputedStyle(e).visibility !== 'hidden'; }
+  function drops() {
+    var out = [];
+    LIVE.forEach(function (l) {
+      if (l.id) { var x = doc.getElementById(l.id); if (x && shown(x)) out.push(x); return; }
+      if (l.tag) { [].forEach.call(l.tag, function (d) { if (d.open) [].forEach.call(d.children, function (c) { if (c.tagName !== 'SUMMARY' && shown(c)) out.push(c); }); }); return; }
+      for (var i = 0; i < l.length; i++) if (shown(l[i])) out.push(l[i]);
+    });
+    return out;
+  }
   doc.addEventListener('click', function (e) {
     if (!e.isTrusted || calm.matches) return;
     var was = drops(), cnt = {}; was.forEach(function (x) { cnt[x.className] = (cnt[x.className] || 0) + 1; });

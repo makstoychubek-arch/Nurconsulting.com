@@ -43,7 +43,8 @@ const RNP = (() => {
     let _cabinetColsCacheVal = null;
 
     function _yieldMain() {
-        return new Promise(r => requestAnimationFrame(() => r()));
+        // в фоновой вкладке кадров нет: там продолжаем по таймеру, а не ждём возвращения человека
+        return new Promise(r => { if (document.hidden) setTimeout(r, 0); else requestAnimationFrame(() => r()); });
     }
     let _wbEnrichmentDegraded = false;
     let _activeNm = null;
@@ -2653,18 +2654,24 @@ const RNP = (() => {
         return _funnelImpliedOrders(day);
     }
 
-    function _withFunnelOrders(row) {
+    const _FUNNEL_OC = ['orderCount', 'ordersCount', 'orders', 'order_count', 'ordered', 'orderCnt'];
+    /** own: строка уже своя копия, правим её на месте. Без лишних копий: это тысячи строк на каждое нажатие в РНП. */
+    function _withFunnelOrders(row, own) {
         if (!row) return row;
         // Только день: на сумме недели Корзина×средняя Заказы% завышает итог.
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(row.date || ''))) return row;
         // Как в «Динамике продаж» WB: настоящий orderCount воронки (funnel_orders),
         // иначе запасной расчёт Корзина × Заказы%.
-        const funnel = _funnelDayOrders({ ...row, orderCount: row.funnel_orders ?? row.orderCount });
+        const oc = row.funnel_orders ?? row.orderCount;
+        let funnel = _funnelPickNum(oc == null ? row : { orderCount: oc }, _FUNNEL_OC);
+        if (funnel == null) funnel = oc == null ? _funnelImpliedOrders(row) : _funnelDayOrders({ ...row, orderCount: oc });
         // Сумма заказов тоже из воронки (orderSum), иначе средний чек считается от чужого количества.
         const fSum = Number(row.funnel_orders_sum);
-        const withSum = fSum > 0 ? { orders_sum: fSum } : {};
-        if (funnel != null) return { ...row, ...withSum, orders_count: funnel };
-        return fSum > 0 ? { ...row, ...withSum } : row;
+        if (funnel == null && !(fSum > 0)) return row;
+        const out = own ? row : { ...row };
+        if (fSum > 0) out.orders_sum = fSum;
+        if (funnel != null) out.orders_count = funnel;
+        return out;
     }
 
     function _sleep(ms) {
@@ -4583,7 +4590,7 @@ const RNP = (() => {
             return `<th class="rnp-th-date rnp-day-col rnp-byart-th${gStart}" onclick="RNP.pick(${a.nm_id})" title="${label}">
               ${_imgHtml(a, 'rnp-byart-img', 'c246x328')}<span class="rnp-byart-name">${label}</span></th>`;
         }).join('');
-        const sections = _byArtSections().map(sec => _renderSection(sec, cols, BYART_ART, -1)).join('');
+        const sections = _renderSectionsLazy(_byArtSections(), cols, BYART_ART, -1);
         return `<table class="${_sheetTableClass(' rnp-sheet-table--cabinet rnp-sheet-table--no-notes rnp-byart')}" style="${_sheetVarsStyle(cal)}">
           <thead>
             <tr><th class="rnp-th-metric"></th>${artTh}<th class="rnp-th-week rnp-th-total rnp-data-col rnp-byart-total-th">ИТОГ<small>за период</small></th></tr>
@@ -6224,6 +6231,9 @@ const RNP = (() => {
         } catch (e) { console.warn('[RNP] fbs split:', e.message); }
     }
 
+    // Поля, которые вливаются в строку артикула отдельными ответами (финотчёт, логистика, ФФ): дозагрузка строк их не стирает
+    const LATE_KEYS = ['acquiring_sum', 'compensation_sum', 'comm_base', 'comm_true', 'acceptance_sum', 'log_sale', 'log_cancel_to', 'log_cancel_from', 'log_return', 'log_other',
+        'ff_ship', 'fbs_ship_cost', 'fbs_ship_missing', 'orders_fbs', 'sales_fbs', 'ff_storage', 'fbs_storage_cost', 'pen_dims', 'pen_accept', 'pen_sub', 'pen_cancel', 'pen_pvz', 'pen_supply', 'pen_other'];
     const PEN_KEYS = ['pen_dims', 'pen_accept', 'pen_sub', 'pen_cancel', 'pen_pvz', 'pen_supply', 'pen_other'];
     // Функция базы со строками «артикул × день»: ответ обрезается на 1000 строк, поэтому читаем период кусками.
     // Раньше за 28 дней у кабинета с 50+ артикулами последние дни оставались без эквайринга, комиссии и разбивки логистики.
@@ -6259,7 +6269,6 @@ const RNP = (() => {
             const { data, error } = await _rpcAll('rnp_log_split_by_nm', args);
             if (error) throw error;
             if (cab0 !== _cab) return;
-            idSet.forEach(nm => allDates.forEach(d => { const row = _dataCache[nm] && _dataCache[nm][d]; if (row) { row.log_sale = 0; row.log_cancel_to = 0; row.log_cancel_from = 0; row.log_return = 0; row.log_other = 0; } }));
             try {
                 const { data: fz, error: fzErr } = await finP;
                 if (fzErr) throw fzErr;
@@ -6270,6 +6279,8 @@ const RNP = (() => {
                     if (row) { row.acquiring_sum = Number(r.acquiring) || 0; row.compensation_sum = Number(r.compensation) || 0; row.comm_base = Number(r.comm_base) || 0; row.comm_true = Number(r.comm_true) || 0; row.acceptance_sum = Number(r.acceptance) || 0; PEN_KEYS.forEach(k => { row[k] = Number(r[k]) || 0; }); }
                 });
             } catch (e) { console.warn('[RNP] rnp_fin_by_nm:', e.message || e); }
+            if (cab0 !== _cab) return;
+            idSet.forEach(nm => allDates.forEach(d => { const row = _dataCache[nm] && _dataCache[nm][d]; if (row) { row.log_sale = 0; row.log_cancel_to = 0; row.log_cancel_from = 0; row.log_return = 0; row.log_other = 0; } }));
             (data || []).forEach(r => {
                 const row = _dataCache[r.nm_id] && _dataCache[r.nm_id][String(r.d).split('T')[0]];
                 if (!row) return;
@@ -6306,8 +6317,11 @@ const RNP = (() => {
                     cartCount: Number(client.cartCount || r.cartCount || 0),
                     cartToOrderConversion: Number(client.cartToOrderConversion || r.cartToOrderConversion || 0),
                 });
+                const late = {};
+                LATE_KEYS.forEach((k) => { if (client[k] && !r[k]) late[k] = client[k]; });
                 _dataCache[r.nm_id][r.date] = {
                     ...r,
+                    ...late,
                     orders_count: funnelOrders != null ? funnelOrders : keep('orders_count'),
                     orders_sum: keep('orders_sum'),
                     // Продажи / реализация / к перечислению — только финотчёт.
@@ -6688,7 +6702,10 @@ const RNP = (() => {
         });
     }
 
-    async function _loadRnpData(opts) {
+    /** Пока данные приходят частями, «Общий» рисуется одним куском (иначе в середину расчёта попала бы половина финансов и мелькнула бы неполная сумма) */
+    let _loading = 0;
+    async function _loadRnpData(opts) { _loading++; try { return await _loadRnpDataImpl(opts); } finally { _loading--; } }
+    async function _loadRnpDataImpl(opts) {
         const snapReq = _loadRequestId();
         const snapCab = _cab;
         if (!_cab || !_db) return false;
@@ -7218,7 +7235,9 @@ const RNP = (() => {
     function _mergeDerivedMetrics(parts) {
         if (!parts.length) return null;
         const a = {};
-        DERIVED_SUM_KEYS.forEach(k => { a[k] = parts.reduce((s, d) => s + (Number(d[k]) || 0), 0); });
+        const nk = DERIVED_SUM_KEYS.length;
+        for (let i = 0; i < nk; i++) a[DERIVED_SUM_KEYS[i]] = 0;
+        for (const d of parts) for (let i = 0; i < nk; i++) { const k = DERIVED_SUM_KEYS[i], v = Number(d[k]); if (v) a[k] += v; }
         const rates = parts.map(d => Number(d.wb_rate || 0)).filter(r => r > 0.5 && r < 200);
         a.wb_rate = rates.length ? rates.reduce((s, r) => s + r, 0) / rates.length : 0;
         a.avg_check = a.orders_count > 0 ? a.orders_sum / a.orders_count : 0;
@@ -7290,7 +7309,33 @@ const RNP = (() => {
         d.comm_left = comp - used;
     }
 
+    // Одна отрисовка «Общего» просит один и тот же день несколько раз (столбец дня, «ИТОГ», верхняя полоса): считаем его один раз.
+    let _dayMemo = null;
     function _cabinetDayDerived(active, date) {
+        if (!_dayMemo) return _cabinetDayCalc(active, date);
+        if (_dayMemo.active !== active) _dayMemo = { active, map: new Map() };
+        if (!_dayMemo.map.has(date)) _dayMemo.map.set(date, _cabinetDayCalc(active, date));
+        return _dayMemo.map.get(date);
+    }
+    /** Дни «Общего» считаем порциями по 12 мс между кадрами: 188 артикулов × 34 дня одним куском держали экран 150 мс.
+     *  false: пока считали, начата более свежая отрисовка, эту бросаем. */
+    let _genSeq = 0;
+    async function _warmDays(active, cal, map, seq) {
+        const days = cal.mode === 'month' ? cal.months.flatMap(m => m.dates) : [...cal.weeks.flatMap(w => w.dates), ...cal.days.map(d => d.date)];
+        const mark = {}; let t = performance.now();
+        _colsMem.clear(); _cabinetColsCacheVal = mark;
+        for (let i = 0; i < days.length; i++) {
+            if (!map.has(days[i])) map.set(days[i], _cabinetDayCalc(active, days[i]));
+            if (performance.now() - t < 12) continue;
+            await _yieldMain();
+            if (seq !== _genSeq || _activeNm !== GENERAL_TAB) return false;
+            if (_loading) { map.clear(); return true; } // началась загрузка: считаем остаток сразу, одним куском
+            if (_cabinetColsCacheVal !== mark) { map.clear(); i = -1; _colsMem.clear(); _cabinetColsCacheVal = mark; } // пришли новые цифры: считаем заново
+            t = performance.now();
+        }
+        return true;
+    }
+    function _cabinetDayCalc(active, date) {
         const today = _wbTodayStr();
         const derive = (list) => list.map(a => {
             const raw = _dataCache[a.nm_id]?.[date] || (date > today ? null : {
@@ -7588,9 +7633,14 @@ const RNP = (() => {
         return _cabinetAggWeek(active, dates.length ? dates : cal.days.map(d => d.date)) || {};
     }
 
+    // «Общий», группы и выбранные артикулы, посчитанные за этот период: возврат к ним без пересчёта
+    const _colsMem = new Map();
+    const _colsKey = (active, cal) => `${_cab}:${cal.mode}:${cal.todayStr}:${active.length}:${_activeGroup || ''}`;
     function _buildCabinetCols(active, cal) {
-        const cacheKey = `${_cab}:${cal.mode}:${cal.todayStr}:${active.length}:${_activeGroup || ''}`;
-        if (_cabinetColsCacheKey === cacheKey && _cabinetColsCacheVal) return _cabinetColsCacheVal;
+        const cacheKey = _colsKey(active, cal);
+        if (!_cabinetColsCacheVal) _colsMem.clear(); // цифры обновились: прежние столбцы не годятся
+        const had = _colsMem.get(cacheKey);
+        if (had) return had;
 
         let result;
         if (cal.mode === 'month') {
@@ -7627,6 +7677,8 @@ const RNP = (() => {
 
         _cabinetColsCacheKey = cacheKey;
         _cabinetColsCacheVal = result;
+        if (_colsMem.size > 7) _colsMem.delete(_colsMem.keys().next().value);
+        _colsMem.set(cacheKey, result);
         return result;
     }
 
@@ -7709,7 +7761,7 @@ const RNP = (() => {
     // ─── DERIVED METRICS ──────────────────────────────────────────────────────
     function _derive(r, art) {
         if (!r) return null;
-        const d = _withFunnelOrders({ ...r });
+        const d = _withFunnelOrders({ ...r }, true);
         const cost = (art?.cost_price || 0); // already in soms
         const logisticsUnitSom = (art?.logistics_unit || 0);   // сом, baseline from settings
         const otherCostsUnitSom = _otherCostsUnit(art); // сом, from settings
@@ -8238,6 +8290,9 @@ const RNP = (() => {
     // Пока заказы и продажи уже пришли, а финансы, реклама и воронка ещё едут, их пустые ячейки это плашки с бликом, а не «0» и «—».
     const _RNP_CORE_KEYS = { orders_count: 1, sales_count: 1, orders_sum: 1, sales_sum: 1, spp_pct: 1, plan_fulfillment_pct: 1, price_disc: 1 };
     let _rnpLatePending = false;
+    // Деньги складываются из нескольких ответов (финотчёт, удержания, реклама, себестоимость). Пока пришла только часть, сумма неполная:
+    // «К выводу» и прибыль мелькали завышенными. До конца загрузки здесь плашка, даже если что-то уже посчиталось.
+    const _RNP_SUM_KEYS = { sales_net: 1, realization: 1, comm_after: 1, wb_commission: 1, comm_pct_real: 1, to_transfer: 1, to_transfer_unit: 1, delivery_sum: 1, other_disp: 1, tax_sum: 1, net_payout: 1, net_payout_unit: 1, log_per_unit: 1, profit: 1, profit_per_unit: 1, margin_pct: 1, roi_pct: 1, net_profit: 1 };
     function _rnpHasRealData(scope) {
         const cells = scope ? scope.querySelectorAll('.rnp-sheet-table td[data-rnp-metric]') : [];
         for (let i = 0; i < cells.length && i < 4000; i++) {
@@ -8971,6 +9026,9 @@ const RNP = (() => {
                 if (firstLoad && window._rnpBusyEnd) { lateDone = _endFirstBusy; window._rnpBusyLate = true; }
                 fullSettled = fullP.then(() => {}, () => {});
                 const latePaint = !hadTable;
+                // На экране уже стоят полные цифры этого же вида и периода: неполными их не заменяем, ждём остальное (не дольше 2,5 с)
+                const sb = document.getElementById('rnp-sheet-body');
+                const whole = hadTable && sb && (sb.getAttribute('data-rnp-cab') || '') === _cab && (sb.getAttribute('data-rnp-mp') || 'wb') === _mp() && sb.getAttribute('data-rnp-lock') === _sheetLockKey(_buildCalendar());
                 if (latePaint) _rnpLatePending = true;
                 const lateOff = () => { const was = _rnpLatePending; _rnpLatePending = false; return was; };
                 fullP.then((ok) => {
@@ -8980,6 +9038,7 @@ const RNP = (() => {
                     _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
                     _renderActiveTable();
                 }).catch((e) => { const was = lateOff(); console.warn('[RNP] догрузка итогов:', e.message || e); if (was) { try { _renderActiveTable(); } catch (e2) {} } });
+                if (whole) await Promise.race([fullSettled, new Promise((r) => setTimeout(r, 2500))]);
             } else if (first.e) { throw first.e; } else { loadOk = first.v; }
             if (_abandonStaleMain(renderId, snapReq, snapCab)) return;
             if (loadOk === false) {
@@ -9221,9 +9280,17 @@ const RNP = (() => {
         if (_activeNm === BYART_TAB) {
             _hydratePhotoCacheFromStorage();
             _hydratePhotoCacheFromArticles();
-            const nextInner = `
-          <div class="rnp-table-scroll rnp-byart-wrap" id="rnp-table-wrap">${_buildByArtTableHTML(active, cal)}</div>`;
+            _cancelLazyFill();
+            // Первая отрисовка: только видимые строки, остальные следом (188 артикулов × 55 строк держали экран 300 мс)
+            _lazyRowsOn = !(body.querySelector('.rnp-byart') && _sameArticleSheet(body)) || !!body.querySelector('tr.rnp-lazy-sec');
+            let nextInner;
+            try { nextInner = `
+          <div class="rnp-table-scroll rnp-byart-wrap" id="rnp-table-wrap">${_buildByArtTableHTML(active, cal)}</div>`; } finally { _lazyRowsOn = false; }
+            const lazyNow = _lazyPending;
+            await _yieldMain(); // расчёт и вставка в разных кадрах
+            if (_activeNm !== BYART_TAB) return;
             const painted = _paintSheetBody(body, nextInner, cal);
+            if (lazyNow && body.querySelector('tr.rnp-lazy-sec')) _startLazyFill(body); else _lazyPending = null;
             if (painted === 'replace') await _yieldMain();
             _markPaintedCab(body);
             _applyResolvedPhotos(body);
@@ -9238,12 +9305,17 @@ const RNP = (() => {
             _hydratePhotoCacheFromArticles();
             _metricRowSeq = 0;
             const gActive = _activeGroup ? active.filter(a => _inGroup(a, _activeGroup)) : active;
-            const nextInner = `
+            let nextInner;
+            const seq = ++_genSeq, days = new Map();
+            if (!_loading && gActive.length > 40 && !(_cabinetColsCacheVal && _colsMem.has(_colsKey(gActive, cal))) && !(await _warmDays(gActive, cal, days, seq))) return;
+            _dayMemo = { active: gActive, map: days };
+            if (cal.mode !== 'month') _buildCabinetCols(gActive, cal).forEach(c => { if (c.type === 'day') _dayMemo.map.set(c.date, c.data); });
+            try { nextInner = `
           ${_buildGeneralTopBar(gActive, cal)}
           <div class="rnp-table-scroll" id="rnp-table-wrap">
             ${_buildGeneralTableHTML(gActive, cal)}
           </div>
-          ${_selectionBarHTML()}`;
+          ${_selectionBarHTML()}`; } finally { _dayMemo = null; }
             const painted = _paintSheetBody(body, nextInner, cal);
             if (painted === 'replace') await _yieldMain();
             _updateTabHighlight();
@@ -10238,14 +10310,15 @@ const RNP = (() => {
         if (!_lazyRowsOn) return secs.map(s => _renderSection(s, cols, art, firstIdx)).join('');
         let used = 0;
         const total = secs.reduce((n, s) => n + (_collapsedSections.has(`${art.nm_id}:${s.id}`) ? 1 : _sectionRows(s, art).length + 1), 0);
-        if (total <= LAZY_ROW_BUDGET + 25) return secs.map(s => _renderSection(s, cols, art, firstIdx)).join('');
-        const pending = { nm: art.nm_id, fns: new Map() };
+        const budget = art === BYART_ART ? 8 : LAZY_ROW_BUDGET;
+        if (total <= budget + 25) return secs.map(s => _renderSection(s, cols, art, firstIdx)).join('');
+        const pending = { nm: art === BYART_ART ? BYART_TAB : art.nm_id, fns: new Map() };
         const out = secs.map(s => {
             const n = _sectionRows(s, art).length;
             if (!n) return '';
             const collapsed = _collapsedSections.has(`${art.nm_id}:${s.id}`);
             const rows = collapsed ? 1 : n + 1;
-            if (used < LAZY_ROW_BUDGET) { used += rows; return _renderSection(s, cols, art, firstIdx); }
+            if (used < budget) { used += rows; return _renderSection(s, cols, art, firstIdx); }
             pending.fns.set(s.id, () => _renderSection(s, cols, art, firstIdx));
             return `<tr class="rnp-lazy-sec" data-lazy-sec="${s.id}"><td colspan="${cols.length + 2}" style="height:${rows * LAZY_ROW_H}px;padding:0;border:0"></td></tr>`;
         }).join('');
@@ -10266,13 +10339,17 @@ const RNP = (() => {
         if (_lazyIo) { _lazyIo.disconnect(); _lazyIo = null; }
         if (!pending || !body) return;
         const alive = () => _lazyPending === pending && document.contains(body) && String(_activeNm) === String(pending.nm);
-        const finish = () => { if (_lazyPending === pending) _lazyPending = null; _renumberRnpRows(body); _saveRnpShell(); };
+        const finish = () => { if (_lazyPending === pending) _lazyPending = null; _renumberRnpRows(body); if (pending.nm !== BYART_TAB) _saveRnpShell(); };
         const stubs = () => [...body.querySelectorAll('tr.rnp-lazy-sec')];
         if ('IntersectionObserver' in window) {
             _lazyIo = new IntersectionObserver((es) => {
                 if (!alive()) return;
+                const vis = es.filter(e => e.isIntersecting && e.target.isConnected).map(e => e.target);
+                // «по артикулам» (сотни столбцов): по одному разделу за кадр, чтобы экран не замирал
+                const one = () => { if (!alive()) return; const st = vis.shift(); if (st && st.isConnected) _lazyFillOne(st, pending); if (!stubs().length) finish(); else if (vis.length) requestAnimationFrame(one); };
+                if (pending.nm === BYART_TAB) { one(); return; }
                 let did = false;
-                es.forEach(e => { if (e.isIntersecting && e.target.isConnected) { _lazyFillOne(e.target, pending); did = true; } });
+                vis.forEach(st => { _lazyFillOne(st, pending); did = true; });
                 if (did && !stubs().length) finish();
             }, { root: null, rootMargin: '700px 0px' });
             stubs().forEach(st => _lazyIo.observe(st));
@@ -10459,7 +10536,7 @@ const RNP = (() => {
                 const dedKind = (art.nm_id === -1 && (m.key === 'deduction_sum' || m.key === 'penalty_sum') && Number(val) > 0 && !isFuture)
                     ? (m.key === 'penalty_sum' ? 'penalty' : 'deduction') : '';
                 const dedDates = dedKind ? (col.dates && col.dates.length ? col.dates : [col.colKey]) : [];
-                const lateSk = _rnpLatePending && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && !(Number(val) > 0);
+                const lateSk = _rnpLatePending && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && (_RNP_SUM_KEYS[m.key] || !(Number(val) > 0));
                 const cellHtml = lateSk ? '<i class="nrs rnp-lsk" aria-hidden="true"></i>' : dedKind
                     ? `<span class="rnp-ded-link" title="Показать причину" onclick="RNP.openDeductions('${dedDates[0]}','${dedDates[dedDates.length - 1]}','${dedKind}')">${_fitNum(str ?? '')}</span>`
                     : _fitNum(str ?? '');
@@ -10857,15 +10934,19 @@ const RNP = (() => {
         return articles;
     }
 
+    function _planFactWeeks() {
+        const P = window.RnpPlanFact;
+        return _extRange ? P.weeksForRange(_extRange.from, _extRange.to) : P.weeksForMonth(_viewMonthKey());
+    }
+    /** Только дни показанных недель: в памяти лежит больше года, и копия всех строк держала экран сотни миллисекунд. */
     function _planFactDaily(articles) {
-        const daily = {};
+        const daily = {}, dates = _planFactWeeks().flatMap((w) => w.dates);
         (articles || []).forEach((a) => {
-            const map = _dataCache[a.nm_id] || {};
-            daily[a.nm_id] = {};
-            Object.keys(map).forEach((d) => {
-                const row = _withFunnelOrders(map[d]);
+            const map = _dataCache[a.nm_id] || {}, out = daily[a.nm_id] = {};
+            dates.forEach((d) => {
+                const row = map[d] && _withFunnelOrders(map[d]);
                 // Заказы дня — число из воронки WB, как в «Динамике продаж» и во вкладках РНП.
-                daily[a.nm_id][d] = row ? { ...row, fact_orders: row.orders_count } : row;
+                if (row) out[d] = { fact_orders: row.orders_count, orders_count: row.orders_count };
             });
         });
         return daily;
@@ -10945,8 +11026,7 @@ const RNP = (() => {
     // Рисует План/факт сразу из кэша, затем подтягивает недели выбранного месяца и дорисовывает без смены каркаса.
     async function _refreshPlanFactPage() {
         if (!window.RnpPlanFact) return;
-        const monthKey = _viewMonthKey();
-        const weeks = _extRange ? window.RnpPlanFact.weeksForRange(_extRange.from, _extRange.to) : window.RnpPlanFact.weeksForMonth(monthKey);
+        const weeks = _planFactWeeks();
         const from = weeks[0] && weeks[0].start;
         const to = weeks.length ? weeks[weeks.length - 1].end : '';
         _paintPlanFact(!!from && !!to && !_planFactHasCache(from, to));

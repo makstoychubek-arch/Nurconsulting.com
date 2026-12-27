@@ -43,6 +43,9 @@ const spans = [], nmCalls = []; void a2;
 
         const rowSum = (n) => page.evaluate((n) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => ((x.children[0] || {}).innerText || '').trim() === n); return r ? Number(r.querySelector('td:last-child').innerText.replace(/[^\d-]/g, '')) : null; }, n);
         for (let i = 0; i < 40 && !(await rowSum('Продажи − возврат')); i++) await page.waitForTimeout(200);
+        // неполная сумма не мелькает: дозагрузка воронки раньше стирала финотчёт у части строк
+        const seen = new Set(); for (let i = 0; i < 15; i++) { seen.add(await rowSum('Продажи − возврат')); await page.waitForTimeout(80); }
+        assert.strictEqual(seen.size, 1, 'сумма не меняется после появления: ' + [...seen]);
         const gross = await rowSum('Сумма Продаж'), net = await rowSum('Продажи − возврат');
         assert.ok(gross > 0 && net === gross / 50, 'продажи минус возвраты: ' + net + ' при продажах ' + gross); console.log('ok   РНП: «Продажи − возврат» по финотчёту (' + net + ')');
 

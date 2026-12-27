@@ -2,7 +2,7 @@
  *  Запуск: node e2e/nr-term.e2e.js (SHOT=папка: снимки) */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, ADMIN_EMAIL, CAB } = require('./harness.js');
-const iso = (n) => new Date(Date.now() + 6 * 3600e3 - n * 86400e3).toISOString().slice(0, 10), N = 70, days = Array.from({ length: N }, (_, i) => iso(N - i));
+const iso = (n) => new Date(Date.now() + 3 * 3600e3 - n * 86400e3).toISOString().slice(0, 10), N = 70, days = Array.from({ length: N }, (_, i) => iso(N - i));
 const wob = (i, a) => 1 + a * Math.sin(i * 1.7) + i / 90;
 const fin = days.map((d, i) => { const k = wob(i, 0.25) * 100000; return { cabinet_id: CAB, d, cost_wb: 0.3 * k, cost_oz: 0.35 * k, wb: { adv: i % 7 === 6 ? 0.7 * k : 0, tot: { realization: k, to_transfer: 0.72 * k, delivery: 0.12 * k, storage: 0.01 * k, penalty: 0, deduction: i % 7 === 6 ? 0.7 * k : 0, acceptance: 0, compensation: 0, additional: 0, ad_spend: 0.1 * k } }, oz: { realization: k, to_transfer: 0.78 * k, delivery_sum: 0.13 * k, storage_sum: 0, penalty_sum: 0, deduction_sum: 0.02 * k, ad_charged: 0.08 * k } }; });
 const ord = (nm, q) => days.map((d, i) => ({ nm_id: nm, order_date: d, orders_count: Math.round(q * wob(i, 0.2)), sales_count: 1 }));

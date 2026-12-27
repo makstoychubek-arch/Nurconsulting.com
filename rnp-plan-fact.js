@@ -539,15 +539,42 @@
     }
 
     var pageHost = null;
+    /** Лист по кускам: шапка, строки, хвост. Строки сравниваем текстом, чтобы менять только те, где цифры другие. */
+    function parts(html) {
+        var i = html.indexOf('<tbody>') + 7, j = html.lastIndexOf('</tbody>');
+        return i > 6 && j > i ? { a: html.slice(0, i), rows: html.slice(i, j).split(/(?=<tr[ >])/), z: html.slice(j) } : null;
+    }
+    /** Длинный лист: видимые строки сразу, остальные следующими кадрами (230 артикулов × 60 ячеек держали экран 380 мс). */
+    function draw(host, p, all) {
+        var n = all || p.rows.length < 90 || !root.requestAnimationFrame ? p.rows.length : 45;
+        host.innerHTML = p.a + p.rows.slice(0, n).join('') + p.z;
+        host.__pfp = p; p.n = n;
+        var body = host.querySelector('.pf-scroll tbody');
+        if (n < p.rows.length) root.requestAnimationFrame(function step() {
+            if (host.__pfp !== p || !body.isConnected) return;
+            body.insertAdjacentHTML('beforeend', p.rows.slice(p.n, p.n + 40).join('')); p.n += 40;
+            if (p.n < p.rows.length) root.requestAnimationFrame(step);
+        });
+    }
+    /** Тот же лист с новыми цифрами: меняем только изменившиеся строки. false: лист другой, рисуем заново. */
+    function patch(host, p) {
+        var o = host.__pfp, body = host.querySelector('.pf-scroll tbody'), i, t;
+        if (!o || !p || !body || o.phone !== p.phone || o.a !== p.a || o.z !== p.z || o.rows.length !== p.rows.length) return false;
+        for (i = 0; i < p.rows.length; i++) if (o.rows[i] !== p.rows[i]) { t = body.rows[i]; if (t) t.outerHTML = p.rows[i]; o.rows[i] = p.rows[i]; }
+        return true;
+    }
+
     function open(opts) {
         if (typeof document === 'undefined') return build(opts);
         var model = build(opts);
         if (opts && opts.host) {
             // страница: лист рисуется прямо во вкладке, без окна и подложки
             pageHost = opts.host;
-            var pg = pageHost.querySelector('.pf-scroll');
+            var pg = pageHost.querySelector('.pf-scroll'), html = shellHtml(model), cut = parts(html);
+            if (cut) cut.phone = isPhone();
+            if (pg && pg.clientWidth && patch(pageHost, cut)) return model; // тот же лист: меняем только строки с новыми цифрами
             var px = pg ? pg.scrollLeft : 0, py = pg ? pg.scrollTop : 0;
-            pageHost.innerHTML = shellHtml(model);
+            if (cut) draw(pageHost, cut, !!py); else pageHost.innerHTML = html;
             var pc = pageHost.querySelector('.pf-scroll');
             var shown = curMonth + '|' + isPhone(); // activeWeek уже запомнила период
             if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model)); }

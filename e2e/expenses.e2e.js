@@ -2,7 +2,7 @@
  *  F5 оставляет на месте. База без новых граф запись не теряет. RP_PHONE=1 телефон, SHOT=папка снимки. node e2e/expenses.e2e.js */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, ADMIN_EMAIL, CAB } = require('./harness.js');
-const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 864e5).toISOString().slice(0, 10), phone = !!process.env.RP_PHONE, K = 1000;
+const day = (n) => new Date(Date.now() + (n ? 3 : 6) * 3600e3 - n * 864e5).toISOString().slice(0, 10), phone = !!process.env.RP_PHONE, K = 1000;
 const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: ADMIN_EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'М' }],
     cabinets: [{ id: CAB, name: 'Т', wb_token_set: true, user_id: ADMIN_ID }],

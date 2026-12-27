@@ -582,7 +582,7 @@ html body .nr-crumbs.on { display: flex; }
 /* ПК: содержимое страниц стоит выше. Заголовок занимает до 64px (с хлебными крошками до 84px), раньше под ним оставалось 41px и 21px пустоты. */
 @media (min-width: 769px) {
   html body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; }
-  html body:has(.nr-crumbs.on) .main-rail .main-content:not(#nr-x) { padding-top: 82px !important; }
+  html.nr-f-crumb.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 82px !important; }
 }
 html body .nr-crumb { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--text-muted); cursor: pointer; transition: color .2s; }
 html body .nr-crumb:hover { color: var(--text-primary); text-decoration: underline; }
@@ -1899,7 +1899,7 @@ html body .ps-wtab.hide-per .ps-gh-per, html body .ps-wtab.hide-per .ps-g-per { 
 
 /* Переключатель площадки WB | Ozon | Вместе: в шапке рядом с датой, только на РНП и Дашборде, чёрно-белый */
 html body .nr-mp { display: none; align-items: center; height: 32px; box-sizing: border-box; padding: 2px; gap: 0; border: 1px solid var(--text-primary); border-radius: 999px; flex: none; }
-html body:has(#tab-rnp.active) .nr-mp, html body:has(#tab-dashboard.active) .nr-mp, html body:has(#tab-goods-groups.active) .nr-mp, html body:has(#tab-advertising.active) .nr-mp, html body:has(#tab-phone-fines.active) .nr-mp, html body:has(#tab-phone-reviews.active) .nr-mp { display: inline-flex; }
+html#nr-root[data-nr-tab="rnp"] body .nr-mp, html#nr-root[data-nr-tab="dashboard"] body .nr-mp, html#nr-root[data-nr-tab="goods-groups"] body .nr-mp, html#nr-root[data-nr-tab="advertising"] body .nr-mp, html#nr-root[data-nr-tab="phone-fines"] body .nr-mp, html#nr-root[data-nr-tab="phone-reviews"] body .nr-mp { display: inline-flex; }
 html body .nr-mp button { appearance: none; border: 0; background: transparent; color: var(--text-muted, #777); font: 800 10.5px/1 inherit; font-family: inherit; letter-spacing: .08em; text-transform: uppercase; height: 100%; padding: 0 11px; border-radius: 999px; cursor: pointer; transition: background .08s, color .08s; }
 html body .nr-mp button.on { background: var(--accent, #000); color: var(--on-accent, #fff); }
 @media (max-width: 768px) { html body .nr-mp button { padding: 0 9px; } }
@@ -2207,9 +2207,9 @@ html[data-mp="ozon"] body #tab-advertising > :not(#adv-view-ozon) { display: non
   html body header.glass.app-header .nr-mp.open .nr-mp-cur { display: none; }
   .nr-mp-dim { position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; pointer-events: none; transition: opacity .12s; }
   .nr-mp-dim.on { opacity: 1; pointer-events: auto; }
-  html body:has(.nr-mp.open) header.glass.app-header { z-index: 10070 !important; background: transparent !important; }
-  html body:has(.nr-mp.open) header.glass.app-header .app-header-main > *:not(.nr-mp) { opacity: .3; transition: opacity .12s; }
-  html body:has(.nr-mp.open) header.glass.app-header #header-date-chip-wrap { opacity: .3; }
+  html.nr-f-mp.nr-f-mp body header.glass.app-header { z-index: 10070 !important; background: transparent !important; }
+  html.nr-f-mp.nr-f-mp body header.glass.app-header .app-header-main > *:not(.nr-mp) { opacity: .3; transition: opacity .12s; }
+  html.nr-f-mp.nr-f-mp body header.glass.app-header #header-date-chip-wrap { opacity: .3; }
   html body .bottom-nav-btn .bn-lbl { font-size: 9px; letter-spacing: -.03em; overflow: visible; text-overflow: clip; }
   html body .bottom-nav-btn { padding-left: 0 !important; padding-right: 0 !important; }
 }
@@ -2228,7 +2228,7 @@ html[data-mp="ozon"] body #tab-advertising > :not(#adv-view-ozon) { display: non
 /* Телефон, РНП: таблица прокручивается внутри себя, поэтому нижний запас под меню кладём в её прокрутку, а не под всю страницу:
    рамка таблицы идёт до самого низа экрана, последние строки доезжают выше пилюли меню. */
 @media (max-width: 768px) {
-  html body:has(#tab-rnp.active) .main-rail .main-content:not(#nr-x) { padding-bottom: 0 !important; }
+  html#nr-root[data-nr-tab="rnp"] body .main-rail .main-content:not(#nr-x) { padding-bottom: 0 !important; }
   html body #tab-rnp .rnp-sheet-body { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box; }
 }
 
@@ -2708,7 +2708,7 @@ html body #tab-dashboard .pnl-grid.ff-row { min-height: 84px; }
    Верхняя полоса высотой с отступ страницы (62px, с цепочкой 82px) закрыта маской, шапка остаётся на своём месте поверх. */
 @media (min-width: 769px) {
   html body .main-rail .main-content:not(#nr-x) { --nr-pt: 62px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent calc(var(--nr-pt) - 6px), #000 var(--nr-pt)); mask-image: linear-gradient(to bottom, transparent 0, transparent calc(var(--nr-pt) - 6px), #000 var(--nr-pt)); }
-  html body:has(.nr-crumbs.on) .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { --nr-pt: 82px; }
+  html.nr-f-crumb.nr-f-crumb body .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { --nr-pt: 82px; }
 }
 
 /* ─── РНП: подсветка «хорошо / плохо» (Настройки РНП → Подсветка таблицы) ──────────────────────────────
@@ -2806,7 +2806,7 @@ html body .nr-mp button.is-na:hover { background: transparent; }
 /* Закреплённая шапка: маска прячет содержимое под шапкой вместе с фоном рамки, поэтому фон рамки возвращаем полосой за шапкой (цвет как у .main-content в каждой теме) */
 html { --nr-frame: rgba(255, 255, 255, .037); }
 html[data-theme="ios"] { --nr-frame: rgba(255, 255, 255, .92); }
-html:has(.main-content.rnp-compact) { --nr-frame: var(--surface-solid); }
+html[data-nr-tab][data-nr-tab^="rnp"] { --nr-frame: var(--surface-solid); }
 @media (min-width: 769px) {
   html body header.glass.app-header:not(#nr-x)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--nr-frame); border-radius: 18px 18px 0 0; pointer-events: none; }
 }
@@ -3199,7 +3199,7 @@ html body .rnp-sheet-table tbody tr.rnp-row-big td.rnp-day-col, html body .rnp-s
   }
   /* раскрытое меню лежит выше шапки страницы (шапка выше меню по слою), иначе заголовок перехватывает мышь и меню не нажать */
   html.nr-rail-min body .dashboard-app-shell { transition: z-index 0s linear .5s; }
-  html.nr-rail-min:not(.nr-rail-lock) body .dashboard-app-shell:has(.sidebar-app:hover) { z-index: 10080; transition-delay: 0s; }
+  html.nr-rail-min.nr-f-railh.nr-f-railh:not(.nr-rail-lock) body .dashboard-app-shell { z-index: 10080; transition-delay: 0s; }
   /* Порядок движения (чтобы ничего не обрезалось на лету): при сворачивании сперва быстро гаснут подписи, потом сужается меню;
      при раскрытии меню сперва растёт, потом проявляются подписи. */
   html body .sidebar-rail :is(.rail-btn-lbl, .rail-user > .min-w-0, .rail-btn .nav-beta-badge) { transition: opacity .22s ease .16s, transform .38s cubic-bezier(.32,.72,0,1) .06s; }
@@ -3399,7 +3399,7 @@ html body .gs-wrap table.gs-ct td.gs-pos, html body .gs-wrap table.gs-ct td.gs-n
 
 /* Подвал сайта (ссылки, соцсети, язык) только на «Дашборде» (владелец, 1 декабря 2026) */
 html body .main-content > #nr-foot { display: none !important; }
-html body .main-content:has(> #tab-dashboard.active) > #nr-foot { display: grid !important; }
+html#nr-root[data-nr-tab="dashboard"] body .main-content > #nr-foot { display: grid !important; }
 /* старый .gs-sheet из rnp-extra.css ограничивал высоту (100vh - 230px): листам раздач нужна вся высота блока */
 html body .gs-wrap .gs-sheet { max-height: none; }
 
@@ -3529,7 +3529,7 @@ html body .nrob.nrob-loading .nrob-sub.nrob-sk * { color: transparent !important
 html body .nrob.nrob-loading .nrob-chart { display: none; }
 @media (min-width: 769px) {
   html body .nrob .nrob-chart { aspect-ratio: 900 / 230; }
-  html:not([data-nr-early]) body:has(#tab-dashboard.active) #header-date-chip-wrap { display: none !important; }
+  html#nr-root[data-nr-tab="dashboard"]:not([data-nr-early]) body #header-date-chip-wrap { display: none !important; }
 }
 @media (max-width: 768px) {
   html body .nrob { padding: 14px 14px 12px; border-radius: 26px; }
@@ -3582,9 +3582,9 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
 /* Телефон, дашборд: общий календарь блока «Заказы и выкупы» есть внутри блока, поэтому верхний календарь и переключатель WB / Ozon скрыты;
    при смене периода старый график остаётся на месте приглушённым, без размытия (владелец, 2 декабря 2026). */
 @media (max-width: 768px) {
-  html body:has(#tab-dashboard.active) header.glass.app-header #header-date-chip-wrap,
-  html body:has(#tab-dashboard.active) header.glass.app-header .app-header-main > .nr-mp,
-  html body:has(#tab-dashboard.active) .main-content > .nr-mp { display: none !important; }
+  html#nr-root[data-nr-tab="dashboard"] body header.glass.app-header #header-date-chip-wrap,
+  html#nr-root[data-nr-tab="dashboard"] body header.glass.app-header .app-header-main > .nr-mp,
+  html#nr-root[data-nr-tab="dashboard"] body .main-content > .nr-mp { display: none !important; }
 }
 html body .nrob .nrob-chart, html body .nrob .nrob-sumhost { transition: opacity .2s ease; }
 html body .nrob.nrob-stale .nrob-chart, html body .nrob.nrob-stale .nrob-sumhost { opacity: .45; }
@@ -3599,7 +3599,7 @@ html body .nrob.nrob-stale .nrob-chart, html body .nrob.nrob-stale .nrob-sumhost
   html body header.glass.app-header #cabinet-picker-label[data-short] { font-size: 0 !important; }
   html body header.glass.app-header #cabinet-picker-label[data-short]::first-letter { font-size: 0 !important; }
   html body header.glass.app-header #cabinet-picker-label[data-short]::after { content: attr(data-short); font-size: 17px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--text-primary); }
-  html body:has(#tab-dashboard.active) header.glass.app-header .header-page-title { display: none !important; }
+  html#nr-root[data-nr-tab="dashboard"] body header.glass.app-header .header-page-title { display: none !important; }
 }
 
 /* ===== Дашборд телефона: ряд кнопок под графиком, «Баланс» WB+Ozon, окна баланса и остатков (владелец, 3 декабря 2026, макет «Телефон: весь дашборд») ===== */
@@ -4927,7 +4927,7 @@ html body #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr > td.rnp-
    название в одну строку без цепочки «Раздел › Подраздел» (шапка 66px), панель вкладок сразу под ней, по бокам 24px. */
 @media (min-width: 769px) {
   html body .nr-crumbs.on, html.nr-f-crumb body .nr-crumbs { display: none !important; }
-  html body .main-rail .main-content:not(#nr-x), html body:has(.nr-crumbs.on) .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; --nr-pt: 62px; }
+  html body .main-rail .main-content:not(#nr-x), html.nr-f-crumb.nr-f-crumb body .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; --nr-pt: 62px; }
   html body .main-rail .main-content:not(#nr-x) > .tab-content:not(#tab-dashboard):not([id^="tab-rnp"]) { padding-left: 7px !important; padding-right: 7px !important; }
 }
 
@@ -4943,8 +4943,8 @@ html body #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr > td.rnp-
 
 /* Все страницы кроме дашборда: тот же фон основного блока, что у РНП (владелец, 21 декабря 2026, «цвет как в РНП, у остальных просто чёрная»). */
 @media (min-width: 769px) {
-  html body:not(:has(#tab-dashboard.active)) .main-rail .main-content:not(#nr-x) { background: var(--surface-solid) !important; }
-  html:not(:has(#tab-dashboard.active)) { --nr-frame: var(--surface-solid); }
+  html#nr-root:not([data-nr-tab="dashboard"]) body .main-rail .main-content:not(#nr-x) { background: var(--surface-solid) !important; }
+  html#nr-root:not([data-nr-tab="dashboard"]) { --nr-frame: var(--surface-solid); }
 }
 
 /* Панели вкладок страниц: только значки, ширина не меняется при выборе (владелец, 21 декабря 2026: «без надписей, название и так сверху»).
@@ -5338,7 +5338,7 @@ html:not(.nr-fr) body .nrp-fr { display: none; }
 html body #frp-host { --frp-l: 200px; display: flex; flex-direction: column; gap: 10px; height: calc((100dvh - 118px) / var(--nr-zoom, 1)); min-height: 360px; color: var(--text-primary); }
 html body #frp-host button { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 html body #frp-host .frp-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 38px; }
-@media (min-width: 769px) { html body #frp-host { margin-top: -50px; } html body #frp-host .frp-top { padding-left: 194px; pointer-events: none; } html body #frp-host .frp-top > * { pointer-events: auto; } }
+@media (min-width: 769px) { html body #frp-host { margin-top: -50px; pointer-events: none; } html body #frp-host > :not(.frp-top), html body #frp-host .frp-top > * { pointer-events: auto; } html body #frp-host .frp-top { padding-left: 194px; } }
 html body .frp-t tr.s .l { overflow: visible; z-index: 2; }
 html body #frp-host .frp-sw { display: flex; height: 38px; padding: 2px; border: 1px solid var(--border); border-radius: 19px; box-sizing: border-box; }
 html body #frp-host .frp-sw button { padding: 0 13px; border-radius: 17px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
@@ -5497,7 +5497,7 @@ html body .xp-t .x { width: 40px; text-align: right; } html body #gg-view-exp .x
 html body #gg-view-exp .xp-t .x .ask { font-size: 12px; font-weight: 700; color: var(--red); }
 html body .xp-t .z td { height: 120px; text-align: center; color: var(--text-secondary); } html body #gg-view-exp .z button { color: var(--text-primary); font-weight: 700; text-decoration: underline; }
 html body #gg-view-exp .xp-w { display: inline-block; width: 56px; height: 10px; border-radius: 5px; vertical-align: middle; animation: none !important; }
-@media (min-width: 769px) { html body #gg-view-exp:not([hidden]) { margin-top: -50px; } html body #gg-view-exp .xp-top { padding-left: 194px; pointer-events: none; } html body #gg-view-exp .xp-top > * { pointer-events: auto; } }
+@media (min-width: 769px) { html body #gg-view-exp:not([hidden]) { margin-top: -50px; pointer-events: none; } html body #gg-view-exp > :not(.xp-top), html body #gg-view-exp .xp-top > * { pointer-events: auto; } html body #gg-view-exp .xp-top { padding-left: 194px; } }
 @media (max-width: 768px) {
   html body #gg-view-exp:not([hidden]) { position: relative; height: auto; min-height: 0; }
   html body #gg-view-exp .xp-add { position: absolute; right: 0; top: -48px; }
@@ -5714,4 +5714,71 @@ html body .tm-tv { position: absolute; right: 18px; bottom: 6px; font-size: 10px
   html body .tm-top { flex-wrap: wrap; height: 88px; gap: 0; padding: 2px 12px 6px; } html body .tm-top strong { display: none; } html body .tm-leg { flex: 1 0 100%; height: 36px; } html body #tm-mode { width: 100%; } html body .tm #tm-mode button { flex: 1; min-height: 34px; }
   html body .tm .tm-per button { min-height: 36px; } html body .tm .tm-rows button { height: 36px; } html body .tm-rows { min-height: 330px; } html body .tm-gl { grid-auto-columns: 196px; }
   html body :is(.tm-ro, .tm-p) { left: 14px; } html body .tm-ro { right: 78px; } html body .tm-ro > span:nth-child(n+4) { display: none; } html body .tm-sk { inset: 90px 80px 30px 14px; gap: 3px; }
+}
+
+/* ABC, «Обзор» (nr-abc.js, 27 декабря 2026): доли классов серые (--mono-*), зелёный и красный только у плюса и минуса */
+html body .an2-top .an2-mode.an2-mode { flex: none; margin-left: auto; min-width: 0; width: max-content; } html body .an2-top .an2-mode .an2-b.an2-b { width: auto; min-width: 0; padding: 0 14px !important; white-space: nowrap; } html body .an2-mode[hidden], html body .ab[hidden], html body .an2-sheet[hidden] { display: none !important; }
+html body .an2-mode + .an2-per { margin-left: 0; }
+html body .ab { position: relative; padding: 10px 0 24px; min-width: 0; --ka: var(--mono-1); --kb: var(--mono-2); --kc: var(--mono-4); --hair: color-mix(in srgb, var(--text-primary) 14%, transparent); }
+html body .ab :is(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+html body .ab .kA { background: var(--ka); color: var(--on-accent, #fff); } html body .ab .kB { background: var(--kb); color: #fff; } html body .ab .kC { background: var(--kc); color: #0b0b0c; }
+html[data-theme="neon"] body .ab .kB { color: #0b0b0c; } html[data-theme="neon"] body .ab .kC { color: #f2f1ec; }
+html body .ab .ab-up { color: var(--green); } html body .ab .ab-dn { color: var(--red); } html body .ab .ab-mu { color: var(--text-secondary); font-weight: 500; }
+html body .ab-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+html body .ab-c { border: 1px solid var(--text-primary); border-radius: 26px; padding: 16px 18px; height: 262px; display: flex; flex-direction: column; min-width: 0; }
+html body .ab-c header { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; } html body .ab-c header b { font-size: 15px; font-weight: 800; line-height: 1.15; }
+html body .ab-c header span { font-size: 12px; line-height: 1.2; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .ab-bar { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; height: 34px; font-size: 13px; }
+html body .ab-bar > div { display: flex; gap: 2px; height: 26px; min-width: 0; } html body .ab-bar em { font-style: normal; font-size: 12px; color: var(--text-secondary); align-self: center; }
+html body .ab-bar i[class^="k"] { flex: 1 1 0; min-width: 3px; border-radius: 4px; padding-left: 8px; font: 700 12px/26px inherit; font-style: normal; font-size: 12px; font-weight: 700; line-height: 26px; overflow: hidden; }
+html body .ab-leg { display: flex; gap: 6px; margin-top: auto; } html body .ab-leg button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 999px; font-size: 13px; }
+html body .ab-leg button i { width: 10px; height: 10px; border-radius: 3px; } html body .ab-leg button b { font-weight: 800; } html body .ab-leg button span { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+html body .ab-plot { position: relative; flex: 1; min-height: 0; border-radius: 4px; outline-offset: 4px; touch-action: pan-y; } html body .ab-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+html body .ab-plot path { fill: none; vector-effect: non-scaling-stroke; } html body .ab-plot .g { stroke: var(--hair); stroke-width: 1; } html body .ab-plot .z { stroke: var(--hair); stroke-width: 1; }
+html body .ab-plot .f { fill: color-mix(in srgb, var(--text-primary) 9%, transparent); } html body .ab-plot .l { stroke: var(--text-primary); stroke-width: 2; stroke-linejoin: round; } html body .ab-plot .r { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
+html body .ab-plot em { position: absolute; top: 20%; font-style: normal; font-size: 12px; font-weight: 700; color: var(--text-secondary); padding: 4px 0 0 8px; }
+html body .ab-x { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text-primary); pointer-events: none; } html body .ab-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface-solid, var(--bg)); pointer-events: none; }
+html body .ab-ax { display: flex; height: 20px; align-items: flex-end; font-size: 12px; font-weight: 800; } html body .ab-ax span { flex: 1 1 0; text-align: center; min-width: 0; }
+html body .ab-m { display: grid; grid-template-columns: 20px repeat(4, minmax(0, 1fr)); gap: 4px; grid-template-rows: 26px repeat(3, minmax(0, 1fr)); flex: 1; min-height: 0; }
+html body .ab-m .h { font-size: 11px; line-height: 1.1; color: var(--text-secondary); text-align: center; align-self: center; } html body .ab-m .h b { color: var(--text-primary); margin-right: 4px; } html body .ab-m .v { align-self: center; font-size: 13px; }
+html body .ab-m button { border-radius: 10px; background: color-mix(in srgb, var(--text-primary) var(--p), transparent); display: flex; align-items: baseline; justify-content: center; align-content: center; flex-wrap: wrap; gap: 0 6px; min-width: 0; }
+html body .ab-m button b { font-size: 16px; font-weight: 800; } html body .ab-m button span { font-size: 11px; } html body .ab-m button.inv { color: var(--on-accent, #fff); } html body .ab-m button:disabled { cursor: default; box-shadow: inset 0 0 0 1px var(--hair); }
+html body .ab [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface-solid, var(--bg)), 0 0 0 4px var(--text-primary); } html body .ab :is(button, .ab-r, .ab-plot, i):focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+html body .ab-acts { display: flex; gap: 8px; margin: 14px 0 0; padding: 4px; margin-left: -4px; flex-wrap: wrap; min-height: 46px; }
+html body .ab-acts button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 999px; font-size: 13px; white-space: nowrap; }
+html body .ab-acts button b { font-weight: 700; } html body .ab-acts button i { font-style: normal; font-weight: 800; } html body .ab-acts button span { color: var(--text-secondary); font-variant-numeric: tabular-nums; } html body .ab-acts button span.ab-dn { color: var(--red); }
+html body .ab-acts button[aria-pressed="true"] { background: var(--text-primary); color: var(--on-accent, #fff); border-color: transparent; box-shadow: none; } html body .ab-acts button[aria-pressed="true"] span { color: inherit; }
+html body .ab-lh { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 6px; min-height: 26px; font-size: 13px; } html body .ab-lh b { font-size: 15px; font-weight: 800; } html body .ab-lh span { color: var(--text-secondary); } html body .ab-lh button { text-decoration: underline; text-underline-offset: 3px; }
+html body .ab-r { display: grid; grid-template-columns: minmax(210px, 2.2fr) 84px minmax(110px, 1.2fr) 92px 72px 70px 70px minmax(92px, 1fr) 74px 82px minmax(92px, 1fr) 104px; align-items: center; column-gap: 10px; height: 50px; padding: 0 10px; font-size: 13px; font-variant-numeric: tabular-nums; border-radius: 12px; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 50px; }
+html body .ab-r > * { min-width: 0; text-align: right; } html body .ab-r > :is(.nm, .cl, .ac) { text-align: left; } html body .ab-r + .ab-r:not(.ab-h) { box-shadow: 0 -1px 0 var(--hair); }
+html body .ab-r .nm { display: flex; align-items: center; gap: 10px; } html body .ab-r .nm div { min-width: 0; } html body .ab-r .nm :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } html body .ab-r .nm b { font-weight: 700; } html body .ab-r small { display: block; font-size: 11px; color: var(--text-secondary); }
+html body .ab :is(.ab-r img, .ab-noph) { flex: none; width: 30px; height: 40px; object-fit: cover; border-radius: 6px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+html body .ab-r .cl { display: flex; align-items: center; gap: 6px; font-weight: 700; } html body .ab-l { width: 22px; height: 22px; border-radius: 6px; font: 800 12px/22px inherit; font-style: normal; font-size: 12px; font-weight: 800; line-height: 22px; text-align: center; } html body .ab-r em { font-style: normal; font-size: 11px; font-weight: 800; }
+html body .ab-r .rv b { display: block; font-weight: 800; } html body .ab-w { display: block; height: 4px; margin-top: 4px; border-radius: 4px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); } html body .ab-w u { display: block; height: 4px; border-radius: 4px; background: var(--text-primary); margin-left: auto; }
+html body .ab-r .pr { font-weight: 800; } html body .ab-r .ac { font-weight: 700; padding-left: 8px; }
+html body .ab-r.ab-h { height: 32px; position: sticky; top: 0; z-index: 3; cursor: default; background: var(--surface-solid, var(--bg)); border-radius: 0; box-shadow: 0 1px 0 var(--text-primary); content-visibility: visible; } html body .ab-h button { font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; height: 32px; } html body .ab-h button[aria-sort] { color: var(--text-primary); font-weight: 800; }
+@media (hover: hover) { html body .ab-list .ab-r[data-nm]:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); } html body .ab :is(.ab-acts, .ab-leg) button:not([aria-pressed="true"]):hover { border-color: var(--text-primary); } }
+/* Шапка списка закреплена под шапкой страницы: своя прокрутка у вкладки в обзоре не нужна */
+@media (min-width: 769px) { html body #tab-analytics.is-map { overflow: clip; } html body .ab-r.ab-h { top: 66px; } }
+html body .ab-r.open { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+html body .ab-det { columns: 4 240px; column-gap: 28px; padding: 14px 12px 18px; } html body .ab-det dl { break-inside: avoid; margin: 0 0 16px; } html body .ab-det dt { font-size: 13px; font-weight: 800; padding-bottom: 5px; border-bottom: 1px solid var(--text-primary); margin-bottom: 3px; }
+html body .ab-det dd { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 3px 0; font-size: 13px; } html body .ab-det dd span { color: var(--text-secondary); } html body .ab-det dd b { font-weight: 700; font-variant-numeric: tabular-nums; } html body .ab-det dd b span { color: inherit; }
+html body .ab-more { display: block; margin: 12px auto 0; height: 38px; padding: 0 18px !important; border: 1px solid var(--text-primary) !important; border-radius: 999px; font-size: 13px !important; font-weight: 700 !important; } html body .ab-no { padding: 26px 0; text-align: center; color: var(--text-secondary); font-size: 13px; }
+html body .ab-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; max-width: 240px; padding: 9px 12px; border-radius: 12px; background: var(--text-primary); color: var(--on-accent, #fff); font-size: 12px; line-height: 1.35; } html body .ab-tip :is(b, span) { display: block; } html body .ab-tip b { overflow-wrap: anywhere; } html body .ab-tip:has(img) { min-height: 66px; width: 240px; } html body .ab-tip img { float: left; width: 36px; height: 48px; object-fit: cover; border-radius: 6px; margin-right: 10px; }
+@media (max-width: 1180px) { html body .ab-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 768px) {
+  
+  html body .ab { padding: 10px 0 90px; } html body .ab-c { height: 266px; padding: 14px; border-radius: 22px; }
+  html body .ab-acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -12px; padding-right: 16px; } html body .ab-acts button { flex: none; height: 40px; } html body .ab-leg button { height: 36px; }
+  html body .ab-r.ab-h { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; height: 40px; padding: 0 2px; position: static; } html body .ab-h button { height: 40px; flex: none; font-size: 13px; }
+  html body .ab-r:not(.ab-h) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; height: auto; min-height: 74px; padding: 9px 4px; row-gap: 2px; column-gap: 12px; contain-intrinsic-size: auto 74px; }
+  html body .ab-r:not(.ab-h) > :is(.dl, .od, .bu, .dr, .mg, .dy, .fr, .ac) { display: none; } html body .ab-r:not(.ab-h) .nm { grid-area: 1 / 1 / 3 / 2; } html body .ab-r:not(.ab-h) .rv { grid-area: 1 / 2; } html body .ab-r:not(.ab-h) .rv i { display: none; } html body .ab-r:not(.ab-h) .pr { grid-area: 2 / 2; font-size: 12px; }
+  html body .ab-r:not(.ab-h) { position: relative; } html body .ab-r:not(.ab-h) .cl { position: absolute; left: 44px; bottom: 9px; } html body .ab-r:not(.ab-h) .nm small { visibility: hidden; height: 24px; } html body .ab-r:not(.ab-h) .ac { display: block; position: absolute; left: 118px; bottom: 11px; font-size: 12px; color: var(--text-secondary); padding: 0; }
+  html body .ab-det { columns: 1; padding: 8px 6px 14px; }
+}
+
+/* Телефон: полоса выбора кабинета растянута на всю шапку и накрывала колокольчик. Сама полоса нажатия пропускает, кнопка кабинета живая. */
+@media (max-width: 768px) {
+  html body #cabinet-picker-wrap { pointer-events: none; }
+  html body #cabinet-picker-wrap > * { pointer-events: auto; }
 }

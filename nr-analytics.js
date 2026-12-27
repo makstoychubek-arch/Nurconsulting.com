@@ -57,7 +57,7 @@
 
     function frame(s) {
         if (s.id === 'price') return frameT(s);
-        if (s.id === 'abc') return frameAbc(s);
+        if (s.id === 'abc') return (root.NrAbc ? '<div class="ab"' + (VIEW === 'map' ? '' : ' hidden') + '>' + root.NrAbc.skeleton() + '</div>' : '') + frameAbc(s).replace('<div class="an2-sheet">', '<div class="an2-sheet"' + (VIEW === 'map' && root.NrAbc ? ' hidden' : '') + '>');
         var n = s.cols.length;
         var o = '<p class="an2-hint">' + s.hint + '</p>';
         o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
@@ -102,9 +102,11 @@
         x.comm = Math.max(0, x.real - x.acq - (x.tt - x.comp)); x.tax = x.taxPct / 100 * x.real;
         x.costSum = net * x.cost; x.otherSum = net * x.other;
         x.payout = x.tt - x.dl - x.st - x.pn - x.ad - x.tax; x.profit = x.payout - x.costSum - x.otherSum;
+        // Себестоимость не внесена: прибыль была бы завышена, поэтому её не показываем и в итог не берём
+        x.noCost = !(x.cost > 0); if (x.noCost) x.profit = 0; x.ttc = x.noCost ? 0 : x.tt; x.scc = x.noCost ? 0 : x.sc;
         return x;
     }
-    var SUMS = ['revenue', 'orders', 'os', 'sc', 'rc', 'cc', 'cl', 'bk', 'tt', 'real', 'acq', 'comp', 'dl', 'st', 'pn', 'ad', 'adv', 'adc', 'ado', 'stock', 'prevRev', 'prevOrd', 'comm', 'tax', 'costSum', 'otherSum', 'payout', 'profit', 'frozen'];
+    var SUMS = ['revenue', 'orders', 'os', 'sc', 'rc', 'cc', 'cl', 'bk', 'tt', 'real', 'acq', 'comp', 'dl', 'st', 'pn', 'ad', 'adv', 'adc', 'ado', 'stock', 'prevRev', 'prevOrd', 'comm', 'tax', 'costSum', 'otherSum', 'payout', 'profit', 'frozen', 'ttc', 'scc'];
     /** Итог по набору артикулов: складываем слагаемые, проценты считаются из сумм, а не усредняются. */
     function total(list) { var t = { ext: list.some(function (x) { return x.ext; }) }; SUMS.forEach(function (k) { t[k] = list.reduce(function (a, x) { return a + n0(x[k]); }, 0); }); return t; }
 
@@ -114,21 +116,27 @@
             var x = { nm: r.nm_id, label: r.label, fam: r.fam || '', photo: r.photo_url || '', revenue: n0(r.revenue), orders: n0(r.orders), ext: !!r.ext };
             if (x.ext) { ['os', 'sc', 'rc', 'cc', 'cl', 'bk', 'tt', 'real', 'acq', 'comp', 'dl', 'st', 'pn', 'ad', 'adv', 'adc', 'ado', 'stock', 'prevRev', 'prevOrd', 'cost', 'other', 'taxPct'].forEach(function (k) { x[k] = n0(r[k]); }); x.frozen = x.stock * x.cost; x.xyz = xyz(r.w); money(x); }
             return x;
-        }).filter(function (x) { return x.revenue > 0; });
-        var byProfit = list.filter(function (x) { return x.ext; }).sort(function (a, b) { return b.profit - a.profit; }); classes(byProfit, function (x) { return x.profit; }, 'pcls');
+        });
+        var dead = list.filter(function (x) { return !(x.revenue > 0) && x.ext && x.stock > 0; }).sort(function (a, b) { return b.frozen - a.frozen || b.stock - a.stock; });
+        dead.forEach(function (x) { x.dead = 1; x.cls = '−'; x.actS = 'Без продаж'; x.act = 'Остаток есть, выкупов за 28 дней нет'; });
+        // Класс прошлых 28 дней: видно, кто поднялся и кто упал
+        classes(list.filter(function (x) { return x.ext && x.prevRev > 0; }).sort(function (a, b) { return b.prevRev - a.prevRev; }), function (x) { return x.prevRev; }, 'prevCls');
+        list = list.filter(function (x) { return x.revenue > 0; });
+        var byProfit = list.filter(function (x) { return x.ext && !x.noCost; }).sort(function (a, b) { return b.profit - a.profit; }); classes(byProfit, function (x) { return x.profit; }, 'pcls');
         list.sort(function (a, b) { return b.revenue - a.revenue; });
         var tot = classes(list, function (x) { return x.revenue; }, 'cls'), acc = 0, cnt = { A: 0, B: 0, C: 0 }, shareA = 0;
         list.forEach(function (x) {
             acc += x.revenue; x.share = x.revenue / tot * 100; x.acc = acc / tot * 100;
             x.days = x.ext ? div(x.stock, x.orders / 28) : null;
             var a = x.cls === 'A' ? ['Беречь', 'Беречь: запас и реклама'] : x.cls === 'B' ? ['Развить', 'Развивать'] : ['Проверить', 'Проверить: вывод или распродажа'];
-            if (x.ext && x.cost > 0 && x.profit < 0) a = ['Убыток', 'Продаётся в минус: цена, реклама или себестоимость'];
+            if (x.noCost) a = ['Нет себеса', 'Внесите себестоимость в «Товары → Юнит», тогда посчитается прибыль'];
+            else if (x.ext && x.profit < 0) a = ['Убыток', 'Продаётся в минус: цена, реклама или себестоимость'];
             else if (x.cls !== 'C' && x.days != null && x.days < 14) a = ['Пополнить', 'Остатка меньше чем на 14 дней'];
             else if (x.cls === 'C' && x.days != null && x.days > 90) a = ['Распродать', 'Остатка больше чем на 90 дней'];
             x.actS = a[0]; x.act = a[1];
             cnt[x.cls]++; if (x.cls === 'A') shareA += x.share;
         });
-        return { list: list, A: cnt.A, B: cnt.B, C: cnt.C, shareA: tot > 0 ? shareA : null };
+        return { list: list, dead: dead, A: cnt.A, B: cnt.B, C: cnt.C, shareA: tot > 0 ? shareA : null };
     }
 
     /** Строки по дням (WB), карточки, остатки и реклама → по одной записи на артикул. from это первый день текущих 28, раньше него прошлый период. */
@@ -149,7 +157,8 @@
             arr(d.apps).forEach(function (ap) { if (ap) nms = nms.concat(arr(ap.nm), arr(ap.nms), arr(ap.nmIds)); });
             nms.forEach(function (m) { var x = m && by[m.nmId != null ? m.nmId : m.nm_id]; if (x) { x.ad += n0(m.sum) || n0(m.spend); x.adv += n0(m.views); x.adc += n0(m.clicks); x.ado += n0(m.orders); } });
         });
-        (src.stocks || []).forEach(function (s0) { var x = by[s0.nm_id]; if (x) x.stock += n0(s0.quantity); });
+        // Товар с остатком, но без единой строки по дням, тоже показываем: в нём лежат деньги
+        (src.stocks || []).forEach(function (s0) { var x = by[s0.nm_id], q = n0(s0.quantity); if (!x && q > 0 && art[s0.nm_id]) { x = by[s0.nm_id] = { w: [0, 0, 0, 0, 0, 0, 0, 0] }; SUMS.forEach(function (k) { x[k] = 0; }); } if (x) x.stock += q; });
         return Object.keys(by).map(function (nm) {
             var x = by[nm], a = art[nm] || {}; x.nm_id = Number(nm); x.ext = 1; x.label = a.name || a.card_title || nm; x.photo_url = a.photo_url || ''; x.fam = root.NrSeasons && a.nm_id ? root.NrSeasons._famOf(a) : '';
             x.cost = n0(a.cost_price); x.other = a.other_costs_unit != null && a.other_costs_unit !== '' ? n0(a.other_costs_unit) : n0(a.other_costs); x.taxPct = n0(src.taxPct);
@@ -164,20 +173,21 @@
         var sg = function (g, p) { return function (x) { var v = x.ext ? g(x) : null; if (v == null) return '—'; return '<span style="color:' + (v > 0 ? 'var(--green,#16a34a)' : v < 0 ? 'var(--red,#dc2626)' : 'inherit') + '">' + (p === 'delta' && v > 0 ? '+' : '') + (p ? pct(v) : fmtN(v)) + '</span>'; }; };
         var gr = function (a, b) { return function (x) { return x[b] > 0 ? (x[a] - x[b]) / x[b] * 100 : null; }; };
         var letter = function (c, bad) { return c ? '<span class="an2-num' + (c === 'A' ? ' an2-cA' : bad.indexOf(c) >= 0 ? ' an2-cC' : '') + '">' + c + '</span>' : '—'; };
-        var r = function (name, f, at) { return { name: name, f: f, at: at !== false }; };
+        var r = function (name, f, at, ok) { return { name: name, f: f, at: at !== false, ok: ok }; };
+        var pr = function (g) { return function (x) { return x.noCost ? null : g(x); }; }, many = function (k, n) { return function (x) { return n0(x[k]) >= n; }; };
         return [
             { title: 'Класс', rows: [r('Класс по выручке', function (x) { return letter(x.cls, 'C'); }, false), r('Класс по прибыли', function (x) { return letter(x.pcls, 'C−'); }, false),
                 r('Ровность спроса', function (x) { return x.xyz ? '<span title="Разброс заказов по неделям ' + Math.round(x.xyz.cv) + '%">' + x.xyz.cls + '</span>' : '—'; }, false),
                 r('Что делать', function (x) { return '<span title="' + esc(x.act) + '">' + x.actS + '</span>'; }, false)] },
             { title: 'Выручка', rows: [r('Выручка', function (x) { return fmtN(x.revenue); }), r('К прошлым 28 дн.', sg(gr('revenue', 'prevRev'), 'delta')), r('Доля %', function (x) { return pct(x.share); }), r('Накоплено %', function (x) { return pct(x.acc); }, false)] },
             { title: 'Заказы и выкупы', rows: [r('Заказов', function (x) { return fmtN(x.orders); }), r('К прошлым 28 дн.', sg(gr('orders', 'prevOrd'), 'delta')), r('Заказов в день', D(function (x) { return x.orders / 28; })), r('Сумма заказов', N(function (x) { return x.os; })),
-                r('Выкуплено', N(function (x) { return x.sc; })), r('Выкуп %', P(function (x) { return div(x.sc, x.orders, 100); })), r('Отказов', N(function (x) { return x.cc; })), r('Возвратов', N(function (x) { return x.rc; })), r('Возврат %', P(function (x) { return div(x.rc, x.sc + x.rc, 100); })), r('Средний чек', N(function (x) { return div(x.revenue, x.sc); }))] },
-            { title: 'Воронка', rows: [r('Переходы', N(function (x) { return x.cl; })), r('Корзины', N(function (x) { return x.bk; })), r('В корзину %', P(function (x) { return div(x.bk, x.cl, 100); })), r('Из корзины в заказ %', P(function (x) { return div(x.orders, x.bk, 100); })), r('Переход в заказ %', P(function (x) { return div(x.orders, x.cl, 100); }))] },
-            { title: 'Реклама', rows: [r('Расход', N(function (x) { return x.ad; })), r('ДРР %', P(function (x) { return div(x.ad, x.os, 100); })), r('ДРР от выручки %', P(function (x) { return div(x.ad, x.revenue, 100); })), r('Показы', N(function (x) { return x.adv; })), r('CTR %', P(function (x) { return div(x.adc, x.adv, 100); })),
-                r('Цена клика', D(function (x) { return div(x.ad, x.adc); })), r('Заказов с рекламы', N(function (x) { return x.ado; })), r('Цена заказа', D(function (x) { return div(x.ad, x.ado); }))] },
+                r('Выкуплено', N(function (x) { return x.sc; })), r('Выкуп %', P(function (x) { return div(x.sc, x.orders, 100); }), true, many('orders', 10)), r('Отказов', N(function (x) { return x.cc; })), r('Возвратов', N(function (x) { return x.rc; })), r('Возврат %', P(function (x) { return div(x.rc, x.sc + x.rc, 100); }), true, many('sc', 10)), r('Средний чек', N(function (x) { return div(x.revenue, x.sc); }))] },
+            { title: 'Воронка', rows: [r('Переходы', N(function (x) { return x.cl; })), r('Корзины', N(function (x) { return x.bk; })), r('В корзину %', P(function (x) { return div(x.bk, x.cl, 100); }), true, many('cl', 100)), r('Из корзины в заказ %', P(function (x) { return div(x.orders, x.bk, 100); }), true, many('bk', 20)), r('Переход в заказ %', P(function (x) { return div(x.orders, x.cl, 100); }), true, many('cl', 100))] },
+            { title: 'Реклама', rows: [r('Расход', N(function (x) { return x.ad; })), r('ДРР %', P(function (x) { return div(x.ad, x.os, 100); })), r('ДРР от выручки %', P(function (x) { return div(x.ad, x.revenue, 100); })), r('Показы', N(function (x) { return x.adv; })), r('CTR %', P(function (x) { return div(x.adc, x.adv, 100); }), true, many('adv', 500)),
+                r('Цена клика', D(function (x) { return div(x.ad, x.adc); }), true, many('adc', 10)), r('Заказов с рекламы', N(function (x) { return x.ado; })), r('Цена заказа', D(function (x) { return div(x.ad, x.ado); }), true, many('ado', 3))] },
             { title: 'Деньги', rows: [r('Реализация', N(function (x) { return x.real; })), r('Комиссия и эквайринг', N(function (x) { return x.comm; })), r('Логистика', N(function (x) { return x.dl; })), r('Логистика на 1 шт', N(function (x) { return div(x.dl, x.sc); })), r('Хранение', N(function (x) { return x.st; })), r('Штрафы и удержания', N(function (x) { return x.pn; })),
-                r('Налог', N(function (x) { return x.tax; })), r('К выводу', sg(function (x) { return x.payout; })), r('Себестоимость', N(function (x) { return x.costSum + x.otherSum; })), r('Прибыль', sg(function (x) { return x.profit; })), r('Прибыль на 1 шт', sg(function (x) { return div(x.profit, x.sc); })),
-                r('Маржа %', sg(function (x) { return div(x.profit, x.tt, 100); }, 'pct')), r('Окупаемость %', sg(function (x) { return div(x.profit, x.costSum, 100); }, 'pct'))] },
+                r('Налог', N(function (x) { return x.tax; })), r('К выводу', sg(function (x) { return x.payout; })), r('Себестоимость', N(function (x) { return x.costSum + x.otherSum; })), r('Прибыль', sg(pr(function (x) { return x.profit; }))), r('Прибыль на 1 шт', sg(pr(function (x) { return div(x.profit, x.scc); }))),
+                r('Маржа %', sg(pr(function (x) { return div(x.profit, x.ttc, 100); }), 'pct')), r('Окупаемость %', sg(pr(function (x) { return div(x.profit, x.costSum, 100); }), 'pct'))] },
             { title: 'Запас', rows: [r('Остаток', N(function (x) { return x.stock; })), r('Хватит на дней', N(function (x) { return div(x.stock, x.orders / 28); })), r('Деньги в остатке', N(function (x) { return x.frozen; }))] }
         ];
     }
@@ -214,7 +224,34 @@
 
 
     /* ===== выбор артикулов, группы, итог (как в РНП) ===== */
-    var SEL = {}, DATA = {}, ACTIVE = 'abc', SHUT = {};
+    var SEL = {}, DATA = {}, ACTIVE = 'abc', SHUT = {}, ABC = null, VIEW = 'map';
+    try { if (root.localStorage.getItem('nr_abc_view') === 'table') VIEW = 'table'; } catch (e) { /* обзор */ }
+    /** ABC: «Обзор» (nr-abc.js) и «Таблица» со всеми строками. Рисуем только открытый вид: таблица это тысячи клеток. */
+    function paintAbc() {
+        var pane = doc.getElementById('an-abc'); if (!pane) return;
+        var map = VIEW === 'map' && !!root.NrAbc && !(ABC && !ABC.list.length && !ABC.dead.length), a = pane.querySelector('.ab'), b = pane.querySelector('.an2-sheet');
+        if (a) a.hidden = !map; if (b) b.hidden = map;
+        mapCls();
+        if (!ABC) return;
+        if (!map) { paintTable(pane, 'abc', ABC.list, abcSections(), 'Продаж за 28 дней нет.'); return; }
+        var had = DATA.abc; DATA.abc = { L: ABC.list, rows: had && had.L === ABC.list ? had.rows : [] }; SEL.abc = SEL.abc || {};
+        applySel('abc');
+    }
+    /** В обзоре прокручивается вся страница, в таблице только сама таблица */
+    function mapCls() { var t = doc.getElementById('tab-analytics'); if (t) t.classList.toggle('is-map', ACTIVE === 'abc' && VIEW === 'map' && !!root.NrAbc); }
+    function paintMap() {
+        var el = doc.querySelector('#an-abc .ab'); if (!el || !ABC) return;
+        var sel = SEL.abc || {}, any = Object.keys(sel).some(function (k) { return sel[k]; });
+        root.NrAbc.paint(el, { list: any ? ABC.list.filter(function (x, i) { return sel[i]; }) : ABC.list, dead: any ? [] : ABC.dead, sections: abcSections() });
+    }
+    function setView(v) {
+        VIEW = v; try { root.localStorage.setItem('nr_abc_view', v); } catch (e) { /* без памяти */ }
+        modeBar(); paintAbc();
+    }
+    function modeBar() {
+        var el = doc.getElementById('an2-mode'); if (!el) return; el.hidden = ACTIVE !== 'abc' || !root.NrAbc;
+        Array.prototype.forEach.call(el.children, function (b) { var on = b.getAttribute('data-abv') === VIEW; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    }
     try { SHUT = JSON.parse(root.localStorage.getItem('nr_an_shut') || '{}') || {}; } catch (e) { SHUT = {}; }
     function grpOf(L) {
         // модель как в «Сезонах» (fam), иначе первое слово названия без учёта регистра и подчёркиваний
@@ -243,6 +280,7 @@
     }
     function applySel(id) {
         var pane = doc.getElementById('an-' + id), d = DATA[id]; if (!pane || !d) return;
+        if (id === 'abc' && VIEW === 'map' && root.NrAbc && (d.L.length || (ABC && ABC.dead.length))) { paintMap(); renderStrip(); return; }
         var sel = SEL[id] || {}, any = Object.keys(sel).some(function (k) { return sel[k]; });
         var vis = d.L.map(function (x, i) { return !any || !!sel[i]; }), nv = vis.filter(Boolean).length;
         var t = pane.querySelector('.an2-t'); if (!t) return;
@@ -291,7 +329,7 @@
             var shut = !!SHUT[id + si];
             o += '<div class="an2-r an2-sc' + (shut ? ' shut' : '') + '" data-s="' + id + si + '"><span>' + (shut ? '▸ ' : '▾ ') + esc(s.title) + '</span></div>';
             s.rows.forEach(function (m) {
-                var txt = L.map(function (x) { return m.f(x); }), hb = heatRow(m.name, txt);
+                var txt = L.map(function (x) { return m.f(x); }), hb = heatRow(m.name, m.ok ? txt.map(function (v, i) { return m.ok(L[i]) ? v : ''; }) : txt);
                 o += '<div class="an2-r"' + (shut ? ' hidden' : '') + ' data-sec="' + id + si + '"><span class="an2-lb">' + m.name + '</span>' + L.map(function (x, xi) {
                     var v = m.num ? m.num(x) : null;
                     var ft = txt[xi]; return '<span' + (hb[xi] ? ' data-hc style="background:' + hb[xi] + '"' : '') + (v != null ? ' data-v="' + v + '"' : '') + (String(ft).replace(/<[^>]*>/g, '').length >= 9 ? ' class="an2-sm"' : '') + '>' + ft + '</span>';
@@ -334,7 +372,7 @@
         abc: { every: 600000, fetch: abcFetch, paint: function (pane, rows) {
             var c = abcCalc(rows);
             setKpi(pane, [fmtN(c.A), fmtN(c.B), fmtN(c.C), pct(c.shareA)]);
-            paintTable(pane, 'abc', c.list, abcSections(), 'Продаж за 28 дней нет.');
+            ABC = c; paintAbc();
         } },
         price: { rpc: 'analytics_prices', args: { p_days: 90 }, paint: function (pane, rows) {
             var c = pricesCalc(rows);
@@ -389,7 +427,8 @@
     }
     /** Не загрузилось: готовые цифры остаются, а вместо вечных плашек говорим об этом и даём повторить. */
     function failed(pane, id) {
-        var sheet = pane.querySelector('.an2-sheet'), t = pane.querySelector('.an2-t'); if (!sheet || !t || sheet.getAttribute('data-live')) return;
+        var sheet = pane.querySelector('.an2-sheet'), t = pane.querySelector('.an2-t'); if (!sheet || !t || sheet.getAttribute('data-live') || (id === 'abc' && ABC)) return;
+        var map = pane.querySelector('.ab'); if (map) map.hidden = true; sheet.hidden = false;
         t.innerHTML = '<div class="an2-empty">Не удалось загрузить. <button type="button" class="an2-retry">Повторить</button></div>';
         t.querySelector('.an2-retry').addEventListener('click', function () {
             pane.innerHTML = frame(SECTIONS.filter(function (x) { return x.id === id; })[0]); loadSec(id, true);
@@ -399,7 +438,7 @@
         o = o || {}; if (!o.cabinetId) return;
         mount();
         if (ST.cab !== o.cabinetId) {
-            ST.cab = o.cabinetId; ST.at = {};
+            ST.cab = o.cabinetId; ST.at = {}; ABC = null; delete DATA.abc; delete SEL.abc;
             Object.keys(LIVE).forEach(function (id) {
                 var pane = doc.getElementById('an-' + id); if (!pane) return;
                 pane.innerHTML = frame(SECTIONS.filter(function (x) { return x.id === id; })[0]);
@@ -420,7 +459,7 @@
             SECTIONS.map(function (s, i) {
                 return '<button type="button" class="an2-b' + (i === 0 ? ' on' : '') + '" role="tab" aria-selected="' + (i === 0) + '" data-an="' + s.id + '" title="' + s.title + '">' +
                     '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[s.id] + '</svg><span>' + s.title + '</span></button>';
-            }).join('') + '</div><div class="an2-strip" id="an2-strip"></div><span class="an2-per" id="an2-per"></span></div>' +
+            }).join('') + '</div><div class="an2-strip" id="an2-strip"></div><div class="an2-pill an2-mode" id="an2-mode" role="group" aria-label="Вид ABC"><button type="button" class="an2-b" data-abv="map">Обзор</button><button type="button" class="an2-b" data-abv="table">Таблица</button></div><span class="an2-per" id="an2-per"></span></div>' +
             SECTIONS.map(function (s, i) { return '<div class="an2-pane" id="an-' + s.id + '"' + (i ? ' hidden' : '') + '>' + frame(s) + '</div>'; }).join('') + '</div>';
         host.querySelector('#an2-tabs').addEventListener('click', function (e) {
             var b = e.target.closest('[data-an]'); if (!b) return;
@@ -428,8 +467,10 @@
                 var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false');
                 var pane = doc.getElementById('an-' + x.getAttribute('data-an')); if (pane) pane.hidden = !on;
             });
-            ACTIVE = b.getAttribute('data-an'); renderStrip();
+            ACTIVE = b.getAttribute('data-an'); modeBar(); mapCls(); renderStrip();
         });
+        host.querySelector('#an2-mode').addEventListener('click', function (e) { var b = e.target.closest('[data-abv]'); if (b && b.getAttribute('data-abv') !== VIEW) setView(b.getAttribute('data-abv')); });
+        modeBar(); mapCls();
         host.addEventListener('click', function (e) {
             var sc = e.target.closest('.an2-sc');
             if (sc) { var k = sc.getAttribute('data-s'), shut = sc.classList.toggle('shut'); SHUT[k] = shut; try { root.localStorage.setItem('nr_an_shut', JSON.stringify(SHUT)); } catch (err) { /* без памяти */ } sc.firstChild.textContent = sc.firstChild.textContent.replace(/^[▾▸]/, shut ? '▸' : '▾'); Array.prototype.forEach.call(host.querySelectorAll('.an2-r[data-sec="' + k + '"]'), function (r) { r.hidden = shut; }); return; }
