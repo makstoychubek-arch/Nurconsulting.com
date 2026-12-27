@@ -533,6 +533,17 @@
     }
 
     var pageHost = null;
+    /** Длинный лист: видимые строки сразу, остальные следующими кадрами (230 артикулов × 60 ячеек держали экран 380 мс). */
+    function later(sc) {
+        var rows = [].slice.call(sc.querySelectorAll('tbody > tr'), 45), i;
+        if (rows.length < 30 || !root.requestAnimationFrame) return;
+        for (i = 0; i < rows.length; i++) rows[i].hidden = true;
+        root.requestAnimationFrame(function step() {
+            rows.splice(0, 40).forEach(function (r) { r.hidden = false; });
+            if (rows.length) root.requestAnimationFrame(step);
+        });
+    }
+
     function open(opts) {
         if (typeof document === 'undefined') return build(opts);
         var model = build(opts);
@@ -549,6 +560,7 @@
             if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model)); }
             else if (pc && (px || py)) { pc.scrollLeft = px; pc.scrollTop = py; }
             bindAxisLock(pc);
+            if (pc && !px && !py) later(pc);
             return model;
         }
         var overlay = ensureOverlay();

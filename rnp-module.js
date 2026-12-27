@@ -7604,9 +7604,13 @@ const RNP = (() => {
         return _cabinetAggWeek(active, dates.length ? dates : cal.days.map(d => d.date)) || {};
     }
 
+    // «Общий», группы и выбранные артикулы, посчитанные за этот период: возврат к ним без пересчёта
+    const _colsMem = new Map();
     function _buildCabinetCols(active, cal) {
         const cacheKey = `${_cab}:${cal.mode}:${cal.todayStr}:${active.length}:${_activeGroup || ''}`;
-        if (_cabinetColsCacheKey === cacheKey && _cabinetColsCacheVal) return _cabinetColsCacheVal;
+        if (!_cabinetColsCacheVal) _colsMem.clear(); // цифры обновились: прежние столбцы не годятся
+        const had = _colsMem.get(cacheKey);
+        if (had) return had;
 
         let result;
         if (cal.mode === 'month') {
@@ -7643,6 +7647,8 @@ const RNP = (() => {
 
         _cabinetColsCacheKey = cacheKey;
         _cabinetColsCacheVal = result;
+        if (_colsMem.size > 7) _colsMem.delete(_colsMem.keys().next().value);
+        _colsMem.set(cacheKey, result);
         return result;
     }
 
@@ -9244,6 +9250,8 @@ const RNP = (() => {
             try { nextInner = `
           <div class="rnp-table-scroll rnp-byart-wrap" id="rnp-table-wrap">${_buildByArtTableHTML(active, cal)}</div>`; } finally { _lazyRowsOn = false; }
             const lazyNow = _lazyPending;
+            await _yieldMain(); // расчёт и вставка в разных кадрах
+            if (_activeNm !== BYART_TAB) return;
             const painted = _paintSheetBody(body, nextInner, cal);
             if (lazyNow && body.querySelector('tr.rnp-lazy-sec')) _startLazyFill(body); else _lazyPending = null;
             if (painted === 'replace') await _yieldMain();
@@ -9262,6 +9270,7 @@ const RNP = (() => {
             const gActive = _activeGroup ? active.filter(a => _inGroup(a, _activeGroup)) : active;
             let nextInner;
             _dayMemo = { active: gActive, map: new Map() };
+            if (cal.mode !== 'month') _buildCabinetCols(gActive, cal).forEach(c => { if (c.type === 'day') _dayMemo.map.set(c.date, c.data); });
             try { nextInner = `
           ${_buildGeneralTopBar(gActive, cal)}
           <div class="rnp-table-scroll" id="rnp-table-wrap">
@@ -10262,7 +10271,7 @@ const RNP = (() => {
         if (!_lazyRowsOn) return secs.map(s => _renderSection(s, cols, art, firstIdx)).join('');
         let used = 0;
         const total = secs.reduce((n, s) => n + (_collapsedSections.has(`${art.nm_id}:${s.id}`) ? 1 : _sectionRows(s, art).length + 1), 0);
-        const budget = art === BYART_ART ? 24 : LAZY_ROW_BUDGET;
+        const budget = art === BYART_ART ? 18 : LAZY_ROW_BUDGET;
         if (total <= budget + 25) return secs.map(s => _renderSection(s, cols, art, firstIdx)).join('');
         const pending = { nm: art === BYART_ART ? BYART_TAB : art.nm_id, fns: new Map() };
         const out = secs.map(s => {
@@ -10296,8 +10305,12 @@ const RNP = (() => {
         if ('IntersectionObserver' in window) {
             _lazyIo = new IntersectionObserver((es) => {
                 if (!alive()) return;
+                const vis = es.filter(e => e.isIntersecting && e.target.isConnected).map(e => e.target);
+                // «по артикулам» (сотни столбцов): по одному разделу за кадр, чтобы экран не замирал
+                const one = () => { if (!alive()) return; const st = vis.shift(); if (st && st.isConnected) _lazyFillOne(st, pending); if (!stubs().length) finish(); else if (vis.length) requestAnimationFrame(one); };
+                if (pending.nm === BYART_TAB) { one(); return; }
                 let did = false;
-                es.forEach(e => { if (e.isIntersecting && e.target.isConnected) { _lazyFillOne(e.target, pending); did = true; } });
+                vis.forEach(st => { _lazyFillOne(st, pending); did = true; });
                 if (did && !stubs().length) finish();
             }, { root: null, rootMargin: '700px 0px' });
             stubs().forEach(st => _lazyIo.observe(st));

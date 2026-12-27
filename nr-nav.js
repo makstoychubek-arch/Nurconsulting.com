@@ -162,10 +162,21 @@
         }
     }
 
+    /** Поиск внутри блока по его id: таблица РНП это десятки тысяч элементов, всю страницу на каждый пункт меню не перебираем */
+    function q1(sel) {
+        var list = String(sel || '').split(','), i, m, h, r;
+        for (i = 0; i < list.length; i++) {
+            m = /^\s*#([\w-]+)\s+(.+)$/.exec(list[i]);
+            if (m) { h = doc.getElementById(m[1]); r = h && h.querySelector(m[2]); } else r = doc.querySelector(list[i]);
+            if (r) return r;
+        }
+        return null;
+    }
+
     // Какой подраздел открыт сейчас в разделе tab (его id) или '' если не определить.
     function currentItem(tab) {
         var s = SECTIONS[tab]; if (!s) return '';
-        for (var i = 0; i < s.items.length; i++) if (s.items[i].on && doc.querySelector(s.items[i].on)) return s.items[i].id;
+        for (var i = 0; i < s.items.length; i++) if (s.items[i].on && q1(s.items[i].on)) return s.items[i].id;
         return '';
     }
     // Короткая карточка стоит на высоте своей кнопки (на телефоне панель устроена иначе и не двигается).
@@ -222,7 +233,7 @@
         var applyItem = function () {
             if (tab === 'advertising' && root.NrGoodsUi && root.NrGoodsUi.openAdsView) { try { root.NrGoodsUi.openAdsView(id); return true; } catch (e) { return false; } }
             if (tab === 'goods-groups') { if (typeof root.setGoodsView !== 'function') return false; root.setGoodsView(id); return true; }
-            var el = doc.querySelector(it.sel); if (el) { el.click(); return true; }
+            var el = q1(it.sel); if (el) { el.click(); return true; }
             return false;
         };
         var pre = false;
@@ -261,13 +272,13 @@
     doc.addEventListener('click', remember, true);
     function restore(tab) {
         var s = SECTIONS[tab]; if (!s || restored[tab]) return;
-        var present = s.items.some(function (it) { return it.sel && doc.querySelector(it.sel); });
+        var present = s.items.some(function (it) { return it.sel && q1(it.sel); });
         if (!present) return;           // подразделы ещё не нарисованы: попробуем на следующем проходе
         restored[tab] = true;
         var id = ''; try { id = localStorage.getItem(memKey(tab)) || ''; } catch (_) { /* без памяти */ }
         var it = s.items.filter(function (x) { return x.id === id; })[0];
-        if (!it || !it.sel || doc.querySelector(it.on)) return;
-        var el = doc.querySelector(it.sel);
+        if (!it || !it.sel || q1(it.on)) return;
+        var el = q1(it.sel);
         if (el && typeof el.click === 'function') el.click();
     }
     // Единые вкладки-таблетки на страницах (разметка в dashboard.html): нажатие открывает подраздел, у выбранного подпись.
