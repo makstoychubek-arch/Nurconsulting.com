@@ -18,7 +18,7 @@ const tables = {
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });
-        for (const [tab, bar, count] of [['advertising', 'advertising', 4], ['goods-groups', 'goods-groups', 1]]) {
+        for (const [tab, bar, count] of [['advertising', 'advertising', 4], ['goods-groups', 'goods-groups', 2]]) {
             await t('«' + tab + '»: таблетка стоит, подраздел в названии', async () => {
                 await page.evaluate((x) => showTab(x), tab);
                 await page.waitForTimeout(700);

@@ -229,7 +229,7 @@
     /** ABC: «Обзор» (nr-abc.js) и «Таблица» со всеми строками. Рисуем только открытый вид: таблица это тысячи клеток. */
     function paintAbc() {
         var pane = doc.getElementById('an-abc'); if (!pane) return;
-        var map = VIEW === 'map' && !!root.NrAbc, a = pane.querySelector('.ab'), b = pane.querySelector('.an2-sheet');
+        var map = VIEW === 'map' && !!root.NrAbc && !(ABC && !ABC.list.length && !ABC.dead.length), a = pane.querySelector('.ab'), b = pane.querySelector('.an2-sheet');
         if (a) a.hidden = !map; if (b) b.hidden = map;
         mapCls();
         if (!ABC) return;
@@ -280,7 +280,7 @@
     }
     function applySel(id) {
         var pane = doc.getElementById('an-' + id), d = DATA[id]; if (!pane || !d) return;
-        if (id === 'abc' && VIEW === 'map' && root.NrAbc) { paintMap(); renderStrip(); return; }
+        if (id === 'abc' && VIEW === 'map' && root.NrAbc && (d.L.length || (ABC && ABC.dead.length))) { paintMap(); renderStrip(); return; }
         var sel = SEL[id] || {}, any = Object.keys(sel).some(function (k) { return sel[k]; });
         var vis = d.L.map(function (x, i) { return !any || !!sel[i]; }), nv = vis.filter(Boolean).length;
         var t = pane.querySelector('.an2-t'); if (!t) return;
