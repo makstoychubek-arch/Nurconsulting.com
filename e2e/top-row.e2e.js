@@ -3,7 +3,7 @@ const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 
 const PAGES = [
-    ['Юнит', "nrOpenRnp('prices')"], ['Заказ на производство', "nrOpenRnp('orders')"], ['Маркировка', "nrOpenRnp('gtin')"], ['Сезоны', "nrOpenRnp('seasons')"],
+    ['Цены', "nrOpenRnp('prices')"], ['Юнит-экономика', "nrOpenRnp('unit')"], ['Заказ на производство', "nrOpenRnp('orders')"], ['Маркировка', "nrOpenRnp('gtin')"], ['Сезоны', "nrOpenRnp('seasons')"],
     ['Кампании', "NrNav.go('advertising', 'ads')", 'advertising'], ['Акции', "NrNav.go('advertising', 'promo')", 'advertising'], ['Раздачи', "NrNav.go('advertising', 'give')", 'advertising'],
     ['А/Б тесты', '0', 'ab-testing'], ['Агенты', '0', 'agents'], ['Задачи', '0', 'goods-groups'], ['ABC', "NrNav.go('analytics', 'abc')", 'analytics'], ['Сезонность', "NrNav.go('analytics', 'season')", 'analytics']
 ];

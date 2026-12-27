@@ -31,10 +31,10 @@ const tables = {
             const k = await page.evaluate(() => [...document.querySelectorAll('#an-abc .an2-kv')].map((x) => x.textContent.trim()));
             assert.deepStrictEqual(k.slice(0, 3), ['1', '1', '0']);
             const r = await page.evaluate(() => ({ first: document.querySelector('#an-abc .an2-r:not(.an2-h) .an2-lb').textContent, photos: document.querySelectorAll('#an-abc .an2-ph img').length, cols: document.querySelectorAll('#an-abc .an2-ph > span').length }));
-            assert.deepStrictEqual(r, { first: 'Класс по выручке', photos: 1, cols: 4 }, 'метрики слева, фото сверху: ' + JSON.stringify(r));
+            assert.deepStrictEqual(r, { first: 'Класс', photos: 1, cols: 4 }, 'метрики слева, фото сверху: ' + JSON.stringify(r));
         });
         await t('ABC: выбор артикула пересчитывает итог, «Общее» сбрасывает', async () => {
-            const tot = () => page.evaluate(() => document.querySelector('#an-abc .an2-r[data-sec="abc1"] .an2-tot').textContent.replace(/\s/g, ''));
+            const tot = () => page.evaluate(() => document.querySelector('#an-abc .an2-r[data-sec="abc2"] .an2-tot').textContent.replace(/\s/g, ''));
             assert.strictEqual(await tot(), '10000');
             await page.click('#an2-strip .an2-sa[data-i="1"]');
             assert.strictEqual(await tot(), '1000', 'итог по выбранному');

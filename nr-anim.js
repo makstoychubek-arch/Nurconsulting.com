@@ -101,7 +101,7 @@
   }, true);
 
   /* ───────── СПИСКИ И СТРОКИ: то, что открылось от нажатия, выходит из-под своей кнопки. Перерисовка данных это не трогает ───────── */
-  var DROP = '.nrob-menu,.gs-menu,.nr-rail-pop,.tkb-pop,#ss-menu,.nh-pop,.rnp-note-pop,.nrt-pop,.ru-pop,.ru-gmenu,.rnp-gh-pop,.rnp-ctx-menu,.ads-hq-cols-pop,.ads-hq-when-pop,.ggx-dd,#date-picker,.cabinet-dropdown-menu,.adm-det,.mk-in,details>:not(summary)';
+  var DROP = '.nrob-menu,.gs-menu,.nr-rail-pop,.tkb-pop,#ss-menu,.nh-pop,.rnp-note-pop,.nrt-pop,.rnp-gh-pop,.rnp-ctx-menu,.ads-hq-cols-pop,.ads-hq-when-pop,.ggx-dd,#date-picker,.cabinet-dropdown-menu,.adm-det,.mk-in,details>:not(summary)';
   // Живые списки по имени класса: браузер помнит их сам, всю страницу на каждое нажатие не просматриваем
   var LIVE = DROP.split(',').map(function (s) { return s[0] === '.' ? doc.getElementsByClassName(s.slice(1)) : s[0] === '#' ? { id: s.slice(1) } : { tag: doc.getElementsByTagName('details') }; });
   function shown(e) { return seen(e) && root.getComputedStyle(e).visibility !== 'hidden'; }

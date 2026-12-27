@@ -18,7 +18,7 @@ const probe = (root) => {
     const color = [], dim = []; let n = 0;
     document.querySelectorAll(root + ' :is(th, td)').forEach((e) => {
         if (!e.offsetParent) return; n++;
-        const bg = bgOf(e), t = e.textContent.trim(), good = /ps-bg[pn]/.test(e.className) || /--(red|green)/.test(e.getAttribute('style') || '');
+        const bg = bgOf(e), t = e.textContent.trim(), good = /--(red|green)/.test(e.getAttribute('style') || '');
         if (!good && Math.max(...bg) - Math.min(...bg) > 14) color.push(e.className + ' ' + t.slice(0, 20) + ' ' + bg);
         if (t && !e.children.length) { const a = lum(bg), b = lum(fgOf(e)), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < 2.8) dim.push(e.className + ' «' + t.slice(0, 20) + '» ' + k.toFixed(1)); }
     });
@@ -36,7 +36,7 @@ const probe = (root) => {
             await page.waitForSelector('#tab-rnp-planfact .pf-sheet:not(.is-loading) tbody td.pf-b', { timeout: 20000 });
             const pf = await page.evaluate(probe, '#tab-rnp-planfact .pf-sheet');
             await page.evaluate(() => NrNav.go('rnp', 'planning'));
-            await page.waitForSelector('#tab-rnp-planning .ps-wtab .ps-totrow', { state: 'attached', timeout: 20000 });
+            await page.waitForSelector('#tab-rnp-planning .pn-wt .pn-sum', { state: 'attached', timeout: 20000 });
             const pl = await page.evaluate(probe, '#tab-rnp-planning');
             if (theme === 'ios') { // «План для РНП»: сохранение одной недели не стирает набранное в следующей
                 await page.click('#tab-rnp-planning [data-view="rnp"]');
