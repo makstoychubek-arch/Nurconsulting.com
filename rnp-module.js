@@ -43,7 +43,8 @@ const RNP = (() => {
     let _cabinetColsCacheVal = null;
 
     function _yieldMain() {
-        return new Promise(r => requestAnimationFrame(() => r()));
+        // в фоновой вкладке кадров нет: там продолжаем по таймеру, а не ждём возвращения человека
+        return new Promise(r => { if (document.hidden) setTimeout(r, 0); else requestAnimationFrame(() => r()); });
     }
     let _wbEnrichmentDegraded = false;
     let _activeNm = null;
@@ -7306,6 +7307,21 @@ const RNP = (() => {
         if (!_dayMemo.map.has(date)) _dayMemo.map.set(date, _cabinetDayCalc(active, date));
         return _dayMemo.map.get(date);
     }
+    /** Дни «Общего» считаем порциями по 12 мс между кадрами: 188 артикулов × 34 дня одним куском держали экран 150 мс.
+     *  false: пока считали, начата более свежая отрисовка, эту бросаем. */
+    let _genSeq = 0;
+    async function _warmDays(active, cal, map, seq) {
+        const days = cal.mode === 'month' ? cal.months.flatMap(m => m.dates) : [...cal.weeks.flatMap(w => w.dates), ...cal.days.map(d => d.date)];
+        let t = performance.now();
+        for (const d of days) {
+            if (!map.has(d)) map.set(d, _cabinetDayCalc(active, d));
+            if (performance.now() - t < 12) continue;
+            await _yieldMain();
+            if (seq !== _genSeq || _activeNm !== GENERAL_TAB) return false;
+            t = performance.now();
+        }
+        return true;
+    }
     function _cabinetDayCalc(active, date) {
         const today = _wbTodayStr();
         const derive = (list) => list.map(a => {
@@ -7606,8 +7622,9 @@ const RNP = (() => {
 
     // «Общий», группы и выбранные артикулы, посчитанные за этот период: возврат к ним без пересчёта
     const _colsMem = new Map();
+    const _colsKey = (active, cal) => `${_cab}:${cal.mode}:${cal.todayStr}:${active.length}:${_activeGroup || ''}`;
     function _buildCabinetCols(active, cal) {
-        const cacheKey = `${_cab}:${cal.mode}:${cal.todayStr}:${active.length}:${_activeGroup || ''}`;
+        const cacheKey = _colsKey(active, cal);
         if (!_cabinetColsCacheVal) _colsMem.clear(); // цифры обновились: прежние столбцы не годятся
         const had = _colsMem.get(cacheKey);
         if (had) return had;
@@ -9269,7 +9286,9 @@ const RNP = (() => {
             _metricRowSeq = 0;
             const gActive = _activeGroup ? active.filter(a => _inGroup(a, _activeGroup)) : active;
             let nextInner;
-            _dayMemo = { active: gActive, map: new Map() };
+            const seq = ++_genSeq, days = new Map();
+            if (gActive.length > 40 && !(_cabinetColsCacheVal && _colsMem.has(_colsKey(gActive, cal))) && !(await _warmDays(gActive, cal, days, seq))) return;
+            _dayMemo = { active: gActive, map: days };
             if (cal.mode !== 'month') _buildCabinetCols(gActive, cal).forEach(c => { if (c.type === 'day') _dayMemo.map.set(c.date, c.data); });
             try { nextInner = `
           ${_buildGeneralTopBar(gActive, cal)}
@@ -10271,7 +10290,7 @@ const RNP = (() => {
         if (!_lazyRowsOn) return secs.map(s => _renderSection(s, cols, art, firstIdx)).join('');
         let used = 0;
         const total = secs.reduce((n, s) => n + (_collapsedSections.has(`${art.nm_id}:${s.id}`) ? 1 : _sectionRows(s, art).length + 1), 0);
-        const budget = art === BYART_ART ? 18 : LAZY_ROW_BUDGET;
+        const budget = art === BYART_ART ? 8 : LAZY_ROW_BUDGET;
         if (total <= budget + 25) return secs.map(s => _renderSection(s, cols, art, firstIdx)).join('');
         const pending = { nm: art === BYART_ART ? BYART_TAB : art.nm_id, fns: new Map() };
         const out = secs.map(s => {
