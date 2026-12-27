@@ -539,9 +539,11 @@
         if (opts && opts.host) {
             // страница: лист рисуется прямо во вкладке, без окна и подложки
             pageHost = opts.host;
-            var pg = pageHost.querySelector('.pf-scroll');
+            var pg = pageHost.querySelector('.pf-scroll'), html = shellHtml(model);
+            if (pg && pg.clientWidth && pageHost.__pf === html + '|' + isPhone()) return model; // цифры те же: лист не трогаем
+            pageHost.__pf = html + '|' + isPhone();
             var px = pg ? pg.scrollLeft : 0, py = pg ? pg.scrollTop : 0;
-            pageHost.innerHTML = shellHtml(model);
+            pageHost.innerHTML = html;
             var pc = pageHost.querySelector('.pf-scroll');
             var shown = curMonth + '|' + isPhone(); // activeWeek уже запомнила период
             if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model)); }

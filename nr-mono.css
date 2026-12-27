@@ -5448,7 +5448,7 @@ html:not(.nr-fr) body .nrp-fr { display: none; }
 html body #frp-host { --frp-l: 200px; display: flex; flex-direction: column; gap: 10px; height: calc((100dvh - 118px) / var(--nr-zoom, 1)); min-height: 360px; color: var(--text-primary); }
 html body #frp-host button { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 html body #frp-host .frp-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 38px; }
-@media (min-width: 769px) { html body #frp-host { margin-top: -50px; } html body #frp-host .frp-top { padding-left: 194px; pointer-events: none; } html body #frp-host .frp-top > * { pointer-events: auto; } }
+@media (min-width: 769px) { html body #frp-host { margin-top: -50px; pointer-events: none; } html body #frp-host > :not(.frp-top), html body #frp-host .frp-top > * { pointer-events: auto; } html body #frp-host .frp-top { padding-left: 194px; } }
 html body .frp-t tr.s .l { overflow: visible; z-index: 2; }
 html body #frp-host .frp-sw { display: flex; height: 38px; padding: 2px; border: 1px solid var(--border); border-radius: 19px; box-sizing: border-box; }
 html body #frp-host .frp-sw button { padding: 0 13px; border-radius: 17px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
@@ -5632,7 +5632,7 @@ html body .xp-t .x { width: 40px; text-align: right; } html body #gg-view-exp .x
 html body #gg-view-exp .xp-t .x .ask { font-size: 12px; font-weight: 700; color: var(--red); }
 html body .xp-t .z td { height: 120px; text-align: center; color: var(--text-secondary); } html body #gg-view-exp .z button { color: var(--text-primary); font-weight: 700; text-decoration: underline; }
 html body #gg-view-exp .xp-w { display: inline-block; width: 56px; height: 10px; border-radius: 5px; vertical-align: middle; animation: none !important; }
-@media (min-width: 769px) { html body #gg-view-exp:not([hidden]) { margin-top: -50px; } html body #gg-view-exp .xp-top { padding-left: 194px; pointer-events: none; } html body #gg-view-exp .xp-top > * { pointer-events: auto; } }
+@media (min-width: 769px) { html body #gg-view-exp:not([hidden]) { margin-top: -50px; pointer-events: none; } html body #gg-view-exp > :not(.xp-top), html body #gg-view-exp .xp-top > * { pointer-events: auto; } html body #gg-view-exp .xp-top { padding-left: 194px; } }
 @media (max-width: 768px) {
   html body #gg-view-exp:not([hidden]) { position: relative; height: auto; min-height: 0; }
   html body #gg-view-exp .xp-add { position: absolute; right: 0; top: -48px; }
