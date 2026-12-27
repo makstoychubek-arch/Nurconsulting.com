@@ -125,9 +125,7 @@ const RNP = (() => {
     const FROZEN_SPARK_W = 40;
     const FROZEN_COL_W = 52; // как колонка дня
     const DAY_COL_W = 52; // под шестизначное число с таблеткой; растёт вместе с выбранным шрифтом и размером цифр (_dayColW)
-    const PHONE_METRIC_W = 118;
     const PHONE_SPARK_W = 0;
-    const PHONE_COL_W = 32; // «25,89%» шрифтом 8px: 28px цифры соседних дней слипались
     const PHONE_TOTAL_W = 44; // «ИТОГ за период»: 9 468 крупной строкой помещается целиком
 
     // Спрашивается на каждую ячейку таблицы: объект запроса держим один, он сам следит за шириной.
@@ -138,11 +136,15 @@ const RNP = (() => {
     }
     function _isPhone() { return _mqHit('(max-width: 768px)'); }
     function _isNarrow() { return _mqHit('(max-width: 1024px)'); }
-    function _metricW() { return _isPhone() ? PHONE_METRIC_W : FROZEN_METRIC_W; }
+    // Телефон: на экране всегда не меньше 7 дат и «ИТОГ» (владелец, 28 декабря 2026). День 32px (на узком экране 30–31),
+    // названия строк занимают остаток, но не шире 118px. 18px это поля блока таблицы.
+    function _phoneW() { return Math.max(320, Math.min(768, window.innerWidth || 390)) - 18; }
+    function _phoneDayW() { const w = _phoneW(); return w >= 366 ? 32 : w >= 354 ? 31 : 30; }
+    function _metricW() { return _isPhone() ? Math.max(80, Math.min(118, _phoneW() - PHONE_TOTAL_W - 7 * _phoneDayW())) : FROZEN_METRIC_W; }
     function _sparkW() { return _isPhone() ? PHONE_SPARK_W : FROZEN_SPARK_W; }
-    function _frozenWeekW() { return _isPhone() ? PHONE_COL_W : _dayColW(); }
+    function _frozenWeekW() { return _dayColW(); }
     function _dayColW() {
-        if (_isPhone()) return PHONE_COL_W;
+        if (_isPhone()) return _phoneDayW();
         const h = (typeof _heat !== 'undefined' && _heat) || {};
         return DAY_COL_W + ({ sheet: 3, wide: 9, mono: 4 }[h.font] || 0) + ([0, 6, 12][h.fs || 0] || 0);
     }
@@ -5139,10 +5141,10 @@ const RNP = (() => {
             }).join('');
             const dragAttr = _editMode && cat !== UNCATEGORIZED ? ' draggable="true"' : '';
             const catAttr = cat.replace(/"/g, '&quot;');
-            // Компьютер: группа одной плашкой, вместо названия число артикулов, нажали на число — выбрана вся группа (владелец, 28 декабря 2026)
-            if (!_isPhone() && !_editMode) return `<div class="rnp-cat-group rnp-cat-pill" data-cat="${catAttr}"><button type="button" class="rnp-cat-sigma rnp-cat-n${list.every(a => chosen.includes(String(a.nm_id))) ? ' active' : ''}" onclick="event.stopPropagation();RNP.togGroup('${catEsc}')" title="${catAttr}: выбрать всю группу" aria-label="${catAttr}: выбрать всю группу">${list.length}</button><div class="rnp-cat-tabs">${tabsHtml}</div></div>`;
+            // Группа одной плашкой (и на телефоне), вместо названия число артикулов, нажали на число — выбрана вся группа (владелец, 28 декабря 2026)
+            if (!_editMode) return `<div class="rnp-cat-group rnp-cat-pill" data-cat="${catAttr}"><button type="button" class="rnp-cat-sigma rnp-cat-n${list.every(a => chosen.includes(String(a.nm_id))) ? ' active' : ''}" onclick="event.stopPropagation();RNP.togGroup('${catEsc}')" title="${catAttr}: выбрать всю группу" aria-label="${catAttr}: выбрать всю группу">${list.length}</button><div class="rnp-cat-tabs">${tabsHtml}</div></div>`;
             return `<div class="rnp-cat-group${collapsed ? ' collapsed' : ''}${_editMode ? ' is-editable' : ''}" data-cat="${catAttr}"${dragAttr}>
-              <div class="rnp-cat-header${hasActive ? ' has-active' : ''}" onclick="RNP.${_isPhone() && cat !== UNCATEGORIZED && !_editMode ? 'pickHit' : 'toggleCategory'}('${catEsc}')" title="${_editMode ? 'Перетащите, чтобы поменять порядок групп' : (_isPhone() ? 'Лучший артикул группы' : 'Свернуть/развернуть группу')}">
+              <div class="rnp-cat-header${hasActive ? ' has-active' : ''}" onclick="RNP.toggleCategory('${catEsc}')" title="Перетащите, чтобы поменять порядок групп">
                 ${_editMode && cat !== UNCATEGORIZED ? '<span class="rnp-cat-grip" aria-hidden="true">⋮⋮</span>' : ''}
                 <span class="rnp-cat-arrow">${collapsed ? '▸' : '▾'}</span>
                 <span class="rnp-cat-name">${cat.replace(/</g, '&lt;')}</span>
@@ -5163,7 +5165,7 @@ const RNP = (() => {
         const pg = (fn, title, ico) => `<div class="rnp-sheet-tab" role="button" tabindex="0" onclick="RNP.${fn}()" title="${title}" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg><span class="rnp-vt-sr">${title}</span></div>`;
         const pages = pg('openPlanFact', 'План/факт', '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>') + pg('openPlanning', 'Планирование', '<path d="M4 6h9M4 12h6M4 18h5"/><path d="M13 18.5l.6-3 6-6 2.4 2.4-6 6z"/>') + (_opxOn() ? pg('openFinRep', 'Финансовый отчёт', '<path d="M5 3.5h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8.5h6M9 12.5h6"/>') : '');
         const allBtn = !_editMode ? `<button type="button" class="rnp-all-btn${(_colView() ? !chosen.length : (_activeNm === GENERAL_TAB && !_activeGroup)) ? ' active' : ''}" onclick="RNP.allBtn()" title="Общее по всем артикулам" aria-label="Общее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span>${active.length}</span></button>` : '';
-        if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}</div>` + allBtn + groupsHtml;
+        if (_isPhone()) return `<div class="rnp-vpill">${vt('general', 'rnp-tab-general', genActive, 'Общий')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}${pages}</div>` + allBtn + groupsHtml;
         return `<div class="rnp-pin"><div class="rnp-vpill">${vt('general', 'rnp-tab-general', _activeNm === GENERAL_TAB, 'Общий')}${vt('byart', 'rnp-tab-byart', _activeNm === BYART_TAB, 'Общее по артикулам')}${vt('logi', 'rnp-tab-logi', _activeNm === LOGI_TAB, 'Логистика')}${pages}</div>
           ${allBtn}</div>${groupsHtml}`;
     }
@@ -9188,7 +9190,8 @@ const RNP = (() => {
             // Если итоги ещё догружаются, дозагрузку воронки начинаем после них: иначе она рисует таблицу второй раз зря.
             fullSettled.then(() => {
                 if (renderId !== _mainRenderGen || _cab !== snapCab) { lateDone(); return; }
-                Promise.resolve(_hydrateFunnelAfterPaint(snapCab, renderId)).then(lateDone, lateDone);
+                // Воронку живьём WB отдаёт до 12 с: готовые цифры под плашками столько не держим, она подставится следом
+                Promise.race([Promise.resolve(_hydrateFunnelAfterPaint(snapCab, renderId)), new Promise((r) => setTimeout(r, 800))]).then(lateDone, lateDone);
             });
         }, 0);
         _applyResolvedPhotos();

@@ -29,6 +29,16 @@ const tables = {
         assert.ok(g.tr >= g.wr - 1, 'таблица доходит до правого края блока: ' + JSON.stringify(g));
         assert.ok(g.totR >= g.wr - 1, 'ИТОГ у правого края: ' + JSON.stringify(g));
         assert.ok(g.over <= 430, 'без горизонтальной прокрутки страницы: ' + g.over);
+        // На любом телефоне рядом с названиями строк и «ИТОГ» целиком видно не меньше 7 дат (владелец, 28 декабря 2026)
+        for (const w of [390, 375, 360]) {
+            await page.setViewportSize({ width: w, height: 800 });
+            await page.evaluate(() => { RNP.pick(1002); });
+            await page.waitForTimeout(500);
+            await page.evaluate(() => { RNP.pick('general'); });
+            await page.waitForTimeout(900);
+            const n = await page.evaluate(() => { const t = [...document.querySelectorAll('#rnp-sheet-body table')].filter((x) => x.getBoundingClientRect().width > 0).pop(); const L = t.querySelector('td.rnp-metric-col').getBoundingClientRect().right - 1, R = t.querySelector('th.rnp-period-total-th').getBoundingClientRect().left + 1; return [...t.querySelectorAll('th.rnp-th-date')].filter((h) => { const b = h.getBoundingClientRect(); return b.left >= L && b.right <= R && !h.classList.contains('rnp-period-total-th'); }).length; });
+            assert.ok(n >= 7, 'ширина ' + w + ': видно дат ' + n);
+        }
         console.log('e2e РНП на телефоне: таблица на всю ширину, ИТОГ у правого края');
     } finally { await browser.close(); srv.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

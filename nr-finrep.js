@@ -193,7 +193,7 @@
                 h += '<tr class="e"><td class="l">' + r[2] + '</td><td class="t">' + (all ? nf(all) : '') + '</td>' + cs.map(function (c) { var v = exp(S.e, c.a, c.b, f); return '<td class="c"><button type="button" data-e="' + f + '" data-a="' + c.a + '" data-b="' + c.b + '"' + (v ? '' : ' class="z"') + ' aria-label="' + r[2] + ', ' + dm(c.a) + '">' + (v ? nf(v) : '+') + '</button></td>'; }).join('') + '</tr>'; return;
             }
             var cell = function (v) { return v == null || !isFinite(v) ? '' : t && t[0] === '%' ? pc(v) : nf(v); }, cl = function (v) { return (t === 'pm' || t === '%c') && v ? (v < 0 ? ' r' : ' g') : ''; }, tv = f(t === 'q' ? q : tot);
-            h += '<tr class="' + kind + '"><td class="l" title="' + r[2] + '">' + r[2] + '</td><td class="t' + (wait ? '' : cl(tv)) + '">' + (wait ? sk : cell(tv)) + '</td>' + cs.map(function (c) { var v = wait ? null : f(c); return '<td class="' + cl(v).trim() + '">' + (wait ? sk : r[2] === 'Продвижение (реклама)' && adWait(c) ? '<span class="frp-wt" title="WB спишет рекламу одной суммой за неделю, прибыль пока без неё">ещё нет</span>' : cell(v)) + '</td>'; }).join('') + '</tr>';
+            h += '<tr class="' + kind + '"><td class="l" title="' + r[2] + '">' + r[2] + '</td><td class="t' + (wait ? '' : cl(tv)) + '">' + (wait ? sk : cell(tv)) + '</td>' + cs.map(function (c) { var v = wait ? null : f(c); return '<td class="' + cl(v).trim() + '">' + (wait ? sk : (r[2] === 'Продвижение (реклама)' || r[2] === 'Реклама (ДРР)') && adWait(c) ? '<span class="frp-wt" title="WB спишет рекламу одной суммой за неделю, прибыль пока без неё">ещё нет</span>' : cell(v)) + '</td>'; }).join('') + '</tr>';
         });
         return h + '</tbody>';
     }
