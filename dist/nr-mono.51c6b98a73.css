@@ -4718,12 +4718,7 @@ html body .an2-strip { flex: 1 1 auto; display: flex; align-items: center; gap: 
 html body .an2-strip::-webkit-scrollbar { display: none; }
 html body .an2-all { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 7px 14px; font: 900 13px/1 inherit; background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); cursor: pointer; }
 html body .an2-all.off { background: transparent; color: var(--text-primary, #0b0b0b); box-shadow: inset 0 0 0 1.5px var(--text-primary, #0b0b0b); }
-html body .an2-all svg, html body .an2-gb svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-html body .an2-grp { flex: none; display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--border, #e6e6e6); }
-html body .an2-grp > b { font-size: 11px; font-weight: 800; white-space: nowrap; }
-html body .an2-grp > b i { font-style: normal; color: var(--text-muted, #8a8a8a); margin-left: 4px; font-weight: 700; }
-html body .an2-gb { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border, #e6e6e6); background: transparent; color: var(--text-primary, #0b0b0b); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
-html body .an2-gb.on { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
+html body .an2-all svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html body .an2-sa { flex: none; width: 28px; height: 40px; border: 0; border-radius: 14px; padding: 0; overflow: hidden; cursor: pointer; background: var(--sel, rgba(0,0,0,.06)); opacity: .55; }
 html body .an2-sa.on { opacity: 1; box-shadow: 0 0 0 2px var(--text-primary, #0b0b0b); }
 html body .an2-sa img, html body .an2-sa i { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -4965,7 +4960,6 @@ html body :is(.nrp-b, .an2-b) { position: relative; }
 /* Полоса артикулов в строке значков («Акции», «А/Б тесты») */
 html body .nrp-bar > .nr-bar-strip { flex: 1 1 auto; min-width: 0; margin: -10px 0 0 12px; }
 html body .rps-row > .nr-bar-strip { flex: 1 1 0; min-width: 0; }
-html body .nr-bar-strip .rnp-cat-header { cursor: pointer; }
 html body .nr-bar-strip[hidden] { display: none; }
 html body .nr-bar-strip .rps-tabs { margin: 0; padding: 10px 0 0; min-height: 48px; align-items: flex-start; }
 @media (min-width: 769px) { html body .tab-content > .nrp-bar { align-items: flex-start; } }
@@ -4981,7 +4975,6 @@ html body .rnp-sheet-tabs .rnp-tab-photoonly.active .rnp-tab-img { outline: 2px 
   html body #rnp-sheet-tabs > .rnp-pin, html body .rps-tabs > .rnp-pin, html body #rnp-sheet-tabs .rnp-cat-group, html body .rps-tabs .rnp-cat-group { height: 38px; min-height: 38px; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; align-self: flex-start; align-items: center; box-sizing: border-box; }
   html body #rnp-sheet-tabs .rnp-cat-header, html body .rps-tabs .rnp-cat-header, html body #rnp-sheet-tabs .rnp-cat-tabs, html body .rps-tabs .rnp-cat-tabs { height: 38px; min-height: 38px; padding-top: 0; padding-bottom: 0; align-items: center; }
   html body #rnp-sheet-tabs .rnp-tab-photoonly, html body .rps-tabs .rnp-tab-photoonly { height: 38px; min-height: 38px; padding-top: 0; padding-bottom: 0; align-items: center; }
-  html body #rnp-sheet-tabs .rnp-tab-photoonly .rnp-tab-img, html body .rps-tabs .rnp-tab-photoonly .rnp-tab-img { height: 36px; width: 27px; }
   html body .rps-row > .rp-gear { height: 38px; width: 38px; margin-top: 10px; }
   html body #tab-rnp.gt-on #rnp-gtin-pane, html body #tab-rnp.po-on #rnp-orders-pane, html body #tab-rnp.ss-on #rnp-seasons-pane { padding-top: 8px; }
   html body .tab-content select.tkb-fs.tkb-fs { padding-top: 0 !important; padding-bottom: 0 !important; line-height: normal; }
@@ -5741,3 +5734,22 @@ html body .an2-t.an2-tr .an2-sc { min-height: 16px; margin-top: 9px; }
 html body .an2-t.an2-tr .an2-ph { min-height: 62px; }
 html body .an2-t.an2-tr .an2-ph :is(img, .an2-noph) { width: 34px; height: 45px; border-radius: 7px; }
 html body .an2-t.an2-tr { min-width: 0; }
+
+/* Полоса артикулов: группа одной плашкой, вместо названия число артикулов, фото вплотную (владелец, 28 декабря 2026, макет, «вариант 2»).
+   РНП, Товары, Акции, А/Б, Маркировка, Аналитика. Название группы в подсказке. */
+html body .rnp-cat-pill.rnp-cat-pill { display: flex; align-items: center !important; gap: 2px; flex: none; box-sizing: border-box; height: 38px; min-height: 38px; margin: 0 7px 0 0; padding: 0 3px !important; border: 0; border-radius: 13px !important; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+html body .rnp-cat-pill .rnp-cat-tabs { gap: 2px; align-items: center; height: 38px; min-height: 38px; }
+html body .rnp-cat-pill .rnp-cat-n { flex: none; min-width: 24px; width: auto; height: 32px; margin: 0; padding: 0 5px; border: 0; border-radius: 9px !important; background: transparent; color: var(--text-secondary); font: 800 11px/1 var(--font, inherit); font-family: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+html body .rnp-cat-pill .rnp-cat-n:hover { background: color-mix(in srgb, var(--text-primary) 10%, transparent); color: var(--text-primary); }
+html body .rnp-cat-pill .rnp-cat-n:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+html body .rnp-cat-pill:has(> .rnp-cat-n.active) { background: var(--text-primary); }
+html body .rnp-cat-pill .rnp-cat-n.active { background: transparent; color: var(--surface-solid); }
+html body .rnp-sheet-tabs .rnp-cat-pill .rnp-sheet-tab.rnp-tab-photoonly { width: 24px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px !important; background: color-mix(in srgb, var(--text-primary) 14%, transparent); } /* без фото остаётся серая плашка */
+html body .rnp-sheet-tabs .rnp-cat-pill .rnp-tab-photoonly.active:not(:has(.rnp-tab-img)) { outline: 2px solid var(--text-primary); outline-offset: -1px; }
+html body .rnp-sheet-tabs .rnp-cat-pill .rnp-sheet-tab.rnp-tab-photoonly .rnp-tab-img, html body .rnp-cat-pill .an2-sa { width: 24px; height: 32px; border-radius: 8px !important; object-fit: cover; }
+html body .rnp-sheet-tabs .rnp-cat-pill .rnp-tab-photoonly.active .rnp-tab-img, html body .rnp-cat-pill .an2-sa.on { box-shadow: none; outline: 2px solid var(--text-primary); outline-offset: -1px; border-radius: 8px !important; }
+html body .an2-strip:has(.rnp-cat-pill) { gap: 0; }
+html body .an2-strip > .an2-all { margin-right: 12px; }
+/* данные артикула устарели: точка в углу фото, места в ряду не занимает */
+html body .rnp-cat-pill .rnp-sheet-tab { position: relative; }
+html body .rnp-cat-pill .rnp-sync-dot { position: absolute; top: 2px; right: 2px; z-index: 1; width: 5px; height: 5px; margin: 0; }
