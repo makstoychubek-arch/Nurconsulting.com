@@ -23,7 +23,7 @@
         if (!(sum > 0)) return 'Укажите сумму';
         if (rub && !(rate > 0)) return 'Укажите курс';
         var cat = catOf(item); if (cat === 'ads') return 'Реклама уже вычтена';
-        return { d: f.d, d_to: null, cat: cat, nm_id: null, amount: Math.round(sum * (rub ? rate : 1) * 100) / 100, note: String(f.note || '').trim(), item: item, who: String(f.who || '').trim(), rub: rub ? sum : null, rate: rub ? rate : null };
+        return { d: f.d, d_to: null, cat: cat, nm_id: Number(f.nm) || null, amount: Math.round(sum * (rub ? rate : 1) * 100) / 100, note: String(f.note || '').trim(), item: item, who: String(f.who || '').trim(), rub: rub ? sum : null, rate: rub ? rate : null };
     }
     function inMonth(e, m) { return m === 'all' || e.d.slice(0, 7) <= m && (e.d_to || e.d).slice(0, 7) >= m; }
     function rowsOf(list, m) { return list.filter(function (e) { return inMonth(e, m); }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }); }
@@ -42,7 +42,7 @@
     function lastRate() { var l = rowsOf(F().list(), 'all').filter(function (e) { return e.rate; })[0]; return l ? String(l.rate).replace('.', ',') : ''; }
     function shell(h) {
         h.innerHTML = '<div class="xp-top"><select class="xp-per" aria-label="Месяц"></select><span class="xp-sum"></span><button type="button" class="xp-add" data-add>+ Добавить</button></div>' +
-            '<div class="xp-box" tabindex="0" role="region" aria-label="Расходы"><table class="xp-t"><thead><tr><th>Дата</th><th>Статья</th><th>Контрагент</th><th class="n">Курс ₽→сом</th><th class="n">Сумма, ₽</th><th class="n">Сумма, сом</th><th class="n">Итог, сом</th><th class="c">Комментарий</th><th></th></tr></thead><tbody></tbody></table></div>';
+            '<div class="xp-box" tabindex="0" role="region" aria-label="Расходы"><table class="xp-t"><thead><tr><th>Дата</th><th>Статья</th><th>Контрагент</th><th class="n">Курс ₽→сом</th><th class="n">Сумма, ₽</th><th class="n">Сумма, сом</th><th class="n">Итог, сом</th><th class="c">Комментарий</th><th class="w">Куда записано</th><th></th></tr></thead><tbody></tbody></table></div>';
         h.querySelector('.xp-per').addEventListener('change', function (e) { S.per = e.target.value; draw(); });
         h.addEventListener('click', onClick);
     }
@@ -53,20 +53,30 @@
         o.innerHTML = '<form class="xp-f" role="dialog" aria-modal="true" aria-label="Новый расход" autocomplete="off" novalidate><header><b>Новый расход</b><button type="button" data-close aria-label="Закрыть">×</button></header>' +
             '<label>Дата<input name="d" type="date"></label><label>Статья<input name="art" list="xp-items" maxlength="60" placeholder="Карго"></label>' +
             '<label>Сумма<input name="sum" inputmode="decimal" placeholder="0"></label><div class="xp-cur" role="group" aria-label="Валюта"><button type="button" data-cur="som">сом</button><button type="button" data-cur="rub">₽</button></div>' +
-            '<label class="xp-rate">Курс<input name="rate" inputmode="decimal" placeholder="1,17"></label><label class="xp-w2">Контрагент<input name="who" list="xp-who" maxlength="60"></label><label class="xp-w2">Комментарий<input name="note" maxlength="200"></label><button type="submit" class="xp-go">Записать</button>' +
+            '<label class="xp-rate">Курс<input name="rate" inputmode="decimal" placeholder="1,17"></label><label class="xp-w2">Контрагент<input name="who" list="xp-who" maxlength="60"></label><label class="xp-w2">Куда записать<select name="nm"></select></label><label class="xp-w2">Комментарий<input name="note" maxlength="200"></label><button type="submit" class="xp-go">Записать</button>' +
             '<datalist id="xp-items">' + opts(uniq('item', ITEMS)) + '</datalist><datalist id="xp-who">' + opts(uniq('who', [])) + '</datalist></form>';
-        doc.body.appendChild(o); var f = form(); f.elements.d.value = today(); f.elements.rate.value = lastRate(); cur(f, S.cur);
+        doc.body.appendChild(o); var f = form(); f.elements.d.value = today(); f.elements.rate.value = lastRate(); cur(f, S.cur); fillNm(f); F().loadArts(S.cab).then(function () { if (f === form()) fillNm(f); }).catch(function () { /* без артикулов: весь кабинет */ });
         f.addEventListener('submit', function (e) { e.preventDefault(); submit(f); });
         o.addEventListener('click', function (e) { var b = e.target.closest('button'); if (e.target === o || b && b.hasAttribute('data-close')) closeForm(); else if (b && b.hasAttribute('data-cur')) cur(f, b.getAttribute('data-cur')); });
         doc.addEventListener('keydown', onKey, true); f.elements.art.focus({ preventScroll: true });
+    }
+    /** «Куда записать»: весь кабинет или один артикул; артикулы по группам РНП, если они уже известны. */
+    function fillNm(f) {
+        var s = f.elements.nm, v = s.value, names = {}, used = {}, gr = [];
+        F().arts().forEach(function (a) { names[a[0]] = a[1]; });
+        try { gr = root.RNP.groupsView() || []; } catch (e) { gr = []; }
+        var opt = function (n) { used[n] = 1; return '<option value="' + esc(n) + '">' + esc(names[n]) + '</option>'; };
+        var h = gr.map(function (g) { var l = g.nms.filter(function (n) { return names[n] && !used[n]; }); return l.length ? '<optgroup label="' + esc(g.name) + '">' + l.map(opt).join('') + '</optgroup>' : ''; }).join('');
+        var rest = F().arts().map(function (a) { return a[0]; }).filter(function (n) { return !used[n]; }).map(opt).join('');
+        s.innerHTML = '<option value="">Весь кабинет</option>' + h + (h && rest ? '<optgroup label="Остальные">' + rest + '</optgroup>' : rest); s.value = v; if (s.selectedIndex < 0) s.value = '';
     }
     function form() { return doc.querySelector('#xp-ov .xp-f'); }
     function closeForm() { var o = doc.getElementById('xp-ov'); if (o) o.remove(); doc.removeEventListener('keydown', onKey, true); var b = host() && host().querySelector('.xp-add'); if (b) b.focus({ preventScroll: true }); }
     function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeForm(); } }
     function cur(f, c) { S.cur = c; f.classList.toggle('rub', c === 'rub'); Array.prototype.forEach.call(f.querySelectorAll('[data-cur]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-cur') === c); }); }
     function rowHtml(e, arts) {
-        var a = e.nm_id && arts[e.nm_id], note = [a, e.note].filter(Boolean).join(' · ');
-        return '<tr><td>' + dmy(e.d) + (e.d_to ? ' – ' + dmy(e.d_to) : '') + '</td><td>' + esc(e.item || (e.nm_id ? 'Расход артикула' : OLD[e.cat] || '')) + '</td><td>' + esc(e.who) + '</td><td class="n">' + (e.rate ? nf(+e.rate) : '') + '</td><td class="n">' + (e.rub ? nf(+e.rub) : '') + '</td><td class="n">' + (e.rub ? '' : nf(+e.amount)) + '</td><td class="n b">' + nf(+e.amount) + '</td><td class="c" title="' + esc(note) + '">' + esc(note) + '</td>' +
+        var to = e.nm_id ? arts[e.nm_id] || String(e.nm_id) : 'Весь кабинет', note = e.note || '';
+        return '<tr><td>' + dmy(e.d) + (e.d_to ? ' – ' + dmy(e.d_to) : '') + '</td><td>' + esc(e.item || (e.nm_id ? 'Расход артикула' : OLD[e.cat] || '')) + '</td><td>' + esc(e.who) + '</td><td class="n">' + (e.rate ? nf(+e.rate) : '') + '</td><td class="n">' + (e.rub ? nf(+e.rub) : '') + '</td><td class="n">' + (e.rub ? '' : nf(+e.amount)) + '</td><td class="n b">' + nf(+e.amount) + '</td><td class="c" title="' + esc(note) + '">' + esc(note) + '</td><td class="w' + (e.nm_id ? '' : ' all') + '">' + esc(to) + '</td>' +
             '<td class="x"><button type="button" data-x="' + esc(e.id) + '"' + (e.tmp ? ' disabled' : '') + (S.ask === e.id ? ' class="ask"' : '') + ' aria-label="Удалить расход ' + nf(+e.amount) + '">' + (S.ask === e.id ? 'Удалить?' : '×') + '</button></td></tr>';
     }
     function draw() {
@@ -78,15 +88,15 @@
         var wait = S.state === 'wait' && !list.length, l = rowsOf(list, S.per), arts = {}, sk = '<i class="nr-skel xp-w"></i>', sum = S.per === 'all' ? l.reduce(function (s, e) { return s + +e.amount; }, 0) : F().sum(S.per + '-01', S.per + '-31', null);
         F().arts().forEach(function (a) { arts[a[0]] = a[1]; });
         h.querySelector('.xp-sum').innerHTML = '<span>Сегодня<b>' + (wait ? sk : nf(F().sum(t, t, null))) + '</b></span><span>Всего<b>' + (wait ? sk : nf(sum)) + '</b></span>';
-        h.querySelector('.xp-t tbody').innerHTML = wait ? Array(9).join('<tr>' + Array(10).join('<td>' + sk + '</td>') + '</tr>') :
-            l.length ? l.map(function (e) { return rowHtml(e, arts); }).join('') : '<tr class="z"><td colspan="9">' + (S.state === 'err' ? 'Расходы не загрузились. <button type="button" data-retry>Повторить</button>' : 'За этот месяц расходов нет') + '</td></tr>';
+        h.querySelector('.xp-t tbody').innerHTML = wait ? Array(9).join('<tr>' + Array(11).join('<td>' + sk + '</td>') + '</tr>') :
+            l.length ? l.map(function (e) { return rowHtml(e, arts); }).join('') : '<tr class="z"><td colspan="10">' + (S.state === 'err' ? 'Расходы не загрузились. <button type="button" data-retry>Повторить</button>' : 'За этот месяц расходов нет') + '</td></tr>';
     }
 
     /* ───── ДЕЙСТВИЯ ───── */
     function toast(t, a, b) { try { root.NrUi.toast(t, a, b); } catch (e) { /* без тоста */ } }
     function submit(f) {
         var g = function (n) { return f.elements[n].value; };
-        var x = make({ d: g('d'), item: g('art'), who: g('who'), sum: g('sum'), rate: g('rate'), note: g('note'), cur: S.cur });
+        var x = make({ d: g('d'), item: g('art'), who: g('who'), sum: g('sum'), rate: g('rate'), note: g('note'), nm: g('nm'), cur: S.cur });
         if (typeof x === 'string') {
             toast('error', x, x === 'Реклама уже вычтена' ? 'Она приходит сама из отчёта WB.' : undefined);
             var bad = { 'Выберите дату': 'd', 'Укажите сумму': 'sum', 'Укажите курс': 'rate' }[x] || 'art'; f.elements[bad].focus(); return;
@@ -104,7 +114,7 @@
         draw();
     }
     function load() {
-        var c = S.cab; S.state = 'wait'; var p = F().load(c, true); draw();   // при каждом открытии перечитываем: расход могли внести с другого устройства
+        var c = S.cab; S.state = 'wait'; var p = F().load(c, true); draw(); F().loadArts(c).then(function () { if (c === S.cab) draw(); }).catch(function () { /* имена артикулов не пришли */ });   // при каждом открытии перечитываем: расход могли внести с другого устройства
         p.then(function () { if (c === S.cab) { S.state = 'ok'; draw(); } }, function () { if (c === S.cab) { S.state = 'err'; draw(); } });
     }
     function show(cab) { if (!cab || !F() || !host()) return; if (S.cab !== cab) { S.cab = cab; S.ask = ''; S.per = ''; } load(); }

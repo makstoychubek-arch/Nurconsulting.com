@@ -45,6 +45,7 @@ const tables = {
         // вчерашний расход: сразу в таблице, поля очищены
         await add({ d: day(1), item: 'Образцы', who: 'Цех', sum: '5 300', note: 'проба' });
         assert.deepStrictEqual((await rows())[0].slice(1, 8), ['Образцы', 'Цех', '', '', '5 300', '5 300', 'проба'], 'строка сразу'); assert.strictEqual(await page.inputValue('.xp-f [name="sum"]'), '');
+        assert.strictEqual((await rows())[0][8], 'Весь кабинет'); assert.deepStrictEqual(await page.$$eval('.xp-f [name="nm"] option', (l) => l.map((x) => x.textContent)), ['Весь кабинет', 'свитер'], 'куда записать'); await shot('exp-form');
         await page.click('[data-cur="rub"]'); await add({ d: day(0), item: 'Карго', sum: '400', rate: '1,16' });
         assert.deepStrictEqual((await rows())[0].slice(3, 7), ['1,16', '400', '', '464'], 'рубли по курсу');
         assert.ok(/Сегодня\s*464/.test(await page.textContent('.xp-sum'))); await close(); await shot('exp'); await open();
@@ -55,10 +56,14 @@ const tables = {
         if (!phone) {
             assert.ok(/Расходы/.test(await page.textContent('#tm-rows')), 'расходы видны отдельной строкой');
             await page.evaluate(() => { nrOpenRnp('rnp'); }); await page.waitForFunction(() => [...document.querySelectorAll('#tab-rnp .rnp-opx')].some((x) => /^5.?300$/.test(x.textContent.trim())), null, { timeout: 20000 });
+            const sub = () => page.$$eval('#tab-rnp .rnp-opx-sub', (l) => l.map((r) => r.cells[0].textContent.trim() + ':' + [...r.cells].slice(2).map((c) => c.textContent.replace(/\D/g, '')).filter(Boolean).join('/')));
+            const s1 = await sub(); assert.ok(s1.some((x) => /^Образцы:5300/.test(x)) && s1.some((x) => /^Раздачи:7777/.test(x)), 'в РНП видно, куда ушло: ' + s1);
+            await page.evaluate(() => RNP.pick(11)); await page.waitForFunction(() => /Общие на кабинет/.test(document.querySelector('#tab-rnp').textContent), null, { timeout: 8000 });
+            const s2 = await sub(); assert.ok(s2.length === 1 && /5300/.test(s2[0]), 'у артикула общие расходы кабинета отдельной строкой: ' + s2); await shot('exp-rnp');
             await page.evaluate(() => nrOpenRnp('finrep')); await page.waitForFunction(() => [...document.querySelectorAll('.frp-t tr.e')].some((r) => /Прочие/.test(r.textContent) && /5.?764/.test(r.textContent)), null, { timeout: 15000 }); await page.waitForTimeout(900);
         }
         await page.evaluate(() => NrNav.go('goods-groups', 'exp')); await page.waitForTimeout(400);
-        await page.click('.xp-t tbody tr:first-child .x button'); assert.strictEqual((await rows())[0][8], 'Удалить?'); await page.click('.xp-t tbody tr:first-child .x button');
+        await page.click('.xp-t tbody tr:first-child .x button'); assert.strictEqual((await rows())[0][9], 'Удалить?'); await page.click('.xp-t tbody tr:first-child .x button');
         assert.strictEqual((await rows())[0][1], 'Образцы', 'удалён вторым нажатием');
         old = true; await add({ d: day(0), item: 'Текшер', who: 'А', sum: '1000', note: 'б' }); await page.waitForTimeout(900);
         assert.strictEqual(tables.fin_expenses.at(-1).note, 'Текшер · А · б', 'старая база: статья в комментарии'); assert.ok(!('item' in posts.at(-1)));

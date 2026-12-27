@@ -27,7 +27,7 @@ const rpcs = { is_super_admin: true, ozon_stock_rows: [], ozon_orders_daily: [],
                     const tb = document.querySelector('#rnp-table-wrap .rnp-sheet-table, #rnp-sheet-body .rnp-sheet-table'), num = (c) => { const i = c.querySelector('input'); return (i ? i.value : c.innerText).replace(/[\s\u00a0]/g, ''); };
                     const row = (k) => { const r = [...tb.rows].find((x) => ((x.cells[0] || {}).innerText || '').replace(/\s*[▸▾]\s*$/, '').trim() === k); return r ? [...r.cells].slice(2).map(num) : null; };
                     const ths = [...tb.querySelectorAll('tr.rnp-cal-date-row th')], w = [...(tb.querySelector('tbody tr.rnp-row-plan') || { cells: [] }).cells].slice(2).map((c) => Math.round(c.getBoundingClientRect().width));
-                    return { o: row('План заказ'), s: row('План продаж'), f: row('Заказы'), p: row('Прибыль'), head: ths.map((x) => x.innerText.trim()), ahead: (tb.querySelector('.rnp-th-ahead') || {}).colSpan || 0, w,
+                    return { o: row('План заказ'), s: row('План продаж'), f: row('Заказы'), p: row('Прибыль'), d: row('Выполнение плана %'), head: ths.map((x) => x.innerText.trim()), ahead: (tb.querySelector('.rnp-th-ahead') || {}).colSpan || 0, w,
                         off: ths.slice(-14).map((x, i) => Math.round(x.getBoundingClientRect().left - [...tb.querySelector('tbody tr.rnp-row-plan').cells].slice(-14)[i].getBoundingClientRect().left)) };
                 });
             };
@@ -37,6 +37,7 @@ const rpcs = { is_super_admin: true, ozon_stock_rows: [], ozon_orders_daily: [],
             t(who + 'Ozon: план заказов и продаж вперёд', o.o.slice(6).filter((x) => x === '6').length === 14 && o.s.slice(6).filter((x) => x === '2').length === 14, [o.o, o.s]);
             if (!phone) t(who + '«Вместе» = WB + Ozon', b.o.slice(6).filter((x) => x === '21').length === 14 && b.s.slice(6).filter((x) => x === '9').length === 14, [b.o, b.s]);
             t(who + '«ИТОГ» только за прошедшие дни', b.s[5] === (phone ? '35' : '45') && w.s[5] === '35', [b.s[5], w.s[5]]);
+            t(who + 'выполнение плана по дням и в «ИТОГ», впереди пусто', w.d && w.d.slice(0, 5).every((x) => x === '71%') && w.d[5] === '71%' && w.d.slice(6).every((x) => x === ''), w.d);
             t(who + 'факта в будущих днях нет', [w.f, w.p].every((r) => r && r.slice(6).length === 14 && r.slice(6).filter((x) => x === '').length === 14), [w.f, w.p]);
             t(who + 'шапка над своими колонками, ширина одна', b.off.every((x) => Math.abs(x) <= 1) && new Set(b.w.slice(6)).size === 1, [b.off, b.w]);
             if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + (phone ? '-m' : '-d') + '.png' });

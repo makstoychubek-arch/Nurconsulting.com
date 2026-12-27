@@ -102,13 +102,13 @@
             pageAll(function () { return sb().from('dash_fin_daily').select('d,cost_wb,adv:wb->adv,tot:wb->tot').eq('cabinet_id', cab).gte('d', LIVE).order('d'); }),
             pageAll(function () { return sb().from('fin_sales_daily').select('d,base,qty').eq('cabinet_id', cab).gte('d', LIVE).order('d'); }),
             loadExpenses(cab),
-            pageAll(function () { return sb().from('rnp_articles').select('nm_id,name').eq('cabinet_id', cab).eq('is_active', true).order('nm_id'); })
+            readArts(cab)
         ]).then(function (r) {
             if (my !== S.token) return;
             var d = {}, s = {}, K = ['realization', 'to_transfer', 'delivery', 'storage', 'acceptance', 'penalty', 'deduction'];
             r[1].forEach(function (x) { var t = {}; K.forEach(function (k) { if (x.tot && num(x.tot[k])) t[k] = num(x.tot[k]); }); d[String(x.d).slice(0, 10)] = { c: num(x.cost_wb), adv: num(x.adv), t: t }; });
             r[2].forEach(function (x) { s[String(x.d).slice(0, 10)] = [num(x.base), num(x.qty)]; });
-            S.arts = r[4].filter(function (a) { return a.nm_id > 0; }).map(function (a) { return [a.nm_id, a.name || String(a.nm_id)]; }).sort(function (x, y) { return String(x[1]).localeCompare(String(y[1]), 'ru'); });
+            setArts(r[4]);
             S.raw = { w: r[0], d: d, s: s }; S.err = false; S.m = build(r[0], d, s, today()); remember(); draw(true);
         }).catch(function (e) { if (my !== S.token) return; root.console && root.console.warn('[Финотчёт]', e && e.message); if (!S.m) { S.err = true; draw(); } });
     }
@@ -117,6 +117,19 @@
         var set = nm == null ? null : [].concat(nm).map(String);
         return S.e.reduce(function (s, e) { return s + (!set || (e.nm_id && set.indexOf(String(e.nm_id)) >= 0) ? part(e, from, to) : 0); }, 0);
     }
+    /** Куда ушли расходы за даты: own по статьям (артикула, группы или всего кабинета), shared общие расходы кабинета, которые в группу не входят. */
+    function split(from, to, nm) {
+        var set = nm == null ? null : [].concat(nm).map(String), r = { own: {}, shared: 0 };
+        S.e.forEach(function (e) {
+            var v = part(e, from, to), k = e.item || (e.nm_id ? 'Расходы артикулов' : CAT[e.cat]) || 'Прочее'; if (!v) return;
+            if (!set || e.nm_id && set.indexOf(String(e.nm_id)) >= 0) r.own[k] = (r.own[k] || 0) + v; else if (!e.nm_id) r.shared += v;
+        });
+        return r;
+    }
+    function readArts(cab) { return pageAll(function () { return sb().from('rnp_articles').select('nm_id,name').eq('cabinet_id', cab).eq('is_active', true).order('nm_id'); }); }
+    function setArts(l) { S.arts = l.filter(function (a) { return a.nm_id > 0; }).map(function (a) { return [a.nm_id, a.name || String(a.nm_id)]; }).sort(function (x, y) { return String(x[1]).localeCompare(String(y[1]), 'ru'); }); }
+    /** Артикулы для выбора «Куда записать», если отчёт ещё не открывали. */
+    function loadArts(cab) { useCab(cab); var my = S.token; if (S.arts.length || !sb()) return Promise.resolve(); return readArts(cab).then(function (l) { if (my === S.token) { setArts(l); remember(); } }); }
     function saveExpense(x) {
         var cab = S.cab, row = Object.assign({ id: 'tmp' + Date.now() + Math.random(), tmp: 1 }, x); S.e = S.e.concat(row); changed();
         var put = function (v) { return Promise.resolve(sb().from('fin_expenses').insert(Object.assign({ cabinet_id: cab }, v)).select('id').single()); };
@@ -255,6 +268,6 @@
         (function go(n) { if (!visible()) return; if (cabId() && sb()) load(); else if (n < 60) setTimeout(function () { go(n + 1); }, 300); })(0);
     }
     if (doc) doc.addEventListener('cabinet-changed', function () { closeDlg(); if (visible()) { S.first = true; open(); } });
-    root.NrFinRep = { cab: function () { return S.cab; }, open: open, dialog: openDlg, sum: sum, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd, _tax: taxRate };
+    root.NrFinRep = { cab: function () { return S.cab; }, open: open, dialog: openDlg, sum: sum, split: split, loadArts: loadArts, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd, _tax: taxRate };
     if (typeof module !== 'undefined') module.exports = root.NrFinRep;
 })(typeof window !== 'undefined' ? window : globalThis);

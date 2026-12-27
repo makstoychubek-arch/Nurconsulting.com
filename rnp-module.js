@@ -176,7 +176,7 @@ const RNP = (() => {
             // «В доставке» (Ozon) убрана по просьбе владельца 23 ноября 2026: отправления в пути ещё не решены (купят или отменят), строка только путала. Данные transit_count остаются в расчёте.
             { key: 'plan_sales',         label: 'План продаж',                      type: 'int', src: 'manual', isPlan: true },
             { key: 'giveaways',          label: 'Раздачи',                          type: 'int', src: 'manual' },
-            { key: 'plan_fulfillment_pct', label: 'Выполнение плана %', type: 'pct', src: 'calc',   cl: 'planStrong', bold: true },
+            { key: 'plan_fulfillment_pct', label: 'Выполнение плана %', type: 'pct0', src: 'calc',   cl: 'planStrong', bold: true },
         ]},
         { id: 'price', label: 'ЦЕНА', color: '#6d4fe8', rows: [
             { key: 'price_disc',         label: 'Цена со скидкой',                  type: 'som', src: 'auto', carry: true, articleOnly: true },
@@ -1647,8 +1647,23 @@ const RNP = (() => {
     function _opxSum(art, col) {
         const ds = col.byArt || col.type !== 'day' ? (col.dates || []) : [col.colKey];
         if (!ds.length) return 0;
-        const nm = col.byArt && !col.isTotalCol ? col.art.nm_id : art.nm_id > 0 ? art.nm_id : (art.nm_id === -2 || _activeGroup) ? _rnpVisibleArticles().map(a => a.nm_id) : null;
-        return window.NrFinRep.sum(ds[0], ds[ds.length - 1], nm);
+        return window.NrFinRep.sum(ds[0], ds[ds.length - 1], _opxNm(art, col));
+    }
+    function _opxNm(art, col) { return col.byArt && !col.isTotalCol ? col.art.nm_id : art.nm_id > 0 ? art.nm_id : (art.nm_id === -2 || _activeGroup) ? _rnpVisibleArticles().filter(a => !_activeGroup || _inGroup(a, _activeGroup)).map(a => a.nm_id) : null; }
+    function _opxSplit(art, col) {
+        const ds = col.byArt || col.type !== 'day' ? (col.dates || []) : [col.colKey];
+        return ds.length ? window.NrFinRep.split(ds[0], ds[ds.length - 1], _opxNm(art, col)) : { own: {}, shared: 0 };
+    }
+    /** Под «Операционными расходами»: куда ушло, по статьям и по дням. У группы и артикула ниже общие расходы кабинета: видно, но из их прибыли не вычтено. */
+    function _opxRows(art, cols, firstDayIdx) {
+        const by = cols.map(c => c.isFuture ? { own: {}, shared: 0 } : _opxSplit(art, c)), tot = {};
+        by.forEach(x => Object.keys(x.own).forEach(k => { tot[k] = Math.max(tot[k] || 0, x.own[k]); }));
+        const line = (label, get, cls, hint) => `<tr class="rnp-row-split-sub rnp-opx-sub${cls}"><td class="rnp-metric-col rnp-metric-sub"${hint ? ` title="${hint}"` : ''}>${label.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')}</td><td class="rnp-spark-col"></td>${cols.map((col, ci) => {
+            const st = _stickyDataAttrs(ci, cols), day = col.type === 'day', v = get(by[ci]);
+            return `<td class="${[day ? 'rnp-day-col' : col.type === 'month' ? 'rnp-month-col' : 'rnp-data-col', col.isToday || col.isCurrent ? 'rnp-cell-today' : '', ci === firstDayIdx ? 'rnp-cell-month-start' : '', col.isFuture ? 'rnp-cell-future' : '', col.type === 'week' ? 'rnp-cell-week' : '', col.type === 'total' ? 'rnp-cell-total' : '', 'rnp-cell-split-sub', col.isPeriodCol ? 'rnp-cell-period' : ''].filter(Boolean).join(' ')}${st.cls}"${st.style ? ` style="${st.style}"` : ''}>${v ? _fitNum(_fmt(v, 'som')) : ''}</td>`;
+        }).join('')}</tr>`;
+        return Object.keys(tot).sort((a, b) => tot[b] - tot[a]).map(k => line(k, x => x.own[k], '')).join('')
+            + (by.some(x => x.shared) ? line('Общие на кабинет', x => x.shared, ' rnp-opx-all', 'Записаны на весь кабинет, из прибыли этой группы не вычтены') : '');
     }
     function openExpense(nm, d) {
         const a = nm > 0 ? _articles.find(x => x.nm_id == nm) : null;
@@ -2793,6 +2808,13 @@ const RNP = (() => {
         return any ? sum : '';
     }
 
+    /** Выполнение плана колонки, %: среднее по заказам и продажам; задан один план, берём его; плана нет, пусто. */
+    function _planDone(art, col) {
+        const p = (k) => Number(art.nm_id < 0 ? _planOf(art, col, k) : _planVal(art, k, col.dates && col.dates.length ? col.dates : [col.colKey])) || 0;
+        const r = [['orders_count', 'plan_orders'], ['sales_count', 'plan_sales']].map(([f, k]) => (p(k) > 0 ? (Number(col.data[f]) || 0) / p(k) * 100 : null)).filter(x => x != null);
+        return r.length ? r.reduce((a, b) => a + b, 0) / r.length : null;
+    }
+
     function _planVal(art, key, dates) {
         const ds = Array.isArray(dates) ? dates : [dates];
         const v = _planSum(art.nm_id, ds, key);
@@ -3580,7 +3602,7 @@ const RNP = (() => {
         wb_balance: ['Баланс WB (итого)', 'Баланс продавца WB на конец дня (виджет «Баланс» на главной странице кабинета). Снимок записывается раз в сутки и дальше не меняется; история копится с первого дня записи.'],
         wb_for_withdraw: ['Доступно к выводу', 'Сколько из баланса можно вывести на конец дня.'],
         comm_after: ['Комиссия после баллов', 'Комиссия Ozon за вычетом баллов за скидки и корректировки вознаграждения: Ozon сначала зачитывает их в комиссию. Если баллов больше комиссии, остаток идёт в доставку и услуги (строка «Остаток баллов»). «К выводу» от этого не меняется. Баллы появляются в отчёте Ozon после закрытия периода, поэтому за свежие дни пока 0.'],
-        op_expense: ['Операционные расходы', 'Нажмите на день и внесите сумму: раздачи, реклама, зарплата, аренда, прочее. У артикула это его собственный расход, в «Общем» все расходы кабинета. Те же суммы стоят в «Финансовом отчёте».'],
+        op_expense: ['Операционные расходы', 'Ниже по статьям видно, куда ушло. «Общие на кабинет» в группе и у артикула показаны для справки, из их прибыли не вычтены. Нажмите на день и внесите сумму: раздачи, реклама, зарплата, аренда, прочее. У артикула это его собственный расход, в «Общем» все расходы кабинета. Те же суммы стоят в «Финансовом отчёте».'],
         net_profit: ['Чистая прибыль', 'Прибыль минус операционные расходы.'],
         ozon_payout: ['Выплата Ozon, с', 'Выплаты вносятся вручную: дата отправки выплаты и сумма в сомах из кабинета Ozon (Финансы → Выплаты). Впишите сумму в ячейку нужного дня. Баланс в этой же таблице пересчитан в сомы по курсу дня.'],
         ozon_balance: ['Баланс Ozon, ₽', 'Баланс продавца Ozon на конец дня в рублях, как «Текущий баланс» в кабинете Ozon Seller (без пересчёта в сомы). Это снимок, он записывается раз в сутки (около 03:20 по Бишкеку) и дальше не меняется, а в кабинете Ozon баланс живой, поэтому днём цифры могут отличаться. История копится с первого дня записи, дни без снимка показаны прочерком.'],
@@ -7940,6 +7962,7 @@ const RNP = (() => {
             case 'int':  return Math.round(n).toLocaleString('ru');
             case 'som':  return Math.round(n).toLocaleString('ru');
             case 'pct':  return n.toFixed(1).replace('.', ',') + '%';
+            case 'pct0': return Math.round(n) + '%';
             case 'pct2': return n.toFixed(2).replace('.', ',') + '%';
             case 'dec2': return n.toFixed(2).replace('.', ',');
         }
@@ -10463,6 +10486,7 @@ const RNP = (() => {
 
         if (!_sectionRows(sec, art).length) return '';
         const daySeries = cols.filter(c => (c.type === 'day' || c.type === 'month') && !c.isFuture && !c.isTotalCol);
+        if (_sectionRows(sec, art).some(m => m.key === 'plan_fulfillment_pct')) cols.forEach(c => { if (c.data && !c.isFuture) c.data.plan_fulfillment_pct = _planDone(art, c); });
 
         const rows = _sectionRows(sec, art).map(m => {
             const scaleFn = _scaleFn(m, cols);
@@ -10634,10 +10658,13 @@ const RNP = (() => {
             const splitHint = finSplit ? `Показать по видам: ${finSplit.hint}` : 'Показать по складам: WB (FBO) и продавца (FBS)';
             const tgKey = splittable ? null : (m.key === 'wb_commission' ? 'comm_pct' : (m.key === 'acquiring_sum' ? 'acq_pct' : (m.key === 'net_payout' && art.nm_id !== -1 ? 'unit_rows' : null)));
             const tgHint = { comm_pct: 'Показать процент комиссии', acq_pct: 'Показать процент эквайринга', unit_rows: 'Показать на единицу: к выводу, логистика, хранение, реклама' };
+            const opx = m.key === 'op_expense' ? _opxRows(art, cols, firstDayIdx) : '';
             const labelHtml = tgKey
                 ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('${tgKey}')" title="${tgHint[tgKey]}">${m.label} <i class="rnp-split-arrow">${_splitOpen.has(tgKey) ? '▾' : '▸'}</i></span>`
                 : splittable
                 ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('${m.key}')" title="${splitHint}">${m.label} <i class="rnp-split-arrow">${splitOpen ? '▾' : '▸'}</i></span>`
+                : opx
+                ? `<span class="rnp-split-toggle" onclick="RNP.toggleSplit('opx_closed')" title="Показать, куда ушло">${m.label} <i class="rnp-split-arrow">${_splitOpen.has('opx_closed') ? '▸' : '▾'}</i></span>`
                 : m.label;
             let out = `<tr class="${rowCls}">
               <td class="rnp-metric-col${m.bold ? ' rnp-metric-bold' : ''}${m.hero ? ' rnp-metric-hero' : ''}"${METRIC_HELP[m.key] ? ` data-rnp-help="${m.key}"` : ''}>
@@ -10646,6 +10673,7 @@ const RNP = (() => {
               <td class="rnp-spark-col">${spark}</td>${cells}
             </tr>`;
             if (splitOpen) out += _splitSubRows(m, cols, firstDayIdx);
+            if (opx && !_splitOpen.has('opx_closed')) out += opx;
             return out;
         }).join('');
         return hdr + rows;
