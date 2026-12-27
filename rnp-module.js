@@ -2662,8 +2662,8 @@ const RNP = (() => {
         // Как в «Динамике продаж» WB: настоящий orderCount воронки (funnel_orders),
         // иначе запасной расчёт Корзина × Заказы%.
         const oc = row.funnel_orders ?? row.orderCount;
-        let funnel = _funnelPickNum(oc == null || oc === '' ? row : { orderCount: oc }, _FUNNEL_OC);
-        if (funnel == null) funnel = oc == null || oc === '' ? _funnelImpliedOrders(row) : _funnelDayOrders({ ...row, orderCount: oc });
+        let funnel = _funnelPickNum(oc == null ? row : { orderCount: oc }, _FUNNEL_OC);
+        if (funnel == null) funnel = oc == null ? _funnelImpliedOrders(row) : _funnelDayOrders({ ...row, orderCount: oc });
         // Сумма заказов тоже из воронки (orderSum), иначе средний чек считается от чужого количества.
         const fSum = Number(row.funnel_orders_sum);
         if (funnel == null && !(fSum > 0)) return row;
