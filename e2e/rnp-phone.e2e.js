@@ -73,6 +73,7 @@ const tables = {
         // жест почти по диагонали, но больше вправо: едет только вправо, вертикаль не плывёт
         const cdp = await page.context().newCDPSession(page);
         const pos = () => page.evaluate(() => { const b = document.getElementById('rnp-sheet-body'); return { l: b.scrollLeft, t: b.scrollTop, sw: b.scrollWidth - b.clientWidth, sh: b.scrollHeight - b.clientHeight }; });
+        await page.evaluate(() => { document.getElementById('rnp-sheet-body').scrollLeft = 0; }); // лист открывается на последних днях, жест проверяем с начала
         const before = await pos();
         assert.ok(before.sw > 50 && before.sh > 50, 'таблица прокручивается по обеим осям: ' + JSON.stringify(before));
         const box = await page.evaluate(() => { const r = document.getElementById('rnp-sheet-body').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
