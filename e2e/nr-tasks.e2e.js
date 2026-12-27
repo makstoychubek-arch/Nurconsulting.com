@@ -70,7 +70,7 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
     await page.click('.tkb-card[data-id="k2"]'); await page.waitForTimeout(150); assert.ok(/ДРР/.test(await page.$eval('#tkb-ov .tkb-src', (e) => e.textContent)), 'источник'); await page.click('#tkb-ov .tkb-close');
     // фильтры
     await page.fill('.tkb-q', 'бирки'); await page.waitForTimeout(100); assert.strictEqual(await q('.tkb-card'), 1, 'поиск'); await page.fill('.tkb-q', '');
-    await page.selectOption('.tkb-fs[data-f="t"]', 'drr'); assert.strictEqual(await q('.tkb-card'), 1, 'фильтр по типу'); await page.selectOption('.tkb-fs[data-f="t"]', '');
+
     await page.selectOption('.tkb-fs[data-f="d"]', 'late'); assert.strictEqual(await q('.tkb-card'), 1, 'просрочено'); await page.selectOption('.tkb-fs[data-f="d"]', '');
     // площадка: Ozon прячет WB-карточки, ручные остаются
     await page.evaluate(() => window.NrMp && window.NrMp.set && window.NrMp.set('ozon')); await page.waitForTimeout(150);
@@ -82,7 +82,7 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
     await page.click('#tkb-ov .tkb-close'); await page.unroute(/task_cards/);
     assert.ok(Math.abs((await page.$eval('.tkb-board', (e) => e.getBoundingClientRect().top)) - frame[0]) < 2, 'каркас не прыгает');
     await page.screenshot({ path: out + '/tasks-' + tag + '.png' });
-    if (tag === 'pc') { await page.click('#gg-view-tasks .fz-q'); assert.ok(/Авто-карточки/.test(await page.$eval('.gpl-md', (e) => e.textContent)), '«?»'); await page.click('.gpl-x'); }
+    if (tag === 'pc') { await page.click('#gg-view-tasks .fz-q'); assert.ok(/Доска/.test(await page.$eval('.gpl-md', (e) => e.textContent)), '«?»'); await page.click('.gpl-x'); }
     assert.deepStrictEqual(errs, [], 'ошибок нет ' + tag + ' ' + errs.join('|'));
     await env.page.context().close();
   }

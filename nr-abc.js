@@ -71,7 +71,7 @@
         var o = BARS.map(function (b) {
             var seg = m ? CLS.map(function (c) {
                 var x = m.cls[c], s = x['s_' + b[0]], v = b[0] === 'n' ? goods(x.n) : num(x[b[0]]);
-                return s > 0 ? '<i class="k' + c + '" style="flex-grow:' + s + '" tabindex="0" aria-label="Класс ' + c + ', ' + b[1].toLowerCase() + ': ' + v + ', ' + pct(s) + '" data-tip="Класс ' + c + '|' + b[1] + ': ' + v + '|' + pct(s) + '">' + (s >= 11 ? Math.round(s) + '%' : '') + '</i>' : '';
+                return s > 0 ? '<i class="k' + c + '" style="flex-grow:' + s + '" tabindex="0" aria-label="Класс ' + c + ', ' + b[1].toLowerCase() + ': ' + v + ', ' + pct(s) + '" data-tip="Класс ' + c + '|' + b[1] + ': ' + v + '|' + pct(s) + '">' + (s >= 11 ? dec(s) + '%' : '') + '</i>' : '';
             }).join('') : sk('100%', 26);
             return '<div class="ab-bar"><span>' + b[1] + '</span><div>' + (seg || '<em>нет данных</em>') + '</div></div>';
         }).join('');

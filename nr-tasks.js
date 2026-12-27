@@ -7,7 +7,7 @@
     var LABELS = [{ id: 1, n: 'Срочно', c: '#e5484d' }, { id: 2, n: 'Закупка', c: '#8b3dff' }, { id: 3, n: 'Реклама', c: '#005bff' },
         { id: 4, n: 'Склад', c: '#9a6b00' }, { id: 5, n: 'Контент', c: '#6b7280' }, { id: 6, n: 'Готово к проверке', c: '#16a34a' }];
     var KIND = { buyout: 'Выкуп', drr: 'ДРР', stock: 'Остаток', penalty: 'Штраф' };
-    var S = { host: null, sb: null, cab: '', cols: null, cards: [], comments: {}, members: [], f: { q: '', m: '', l: '', d: '', t: '' }, open: null, owner: false, me: '', drag: null, pend: 0, timer: 0, hidden: false };
+    var S = { host: null, sb: null, cab: '', cols: null, cards: [], comments: {}, members: [], f: { q: '', m: '', l: '', d: '' }, open: null, owner: false, me: '', drag: null, pend: 0, timer: 0, hidden: false };
     var STEP = 1024;
 
     function num(v) { var n = +v; return isFinite(n) ? n : 0; }
@@ -41,7 +41,6 @@
         if (f.q) { var h = (c.title + ' ' + (c.art || '') + ' ' + (c.description || '') + ' ' + (c.detail || '')).toLowerCase(); if (h.indexOf(f.q.toLowerCase()) < 0) return false; }
         if (f.m && (c.member_ids || []).indexOf(f.m) < 0) return false;
         if (f.l && (c.label_ids || []).indexOf(+f.l) < 0) return false;
-        if (f.t) { if (f.t === 'manual' ? c.source === 'auto' : c.auto_type !== f.t) return false; }
         if (f.d) {
             var st = dueState(c.due, t);
             if (f.d === 'none' ? !!c.due : f.d === 'late' ? st !== 'late' : f.d === 'today' ? st !== 'today' : f.d === 'week' ? !(c.due && c.due >= t && c.due <= addDays(t, 7)) : false) return false;
@@ -89,8 +88,7 @@
         return '<div class="tkb-bar"><div class="fz-t">Задачи</div><input class="tkb-q" type="search" placeholder="Поиск" value="' + esc(f.q) + '" aria-label="Поиск"><select class="tkb-fs" data-f="m" aria-label="Участник">' + opt('', 'Все участники', f.m) + S.members.map(function (m) { return opt(m.email, m.name, f.m); }).join('') + '</select>' +
             '<select class="tkb-fs" data-f="l" aria-label="Метка">' + opt('', 'Все метки', f.l) + LABELS.map(function (l) { return opt(l.id, l.n, f.l); }).join('') + '</select>' +
             '<select class="tkb-fs" data-f="d" aria-label="Срок">' + opt('', 'Любой срок', f.d) + opt('late', 'Просрочено', f.d) + opt('today', 'Сегодня', f.d) + opt('week', 'На неделе', f.d) + opt('none', 'Без срока', f.d) + '</select>' +
-            '<select class="tkb-fs" data-f="t" aria-label="Тип">' + opt('', 'Все типы', f.t) + opt('manual', 'Ручные', f.t) + Object.keys(KIND).map(function (k) { return opt(k, KIND[k], f.t); }).join('') + '</select>' +
-            '<span class="tk-act"><button type="button" class="tk-scan">Проверить сейчас</button><button type="button" class="fz-q" aria-label="Как это работает">?</button></span></div>';
+            '<span class="tk-act"><button type="button" class="fz-q" aria-label="Как это работает">?</button></span></div>';
     }
     function paint(full) {
         var h = S.host; if (!h) return;
@@ -395,20 +393,10 @@
     function help() {
         var ov = doc.createElement('div'); ov.className = 'gpl-ov'; ov.setAttribute('data-nr-blur', '');
         ov.innerHTML = '<div class="gpl-md" style="width:min(720px,100%)"><div class="gpl-mh"><b>Как это работает</b><button type="button" class="gpl-x" aria-label="Закрыть">×</button></div><div class="gpl-mb"><div class="nlk-how">' +
-            '<p><b>Доска.</b> Колонки и карточки как в Trello: тяните карточку между колонками, нажмите на карточку, чтобы открыть. Колонку переименовывает нажатие на название, порядок меняется перетаскиванием шапки.</p>' +
-            '<p><b>Авто-карточки.</b> Раз в сутки база проверяет четыре правила по Wildberries и сама заводит карточку в «Новые»: выкуп упал больше чем на 5 п.п., ДРР выше 25%, остатка меньше чем на 7 дней, штрафы от 300 сом за 3 дня. Одна проблема на артикул = одна открытая карточка.</p>' +
-            '<p><b>Потери.</b> Выкуп: упавшие выкупы × средняя цена. ДРР: реклама сверх лимита. Остаток: недостающие дни × заказы в день × цена. Штраф: сумма штрафов.</p>' +
-            '<p><b>Закрытие.</b> Карточка в колонке «Готово» закрывает задачу. Если проблема ушла сама, на карточке будет «Проблема устранена», она остаётся на месте. Если проблема вернулась после «Готово», появится новая карточка в «Новые».</p></div></div></div>';
+            '<p><b>Доска.</b> Колонки и карточки как в Trello: тяните карточку между колонками, нажмите на карточку, чтобы открыть. Колонку переименовывает нажатие на название, порядок меняется перетаскиванием шапки.</p></div></div></div>';
         doc.body.appendChild(ov);
         var close = function () { ov.remove(); };
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); }); ov.querySelector('.gpl-x').addEventListener('click', close);
-    }
-    async function scan() {
-        if (S.busy) return; S.busy = true;
-        var b = S.host.querySelector('.tk-scan'); if (b) b.textContent = 'Проверяю…';
-        try { var r = await S.sb.rpc('leak_scan', { p_cabinet: S.cab }); if (r.error) throw r.error; await load(true); paint(true); }
-        catch (e) { toast('warning', 'Проверка не удалась, повторите'); }
-        S.busy = false; var b2 = S.host.querySelector('.tk-scan'); if (b2) b2.textContent = 'Проверить сейчас';
     }
     function startRename(nameEl) {
         var id = nameEl.getAttribute('data-ren'), col = colById(id); if (!col) return;
@@ -450,7 +438,6 @@
             if (S.noClick && Date.now() - S.noClick < 100) return;
             var t = e.target;
             if (t.closest('.fz-q')) return help();
-            if (t.closest('.tk-scan')) return scan();
             if (t.closest('.fz-retry')) { S.cols = null; load(true); return; }
             var ad = t.closest('[data-add]'); if (ad) return startAdd(ad);
             if (t.closest('.tkb-addc')) return startAddCol(t.closest('.tkb-addc'));

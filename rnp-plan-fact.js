@@ -408,12 +408,15 @@
         if (e.key === 'Escape') close();
     }
 
-    /** ПК: все недели периода стоят рядом, как дни в РНП; открываем на текущей неделе и следующей за ней (прошлые слева). */
+    /** ПК: все недели периода стоят рядом, как дни в РНП; открываем на текущей неделе; следующая видна, если влезает целиком (прошлые слева). */
     var shownKey = '';
-    function showWeek(sc, i) {
+    function showWeek(sc, now, i) {
         if (isPhone()) return;
         var last = [].slice.call(sc.querySelectorAll('thead .pf-r1 .pf-w' + i)).pop();
-        if (last) sc.scrollLeft = Math.max(0, last.offsetLeft + last.offsetWidth - sc.clientWidth);
+        if (!last) return;
+        var x = last.offsetLeft + last.offsetWidth - sc.clientWidth, cur = sc.querySelector('thead .pf-r1 .pf-w' + now);
+        var from = cur ? cur.offsetLeft - 296 : x;   // 296: закреплённые «Артикул» и «SKU»
+        sc.scrollLeft = Math.max(0, Math.min(x, from));
     }
 
     /** Телефон: ряд недель прокручен так, чтобы выбранная кнопка была видна по центру. */
@@ -461,7 +464,7 @@
             if (cut) draw(pageHost, cut, !!py); else pageHost.innerHTML = html;
             var pc = pageHost.querySelector('.pf-scroll');
             var shown = curMonth + '|' + isPhone(); // activeWeek уже запомнила период
-            if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, Math.min(activeWeek(model) + 1, model.weeks.length - 1)); }
+            if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model), Math.min(activeWeek(model) + 1, model.weeks.length - 1)); }
             else if (pc && (px || py)) { pc.scrollLeft = px; pc.scrollTop = py; }
             bindAxisLock(pc);
             showChip();

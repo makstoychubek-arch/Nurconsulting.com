@@ -372,6 +372,7 @@
     function syncTitle() {
         var t = doc.getElementById('page-title'); if (!t) return;
         var tab = curTab(); desired = compose(tab);
+        doc.documentElement.classList.toggle('nr-no-period', tab === 'advertising' && /^(promo|give)$/.test(currentItem(tab) || ''));   // «Акции» и «Раздачи» от периода не зависят
         if (desired) { var m = titleMem(); if (m[tab] !== desired) { m[tab] = desired; try { localStorage.setItem('nr_ttl_v1', JSON.stringify(m)); } catch (_) { /* без памяти */ } } }
         var w = held || desired || t.textContent;
         if (t.textContent !== w) t.textContent = w;
