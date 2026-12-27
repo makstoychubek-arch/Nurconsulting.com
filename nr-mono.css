@@ -226,6 +226,8 @@ html body header.glass #header-date-chip-wrap { margin-left: auto; }
 @media (min-width: 769px) {
 html body header.glass .nr-mp { margin-left: auto; }
 html body header.glass #header-date-chip-wrap:not(.hidden) + .nr-mp { margin-left: 0; }
+/* Дашборд: дата в шапке скрыта стилем, поэтому переключатель WB / Ozon сам прижимается вправо, рядом с масштабом и кабинетом (владелец, 28 декабря 2026) */
+@media (min-width: 769px) { html#nr-root.nr-f-dash body header.glass #header-date-chip-wrap + .nr-mp { margin-left: auto; } }
 }
 html body header.glass .app-header-main > div:first-child { flex: 1; min-width: 0; }
 .nr-notify--rail { position: relative; display: inline-flex; }
