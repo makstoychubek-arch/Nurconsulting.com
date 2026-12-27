@@ -3721,7 +3721,7 @@ const RNP = (() => {
     function _sheetDataColCount(cal) {
         if (cal.mode === 'month') return 1 + (cal.months?.length || 0);
         const weeks = cal.weeks?.length || 0;
-        return weeks + (weeks ? 1 : 0) + (cal.days?.length || 0);
+        return weeks + (weeks ? 1 : 0) + (cal.days?.length || 0) + (cal._ahead || 0);
     }
 
     function _sheetMinWidthPx(cal) {
@@ -3743,7 +3743,7 @@ const RNP = (() => {
         const unit = cal.mode === 'month' ? MONTH_COL_W : _dayColW();
         const n = _sheetDataColCount(cal) + extra;
         let html = `<colgroup><col style="width:${_metricW()}px"><col style="width:${_sparkW()}px">`;
-        for (let i = 0; i < n; i++) html += `<col style="width:${extra && i === n - 1 && _isPhone() ? PHONE_TOTAL_W : unit}px">`;
+        for (let i = 0; i < n; i++) html += `<col style="width:${extra && i === n - 1 - (cal._ahead || 0) && _isPhone() ? PHONE_TOTAL_W : unit}px">`;
         return `${html}</colgroup>`;
     }
 
@@ -4611,6 +4611,8 @@ const RNP = (() => {
                 periodExtra = 1;
             }
         }
+        const ahead = _withPlanAhead(cols, cal, !!periodExtra);
+        cols = ahead.cols; cal = ahead.cal;
         const galleryCls = cal.mode === 'month' ? ' rnp-sheet-table--months' : '';
         const headRows = _notesVisible ? 4 : 3;
         const notesRow = _notesVisible ? `<tr class="rnp-notes-head-row">${_buildNotesHeadCells(cols, CABINET_ART)}</tr>` : '';
@@ -4669,11 +4671,12 @@ const RNP = (() => {
               ${_buildGeneralHeadMeta()}
               <th class="rnp-th-spark" rowspan="${headRows}"></th>
               ${nPrev ? `<th class="rnp-th-month rnp-th-month-prev" colspan="${nPrev}" style="left:${_metricW() + _sparkW()}px">${cal.prevName}</th>` : ''}
-              <th class="rnp-th-month rnp-th-month-curr" colspan="${nCurr}">${_monthStickLabel(cal.currName, _leftFrozenPx(cal))}</th>
+              <th class="rnp-th-month rnp-th-month-curr" colspan="${nCurr}">${_monthStickLabel(cal.currName, _leftFrozenPx(cal), ahead.btn)}</th>
               ${periodExtra ? `<th class="rnp-th-week rnp-th-total rnp-data-col rnp-period-total-th" rowspan="${headRows}">ИТОГ<small>за период</small></th>` : ''}
+              ${ahead.month}
             </tr>
-            <tr class="rnp-cal-date-row">${weekThs}${totalTh}${dayThs}</tr>
-            <tr class="rnp-dow-head-row">${dowWeeks}${dowTotal}${dowDays}</tr>
+            <tr class="rnp-cal-date-row">${weekThs}${totalTh}${dayThs}${ahead.dates}</tr>
+            <tr class="rnp-dow-head-row">${dowWeeks}${dowTotal}${dowDays}${ahead.dow}</tr>
             ${notesRow}
           </thead>
           <tbody>
@@ -4710,9 +4713,9 @@ const RNP = (() => {
 
     /** Подпись месяца/года, которая остаётся у края прокрутки справа,
      *  а не уезжает вместе с днями под липкие недели. */
-    function _monthStickLabel(text, leftPx) {
+    function _monthStickLabel(text, leftPx, extra) {
         const safe = String(text || '').replace(/</g, '&lt;');
-        return `<span class="rnp-th-month-stick" style="left:${leftPx}px">${safe}</span>`;
+        return `<span class="rnp-th-month-stick" style="left:${leftPx}px">${safe}${extra || ''}</span>`;
     }
 
     function _buildWideHeadHTML(art, stockBySize, rawData, cal) {
@@ -6661,6 +6664,9 @@ const RNP = (() => {
         const snapCab = _cab;
         if (!_cab || !_db) return;
         const filters = [{ op: 'eq', column: 'cabinet_id', value: _cab }];
+        // Период по вчера или позже: добираем и план на две недели вперёд (_planAheadCols)
+        const today = _wbTodayStr();
+        if (dateTo && dateTo >= _wbAddDays(today, -1) && dateTo < _wbAddDays(today, PLAN_AHEAD)) dateTo = _wbAddDays(today, PLAN_AHEAD);
         if (dateFrom) filters.push({ op: 'gte', column: 'plan_date', value: dateFrom });
         if (dateTo) filters.push({ op: 'lte', column: 'plan_date', value: dateTo });
         const rows = await _fetchAllRows('rnp_plans', filters);
@@ -6671,6 +6677,41 @@ const RNP = (() => {
             next[r.nm_id][r.plan_date] = r;
         });
         _planCache = next;
+        _hasPlanAhead = (rows || []).some(r => r.plan_date >= today && (Number(r.planned_orders) > 0 || Number(r.planned_sales) > 0));
+    }
+
+    /** «План вперёд» (владелец, 27 декабря 2026): дни от сегодня на две недели вперёд колонками после «ИТОГ».
+     *  Фактов в них нет, поэтому заполнены только строки плана; в «ИТОГ», средние и прибыль эти дни не входят. */
+    const PLAN_AHEAD = 14;
+    let _hasPlanAhead = false;
+    function _planAheadCols(cal) {
+        const last = cal && cal.mode === 'week' && !(cal.weeks || []).length && cal.days.length ? (cal._allDays || cal.days).slice(-1)[0].date : '';
+        const today = _wbTodayStr();
+        if (!_hasPlanAhead || !last || last < _wbAddDays(today, -1)) return [];
+        return Array.from({ length: PLAN_AHEAD }, (_, i) => _wbAddDays(today, i)).filter(d => d > last).map(d => ({
+            type: 'day', date: d, colKey: d, dates: [d], data: null, isFuture: true,
+            label: `${d.slice(8)}.${d.slice(5, 7)}`, dow: new Date(d + 'T12:00:00Z').toLocaleString('ru', { weekday: 'short', timeZone: 'UTC' }),
+        }));
+    }
+    /** Кнопка у названия месяца: сразу к дням плана (при 28 днях они за правым краем), «ИТОГ» остаётся слева от них. */
+    function goPlanAhead(btn) {
+        const table = btn.closest('table'), th = table && table.querySelector('.rnp-th-ahead');
+        let box = table && table.parentElement;
+        while (box && box !== document.body && !(box.scrollWidth > box.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(box).overflowX))) box = box.parentElement;
+        if (!th || !box) return;
+        const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        box.scrollTo({ left: box.scrollLeft + th.getBoundingClientRect().right - box.getBoundingClientRect().right + 8, behavior: still ? 'auto' : 'smooth' });
+    }
+    /** Дописывает дни плана в колонки и в шапку: одна функция на «Общий» и на артикул. */
+    function _withPlanAhead(cols, cal, on) {
+        const list = on ? _planAheadCols(cal) : [];
+        return {
+            cols: cols.concat(list), cal: list.length ? { ...cal, _ahead: list.length } : cal,
+            btn: list.length ? '<button type="button" class="rnp-ahead-btn" onclick="RNP.goPlanAhead(this)">План вперёд <span aria-hidden="true">→</span></button>' : '',
+            month: list.length ? `<th class="rnp-th-month rnp-th-ahead" colspan="${list.length}">План вперёд</th>` : '',
+            dates: list.map(d => `<th class="rnp-th-date rnp-day-col rnp-th-future">${d.label}</th>`).join(''),
+            dow: list.map(d => `<th class="rnp-th-dow rnp-day-col">${d.dow}</th>`).join(''),
+        };
     }
 
     /** Лист план/факт: недели Excel начинаются с понедельника до 1-го (31.08)
@@ -8335,7 +8376,7 @@ const RNP = (() => {
             _activeNm == null ? '' : String(_activeNm),
             _activeGroup || '',
             cal && cal.mode || '',
-            cal && cal.days ? cal.days.length : 0,
+            cal && cal.days ? cal.days.length + '+' + _planAheadCols(cal).length : 0,
             cal && cal.weeks ? cal.weeks.length : 0,
             cal && cal.months ? cal.months.length : 0,
             _viewMonthKey(),
@@ -9870,7 +9911,7 @@ const RNP = (() => {
 
     function _buildTableHTML(art, stockBySize, rawData, cal) {
         _metricRowSeq = 0;
-        const cols = _buildCols(rawData, art, cal);
+        let cols = _buildCols(rawData, art, cal);
         // «ИТОГ за период» в конце таблицы (только недельный вид): сумма или среднее по дням текущего месяца до сегодня.
         let periodExtra = 0;
         if (cal.mode !== 'month') {
@@ -9881,6 +9922,8 @@ const RNP = (() => {
                 periodExtra = 1;
             }
         }
+        const ahead = _withPlanAhead(cols, cal, !!periodExtra);
+        cols = ahead.cols; cal = ahead.cal;
         const sheetHead = _compareNm && _compareNm !== art.nm_id
             ? ''
             : _buildSheetHeadRows(art, stockBySize, rawData, cal);
@@ -9963,21 +10006,22 @@ const RNP = (() => {
 
         return `
         <table class="${_sheetTableClass(`${galleryCls}${_notesVisible ? '' : ' rnp-sheet-table--no-notes'}`)}" style="${_sheetVarsStyle(cal)}">
-          ${_colgroupHTML(cal)}
+          ${_colgroupHTML(cal, periodExtra)}
           <thead>
             ${sheetHead}
             <tr class="rnp-cal-month-row">
               <th class="rnp-th-metric" rowspan="${headRows}">${_buildHeadMetaHtml(art)}</th>
               <th class="rnp-th-spark" rowspan="${headRows}"></th>
               ${nPrev ? `<th class="rnp-th-month rnp-th-month-prev" colspan="${nPrev}" style="left:${_metricW() + _sparkW()}px">${cal.prevName}</th>` : ''}
-              <th class="rnp-th-month rnp-th-month-curr" colspan="${nCurr}">${_monthStickLabel(cal.currName, _leftFrozenPx(cal))}</th>
+              <th class="rnp-th-month rnp-th-month-curr" colspan="${nCurr}">${_monthStickLabel(cal.currName, _leftFrozenPx(cal), ahead.btn)}</th>
               ${periodExtra ? `<th class="rnp-th-week rnp-th-total rnp-data-col rnp-period-total-th" rowspan="${headRows}">ИТОГ<small>за период</small></th>` : ''}
+              ${ahead.month}
             </tr>
             <tr class="rnp-cal-date-row">
-              ${weekThs}${totalTh}${dayThs}
+              ${weekThs}${totalTh}${dayThs}${ahead.dates}
             </tr>
             <tr class="rnp-dow-head-row">
-              ${dowWeeks}${dowTotal}${dowDays}
+              ${dowWeeks}${dowTotal}${dowDays}${ahead.dow}
             </tr>
             ${notesRow}
           </thead>
@@ -10370,6 +10414,16 @@ const RNP = (() => {
         if (_lazyIo) { _lazyIo.disconnect(); _lazyIo = null; }
     }
 
+    /** Полоса блока: до «ИТОГ», сам «ИТОГ» (цельный столбец), после него дни плана вперёд. */
+    function _secBarCells(cols) {
+        const n = cols.length, pi = cols.findIndex(c => c.isPeriodCol);
+        if (n < 2) return '<td class="rnp-section-fill"></td>';
+        const fill = (k) => k > 0 ? `<td class="rnp-section-fill" colspan="${k}"></td>` : '';
+        return pi > 0 && pi < n - 1
+            ? `${fill(pi)}<td class="rnp-section-end rnp-section-mid"></td>${fill(n - pi - 2)}<td class="rnp-section-end rnp-section-last"></td>`
+            : `${fill(n - 1)}<td class="rnp-section-end"></td>`;
+    }
+
     function _renderSection(sec, cols, art, firstDayIdx) {
         if (!_sectionRows(sec, art).length) return '';
         const key = `${art.nm_id}:${sec.id}`;
@@ -10378,7 +10432,7 @@ const RNP = (() => {
         const hdr = sec.noHeader ? '' : `<tr class="rnp-section-hdr" data-sec="${sec.id}" onclick="RNP.toggleSection(${art.nm_id},'${sec.id}')">
           <td class="rnp-metric-col rnp-section-stick rnp-gs-section-title">${arrow} ${_secLabel(sec)}</td>
           <td class="rnp-spark-col rnp-section-stick"></td>
-          <td class="rnp-section-fill" colspan="${Math.max(1, cols.length - 1)}"></td>${cols.length > 1 ? '<td class="rnp-section-end"></td>' : ''}
+          ${_secBarCells(cols)}
         </tr>`;
         if (collapsed && !sec.noHeader) return hdr;
         if (collapsed && sec.noHeader) return '';
@@ -10418,7 +10472,7 @@ const RNP = (() => {
                 if (m.isPlan) {
                     if (art.nm_id < 0) {
                         const gv = _planOf(art, col, m.key), gs = Number(gv) > 0;
-                        return `<td class="${cls} rnp-cell-plan${gs ? ' rnp-cell-plan--set' : ''} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>${gs ? _fitNum(_fmt(gv, m.type)) : '—'}</td>`;
+                        return `<td class="${cls} rnp-cell-plan${gs ? ' rnp-cell-plan--set' : ''} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>${gs ? _fitNum(_fmt(gv, m.type)) : (isFuture ? '' : '—')}</td>`;
                     }
                     // Raw plan quantities now live in `rnp_plans`, keyed per day (see
                     // Задача 3 — "Планирование"). Day cells stay directly editable here
@@ -10427,7 +10481,9 @@ const RNP = (() => {
                     // other aggregated metric in these columns is display-only.
                     if (isDay) {
                         const pv = _planVal(art, m.key, [col.colKey]);
-                        const valAttr = pv !== '' && pv != null ? ` value="${pv}"` : '';
+                        // План недели делится на 7 дней: 14,29 в ячейке показываем как 14, мелкий план с одним знаком
+                        const pvStr = Number(pv) >= 10 ? Math.round(pv) : Math.round(Number(pv) * 10) / 10;
+                        const valAttr = pv !== '' && pv != null ? ` value="${String(pvStr).replace('.', ',')}"` : '';
                         const setCls = pv !== '' && pv != null && Number(pv) !== 0 ? ' rnp-cell-plan--set' : '';
                         return `<td class="${cls} rnp-cell-plan${setCls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>
                           <input type="text" inputmode="decimal"${valAttr}
@@ -10441,14 +10497,14 @@ const RNP = (() => {
                     return `<td class="${cls} rnp-cell-plan${setCls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>${_fitNum(aggStr)}</td>`;
                 }
 
-                if (m.key === 'ozon_payout' && isDay && art.nm_id === -1) {
+                if (m.key === 'ozon_payout' && isDay && !isFuture && art.nm_id === -1) {
                     const pv = _ozPay[col.colKey];
                     return `<td class="${cls} rnp-cell-plan${pv ? ' rnp-cell-plan--set' : ''} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>
                       <input type="text" inputmode="decimal"${pv != null ? ` value="${pv}"` : ''} class="rnp-plan-input" placeholder="" aria-label="Выплата Ozon ${col.colKey}"
                         onchange="RNP.saveOzPayout('${col.colKey}',this.value)">
                     </td>`;
                 }
-                if (m.key === 'op_expense' && isDay && !col.byArt && !_activeGroup) {
+                if (m.key === 'op_expense' && isDay && !isFuture && !col.byArt && !_activeGroup) {
                     const ev = _opxSum(art, col);
                     return `<td class="${cls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}><button type="button" class="rnp-opx${ev ? '' : ' z'}" onclick="RNP.openExpense(${art.nm_id},'${col.colKey}')" aria-label="Внести расход ${col.colKey}">${ev ? _fitNum(_fmt(ev, 'som')) : '+'}</button></td>`;
                 }
@@ -12034,7 +12090,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, logiAll, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, logiAll, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, goPlanAhead, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder, openExpense, openFinRep };
 })();

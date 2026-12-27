@@ -3085,6 +3085,12 @@ html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-end { position: s
 html body .rnp-sheet-table tr.rnp-section-hdr > td:first-child::before { border-radius: 8px 0 0 8px; }
 /* Один тон и одна цельная фигура: столбец «ИТОГ» идёт сплошь сверху вниз, плашки блоков входят в него без зазора и выемок; круглые только края всей фигуры (владелец, 25 декабря 2026) */
 html body .rnp-sheet-table tbody tr.rnp-section-hdr > td.rnp-section-end { border-top-color: var(--rnp-bar) !important; }
+/* «План вперёд»: дни плана после «ИТОГ», полоса блока идёт дальше без ступеньки, прилипает только её правый край */
+html body .rnp-sheet-table tbody tr.rnp-section-hdr > td.rnp-section-mid { position: relative; right: auto; z-index: 0; }
+html body .rnp-sheet-table tbody tr.rnp-section-hdr > td.rnp-section-last { border-top-color: var(--surface-solid) !important; }
+html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-last::before { border-radius: 0 8px 8px 0 !important; }
+html body .rnp-ahead-btn { margin-left: 10px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-primary); font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none; cursor: pointer; }
+html body .rnp-ahead-btn:active { opacity: .6; }
 html body .rnp-sheet-table { --rnp-bar: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); }
 html body .rnp-sheet-table tr :is(td.rnp-cell-period.rnp-data-col, th.rnp-period-total-th) { background: var(--surface-solid) !important; box-shadow: none; }
 html body .rnp-sheet-table :is(td.rnp-cell-period, th.rnp-period-total-th)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rnp-bar); }
