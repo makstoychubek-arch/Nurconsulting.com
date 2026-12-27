@@ -3363,7 +3363,7 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
 /* РНП на телефоне: пустая полоса над вкладками убрана (панель действий на телефоне скрыта, а её место 32px оставалось), полоса вкладок ниже (владелец, 4 декабря 2026, «выше сделай, место есть») */
 @media (max-width: 768px) {
   html body .rnp-workspace > #rnp-action-bar-wrap { min-height: 0; height: 0; overflow: hidden; }
-  html body #rnp-sheet-tabs { min-height: 44px; padding-top: 6px; }
+  html body #rnp-sheet-tabs { min-height: 54px; padding-top: 13px; }
 }
 
 /* РНП на телефоне: группа это одна пилюля из двух половин, слева название (лучший артикул), справа «Σ» (вся группа) (владелец, 4 декабря 2026, вариант B). Макет: claude.ai/artifact/Ty7PaE4FDBmKgv9eoKv2xf */
@@ -4812,7 +4812,7 @@ html body .mk-no { font-weight: 700; color: var(--red); }
   html body .rp-subtabs.nrp-pill { width: 182px; gap: 0; } html body .rp-subtabs.nrp-pill > button { flex: 1 1 0; min-width: 0; }
   html body #rnp-pfp-host { height: calc((100dvh - 178px) / var(--nr-zoom, 1)); }
 }
-@media (max-width: 768px) { html body .tab-content > .nrp-rnp { display: none; } }
+@media (max-width: 768px) { html body .tab-content > .nrp-rnp .nrp-b[title="По артикулам"] { display: none; } }
 
 /* План/факт и Планирование (владелец, 22 декабря 2026): листы в верхней строке после значков, недели по дате в шапке, цвет по величине */
 @media (min-width: 769px) {
@@ -5517,3 +5517,7 @@ html body :is(.pn-row, .un-r, .ab-r) { border-radius: 0 !important; }
 /* Уголок между двумя прокрутками таблицы без белого квадрата */
 ::-webkit-scrollbar-corner { background: transparent; }
 html body .frp-t .frp-wt { color: var(--text-muted); font-weight: 600; }
+/* Телефон: 7 дат на экране, столбец названий уже, заголовок раздела влезает в него целиком (28 декабря 2026) */
+@media (max-width: 768px) { html body .rnp-sheet-table tr.rnp-section-hdr .rnp-gs-section-title { font-size: 10px; letter-spacing: 0; } }
+/* Телефон: переключатель РНП на всех страницах раздела в одной точке и одной высоты */
+@media (max-width: 768px) { html body .tab-content > .nrp-rnp { margin-left: 6px; } html body #rnp-sheet-tabs .rnp-vpill.rnp-vpill { height: 38px; min-height: 38px; box-sizing: border-box; } html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab { height: 30px !important; min-height: 30px !important; } }

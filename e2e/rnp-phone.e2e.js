@@ -47,7 +47,7 @@ const tables = {
         const clipped = await page.evaluate(() => [...document.querySelectorAll('.rnp-sheet-table .rnp-metric-col')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 30)));
         assert.deepStrictEqual(clipped, [], 'названия метрик на телефоне помещаются в колонку: ' + clipped.join(', '));
         const mw = await page.evaluate(() => document.querySelector('.rnp-sheet-table .rnp-metric-col').getBoundingClientRect().width);
-        assert.ok(mw >= 110, 'колонка названий достаточно широкая: ' + mw);
+        assert.ok(mw >= 100, 'колонка названий достаточно широкая: ' + mw);
         console.log('ok   телефон: названия метрик читаются');
         // цифры не срезаны: в «ИТОГ» было видно «9 46» вместо 9 468 (22 декабря 2026)
         const cut = await page.evaluate(() => { const t = document.querySelector('.rnp-sheet-table'), tot = t.querySelector('td.rnp-cell-period .rnp-num, td.rnp-cell-period'); const keep = tot.textContent; tot.textContent = '9 468';

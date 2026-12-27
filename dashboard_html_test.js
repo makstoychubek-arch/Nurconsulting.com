@@ -883,7 +883,7 @@ assert.ok(
 assert.ok(html.includes('.cabinet-picker-label { max-width: 96px'), 'cabinet name must not crowd the iPhone header');
 assert.ok(rnpSrc.includes('function _isPhone()'), 'RNP must detect a phone viewport');
 assert.ok(rnpSrc.includes('function _isNarrow()'), 'iPad uses the same swipe sheet as iPhone');
-assert.ok(rnpSrc.includes('const PHONE_METRIC_W = 118') && 118 < 132, 'phone metric column is narrower than desktop (132) but wide enough to read the names');
+assert.ok(/7 \* _phoneDayW\(\)/.test(rnpSrc) && rnpSrc.includes('Math.min(118,'), 'phone: 7 dates fit next to the names column and the total');
 assert.ok(rnpSrc.includes('rnp-article-panel--phone'), 'article KPI lifts above the sheet on a phone');
 assert.ok(rnpSrc.includes('function togglePrevWeeks') && rnpSrc.includes('rnp-action-bar--phone'),
     'phone RNP bar still exists; last-month weeks are opt-in via compare');
@@ -1004,16 +1004,16 @@ assert.ok(
     const desk = make(false);
     assert.strictEqual(phone._isPhone(), true);
     assert.strictEqual(phone._isNarrow(), true);
-    assert.strictEqual(phone._metricW(), 118);
+    assert.strictEqual(phone._metricW(), 104); // 390px: 104 + 7 дат по 32 + «ИТОГ» 44
     assert.strictEqual(phone._sparkW(), 0);
     assert.strictEqual(phone._dayColW(), 32); // при 28 соседние проценты слипались (22 декабря 2026)
-    assert.strictEqual(phone._leftFrozenPx({ mode: 'week', weeks: [1, 2, 3, 4] }), 118);
+    assert.strictEqual(phone._leftFrozenPx({ mode: 'week', weeks: [1, 2, 3, 4] }), 104);
     assert.strictEqual(desk._leftFrozenPx({ mode: 'week', weeks: [1, 2, 3, 4] }), 432); // 172 + (4 недели + ИТОГ) × 52
     assert.strictEqual(phone._frozenLeft(0, [{ type: 'week' }]), null);
     assert.strictEqual(desk._frozenLeft(0, [{ type: 'week' }]), 172);
     const cal = { mode: 'week', weeks: [1, 2, 3, 4, 5], days: new Array(30) };
     assert.strictEqual(phone._sheetDataColCount(cal), 36);
-    assert.strictEqual(phone._sheetMinWidthPx(cal), 118 + 0 + 36 * 32);
+    assert.strictEqual(phone._sheetMinWidthPx(cal), 104 + 0 + 36 * 32);
     assert.ok(phone._colgroupHTML(cal).includes('<colgroup>'));
     assert.strictEqual((phone._colgroupHTML(cal).match(/<col /g) || []).length, 38);
 }
