@@ -1602,16 +1602,11 @@ html body #rnp-planning-overlay .rnp-plan-panel { width: calc(100vw - 24px) !imp
 
 /* План/факт и Планирование: полноценные страницы (вкладки РНП), не окна */
 html body .rnp-pfp-host { min-height: calc((100dvh - 150px) / var(--nr-zoom, 1)); display: flex; flex-direction: column; }
-html body .rnp-pfp-host > .pf-bar { background: transparent; border: 0; display: flex !important; align-items: center; gap: 12px; padding: 0 0 12px; }
-html body .rnp-pfp-host .pf-close { display: none !important; }
-html body .rnp-pfp-host .pf-back { border: 1px solid var(--text-primary); background: transparent; color: var(--text-primary); border-radius: 999px; padding: 6px 14px; font-weight: 800; cursor: pointer; }
-html body .rnp-pfp-host .pf-bar-title { font-size: 20px; font-weight: 900; color: var(--text-primary); }
 /* План/факт: на ПК недели периода рядом, на телефоне одна неделя (переключатель); без дубля заголовка в таблице;
    каркас виден сразу, цифры размыты, пока идёт загрузка (если в кэше есть настоящие, показываем их без размытия) */
 html body .rnp-pfp-host .pf-pager { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 12px; overflow: visible; background: transparent; border: 0; }
 html body .rnp-pfp-host .pf-pg { height: 32px; padding: 0 14px; border: 1px solid var(--text-primary); border-radius: 999px; background: transparent; color: var(--text-primary); font-size: 13px; font-weight: 800; cursor: pointer; }
 html body .rnp-pfp-host .pf-pg.is-on { background: var(--accent); color: var(--on-accent, #fff); }
-html body .rnp-pfp-host .pf-sheet { width: 100%; }
 /* телефон: одна неделя на экране, остальные по кнопкам */
 @media (max-width: 768px) {
   html body .rnp-pfp-host .pf-sheet[data-wk="0"] [class*="pf-w"]:not(.pf-w0),
@@ -1626,19 +1621,13 @@ html body .rnp-pfp-host .pf-sheet { width: 100%; }
   html body .rnp-pfp-host .pf-sheet[data-wk="9"] [class*="pf-w"]:not(.pf-w9) { display: none; }
   html body .rnp-pfp-host .pf-sheet col[class*="pf-w"] { width: auto; }
 }
-html body .rnp-pfp-host .pf-sheet .pf-title { font-size: 0; }
-html body .rnp-pfp-host .pf-sheet .pf-dow { font-size: 9.5px; letter-spacing: -.3px; padding: 0 1px; }
-html body .rnp-pfp-host .pf-sheet.is-skel :is(tbody .pf-b, tbody .pf-c) { filter: none !important; color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; opacity: 1 !important; }
-html body .rnp-pfp-host .pf-sheet.is-loading :is(tbody .pf-day, tbody .pf-plan, tbody .pf-fact, thead .pf-coeff, thead .pf-total:not(.pf-a):not(.pf-b):not(.pf-c), thead .pf-dark) { filter: none !important; color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; opacity: 1 !important; transition: filter .18s ease; }
 html body #rnp-pfp-host { height: calc((100dvh - 130px) / var(--nr-zoom, 1)); min-height: 0; }
-html body .rnp-pfp-host .pf-scroll { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; border: 1px solid var(--text-primary); border-radius: 26px; }
+html body .rnp-pfp-host .pf-scroll { flex: 0 1 auto; min-height: 0; max-height: none; overflow: auto; border: 1px solid var(--text-primary); border-radius: 26px; }
 html body .rnp-pfp-host .rnp-plan-panel.rnp-plan-page { position: static !important; width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; box-shadow: none !important; border: 1px solid var(--text-primary) !important; border-radius: 26px; padding: 18px; display: flex; flex-direction: column; background: var(--surface-solid, var(--bg, #fff)); }
 html body .rnp-pfp-host .rnp-plan-page .rnp-plan-scroll { max-height: calc((100dvh - 330px) / var(--nr-zoom, 1)); overflow: auto; }
 html body .rnp-pfp-host .rnp-plan-page .rnp-plan-close { display: inline-flex; }
 html body .rnp-pfp-host .rnp-plan-page .rnp-plan-close { width: auto; height: auto; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 800; }
 html body .rnp-pfp-host .rnp-plan-page .rnp-plan-close { white-space: nowrap; width: auto !important; min-width: 0; height: 32px !important; display: inline-flex; align-items: center; margin-left: auto; }
-html body .rnp-pfp-host .pf-back { display: inline-flex !important; align-items: center; white-space: nowrap; }
-html body .rnp-pfp-host .pf-bar-title { display: none; }
 
 /* Планирование: листы как в Excel (План продаж, План вывода денег). Минимализм: чёрное и белое, цвет только у чисел */
 html body .ps-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
@@ -1899,7 +1888,7 @@ html body .ps-wtab.hide-per .ps-gh-per, html body .ps-wtab.hide-per .ps-g-per { 
 
 /* Переключатель площадки WB | Ozon | Вместе: в шапке рядом с датой, только на РНП и Дашборде, чёрно-белый */
 html body .nr-mp { display: none; align-items: center; height: 32px; box-sizing: border-box; padding: 2px; gap: 0; border: 1px solid var(--text-primary); border-radius: 999px; flex: none; }
-html#nr-root[data-nr-tab="rnp"] body .nr-mp, html#nr-root[data-nr-tab="dashboard"] body .nr-mp, html#nr-root[data-nr-tab="goods-groups"] body .nr-mp, html#nr-root[data-nr-tab="advertising"] body .nr-mp, html#nr-root[data-nr-tab="phone-fines"] body .nr-mp, html#nr-root[data-nr-tab="phone-reviews"] body .nr-mp { display: inline-flex; }
+html#nr-root[data-nr-tab="rnp"] body .nr-mp, html#nr-root[data-nr-tab="rnp-planfact"] body .nr-mp, html#nr-root[data-nr-tab="dashboard"] body .nr-mp, html#nr-root[data-nr-tab="goods-groups"] body .nr-mp, html#nr-root[data-nr-tab="advertising"] body .nr-mp, html#nr-root[data-nr-tab="phone-fines"] body .nr-mp, html#nr-root[data-nr-tab="phone-reviews"] body .nr-mp { display: inline-flex; }
 html body .nr-mp button { appearance: none; border: 0; background: transparent; color: var(--text-muted, #777); font: 800 10.5px/1 inherit; font-family: inherit; letter-spacing: .08em; text-transform: uppercase; height: 100%; padding: 0 11px; border-radius: 999px; cursor: pointer; transition: background .08s, color .08s; }
 html body .nr-mp button.on { background: var(--accent, #000); color: var(--on-accent, #fff); }
 @media (max-width: 768px) { html body .nr-mp button { padding: 0 9px; } }
@@ -3694,11 +3683,6 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
   html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: none !important; }
 }
 
-/* Телефон, «План/факт»: дни недели в узких колонках коротко (пн, вт, …), а не «поне…», «вторн…» (4 декабря 2026) */
-@media (max-width: 768px) {
-  html body .pf-dow { font-size: 0 !important; }
-  html body .pf-dow::after { content: attr(data-s); font-size: 12px; }
-}
 
 /* Телефон: единая шапка страницы (владелец, 4 декабря 2026, «надпись и дата во всех в одном месте»).
    Слева место под стрелку «назад» всегда занято (даже когда её нет), над названием строка пути всегда занята (даже когда пустая),
@@ -5303,7 +5287,6 @@ html body .mk-no { font-weight: 700; color: var(--red); }
 @media (min-width: 769px) {
   html body #rnp-sheet-tabs .rnp-vpill .rnp-sheet-tab, html body .tab-content > .nrp-bar > .nrp-pill .nrp-b { width: auto; min-width: 0; flex: 1 1 0; }
   html body #rnp-sheet-tabs .rnp-vpill, html body .tab-content > .nrp-rnp > .nrp-pill { width: 182px; }
-  html body .rnp-pfp-host > .pf-bar { display: none !important; }
   html body #tab-rnp-planning .ps-tabs .ps-back { display: none !important; }
   html body #rnp-pfp-host { height: calc((100dvh - 178px) / var(--nr-zoom, 1)); }
 }
@@ -5312,10 +5295,6 @@ html body .mk-no { font-weight: 700; color: var(--red); }
 /* План/факт и Планирование (владелец, 22 декабря 2026): листы в верхней строке после значков, недели по дате в шапке, цвет по величине */
 @media (min-width: 769px) {
   html body .rnp-pfp-host > .pf-pager { display: none; }
-  html body .rnp-pfp-host .pf-sheet :is(.pf-a, .pf-d), html body .rnp-pfp-host .pf-sheet col:is(.pf-ca, .pf-cd) { display: none; }
-  html body .rnp-pfp-host .pf-sheet .pf-b { left: 0; padding-left: 12px; }
-  html body .rnp-pfp-host .pf-sheet .pf-c { left: 200px; }
-  html body .rnp-pfp-host .pf-sheet .pf-plan + .pf-day { border-left: 2px solid color-mix(in srgb, var(--text-primary) 45%, transparent); }
 }
 html body .ps-tab { border-color: transparent; color: var(--text-muted); font-weight: 700; }
 html body .ps-tab:hover { color: var(--text-primary); }
@@ -5323,9 +5302,7 @@ html body .ps-tab.is-on { background: color-mix(in srgb, var(--text-primary) 12%
 html body .ps-help { width: 24px; height: 24px; flex: none; padding: 0; border: 1px solid var(--border-strong, var(--border)); border-radius: 50%; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; }
 html body .ps-help:hover, html body .ps-help.is-on { color: var(--text-primary); border-color: var(--text-primary); }
 /* поверх заливки цифра обычного цвета, иначе зелёное на зелёном не читается */
-html body .ps-table td[style*="background"], html body .pf-sheet thead .pf-coeff[style*="background"] { color: var(--text-primary) !important; }
-html body .rnp-pfp-host .pf-sheet .pf-dow { font-size: 0; }
-html body .rnp-pfp-host .pf-sheet .pf-dow::after { content: attr(data-s); font-size: 11px; letter-spacing: 0; }
+html body .ps-table td[style*="background"] { color: var(--text-primary) !important; }
 @media (min-width: 769px) { html body .rnp-pfp-host .rnp-plan-page .rnp-plan-close { display: none !important; } }
 @media (max-width: 768px) {
   html body .rnp-pfp-host .pf-pager { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -5787,4 +5764,48 @@ html body .ab-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-eve
 @media (max-width: 768px) {
   html body #cabinet-picker-wrap { pointer-events: none; }
   html body #cabinet-picker-wrap > * { pointer-events: auto; }
+}
+
+/* План/факт, новый вид (владелец, 28 декабря 2026, «обнови красиво, пустые места, выбор WB или Ozon»): шапка без пустых клеток,
+   дни плитками, справа от дней «Заказы» и «Продажи» план / факт / %, впереди идущие дни план серым; рамка по высоте строк */
+html body .pf-sheet { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; background: var(--surface-solid); color: var(--text-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
+html body .pf-sheet :is(th, td) { height: 25px; padding: 0 3px; box-sizing: border-box; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-color: var(--surface-solid); }
+html body .pf-sheet .pf-day { border: 1px solid var(--surface-solid); border-radius: 7px; background-clip: padding-box !important; }
+html body .pf-sheet .pf-first { border-left-width: 11px; border-top-left-radius: 17px 7px; border-bottom-left-radius: 17px 7px; }
+html body .pf-sheet :is(.pf-p, .pf-f, .pf-k) { background-color: color-mix(in srgb, var(--text-primary) 4%, var(--surface-solid)); }
+html body .pf-sheet .pf-p { border-left: 6px solid var(--surface-solid); color: var(--text-muted); }
+html body .pf-sheet .pf-f { font-weight: 700; }
+html body .pf-sheet .pf-fut { color: var(--text-muted); font-weight: 500; }
+html body .pf-sheet .pf-b { position: sticky; left: 0; z-index: 2; padding-left: 16px; text-align: left; font-weight: 600; }
+html body .pf-sheet .pf-c { position: sticky; left: 204px; z-index: 2; color: var(--text-muted); font-size: 11px; box-shadow: 1px 0 0 var(--border); }
+html body .pf-sheet .pf-nm { display: none; }
+html body .pf-sheet thead th { position: sticky; z-index: 3; border-radius: 0; font-weight: 700; }
+html body .pf-sheet thead .pf-day { border-radius: 0; }
+html body .pf-sheet tbody .pf-k[style] { border: 1px solid color-mix(in srgb, var(--text-primary) 4%, var(--surface-solid)); border-radius: 7px; background-clip: padding-box !important; }
+html body .pf-sheet thead :is(.pf-b, .pf-c) { z-index: 5; }
+html body .pf-sheet .pf-r1 th { top: 0; height: 32px; }
+html body .pf-sheet .pf-r2 th { top: 32px; height: 34px; line-height: 1.15; font-size: 11px; }
+html body .pf-sheet .pf-r1 :is(.pf-b, .pf-c) { height: 66px; }
+html body .pf-sheet .pf-r3 th { top: 66px; font-size: 11px; }
+html body .pf-sheet .pf-r4 th { top: 91px; height: 30px; border-bottom: 1px solid var(--border-strong, var(--border)); font-weight: 800; }
+html body .pf-sheet .pf-r3 .pf-b { color: var(--text-muted); font-weight: 500; }
+html body .pf-sheet .pf-week { font-size: 13px; font-weight: 800; }
+html body .pf-sheet .pf-grp { color: var(--text-primary); font-weight: 800; }
+html body .pf-sheet .pf-date small { display: block; font-size: 10px; font-weight: 500; opacity: .65; }
+html body .pf-sheet .pf-sub { color: var(--text-muted); font-weight: 500; }
+html body .pf-sheet thead .pf-date.pf-today { background-color: var(--accent); color: var(--on-accent, #fff); border-radius: 9px; }
+html body .pf-sheet .pf-h { display: block; border-radius: 7px; line-height: 21px; }
+html body .pf-sheet { padding-bottom: 6px; }
+html body .pf-sheet.is-loading :is(tbody td, thead .pf-coeff, thead .pf-r4 th:not(.pf-b)), html body .pf-sheet.is-skel tbody td { color: transparent !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; background-clip: padding-box !important; border: 4px solid var(--surface-solid); border-width: 4px 5px; border-radius: 10px; }
+html body .pf-sheet.is-loading:not(.is-skel) tbody :is(.pf-b, .pf-c) { color: inherit !important; background: var(--surface-solid) !important; border: 0; }
+html body .pf-sheet.is-loading .pf-h { visibility: hidden; }
+@media (max-width: 768px) {
+  html body .pf-sheet .pf-c, html body .pf-sheet col.pf-cc { display: none; }
+  html body .pf-sheet col.pf-cb { width: 96px !important; }
+  html body .pf-sheet .pf-b { padding: 0 3px 0 10px; font-size: 10px; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; box-shadow: 1px 0 0 var(--border); }
+  html body .pf-sheet tbody td { height: 34px; }
+  html body .pf-sheet .pf-nm { display: block; font-size: 8px; font-weight: 500; color: var(--text-muted); }
+  html body .pf-sheet .pf-first { border-left-width: 3px; border-radius: 7px; }
+  html body .pf-sheet .pf-day { padding: 0; }
+  html body .pf-sheet col.pf-d1 { width: 41px !important; }
 }

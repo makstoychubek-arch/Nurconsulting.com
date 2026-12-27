@@ -54,29 +54,27 @@ assert.strictEqual(model.weeks.length, 5);
 const w3 = model.rows[0].weeks[2];
 assert.deepStrictEqual(w3.facts, [10, 16, 11, 11, 14, 11, 17]);
 assert.strictEqual(w3.factSum, 90);
-assert.strictEqual(w3.dailyPlan, 2);
+assert.strictEqual(w3.planOrders, 2);
+assert.deepStrictEqual(w3.dayPlans, [2, 0, 0, 0, 0, 0, 0]);
 assert.strictEqual(w3.planSales, 16);
-assert.strictEqual(w3.ratio, (90 / 16).toFixed(2));
-assert.strictEqual(model.rows[0].weeks[0].ratio, '#DIV/0!');
+assert.strictEqual(model.rows[0].weeks[0].planOrders, null);
 assert.strictEqual(model.rows[0].name, 'пиджак_NEW_красный');
 
 const html = P.tableHtml(model);
 assert.ok(P.shellHtml(model).includes('Общая РНП'));
-assert.ok(html.includes('ПЛАН Заказов, по дням'));
-assert.ok(html.includes('ФАКТ Заказов за неделю'));
-assert.ok(html.includes('ПЛАН ПРОДАЖ, за неделю'));
-assert.ok(html.includes('понедельник') && html.includes('воскресенье'));
+assert.ok(html.includes('colspan="3">Заказы<') && html.includes('colspan="3">Продажи<') && html.includes('>план<') && html.includes('>факт<'));
+assert.ok(html.includes('31 авг – 6 сен') && html.includes('14 – 20 сен') && html.includes('<small>вс</small>'));
+assert.ok(!P.shellHtml(model, true).includes('pf-bar'), 'на странице своей панели нет');
 assert.ok(html.includes('Артикул'));
 assert.ok(html.includes('пиджак_NEW_красный'));
 assert.ok(html.includes('409845462'));
 assert.ok(html.includes('31.08') && html.includes('14.09'));
 assert.ok(!html.includes('#DIV/0!'), 'no spreadsheet errors on the sheet — empty ratio stays blank');
 assert.ok(html.includes('class="pf-sheet"'));
-assert.ok(!html.includes('pf-plan-set'), 'plan cells are plain Excel light green, no extra dark fill');
 assert.ok(!html.includes('>0<') || html.includes('pf-total'), 'zero facts stay blank in SKU days');
 
 const emptyDay = html.match(/пиджак_NEW_красный[\s\S]*?<\/tr>/)[0];
-assert.ok(!/>0<\/td>/.test(emptyDay.split('pf-plan')[0]), 'week-1 zero facts are blank like Excel');
+assert.ok(!/>0<\/td>/.test(emptyDay.split('pf-p')[0]), 'week-1 zero facts are blank like Excel');
 
 const sqlDash = fs.readFileSync(path.join(__dirname, 'supabase/migrations/20260921120000_dashboard_funnel_orders.sql'), 'utf8');
 assert.ok(sqlDash.includes('rnp_daily_data') && sqlDash.includes('basket_count') && sqlDash.includes('funnel_order_conv'),
@@ -134,13 +132,19 @@ assert.strictEqual(P.factOrders({ funnel_orders: 12, orders_count: 40 }), 12);
     const rg = P.weeksForRange('2026-11-24', '2026-12-22');
     assert.deepStrictEqual([rg.length, rg[0].start, rg[4].end], [5, '2026-11-23', '2026-12-27'], 'недели берутся из даты в шапке');
     assert.strictEqual(P.weeksForRange('2026-12-10', '2026-12-10').length, 1);
-    assert.ok(h.includes('pf-cf-ok'), 'coefficient row: >=90% is green');
     assert.strictEqual(P.sheetMeta().skuHeader, 'SKU');
     assert.ok(/pf-date pf-today[^>]*>11\.09</.test(h), 'сегодняшняя дата отмечена');
     const total = m.totals[1];
-    assert.strictEqual(total.dailyPlan, 20);
-    assert.ok(Math.abs(total.coeffNums[0] - 52 / 20) < 1e-9);
-    assert.ok(/pf-total" style="background:color-mix\(in srgb, var\(--(red|green)\)/.test(h), 'итог дня: красный и зелёный по токенам');
+    assert.strictEqual(total.dayPlans[0], 20);
+    assert.deepStrictEqual([total.facts[0], total.planOrders, total.planSales], [52, 20, 120]);
+    assert.ok(/pf-coeff pf-first"><span class="[^"]*pf-h"[^>]*>260%</.test(h), 'выполнение плана дня');
+    // план и факт продаж, план на впереди идущие дни, пустые артикулы не занимают строк
+    const f = P.build({ from: '2026-09-07', to: '2026-09-13', today: '2026-09-11', articles: [{ nm_id: 1, name: 'A' }, { nm_id: 3, name: 'пустой' }],
+        daily: { 1: { [wk[0]]: { fact_orders: 4, sales_count: 3 } } }, plans: { 1: { [wk[0]]: { planned_orders: 4, planned_sales: 6 }, [wk[6]]: { planned_orders: 14.29 } } } });
+    assert.deepStrictEqual([f.rows.length, f.rows[0].weeks[0].factSales, f.rows[0].weeks[0].planSales], [1, 3, 6]);
+    const fh = P.tableHtml(f);
+    assert.ok(/pf-day pf-fut">14</.test(fh) && fh.includes('>50%<') && !fh.includes('пустой'));
+    assert.ok(/pf-h" style="background:color-mix\(in srgb, var\(--(red|green)\)/.test(h), 'итог дня: красный и зелёный по токенам');
 }
 
 const rnp = fs.readFileSync(path.join(__dirname, 'rnp-module.js'), 'utf8');
@@ -157,7 +161,7 @@ assert.ok(funnel.includes('if (fromField != null) return fromField;\n    return 
 assert.ok(!funnel.includes('Math.max(fromField, implied)'));
 
 const htmlDash = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
-assert.ok(htmlDash.includes('rnp-plan-fact-overlay') && htmlDash.includes('.pf-sheet'));
+assert.ok(htmlDash.includes('rnp-plan-fact-overlay') && htmlDash.includes('.pf-scroll'));
 assert.ok(/<script src="\/(?:dist\/)?rnp-plan-fact(?:\.[0-9a-f]+)?(?:\.min)?\.js"><\/script>/.test(htmlDash),
     'plan-fact script is on the dashboard');
 assert.ok(htmlDash.includes('.rnp-plan-fact-overlay.is-open') && htmlDash.includes('translateY(-14px)'),
@@ -176,7 +180,7 @@ console.log('rnp-plan-fact_test: ok');
     const js = fs.readFileSync(path.join(__dirname, 'rnp-plan-fact.js'), 'utf8');
     const h = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
     assert.ok(js.includes("classList.add('rnp-pf-open')") && !js.includes("body.classList.add('rnp-plan-fact-open')"));
-    assert.ok(h.includes('body.rnp-pf-open { overflow: hidden; }') && h.includes('.pf-pager { display: flex; }') && h.includes('data-wk="2"'), 'phone layout of the sheet');
+    assert.ok(h.includes('body.rnp-pf-open { overflow: hidden; }') && h.includes('.pf-pager { display: flex; }'), 'phone layout of the sheet');
     assert.ok(fs.readFileSync(path.join(__dirname, 'nr-win.js'), 'utf8').includes("classList.contains('rnp-plan-fact-dialog')"), 'sheet window ignores the shared window size');
 }
 

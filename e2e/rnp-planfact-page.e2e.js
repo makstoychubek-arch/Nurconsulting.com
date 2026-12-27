@@ -61,7 +61,7 @@ const tables = {
             });
             assert.ok(r.page <= 1, 'вбок едет вся страница');
             assert.ok(!r.pager, 'кнопки недель снова видны');
-            assert.ok(r.days >= 28, 'видны не все недели периода: дней ' + r.days);
+            assert.ok(r.days >= 35, 'нет следующей недели с планом: ' + r.days); assert.ok(r.days >= 28, 'видны не все недели периода: дней ' + r.days);
             assert.ok(r.today, 'текущая неделя за краем');
         });
         await run('смена площадки на План/факте не оставляет пустой лист', async () => {
@@ -70,9 +70,16 @@ const tables = {
             await page.evaluate(() => document.dispatchEvent(new CustomEvent('nr-mp-change')));
             await page.waitForFunction(() => document.querySelectorAll('#tab-rnp-planfact .pf-sheet:not(.is-skel) tbody tr').length >= 40, null, { timeout: 10000 });
         });
-        await run('дубля заголовка «ПЛАН/ФАКТ» внутри таблицы нет', async () => {
-            const fs = await page.evaluate(() => getComputedStyle(document.querySelector('#tab-rnp-planfact .pf-sheet .pf-title')).fontSize);
-            assert.strictEqual(fs, '0px');
+        await run('выбор WB или Ozon в шапке, «Вместе» нет, пустых ячеек в первых двух строках шапки нет', async () => {
+            const r = await page.evaluate(() => ({ mp: ['wb', 'ozon', 'all'].map((m) => document.querySelector('#nr-mp [data-mp="' + m + '"]').getBoundingClientRect().width > 0), empty: [...document.querySelectorAll('#tab-rnp-planfact :is(.pf-r1, .pf-r2) th')].filter((e) => !e.textContent.trim()).length, bar: !!document.querySelector('#rnp-pfp-host .pf-bar') }));
+            assert.deepStrictEqual(r, { mp: [true, true, false], empty: 0, bar: false });
+        });
+        await run('мало артикулов: рамка по высоте строк, без пустого места внутри', async () => {
+            const gap = await page.evaluate(() => { const host = document.getElementById('rnp-pfp-host'), d = new Date().toISOString().slice(0, 10);
+                RnpPlanFact.open({ articles: [{ nm_id: 1, name: 'A' }], daily: { 1: { [d]: { fact_orders: 1 } } }, plans: {}, from: d, to: d, host });
+                return Math.round(host.querySelector('.pf-scroll').getBoundingClientRect().bottom - host.querySelector('tbody tr:last-child').getBoundingClientRect().bottom); });
+            assert.ok(gap < 24, 'пусто под строками: ' + gap);
+            await page.evaluate(() => RNP.openPlanFact()); await page.waitForTimeout(500);
         });
         await run('каркас виден сразу: до прихода артикулов те же строки и колонки, цифры плашками с бликом', async () => {
             const r = await page.evaluate(() => {
@@ -82,7 +89,7 @@ const tables = {
                 const cell = t.querySelector('tbody .pf-day');
                 return { rows: t.querySelectorAll('tbody tr').length, head: t.querySelectorAll('thead tr').length, blur: getComputedStyle(cell).filter, bg: getComputedStyle(cell).backgroundImage + getComputedStyle(cell).backgroundColor, skel: t.classList.contains('is-skel') };
             });
-            assert.ok(r.rows >= 20 && r.head === 5 && r.skel, 'каркас не нарисован: ' + JSON.stringify(r));
+            assert.ok(r.rows >= 20 && r.head === 4 && r.skel, 'каркас не нарисован: ' + JSON.stringify(r));
             assert.ok(!/blur/.test(r.blur), 'размытие вернулось: ' + r.blur);
             assert.ok(/gradient/.test(r.bg), 'плашки с бликом нет: ' + r.bg);
             await page.evaluate(() => RNP.openPlanFact());

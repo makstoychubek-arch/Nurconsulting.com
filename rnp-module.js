@@ -10990,9 +10990,16 @@ const RNP = (() => {
         return articles;
     }
 
+    /** Период дошёл до вчера или дальше: добавляем следующую неделю, чтобы был виден план. */
+    function _planFactRange() {
+        const ahead = _wbAddDays(_wbTodayStr(), 7), live = _extRange.to >= _wbAddDays(_wbTodayStr(), -1);
+        return { from: _extRange.from, to: live && _extRange.to < ahead ? ahead : _extRange.to };
+    }
     function _planFactWeeks() {
         const P = window.RnpPlanFact;
-        return _extRange ? P.weeksForRange(_extRange.from, _extRange.to) : P.weeksForMonth(_viewMonthKey());
+        if (!_extRange) return P.weeksForMonth(_viewMonthKey());
+        const r = _planFactRange();
+        return P.weeksForRange(r.from, r.to);
     }
     /** Только дни показанных недель: в памяти лежит больше года, и копия всех строк держала экран сотни миллисекунд. */
     function _planFactDaily(articles) {
@@ -11002,7 +11009,7 @@ const RNP = (() => {
             dates.forEach((d) => {
                 const row = map[d] && _withFunnelOrders(map[d]);
                 // Заказы дня — число из воронки WB, как в «Динамике продаж» и во вкладках РНП.
-                if (row) out[d] = { fact_orders: row.orders_count, orders_count: row.orders_count };
+                if (row) out[d] = { fact_orders: row.orders_count, orders_count: row.orders_count, sales_count: row.sales_count };
             });
         });
         return daily;
@@ -11016,9 +11023,9 @@ const RNP = (() => {
             articles,
             daily: _planFactDaily(articles),
             plans: _planCache,
-            monthKey: _viewMonthKey(), from: _extRange?.from, to: _extRange?.to, // недели берём из даты в шапке
+            monthKey: _viewMonthKey(), ...(_extRange ? _planFactRange() : {}), // недели берём из даты в шапке
             host: document.getElementById('rnp-pfp-host'),
-            loading: !!loading,
+            today: _wbTodayStr(), loading: !!loading,
         });
     }
 
