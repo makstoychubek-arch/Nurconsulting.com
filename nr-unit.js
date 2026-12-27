@@ -7,7 +7,7 @@
     'use strict';
     var DAYS = 28, MIN_TRIPS = 20;
     /** Статьи расхода на 1 шт: ключ, название, пояснение */
-    var ITEMS = [['comm', 'Комиссия', 'Цена минус «к перечислению»: комиссия площадки и эквайринг'], ['log', 'Логистика', ''], ['stor', 'Хранение', 'Хранение и штрафы из финотчёта'], ['ads', 'Реклама', 'Расход кампаний на этот артикул'],
+    var ITEMS = [['comm', 'Комиссия', 'Цена минус «к перечислению»: комиссия площадки и эквайринг'], ['log', 'Логистика', ''], ['stor', 'Удержания', 'Хранение, штрафы и прочие удержания из финотчёта'], ['ads', 'Реклама', 'Расход кампаний на этот артикул'],
         ['tax', 'Налог', 'Ставка из «Настроек РНП», от реализации'], ['cost', 'Себестоимость', 'Из «Товары → Цены»'], ['other', 'Прочее', 'Расходы на штуку из РНП']];
 
     /* ───────── СЧЁТ ───────── */
@@ -69,7 +69,7 @@
     function cabId() { return root.NrRnpPrices ? root.NrRnpPrices.cabId() : ''; }
     function mp() { try { return root.NrMp && root.NrMp.get ? root.NrMp.get() : 'wb'; } catch (e) { return 'wb'; } }
     function rd(k) { try { return JSON.parse(root.localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-    function key() { return 'nr_un_' + S.cab + '_' + S.mp; }
+    function key() { return 'nr_un_v2_' + S.cab + '_' + S.mp; }
     async function all(make, order) {
         var out = [];
         for (var i = 0; ; i += 1000) { var q = make(); order.forEach(function (o) { q = q.order(o); }); var r = await q.range(i, i + 999); if (r.error) throw r.error; out = out.concat(r.data || []); if ((r.data || []).length < 1000) return out; }
@@ -85,7 +85,7 @@
                 wb ? all(function () { return db.from('rnp_articles').select('nm_id,name,card_title,subject_name,photo_url,cost_price,other_costs,other_costs_unit,logistics_unit,dim_l_cm,dim_w_cm,dim_h_cm').eq('cabinet_id', cab).eq('is_active', true); }, ['id']) : no,
                 wb ? all(function () { return db.from('rnp_daily_data').select('nm_id,sales_count,returns_count,cancels_count,sales_sum,realization,to_transfer,delivery_sum,log_to_client_sum,log_to_client_cnt,storage_sum,penalty_sum,deduction_sum').eq('cabinet_id', cab).gte('date', from).lte('date', to); }, ['date', 'nm_id']) : no,
                 wb ? all(function () { return db.from('advertising_daily_stats').select('data').eq('cabinet_id', cab).gte('stat_date', from).lte('stat_date', to); }, ['stat_date', 'campaign_id']) : no,
-                db.from('rnp_settings').select('options').eq('cabinet_id', cab).limit(1), oz ? rpc('ozon_rnp_articles', { p_cabinet: cab }) : no, oz ? rpc('ozon_unit_rows', { p_cabinet: cab, p_from: from, p_to: to }) : no
+                db.from('rnp_settings').select('options').eq('cabinet_id', cab).limit(1), oz ? rpc('ozon_rnp_articles', { p_cabinet: cab }) : no, oz ? rpc('ozon_finance_daily', { p_cabinet: cab, p_from: from, p_to: to }) : no
             ]);
             if (my !== S.token) return;
             var by = {}, op = r[3].data && r[3].data[0] && r[3].data[0].options || {};
@@ -96,7 +96,11 @@
             r[2].forEach(function (x) { var d = x.data || {}, l = [].concat(arr(d.nm), arr(d.nms), arr(d.nmIds)); arr(d.apps).forEach(function (ap) { l = l.concat(arr(ap.nm), arr(ap.nms), arr(ap.nmIds)); }); l.forEach(function (n) { var g = by[n.nmId != null ? n.nmId : n.nm_id]; if (g) g.ad += num(n.sum) || num(n.spend); }); });
             var pr = (rd('nr_rp_' + cab) || {}).prices || {};
             var rows = r[0].map(function (a) { a.agg = by[a.nm_id] || null; a.price = num(pr[a.nm_id]); return a; }), ob = {};
-            r[5].forEach(function (x) { ob[x.nm_id] = { n: num(x.n), r: num(x.r), cc: 0, ss: num(x.ss), real: num(x.ss), tt: num(x.tt), dl: num(x.dl), ls: 0, lc: 0, st: num(x.st), pn: num(x.pn), ad: 0 }; });
+            // Ozon: те же строки по дням, что в РНП (сом, доставленные, с рекламой Ozon)
+            r[5].forEach(function (d) {
+                var g = ob[d.nm_id] = ob[d.nm_id] || { n: 0, r: 0, cc: 0, ss: 0, real: 0, tt: 0, dl: 0, ls: 0, lc: 0, st: 0, pn: 0, ad: 0 };
+                g.n += num(d.sales_count); g.r += num(d.returns_count); g.cc += num(d.cancels_count); g.ss += num(d.sales_sum); g.real += num(d.realization); g.tt += num(d.to_transfer); g.dl += num(d.delivery_sum); g.st += num(d.storage_sum); g.pn += num(d.penalty_sum) + num(d.deduction_sum); g.ad += num(d.ad_charged);
+            });
             r[4].forEach(function (a) { rows.push({ nm_id: a.nm_id, name: a.name, card_title: a.card_title, photo_url: a.photo_url, cost_price: a.cost_price, agg: ob[a.nm_id] || null, oz: 1 }); });
             S.rows = rows; S.tax = op.taxOn === true ? Math.min(60, Math.max(0, num(op.taxPct))) : 0;
             try { root.localStorage.setItem(key(), JSON.stringify({ rows: rows, tax: S.tax })); } catch (e) { /* память полна */ }
@@ -114,8 +118,10 @@
     /** Полоса «из чего цена»: расходы серым, остаток зелёным. В минусе расходы занимают всю полосу. */
     function bar(u) { var t = Math.max(u.price, u.sum) || 1; return '<span class="un-bar">' + ITEMS.map(function (i) { var w = Math.max(0, num(u[i[0]])) / t * 100; return w > 0.4 ? '<i class="' + i[0] + '" style="width:' + w.toFixed(1) + '%" title="' + i[1] + ' ' + f(u[i[0]]) + '"></i>' : ''; }).join('') + (u.profit > 0 ? '<i class="up" style="width:' + (u.profit / t * 100).toFixed(1) + '%" title="Остаётся ' + f(u.profit) + '"></i>' : '') + '</span>'; }
     function tail(u) { var c = u.costNo ? '' : u.profit < 0 ? ' neg' : ' pos'; return '<span class="un-p' + c + '">' + (u.costNo ? 'нет себеса' : f(u.profit)) + '</span><span class="un-m' + c + '">' + (u.costNo ? '' : f1(u.margin) + '%') + '</span>'; }
-    function line(u) { return '<span class="un-c" data-l="Цена"><b>' + f(u.price) + '</b></span>' + bar(u) + ITEMS.map(function (i) { return '<span class="un-e">' + (num(u[i[0]]) ? f(u[i[0]]) : '') + '</span>'; }).join('') + tail(u); }
-    function head() { return '<div class="un-r un-h"><span>На 1 выкупленную, сом</span><span>Цена</span><span>Из чего цена</span>' + ITEMS.map(function (i) { return '<span title="' + esc(i[0] === 'log' ? (S.mode === 'fact' ? 'Из финотчёта WB' : 'По литражу карточки и проценту выкупа') : i[2]) + '">' + i[1] + '</span>'; }).join('') + '<span>Остаётся</span><span>Маржа</span></div>'; }
+    /** Пустые колонки (налог выключен, расходов на штуку нет) не показываем */
+    function cols() { return S.cols || ITEMS; }
+    function line(u) { return '<span class="un-c" data-l="Цена"><b>' + f(u.price) + '</b></span>' + bar(u) + cols().map(function (i) { return '<span class="un-e">' + (num(u[i[0]]) ? f(u[i[0]]) : '') + '</span>'; }).join('') + tail(u); }
+    function head() { return '<div class="un-r un-h"><span>На 1 выкупленную, сом</span><span>Цена</span><span>Из чего цена</span>' + cols().map(function (i) { return '<span title="' + esc(i[0] === 'log' ? (S.mode === 'fact' ? 'Из финотчёта WB' : 'По литражу карточки и проценту выкупа') : i[2]) + '">' + i[1] + '</span>'; }).join('') + '<span>Остаётся</span><span>Маржа</span></div>'; }
     function det(x, u) {
         var how = u.logD == null ? (x.oz ? 'Логистика по начислениям Ozon.' : 'Габаритов нет в карточке WB, логистика из отчёта.') :
             f1(u.litres) + ' л: одна доставка ' + f(u.one) + ' сом. На 1 выкупленную приходится ' + f1(u.out) + ' доставки' + (u.ret > 0.05 ? ' и ' + f1(u.ret) + ' возврата' : '') + ', выкупают ' + f(100 / u.out) + '%.' + (u.logF != null ? ' По отчёту WB вышло ' + f(u.logF) + ' сом.' : '');
@@ -137,12 +143,13 @@
     }
     function skel() { var o = ''; for (var i = 0; i < 9; i++) o += '<div class="un-r"><span class="un-nm"><i class="un-np"></i><i class="nrs" style="width:120px;height:12px;border-radius:6px"></i></span>' + new Array(12).join('<span><i class="nrs" style="width:60%;height:12px;border-radius:6px"></i></span>') + '</div>'; return o; }
     function body() {
-        var m = S.m = model(); if (!m) return head() + skel();
+        var m = S.m = model(); S.cols = m && ITEMS.filter(function (i) { return i[0] !== 'tax' && i[0] !== 'other' || m.list.some(function (o) { return Math.round(num(o.u[i[0]])); }); });
+        if (!m) return head() + skel();
         if (!m.list.length) return '<p class="un-no">' + (S.err ? 'Не удалось загрузить цифры, обновите страницу.' : 'Выкупов за ' + DAYS + ' дней нет, считать не из чего.') + '</p>';
         var one = m.groups.length === 1 || !!(root.NrStrip && root.NrStrip.selected('unit'));
         return head() + '<div class="un-r un-all"><span class="un-nm"><b>В среднем</b></span>' + line(m.all) + '</div>' + m.groups.map(function (g) {
             var op = one || !!S.open[g.name];
-            return '<button type="button" class="un-r un-g" data-g="' + esc(g.name) + '" aria-expanded="' + op + '"><span class="un-nm">' + photo(g.l[0].x) + '<span><b>' + esc(g.name) + '</b><small>' + g.l.length + ' арт., ' + dims(g.l[0].x) + '</small></span></span>' + line(g.u) + '</button>' + (op ? g.l.map(function (o) {
+            return '<button type="button" class="un-r un-g" data-g="' + esc(g.name) + '" aria-expanded="' + op + '"><span class="un-nm">' + photo(g.l[0].x) + '<span><b>' + esc(g.name) + '</b><small>' + g.l.length + ' арт.' + (g.l[0].x.oz ? '' : ', ' + dims(g.l[0].x)) + '</small></span></span>' + line(g.u) + '</button>' + (op ? g.l.map(function (o) {
                 var id = String(o.x.nm_id), on = S.det === id;
                 return '<button type="button" class="un-r un-a' + (o.u.guess ? ' guess' : '') + '" data-a="' + id + '" aria-expanded="' + on + '"><span class="un-nm">' + photo(o.x) + '<span><b>' + esc(o.x.name || o.x.nm_id) + '</b><small>' + dims(o.x) + (o.u.guess ? ', прикидка' : '') + '</small></span></span>' + line(o.u) + '</button>' + (on ? det(o.x, o.u) : '');
             }).join('') : '');
@@ -160,7 +167,7 @@
     function relist() {
         var p = pane(), t = p && p.querySelector('.un-t'); if (!t) return; var i = doc.activeElement; if (i && i.hasAttribute && i.hasAttribute('data-try') && t.contains(i)) return; // человек вводит свою цену
         [].forEach.call(p.querySelectorAll('[data-m]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-m') === S.mode)); });
-        p.querySelector('.un-mode').hidden = S.mp === 'ozon'; t.innerHTML = body();
+        p.querySelector('.un-mode').hidden = S.mp === 'ozon'; t.innerHTML = body(); t.style.setProperty('--un-n', cols().length);
     }
 
     /* ───────── НАЖАТИЯ ───────── */
