@@ -3419,9 +3419,11 @@ html[data-theme="neon"] { --wb: #a66bff; --oz: #3d86ff; }
    Два тонких контура со сдвигом вправо вниз делаются тенями без размытия: контур, заливка цветом страницы поверх него. Выключается в «Вид сайта» (html.nr-stack-off). */
 @media (min-width: 769px) {
   html:not([data-design="glass"]):not(.nr-stack-off) body .sidebar-rail,
-  html:not([data-design="glass"]):not(.nr-stack-off) body .main-rail .main-content:not(#nr-x) {
+  html:not([data-design="glass"]):not(.nr-stack-off) body .main-rail::before {
     box-shadow: inset 0 1px 0 var(--g-hi), 5px 5px 0 0 var(--bg), 6px 6px 0 0 color-mix(in srgb, var(--text-primary) 34%, transparent), 9px 9px 0 0 var(--bg), 10px 10px 0 0 color-mix(in srgb, var(--text-primary) 17%, transparent) !important;
   }
+  /* У основного блока маска под шапкой (растворение при прокрутке) срезает его собственные тени, поэтому контуры рисует подложка того же размера */
+  html:not([data-design="glass"]):not(.nr-stack-off) body .main-rail::before { content: ''; position: absolute; z-index: -1; inset: var(--nr-gap) var(--nr-gap) var(--nr-gap) var(--nr-left); border-radius: 28px; pointer-events: none; transition: left .4s cubic-bezier(.32,.72,0,1); }
 }
 
 /* График раздач компактнее (владелец, 1 декабря 2026): узкие колонки дат вплотную, таблица по ширине содержимого, а не на всю страницу */
@@ -5460,10 +5462,10 @@ html body #gg-view-exp .xp-add { height: 38px; margin-left: auto; padding: 0 18p
 /* Окно «Новый расход»: по центру, фон размыт, поля светлее окна */
 html body #xp-ov { position: fixed; inset: 0; z-index: 10200; display: flex; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 16px; overflow-y: auto; background: rgba(10,10,12,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--text-primary); }
 html body #xp-ov .xp-f { --xp-in: color-mix(in srgb, var(--text-primary) 13%, var(--surface-solid)); --xp-line: color-mix(in srgb, var(--text-primary) 38%, var(--surface-solid)); box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 10px; align-items: end; width: min(380px, 100%); margin: auto; padding: 18px; border: 1px solid var(--accent); border-radius: 26px; background: var(--surface-solid); }
-html body #xp-ov :is(button, input) { box-sizing: border-box; font: inherit; color: inherit; } html body #xp-ov button { background: none; border: 0; padding: 0; cursor: pointer; }
+html body #xp-ov :is(button, input, select) { box-sizing: border-box; font: inherit; color: inherit; } html body #xp-ov button { background: none; border: 0; padding: 0; cursor: pointer; }
 html body #xp-ov header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; font-size: 18px; } html body #xp-ov header b { font-weight: 800; } html body #xp-ov header button { width: 36px; height: 36px; margin: -6px -8px -6px 0; font-size: 26px; line-height: 1; color: var(--text-secondary); }
 html body #xp-ov label { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-html body #xp-ov input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--xp-line) !important; border-radius: 14px; background: var(--xp-in) !important; color: var(--text-primary); font-size: 16px; font-weight: 600; text-align: left; }
+html body #xp-ov :is(input, select) { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--xp-line) !important; border-radius: 14px; background: var(--xp-in) !important; color: var(--text-primary); font-size: 16px; font-weight: 600; text-align: left; }
 html body #xp-ov input[type="date"] { line-height: 42px; } html body #xp-ov input::-webkit-date-and-time-value { margin: 0; text-align: left; } html body #xp-ov input::placeholder { color: var(--text-muted); opacity: 1; }
 html body #xp-ov .xp-cur { display: flex; height: 44px; box-sizing: border-box; padding: 3px; border: 1px solid var(--xp-line); border-radius: 22px; } html body #xp-ov .xp-cur button { flex: 1; border-radius: 19px; font-size: 14px; font-weight: 700; color: var(--text-secondary); }
 html body #xp-ov :is(.xp-cur button[aria-pressed="true"], .xp-go) { background: var(--accent); color: var(--on-accent, #fff); }
@@ -5476,6 +5478,8 @@ html body .xp-t th { position: sticky; top: 0; z-index: 1; font-size: 11px; font
 html body .xp-t tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary) 4%, var(--xp-card)); }
 html body .xp-t .n { text-align: right; } html body .xp-t .b { font-weight: 800; }
 html body .xp-t .c { width: 40%; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+html body .rnp-sheet-table tr.rnp-opx-all td { color: var(--text-muted); }
+html body .xp-t .w { max-width: 260px; overflow: hidden; text-overflow: ellipsis; } html body .xp-t td.w.all { color: var(--text-secondary); }
 html body .xp-t .x { width: 40px; text-align: right; } html body #gg-view-exp .xp-t .x button { min-width: 28px; height: 28px; font-size: 17px; color: var(--text-muted); }
 html body #gg-view-exp .xp-t .x .ask { font-size: 12px; font-weight: 700; color: var(--red); }
 html body .xp-t .z td { height: 120px; text-align: center; color: var(--text-secondary); } html body #gg-view-exp .z button { color: var(--text-primary); font-weight: 700; text-decoration: underline; }
@@ -5494,6 +5498,7 @@ html body #gg-view-exp .xp-w { display: inline-block; width: 56px; height: 10px;
   html body .xp-t tr:not(.z) > .x { grid-area: 1 / 4; width: auto; text-align: center; } html body .xp-t tr:has(.ask) { grid-template-columns: auto minmax(0, 1fr) auto auto; padding-right: 14px; }
   html body .xp-t tr:not(.z) > :nth-child(1) { grid-area: 2 / 1; font-size: 13px; color: var(--text-secondary); } html body .xp-t tr:not(.z) > .c { grid-area: 2 / 2 / auto / 5; width: auto; max-width: none; padding-right: 10px; white-space: normal; font-size: 13px; color: var(--text-secondary); }
   html body .xp-t tr:not(.z) > :nth-child(3) { grid-area: 3 / 2 / auto / 5; font-size: 13px; color: var(--text-secondary); } html body .xp-t tr:not(.z) > :nth-child(3):empty { display: none; }
+  html body .xp-t tr:not(.z) > .w { grid-area: 4 / 2 / auto / 5; max-width: none; font-size: 13px; color: var(--text-secondary); } html body .xp-t tr:not(.z) > .w.all { display: none; }
   html body .xp-t tr.z { display: block; } html body .xp-t tr.z td { display: flex; align-items: center; justify-content: center; height: 120px; }
 }
 
