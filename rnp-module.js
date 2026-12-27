@@ -2779,6 +2779,10 @@ const RNP = (() => {
         return any ? sum : null;
     }
 
+    /** План на экране целым числом, вверх (владелец, 28 декабря 2026). 0,05 в запасе: 100 ÷ 7 × 7 не должно стать 101. В базе точное значение. */
+    const _planUp = (v) => { const n = Number(v); return n > 0 ? Math.max(1, Math.ceil(n - 0.05)) : n; };
+    const _planShow = (v, type) => (type === 'int' ? _planUp(v) : v);
+
     /** План «Общего», группы или колонки артикула: сумма планов входящих артикулов. ДРР не складывается, его не показываем. */
     function _planOf(art, col, key) {
         if (key === 'plan_drr') return '';
@@ -5180,7 +5184,7 @@ const RNP = (() => {
             lines.push([_secLabel(sec), ...cols.map(() => '')].map(_csvCell).join(sep));
             _sectionRows(sec, art).forEach(m => {
                 const vals = cols.map(c => {
-                    if (m.isPlan) return _planVal(art, m.key, c.dates || [c.colKey]);
+                    if (m.isPlan) { const pv = _planVal(art, m.key, c.dates || [c.colKey]); return pv === '' ? '' : _planShow(pv, m.type); }
                     const v = c.data?.[m.key];
                     return v != null && v !== '' ? _fmt(v, m.type) || v : '';
                 });
@@ -10492,7 +10496,7 @@ const RNP = (() => {
                 if (m.isPlan) {
                     if (art.nm_id < 0) {
                         const gv = _planOf(art, col, m.key), gs = Number(gv) > 0;
-                        return `<td class="${cls} rnp-cell-plan${gs ? ' rnp-cell-plan--set' : ''} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>${gs ? _fitNum(_fmt(gv, m.type)) : (isFuture ? '' : '—')}</td>`;
+                        return `<td class="${cls} rnp-cell-plan${gs ? ' rnp-cell-plan--set' : ''} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>${gs ? _fitNum(_fmt(_planShow(gv, m.type), m.type)) : (isFuture ? '' : '—')}</td>`;
                     }
                     // Raw plan quantities now live in `rnp_plans`, keyed per day (see
                     // Задача 3 — "Планирование"). Day cells stay directly editable here
@@ -10501,8 +10505,7 @@ const RNP = (() => {
                     // other aggregated metric in these columns is display-only.
                     if (isDay) {
                         const pv = _planVal(art, m.key, [col.colKey]);
-                        // План недели делится на 7 дней: 14,29 в ячейке показываем как 14, мелкий план с одним знаком
-                        const pvStr = Number(pv) >= 10 ? Math.round(pv) : Math.round(Number(pv) * 10) / 10;
+                        const pvStr = m.type === 'int' ? _planUp(pv) : Number(pv) >= 10 ? Math.round(pv) : Math.round(Number(pv) * 10) / 10;
                         const valAttr = pv !== '' && pv != null ? ` value="${String(pvStr).replace('.', ',')}"` : '';
                         const setCls = pv !== '' && pv != null && Number(pv) !== 0 ? ' rnp-cell-plan--set' : '';
                         return `<td class="${cls} rnp-cell-plan${setCls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>
@@ -10512,7 +10515,7 @@ const RNP = (() => {
                         </td>`;
                     }
                     const aggVal = _planVal(art, m.key, col.dates || []);
-                    const aggStr = aggVal !== '' && aggVal != null ? _fmt(aggVal, m.type) : '—';
+                    const aggStr = aggVal !== '' && aggVal != null ? _fmt(_planShow(aggVal, m.type), m.type) : '—';
                     const setCls = aggVal !== '' && aggVal != null && Number(aggVal) !== 0 ? ' rnp-cell-plan--set' : '';
                     return `<td class="${cls} rnp-cell-plan${setCls} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>${_fitNum(aggStr)}</td>`;
                 }

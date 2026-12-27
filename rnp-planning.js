@@ -50,6 +50,7 @@
         var dt = new Date(Date.UTC(p[0], p[1] - 1 + d, 1));
         return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0');
     }
+    var PCS = { planned_orders: 1, planned_sales: 1, planned_impressions: 1, planned_clicks: 1 };
     function metric() { return METRICS.filter(function (m) { return m.id === st.metric; })[0]; }
 
     function todayMsk() { return new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); } // день WB, а не UTC
@@ -94,15 +95,18 @@
         return { sum: sum, n: n, avg: n ? sum / n : 0, per: per.join('; ') };
     }
 
+    /** Штуки в плане показываем целыми, вверх (владелец, 28 декабря 2026); в базе остаётся точное значение. */
+    function up(v) { return v > 0 ? Math.max(1, Math.ceil(v - 0.05)) : v; }
+
     function cellHtml(a, w) {
         var v = weekValue(a.nm_id, w);
         var m = metric();
-        var shown = v === '' ? '' : (v === null ? '' : String(v));
+        var shown = v === '' ? '' : (v === null ? '' : String(PCS[m.id] ? up(v) : v));
         var mixed = v === null ? weekStats(a.nm_id, w) : null;
-        var ph = v === null ? 'ср. ' + (Math.round(mixed.avg * 10) / 10) : '—';
+        var ph = v === null ? 'ср. ' + (PCS[m.id] ? up(mixed.avg) : Math.round(mixed.avg * 10) / 10) : '—';
         var tot = m.sum && typeof v === 'number' && v > 0
-            ? '<span class="rnp-plan-sum" title="Итого за неделю">Σ ' + Math.round(v * 7).toLocaleString('ru') + '</span>'
-            : (m.sum && mixed ? '<span class="rnp-plan-sum" title="По дням: ' + esc(mixed.per) + '">Σ ' + Math.round(mixed.sum).toLocaleString('ru') + ' · по дням</span>' : '');
+            ? '<span class="rnp-plan-sum" title="Итого за неделю">Σ ' + (PCS[m.id] ? up(v * 7) : Math.round(v * 7)).toLocaleString('ru') + '</span>'
+            : (m.sum && mixed ? '<span class="rnp-plan-sum" title="По дням: ' + esc(mixed.per) + '">Σ ' + (PCS[m.id] ? up(mixed.sum) : Math.round(mixed.sum)).toLocaleString('ru') + ' · по дням</span>' : '');
         return '<td class="rnp-plan-cell' + (v === null ? ' is-mixed' : '') + '"><div class="rnp-plan-cellbox">' +
             '<input type="text" inputmode="decimal" data-nm="' + a.nm_id + '" data-w="' + w.n + '" value="' + esc(shown) + '" placeholder="' + ph + '">' +
             '<button type="button" class="rnp-plan-fill" data-fill data-nm="' + a.nm_id + '" data-w="' + w.n + '" title="Поставить это значение на все недели месяца">⇉</button></div>' + tot + '</td>';

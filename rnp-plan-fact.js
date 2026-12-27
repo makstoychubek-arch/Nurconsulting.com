@@ -119,7 +119,7 @@
 
     function blankInt(n) {
         if (n == null || n === '' || !Number(n)) return '';
-        return String(Math.round(Number(n)));
+        return String(Math.max(1, Math.ceil(Number(n) - 0.05))); // план без дробей, вверх; факт и так целый
     }
 
     function sum(a) { return a.reduce(function (s, n) { return s + (Number(n) || 0); }, 0); }

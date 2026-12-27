@@ -143,7 +143,7 @@ assert.strictEqual(P.factOrders({ funnel_orders: 12, orders_count: 40 }), 12);
         daily: { 1: { [wk[0]]: { fact_orders: 4, sales_count: 3 } } }, plans: { 1: { [wk[0]]: { planned_orders: 4, planned_sales: 6 }, [wk[6]]: { planned_orders: 14.29 } } } });
     assert.deepStrictEqual([f.rows.length, f.rows[0].weeks[0].factSales, f.rows[0].weeks[0].planSales], [1, 3, 6]);
     const fh = P.tableHtml(f);
-    assert.ok(/pf-day pf-fut">14</.test(fh) && fh.includes('>50%<') && !fh.includes('пустой'));
+    assert.ok(/pf-day pf-fut">15</.test(fh) && fh.includes('>50%<') && !fh.includes('пустой'));
     assert.ok(/pf-h" style="background:color-mix\(in srgb, var\(--(red|green)\)/.test(h), 'итог дня: красный и зелёный по токенам');
 }
 

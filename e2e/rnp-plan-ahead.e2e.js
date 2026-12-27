@@ -33,9 +33,9 @@ const rpcs = { is_super_admin: true, ozon_stock_rows: [], ozon_orders_daily: [],
             };
             const b = await at('all'), w = await at('wb'), o = await at('ozon');
             t(who + '14 дней вперёд от сегодня', b.ahead === 14 && b.head.length === 19 && b.head[5] === day(0).slice(8) + '.' + day(0).slice(5, 7), [b.ahead, b.head]);
-            t(who + 'WB: план заказов и продаж вперёд', w.o.slice(6).filter((x) => x === '14').length === 14 && w.s.slice(6).filter((x) => x === '7').length === 14, [w.o, w.s]);
+            t(who + 'WB: план заказов и продаж вперёд', w.o.slice(6).filter((x) => x === '15').length === 14 && w.s.slice(6).filter((x) => x === '7').length === 14, [w.o, w.s]);
             t(who + 'Ozon: план заказов и продаж вперёд', o.o.slice(6).filter((x) => x === '6').length === 14 && o.s.slice(6).filter((x) => x === '2').length === 14, [o.o, o.s]);
-            if (!phone) t(who + '«Вместе» = WB + Ozon', b.o.slice(6).filter((x) => x === '20').length === 14 && b.s.slice(6).filter((x) => x === '9').length === 14, [b.o, b.s]);
+            if (!phone) t(who + '«Вместе» = WB + Ozon', b.o.slice(6).filter((x) => x === '21').length === 14 && b.s.slice(6).filter((x) => x === '9').length === 14, [b.o, b.s]);
             t(who + '«ИТОГ» только за прошедшие дни', b.s[5] === (phone ? '35' : '45') && w.s[5] === '35', [b.s[5], w.s[5]]);
             t(who + 'факта в будущих днях нет', [w.f, w.p].every((r) => r && r.slice(6).length === 14 && r.slice(6).filter((x) => x === '').length === 14), [w.f, w.p]);
             t(who + 'шапка над своими колонками, ширина одна', b.off.every((x) => Math.abs(x) <= 1) && new Set(b.w.slice(6)).size === 1, [b.off, b.w]);
@@ -51,7 +51,7 @@ const rpcs = { is_super_admin: true, ozon_stock_rows: [], ozon_orders_daily: [],
                 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-d28.png' });
             }
             const a = await at('wb', 1001);
-            t(who + 'артикул: дни вперёд, поле плана без длинных дробей', a.ahead === 14 && a.o.slice(6).filter((x) => x === '14').length === 14 && a.s.slice(6).filter((x) => x === '7').length === 14 && new Set(a.w.slice(6)).size === 1, [a.ahead, a.o, a.w]);
+            t(who + 'артикул: дни вперёд, поле плана без длинных дробей', a.ahead === 14 && a.o.slice(6).filter((x) => x === '15').length === 14 && a.s.slice(6).filter((x) => x === '7').length === 14 && new Set(a.w.slice(6)).size === 1, [a.ahead, a.o, a.w]);
             if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + (phone ? '-m' : '-d') + '-art.png' });
             const old = await at('wb', null, -3);
             t(who + 'прошлый период без дней вперёд', old.ahead === 0 && old.head.length === 5, [old.ahead, old.head]);
