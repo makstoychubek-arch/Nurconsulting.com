@@ -18,7 +18,25 @@ assert.ok(js.includes("const rawOrders = _funnelPickNum(day, ['orderCount', 'ord
     js.includes('rec.funnel_orders = Math.round(rawOrders);'), 'the sync stores the real orderCount from the funnel');
 assert.ok(js.includes('if (fromField != null) return fromField;\n        return _funnelImpliedOrders(day);'),
     'stage 2: the real funnel orderCount wins, cart × % is only a fallback');
-assert.ok(js.includes('orderCount: row.funnel_orders ?? row.orderCount'), 'stored real orderCount is used when the sheet loads');
+// Расчёт дня: быстрый вариант без копий строк даёт те же числа, что и прежний
+{
+    const cut = (from, to) => { const i = js.indexOf(from); return js.slice(i, js.indexOf(to, i)); };
+    const src = cut('    function _funnelPickNum(', '    function _sleep(');
+    const F = new Function(src + '\nreturn { w: _withFunnelOrders, day: _funnelDayOrders };')();
+    const old = (row) => {
+        if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(String(row.date || ''))) return row;
+        const funnel = F.day({ ...row, orderCount: row.funnel_orders ?? row.orderCount }), fs2 = Number(row.funnel_orders_sum), sum = fs2 > 0 ? { orders_sum: fs2 } : {};
+        return funnel != null ? { ...row, ...sum, orders_count: funnel } : fs2 > 0 ? { ...row, ...sum } : row;
+    };
+    const d = '2026-12-01', vals = [undefined, null, '', 0, 5, '7', -3, 'x', { count: 4 }];
+    for (const fo of vals) for (const oc of vals) for (const orders of [undefined, 9]) for (const cart of [0, 20]) for (const fsum of [undefined, 0, 1500]) for (const date of [d, '']) {
+        const row = { date, funnel_orders: fo, orderCount: oc, orders, basket_count: cart, funnel_order_conv: 25, funnel_orders_sum: fsum, orders_count: 1, orders_sum: 100 }, was = JSON.stringify(row);
+        assert.deepStrictEqual(F.w(row), old(row), 'same result: ' + was);
+        assert.strictEqual(JSON.stringify(row), was, 'чужую строку не меняет');
+        assert.deepStrictEqual(F.w({ ...row }, true), old(row), 'own copy: ' + was);
+    }
+    assert.strictEqual(F.w({ date: d, funnel_orders: 26, basket_count: 100, funnel_order_conv: 27, orders_count: 3 }).orders_count, 26, 'stored real orderCount is used when the sheet loads');
+}
 
 const helper = read('supabase/functions/_shared/wb-funnel-day.ts');
 assert.ok(helper.includes('if (fromField != null) return fromField;\n    return funnelImpliedOrders(day);'), 'server helper: real orderCount first');

@@ -162,10 +162,21 @@
         }
     }
 
+    /** Поиск внутри блока по его id: таблица РНП это десятки тысяч элементов, всю страницу на каждый пункт меню не перебираем */
+    function q1(sel) {
+        var list = String(sel || '').split(','), i, m, h, r;
+        for (i = 0; i < list.length; i++) {
+            m = /^\s*#([\w-]+)\s+(.+)$/.exec(list[i]);
+            if (m) { h = doc.getElementById(m[1]); r = h && h.querySelector(m[2]); } else r = doc.querySelector(list[i]);
+            if (r) return r;
+        }
+        return null;
+    }
+
     // Какой подраздел открыт сейчас в разделе tab (его id) или '' если не определить.
     function currentItem(tab) {
         var s = SECTIONS[tab]; if (!s) return '';
-        for (var i = 0; i < s.items.length; i++) if (s.items[i].on && doc.querySelector(s.items[i].on)) return s.items[i].id;
+        for (var i = 0; i < s.items.length; i++) if (s.items[i].on && q1(s.items[i].on)) return s.items[i].id;
         return '';
     }
     // Короткая карточка стоит на высоте своей кнопки (на телефоне панель устроена иначе и не двигается).
@@ -222,7 +233,7 @@
         var applyItem = function () {
             if (tab === 'advertising' && root.NrGoodsUi && root.NrGoodsUi.openAdsView) { try { root.NrGoodsUi.openAdsView(id); return true; } catch (e) { return false; } }
             if (tab === 'goods-groups') { if (typeof root.setGoodsView !== 'function') return false; root.setGoodsView(id); return true; }
-            var el = doc.querySelector(it.sel); if (el) { el.click(); return true; }
+            var el = q1(it.sel); if (el) { el.click(); return true; }
             return false;
         };
         var pre = false;
@@ -261,13 +272,13 @@
     doc.addEventListener('click', remember, true);
     function restore(tab) {
         var s = SECTIONS[tab]; if (!s || restored[tab]) return;
-        var present = s.items.some(function (it) { return it.sel && doc.querySelector(it.sel); });
+        var present = s.items.some(function (it) { return it.sel && q1(it.sel); });
         if (!present) return;           // подразделы ещё не нарисованы: попробуем на следующем проходе
         restored[tab] = true;
         var id = ''; try { id = localStorage.getItem(memKey(tab)) || ''; } catch (_) { /* без памяти */ }
         var it = s.items.filter(function (x) { return x.id === id; })[0];
-        if (!it || !it.sel || doc.querySelector(it.on)) return;
-        var el = doc.querySelector(it.sel);
+        if (!it || !it.sel || q1(it.on)) return;
+        var el = q1(it.sel);
         if (el && typeof el.click === 'function') el.click();
     }
     // Единые вкладки-таблетки на страницах (разметка в dashboard.html): нажатие открывает подраздел, у выбранного подпись.
@@ -397,6 +408,7 @@
         function put(c, on) { if (h.classList.contains(c) !== on) h.classList.toggle(c, on); }
         function has(id, cls) { var e = doc.getElementById(id); return !!e && e.classList.contains(cls); }
         function anyCab() { for (var i = 0; i < cOpen.length; i++) if (cOpen[i].classList.contains('cabinet-picker')) return true; return false; }
+        function anyMp() { for (var i = 0; i < cOpen.length; i++) if (cOpen[i].classList.contains('nr-mp')) return true; return false; }
         function anyOverlay() {
             for (var i = 0; i < isOpen.length; i++) { var e = isOpen[i]; if (e.id === 'premium-modal') return true; for (var j = 0; j < OPEN_IS.length; j++) if (e.classList.contains(OPEN_IS[j])) return true; }
             for (var k = 0; k < MODALS.length; k++) { var m = doc.getElementById(MODALS[k]); if (m && !m.classList.contains('hidden')) return true; }
@@ -408,6 +420,10 @@
             put('nr-f-cab', anyCab());
             // Пока страница открыта «из памяти» (data-nr-early), флаги раздела ведёт ранний скрипт: иначе при обновлении они мигали (раздел → дашборд → раздел) и содержимое прыгало
             var early = doc.documentElement.getAttribute('data-nr-early');
+            // Открытая вкладка атрибутом на <html>: стили вида «если открыт дашборд» больше не перебирают всю страницу
+            var act = doc.getElementsByClassName('tab-content active')[0], cur = early || (act && act.id ? act.id.replace('tab-', '') : 'dashboard');
+            if (h.getAttribute('data-nr-tab') !== cur) h.setAttribute('data-nr-tab', cur);
+            put('nr-f-mp', anyMp());
             put('nr-f-adv', early ? early === 'advertising' : has('tab-advertising', 'active'));
             put('nr-f-gear', has('adv-view-ads', 'ads-gear-open'));
             put('nr-f-row', rowOpen.length > 0);
@@ -425,6 +441,9 @@
         function watchPulse() { var pu = doc.getElementById('adv-pulse'); if (pu) { new MutationObserver(later).observe(pu, { childList: true }); return true; } return false; }
         if (!watchPulse()) setTimeout(watchPulse, 1500);
         root.NrFlags = { sync: sync };
+        // Мышь над меню: раскрытое меню поднимаем над шапкой (раньше .dashboard-app-shell:has(.sidebar-app:hover), пересчёт на каждое движение мыши)
+        var app = doc.getElementById('sidebar-app');
+        if (app) { app.addEventListener('mouseenter', function () { put('nr-f-railh', true); }); app.addEventListener('mouseleave', function () { put('nr-f-railh', false); }); }
     }
     function boot() {
         buildFlyouts();

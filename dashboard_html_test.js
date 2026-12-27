@@ -2601,3 +2601,13 @@ assert.ok(html.includes("const showEmpty = (onboardingMode && tab !== 'akylai' &
 }
 console.log('dashboard_html_test: ok');
 
+
+// Стили не ждут состояние через html:has(...) или body:has(...): браузер перебирал всю страницу (20 тысяч элементов) на каждое нажатие
+// и движение мыши, до 80 мс. Состояние ставит nr-nav.js классом или атрибутом на <html> (data-nr-tab, nr-f-*).
+{
+    const fs = require('fs'), assert = require('assert');
+    ['nr-mono.css', 'dashboard.html'].forEach((f) => {
+        const bad = fs.readFileSync(f, 'utf8').match(/(?:^|[\s,}])(?:html|body|:root|\.main-content|\.dashboard-app-shell)[^\s,{>]*:has\([^{]*\{/gm) || [];
+        assert.deepStrictEqual(bad.map((x) => x.trim().slice(0, 90)), [], f + ': :has() на всей странице');
+    });
+}

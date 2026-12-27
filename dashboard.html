@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta id="nr-vp" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <script src="/dist/nr-store.76dffa140a.min.js"></script>
-    <script src="/dist/nr-frame.0ec223323e.min.js"></script>
+    <script src="/dist/nr-frame.d2259ab34e.min.js"></script>
     <script id="nr-splash-js">
 (function(){try{if(document.getElementById('nr-splash')||document.getElementById('nr-frame'))return;
 /* Каркас страницы вместо логотипа (nr-frame.js): уходит вместе со своим корнем #nr-frame */
@@ -13,7 +13,7 @@ if(window.NrFrame){var F=NrFrame.mount();if(F){var t1=Date.now(),l1=document.rea
 var eN=function(){try{var p=document.querySelector('.tab-content.active');if(!p)return true;var n=(p.innerText||'').trim().length;return(p.getBoundingClientRect().height<150&&n<60)||(n<8&&!p.querySelector('canvas,img,table,svg'))}catch(e){return false}};
 var w=function(){var a=Date.now()-t1;if(a>=12000||(l1&&a>=600&&!eN()))h1()};
 /* Человек уже нажимает: каркас поверх страницы больше не возвращаем, иначе он закрывал почти пустую вкладку и до 12 с не давал нажать */
-var ut=0,tch=function(){if(d1)ut=1};['pointerdown','keydown'].forEach(function(e){addEventListener(e,tch,true)});
+var ut=0,tch=function(){ut=1};['pointerdown','keydown'].forEach(function(e){addEventListener(e,tch,true)});
 var h1=function(){if(d1)return;d1=1;clearInterval(i1);F.hide();var n=0;if(!g1)g1=setInterval(function(){if(ut||Date.now()-t0>40000){clearInterval(g1);return}if(!d1)return;if(eN()){if(++n>=2){var F2=NrFrame.mount();if(F2){F=F2;d1=0;n=0;t1=Date.now();i1=setInterval(w,120)}}}else n=0},700)};
 addEventListener('load',function(){l1=1});i1=setInterval(w,120);window.NrSplash={hide:h1};return}}var d=1,r=0;try{d=localStorage.getItem('nr_theme')!=='ios'}catch(e){}try{r=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
 var st=document.createElement('style');st.textContent='#nr-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;background:'+(d?'#262624':'#f5f4f0')+';color:'+(d?'#f1f0f8':'#121212')+';transition:opacity .2s ease}#nr-splash.o{opacity:0;pointer-events:none}#nr-splash .h{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.6}#nr-splash .u{width:46px;height:3px;border-radius:3px;background:#f97316;margin:22px 0}#nr-splash .b{display:flex;align-items:center;gap:12px}#nr-splash svg{width:64px;height:64px;border-radius:18px}#nr-splash>svg{width:84px;height:84px;border-radius:24px;opacity:0;transform:scale(.86);animation:nrSpIn .3s cubic-bezier(.22,1,.36,1) .02s forwards}@keyframes nrSpIn{to{opacity:1;transform:none}}#nr-splash .s{border:2px solid #f97316;color:#f97316;border-radius:99px;padding:4px 18px;font-size:27px;font-weight:800;line-height:1.1}#nr-splash .d{display:flex;gap:9px;margin-top:26px}#nr-splash .d i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.4;animation:nrSp 1.2s infinite}#nr-splash .d i:nth-child(2){animation-delay:.2s;opacity:.7}#nr-splash .d i:nth-child(3){animation-delay:.4s;opacity:1}@keyframes nrSp{50%{transform:translateY(-4px)}}@media(max-width:480px){#nr-splash svg{width:50px;height:50px;border-radius:14px}#nr-splash .s{font-size:20px;padding:3px 13px}}'+(r?'#nr-splash .d i,#nr-splash>svg{animation:none;opacity:1;transform:none}':'');
@@ -28,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="df398b13e3">
+    <meta name="nr-build" content="f971ce575b">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -6025,7 +6025,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             }
             var __nrPane = !__nrTab ? null : (__nrLive[__nrTab] ? __nrTab : 'beta-stub');
             // Флаги раздела на <html> с первого кадра (их же потом ведёт nr-nav.js), чтобы поля страницы не прыгали при загрузке
-            document.documentElement.id = 'nr-root';
+            document.documentElement.id = 'nr-root'; document.documentElement.setAttribute('data-nr-tab', __nrPane || 'dashboard');
             // Телефон: высота шапки этой страницы с прошлого раза (её пишет nr-dash-blocks.js): отступ содержимого сразу верный, без сдвига при появлении цепочки «Раздел ›»
             try {
                 var __nrHm = JSON.parse(localStorage.getItem('nr_hdr_h') || '{}'), __nrHv = __nrHm[__nrPane || 'dashboard'];
@@ -6097,7 +6097,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.3a6ee8c70d.css">
+<link rel="stylesheet" href="/dist/nr-mono.ee143c49b9.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -8057,7 +8057,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/dashboard-charts.7d53cdfce6.min.js"></script>
 <script src="/nr-snap.js?v=447e2b3ed4"></script>
 <script src="/dist/rnp-metrics.b730968128.min.js"></script>
-<script src="/dist/rnp-module.00aafbbbcb.min.js"></script>
+<script src="/dist/rnp-module.de48d61bea.min.js"></script>
 <script src="/dist/rnp-logistics.24b1767d0f.min.js"></script>
 
 <script>
@@ -8171,7 +8171,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 </script>
 
 <script src="/dist/rnp-selection.dd136a5eca.min.js"></script>
-<script src="/dist/rnp-plan-fact.f99db3cd66.min.js"></script>
+<script src="/dist/rnp-plan-fact.74ad88621a.min.js"></script>
 <script src="/dist/wb-formulas.67b6ad4046.min.js"></script>
 <script src="/dist/evidence-report.040b9b65db.min.js"></script>
 <script src="/dist/adv-shelves-ui.365a45749b.min.js"></script><script src="/dist/ads-command-center.93a914e0b8.min.js"></script>
@@ -8205,15 +8205,15 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-ff.d4d31e159a.min.js"></script>
 <script src="/dist/nr-hints.6004b3f51f.min.js"></script>
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
-<script src="/dist/nr-motion.aebacc9f52.min.js"></script><script src="/dist/nr-anim.2df33a6c1c.min.js"></script><script src="/dist/nr-frame-snap.9d56abf73e.min.js"></script>
+<script src="/dist/nr-motion.aebacc9f52.min.js"></script><script src="/dist/nr-anim.9b010e0f80.min.js"></script><script src="/dist/nr-frame-snap.9d56abf73e.min.js"></script>
 <script src="/dist/nr-ui.5d4f6ab1b6.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
-<script src="/dist/nr-analytics.2b42ba40be.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.f602cf114c.min.js"></script><script src="/dist/nr-finrep.1bdf9324ca.min.js"></script><script src="/dist/nr-expenses.c9bd5ab4c9.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
+<script src="/dist/nr-abc.d73fe1c838.min.js"></script><script src="/dist/nr-analytics.16f485e343.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.f602cf114c.min.js"></script><script src="/dist/nr-finrep.1bdf9324ca.min.js"></script><script src="/dist/nr-expenses.c9bd5ab4c9.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
 <script src="/dist/rnp-prices.633277fbb7.min.js"></script>
 <script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.6336ad4283.min.js"></script>
-<script src="/dist/nr-nav.0d96b509e2.min.js"></script>
+<script src="/dist/nr-nav.ceba15f07b.min.js"></script>
 <script src="/dist/nr-tariffs.549e9b4694.min.js"></script>
 <script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a53e564301.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-fincards.06c1880894.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
 <script src="/dist/nr-foot.37771b34d0.min.js"></script>
@@ -9086,10 +9086,12 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             return { win: [window.scrollX, window.scrollY], items };
         }
 
-        function applyPageScroll(snap) {
+        // now: сразу после перерисовки ставим только ненулевую прокрутку, иначе браузер лишний раз раскладывает всю таблицу
+        function applyPageScroll(snap, now) {
             if (!snap) return;
-            window.scrollTo(snap.win[0], snap.win[1]);
+            if (!now || snap.win[0] || snap.win[1]) window.scrollTo(snap.win[0], snap.win[1]);
             snap.items.forEach(it => {
+                if (now && !it.left && !it.top) return;
                 let el = it.id ? document.getElementById(it.id) : null;
                 if (!el && it.sel) el = document.querySelector(it.sel);
                 if (!el) return;
@@ -9102,7 +9104,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             const snap = snapshotPageScroll(elements);
             const restore = () => applyPageScroll(snap);
             const schedule = () => {
-                restore();
+                applyPageScroll(snap, true);
                 if (typeof requestAnimationFrame === 'function') {
                     requestAnimationFrame(() => {
                         restore();
@@ -9353,7 +9355,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         document.documentElement.setAttribute('data-theme', next);
         document.documentElement.setAttribute('data-bg', next === 'ios' ? 'live' : 'flow');
         localStorage.setItem('nr_theme', next);
-        if (window.NRCharts) NRCharts.refreshChartTheme();
+        // графики есть только на дашборде: на других страницах перекрашиваем их после смены темы, а не вместо неё
+        if (window.NRCharts) { if (document.querySelector('#tab-dashboard.active')) NRCharts.refreshChartTheme(); else setTimeout(() => NRCharts.refreshChartTheme(), 400); }
         document.querySelectorAll('.beta-theme-label').forEach(el => {
             el.textContent = themeLabel(next);
         });
@@ -9610,6 +9613,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             showAdvertisingAdsView({ cabinetId: currentCabinetId || '' });
             return;
         }
+        if (/^tab-rnp-/.test(tab || '')) { nrOpenRnp('rnp'); return; } // отчёт, планы: назад в РНП, а не на дашборд
         showTab('dashboard');
         if (window.innerWidth <= 768) closeMobileMenu();
     }
@@ -9652,7 +9656,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         Promise.resolve(rnp.init(supabase, cab, callWbProxy, { userEmail: currentUserEmail })).then(() => rnp.setDateRange && rnp.setDateRange(activeDateFrom, activeDateTo)).catch(() => {}).then(() => {
             window._rnpSub = null;
             if (cab !== currentCabinetId) { if (getCurrentActiveTab() === name) bootRnpSubPage(name); return; } // пока грузили, кабинет сменили
-            if (getCurrentActiveTab() === name) pf ? rnp.openPlanFact() : rnp.openPlanning();
+            if (getCurrentActiveTab() === name && !host.querySelector('.pf-nm')) pf ? rnp.openPlanFact() : rnp.openPlanning(); // лист уже с артикулами: второй раз не рисуем
         });
     }
 
@@ -9895,6 +9899,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             const earlyPane = document.documentElement.getAttribute('data-nr-early');
             if (earlyPane && earlyPane !== name) document.getElementById('nr-early-tab-style')?.remove();
             document.documentElement.removeAttribute('data-nr-early');
+            window.NrFlags?.sync();
             if (name === 'cabinets-hub' || name === 'dashboard' || name === 'settings' || name === 'rnp' || name === 'rnp-settings' || name === 'advertising' || name === 'ab-testing' || name === 'goods-groups' || name === 'content-factory' || name === 'agents') {
                 window.closeSidebarMenus?.(true);
             }
