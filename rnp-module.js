@@ -6757,18 +6757,20 @@ const RNP = (() => {
         box.scrollTo({ left: box.scrollLeft + th.getBoundingClientRect().right - box.getBoundingClientRect().right + 8, behavior: still ? 'auto' : 'smooth' });
     }
     /** ПК: лист открывается справа, чтобы были видны последние дни, «ИТОГ» и план вперёд. Один раз на период и площадку:
-     *  дальше прокруткой управляет человек, фоновые обновления её не трогают. */
+     *  дальше прокруткой управляет человек, фоновые обновления её не трогают.
+     *  Телефон: у «ИТОГ» стоит последний прошедший день, план вперёд правее (владелец, 28 декабря 2026). */
     let _aheadShown = '';
     function _openAtPlan(body) {
-        const th = body.querySelector('.rnp-th-ahead');
-        const key = th ? [_cab, _mp(), _extRange && _extRange.from, _extRange && _extRange.to].join('|') : '';
-        if (!th || _isPhone() || key === _aheadShown) return;
+        const phone = _isPhone(), tot = phone && body.querySelector('th.rnp-period-total-th');
+        const th = phone ? tot && [...body.querySelectorAll('th.rnp-th-date:not(.rnp-th-future)')].filter(h => !h.classList.contains('rnp-period-total-th')).pop() : body.querySelector('.rnp-th-ahead');
+        const key = th ? [_cab, _mp(), _extRange && _extRange.from, _extRange && _extRange.to].concat(phone ? [_activeNm, _activeGroup] : []).join('|') : '';
+        if (!th || key === _aheadShown) return;
         let box = th.closest('table').parentElement;
         while (box && box !== document.body && !(box.scrollWidth > box.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(box).overflowX))) box = box.parentElement;
         if (!box || box === document.body) return;
         _aheadShown = key;
         // _preserveRnpScroll два кадра подряд возвращает прежнюю прокрутку: ставим свою сразу после неё в тех же кадрах
-        const go = () => { box.scrollLeft = box.scrollWidth; };
+        const go = () => { box.scrollLeft = phone ? box.scrollLeft + th.getBoundingClientRect().right - tot.getBoundingClientRect().left : box.scrollWidth; };
         go(); requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
     }
     /** Дописывает дни плана в колонки и в шапку: одна функция на «Общий» и на артикул. */

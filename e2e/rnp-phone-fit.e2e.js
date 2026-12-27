@@ -29,6 +29,9 @@ const tables = {
         assert.ok(g.tr >= g.wr - 1, 'таблица доходит до правого края блока: ' + JSON.stringify(g));
         assert.ok(g.totR >= g.wr - 1, 'ИТОГ у правого края: ' + JSON.stringify(g));
         assert.ok(g.over <= 430, 'без горизонтальной прокрутки страницы: ' + g.over);
+        // Открывается на последних днях: вчерашний день вплотную к «ИТОГ»
+        const last = await page.evaluate(() => { const t = [...document.querySelectorAll('#rnp-sheet-body table')].filter((x) => x.getBoundingClientRect().width > 0).pop(), d = [...t.querySelectorAll('th.rnp-th-date:not(.rnp-th-future):not(.rnp-period-total-th)')].pop(); return Math.round(d.getBoundingClientRect().right - t.querySelector('th.rnp-period-total-th').getBoundingClientRect().left); });
+        assert.ok(Math.abs(last) <= 2, 'последний день у «ИТОГ», сдвиг ' + last);
         // На любом телефоне рядом с названиями строк и «ИТОГ» целиком видно не меньше 7 дат (владелец, 28 декабря 2026)
         for (const w of [390, 375, 360]) {
             await page.setViewportSize({ width: w, height: 800 });
