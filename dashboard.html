@@ -28,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="7c2000162f">
+    <meta name="nr-build" content="661645a798">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -6025,7 +6025,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
             }
             var __nrPane = !__nrTab ? null : (__nrLive[__nrTab] ? __nrTab : 'beta-stub');
             // Флаги раздела на <html> с первого кадра (их же потом ведёт nr-nav.js), чтобы поля страницы не прыгали при загрузке
-            document.documentElement.id = 'nr-root';
+            document.documentElement.id = 'nr-root'; document.documentElement.setAttribute('data-nr-tab', __nrPane || 'dashboard');
             // Телефон: высота шапки этой страницы с прошлого раза (её пишет nr-dash-blocks.js): отступ содержимого сразу верный, без сдвига при появлении цепочки «Раздел ›»
             try {
                 var __nrHm = JSON.parse(localStorage.getItem('nr_hdr_h') || '{}'), __nrHv = __nrHm[__nrPane || 'dashboard'];
@@ -6097,7 +6097,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.f22a145352.css">
+<link rel="stylesheet" href="/dist/nr-mono.4e07c0cd24.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -8208,12 +8208,12 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-motion.aebacc9f52.min.js"></script><script src="/dist/nr-anim.9b010e0f80.min.js"></script><script src="/dist/nr-frame-snap.9d56abf73e.min.js"></script>
 <script src="/dist/nr-ui.5d4f6ab1b6.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
-<script src="/dist/nr-abc.d73fe1c838.min.js"></script><script src="/dist/nr-analytics.aa45ab299a.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.f602cf114c.min.js"></script><script src="/dist/nr-finrep.1bdf9324ca.min.js"></script><script src="/dist/nr-expenses.c9bd5ab4c9.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
+<script src="/dist/nr-abc.d73fe1c838.min.js"></script><script src="/dist/nr-analytics.afc4b5f604.min.js"></script><script src="/dist/nr-seasons.ba211a9415.min.js"></script><script src="/dist/nr-strip.f2219b54d1.min.js"></script><script src="/dist/nr-prodorders.f602cf114c.min.js"></script><script src="/dist/nr-finrep.1bdf9324ca.min.js"></script><script src="/dist/nr-expenses.c9bd5ab4c9.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
 <script src="/dist/rnp-prices.633277fbb7.min.js"></script>
 <script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.6336ad4283.min.js"></script>
-<script src="/dist/nr-nav.59b525a633.min.js"></script>
+<script src="/dist/nr-nav.ceba15f07b.min.js"></script>
 <script src="/dist/nr-tariffs.549e9b4694.min.js"></script>
 <script src="/dist/nr-dash-blocks.97109d571a.min.js"></script><script src="/dist/nr-ob.39eebe2c26.min.js"></script><script src="/dist/nr-fin.a53e564301.min.js"></script><script src="/dist/nr-glass-pl.57903d7839.min.js"></script><script src="/dist/nr-fincards.06c1880894.min.js"></script><script src="/dist/nr-leaks.ec4c1e95cc.min.js"></script><script src="/dist/nr-tasks.b7a0284166.min.js"></script><script src="/dist/nr-warm.dbe489a0f6.min.js"></script><script src="/dist/nr-promo.a35d7c61d5.min.js"></script><script src="/dist/nr-qb.b6b1a8ceae.min.js"></script><script src="/dist/nr-sk.abc073cd9a.min.js"></script><script src="/dist/nr-phone-pages.b0019ea69a.min.js"></script>
 <script src="/dist/nr-foot.37771b34d0.min.js"></script>
@@ -9896,6 +9896,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             const earlyPane = document.documentElement.getAttribute('data-nr-early');
             if (earlyPane && earlyPane !== name) document.getElementById('nr-early-tab-style')?.remove();
             document.documentElement.removeAttribute('data-nr-early');
+            window.NrFlags?.sync();
             if (name === 'cabinets-hub' || name === 'dashboard' || name === 'settings' || name === 'rnp' || name === 'rnp-settings' || name === 'advertising' || name === 'ab-testing' || name === 'goods-groups' || name === 'content-factory' || name === 'agents') {
                 window.closeSidebarMenus?.(true);
             }

@@ -231,11 +231,14 @@
         var pane = doc.getElementById('an-abc'); if (!pane) return;
         var map = VIEW === 'map' && !!root.NrAbc, a = pane.querySelector('.ab'), b = pane.querySelector('.an2-sheet');
         if (a) a.hidden = !map; if (b) b.hidden = map;
+        mapCls();
         if (!ABC) return;
         if (!map) { paintTable(pane, 'abc', ABC.list, abcSections(), 'Продаж за 28 дней нет.'); return; }
         var had = DATA.abc; DATA.abc = { L: ABC.list, rows: had && had.L === ABC.list ? had.rows : [] }; SEL.abc = SEL.abc || {};
         applySel('abc');
     }
+    /** В обзоре прокручивается вся страница, в таблице только сама таблица */
+    function mapCls() { var t = doc.getElementById('tab-analytics'); if (t) t.classList.toggle('is-map', ACTIVE === 'abc' && VIEW === 'map' && !!root.NrAbc); }
     function paintMap() {
         var el = doc.querySelector('#an-abc .ab'); if (!el || !ABC) return;
         var sel = SEL.abc || {}, any = Object.keys(sel).some(function (k) { return sel[k]; });
@@ -464,10 +467,10 @@
                 var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false');
                 var pane = doc.getElementById('an-' + x.getAttribute('data-an')); if (pane) pane.hidden = !on;
             });
-            ACTIVE = b.getAttribute('data-an'); modeBar(); renderStrip();
+            ACTIVE = b.getAttribute('data-an'); modeBar(); mapCls(); renderStrip();
         });
         host.querySelector('#an2-mode').addEventListener('click', function (e) { var b = e.target.closest('[data-abv]'); if (b && b.getAttribute('data-abv') !== VIEW) setView(b.getAttribute('data-abv')); });
-        modeBar();
+        modeBar(); mapCls();
         host.addEventListener('click', function (e) {
             var sc = e.target.closest('.an2-sc');
             if (sc) { var k = sc.getAttribute('data-s'), shut = sc.classList.toggle('shut'); SHUT[k] = shut; try { root.localStorage.setItem('nr_an_shut', JSON.stringify(SHUT)); } catch (err) { /* без памяти */ } sc.firstChild.textContent = sc.firstChild.textContent.replace(/^[▾▸]/, shut ? '▸' : '▾'); Array.prototype.forEach.call(host.querySelectorAll('.an2-r[data-sec="' + k + '"]'), function (r) { r.hidden = shut; }); return; }

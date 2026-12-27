@@ -408,6 +408,7 @@
         function put(c, on) { if (h.classList.contains(c) !== on) h.classList.toggle(c, on); }
         function has(id, cls) { var e = doc.getElementById(id); return !!e && e.classList.contains(cls); }
         function anyCab() { for (var i = 0; i < cOpen.length; i++) if (cOpen[i].classList.contains('cabinet-picker')) return true; return false; }
+        function anyMp() { for (var i = 0; i < cOpen.length; i++) if (cOpen[i].classList.contains('nr-mp')) return true; return false; }
         function anyOverlay() {
             for (var i = 0; i < isOpen.length; i++) { var e = isOpen[i]; if (e.id === 'premium-modal') return true; for (var j = 0; j < OPEN_IS.length; j++) if (e.classList.contains(OPEN_IS[j])) return true; }
             for (var k = 0; k < MODALS.length; k++) { var m = doc.getElementById(MODALS[k]); if (m && !m.classList.contains('hidden')) return true; }
@@ -419,6 +420,10 @@
             put('nr-f-cab', anyCab());
             // Пока страница открыта «из памяти» (data-nr-early), флаги раздела ведёт ранний скрипт: иначе при обновлении они мигали (раздел → дашборд → раздел) и содержимое прыгало
             var early = doc.documentElement.getAttribute('data-nr-early');
+            // Открытая вкладка атрибутом на <html>: стили вида «если открыт дашборд» больше не перебирают всю страницу
+            var act = doc.getElementsByClassName('tab-content active')[0], cur = early || (act && act.id ? act.id.replace('tab-', '') : 'dashboard');
+            if (h.getAttribute('data-nr-tab') !== cur) h.setAttribute('data-nr-tab', cur);
+            put('nr-f-mp', anyMp());
             put('nr-f-adv', early ? early === 'advertising' : has('tab-advertising', 'active'));
             put('nr-f-gear', has('adv-view-ads', 'ads-gear-open'));
             put('nr-f-row', rowOpen.length > 0);
@@ -436,6 +441,9 @@
         function watchPulse() { var pu = doc.getElementById('adv-pulse'); if (pu) { new MutationObserver(later).observe(pu, { childList: true }); return true; } return false; }
         if (!watchPulse()) setTimeout(watchPulse, 1500);
         root.NrFlags = { sync: sync };
+        // Мышь над меню: раскрытое меню поднимаем над шапкой (раньше .dashboard-app-shell:has(.sidebar-app:hover), пересчёт на каждое движение мыши)
+        var app = doc.getElementById('sidebar-app');
+        if (app) { app.addEventListener('mouseenter', function () { put('nr-f-railh', true); }); app.addEventListener('mouseleave', function () { put('nr-f-railh', false); }); }
     }
     function boot() {
         buildFlyouts();
