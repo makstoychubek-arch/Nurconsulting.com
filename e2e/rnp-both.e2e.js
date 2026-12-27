@@ -4,7 +4,7 @@
  */
 const assert = require('assert');
 const { serve, openApp, chromium, ADMIN_ID, ADMIN_EMAIL, CAB } = require('./harness.js');
-const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+const day = (n) => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
 const N = 5, OZ = 9993927562, W = [1001, 1002], L = (f) => Array.from({ length: N }, (_, i) => f(i + 1));
 const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: ADMIN_EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'М Т' }],
