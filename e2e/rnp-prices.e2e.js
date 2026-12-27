@@ -69,9 +69,9 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now()
         assert.ok(await page.evaluate(() => !document.querySelector('.rp-leg')), 'подписи-ключа нет');
         assert.ok(await page.evaluate(() => !document.querySelector('.rnp-workspace').offsetParent), 'сам РНП скрыт, пока открыты цены');
         await page.click('.rp-it[data-nm="3"]');
-        await page.waitForFunction(() => !!document.querySelector('.rnp-workspace') && document.querySelector('.rnp-workspace').offsetParent !== null, null, { timeout: 8000 });
-        assert.ok(await page.evaluate(() => !document.querySelector('#tab-rnp').classList.contains('rp-on')), 'после нажатия открылся РНП');
-        console.log('ok   нажатие на артикул открывает РНП');
+        await page.waitForTimeout(400);
+        assert.ok(await page.evaluate(() => document.querySelector('#tab-rnp').classList.contains('rp-on') && !document.querySelector('.rnp-workspace').offsetParent), 'нажатие на фото оставляет на «Товарах»');
+        console.log('ok   нажатие на фото не уводит в РНП');
         await page.evaluate(() => document.querySelector('#rnp-views [data-rv="prices"]').click());
         await page.waitForSelector('.rp-it[data-nm="2"]');
         // кружки итогов
@@ -107,8 +107,7 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now()
         assert.ok(ps && ps.params.items.length === 2 && ps.params.items[0].price === 4714 && ps.params.items[0].discount === 30, 'в WB ушла цена до скидки 4714 при скидке 30%: ' + JSON.stringify(ps && ps.params.items));
         assert.ok(await page.evaluate(() => [...document.querySelectorAll('.rp-it i')].some((i) => i.textContent.replace(/\s/g, '') === '3300')), 'на экране цена сразу 3300');
         console.log('ok   цена: выбор, окно, WB получил расчёт, экран обновился сразу');
-        // перенос в другую склейку (после одинаковой цены 3 и 4 склеены в одну плитку: раскрываем её)
-        await page.evaluate(() => { const g = document.querySelector('.rp-it.rp-gt'); if (g && !document.querySelector('.rp-ck[data-ck="4"]')) g.click(); });
+        // перенос в другую склейку
         await page.waitForSelector('.rp-ck[data-ck="4"]', { timeout: 3000 });
         await page.evaluate(() => document.querySelector('.rp-ck[data-ck="4"]').click());
         await page.evaluate(() => document.querySelector('.rp-bar [data-act="move"]').click());

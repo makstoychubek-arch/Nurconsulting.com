@@ -9,7 +9,7 @@
     var PAYOUT = 0.70;      // примерная доля цены, которую WB перечисляет продавцу (по финотчётам 70–72%)
     var LOW_PROFIT = 300;   // ниже этой прибыли на штуку (до логистики) строка красная и кнопка переспрашивает
     var CATS = ['Костюмы классические', 'Свитера', 'Пиджаки', 'Спортивные костюмы', 'Летние костюмы', 'Платья и верхняя одежда', 'Другое'];
-    var S = { rules: {}, rulesCab: '', cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, gb: {}, gopen: {}, pick: { nms: [] }, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
+    var S = { rules: {}, rulesCab: '', cab: '', view: 'rnp', arts: [], prices: {}, stock: {}, fbo: {}, fbs: {}, pd: {}, ratio: {}, ord: {}, sal: {}, sel: {}, gmap: {}, pick: { nms: [] }, modal: null, load: { arts: false, prices: false, stock: false, sales: false }, token: 0, raf: 0 };
 
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function fmt(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -206,28 +206,6 @@
             '<span class="rp-ck" role="checkbox" aria-checked="' + (sel ? 'true' : 'false') + '" aria-label="Выбрать" data-ck="' + a.nm_id + '">' + (sel ? '✓' : '') + '</span>' +
             '<i' + (S.load.prices && !a._p ? ' class="rp-ld"' : '') + '>' + (a._p ? fmt(a._p) : '—') + '</i></div>';
     }
-    // Одинаковые по цене плитки в полке склеиваем в одну с числом «×N»; по нажатию ниже открывается ряд с ними (владелец, 5 декабря 2026)
-    function gtile(b, loco, gk, isOpen) {
-        var a = b[0], hasLoco = b.some(function (x) { return x.nm_id === loco; }), all = b.every(function (x) { return S.sel[x.nm_id]; });
-        return '<div class="rp-it rp-gt' + (hasLoco ? ' l' : '') + (all ? ' sel' : '') + (isOpen ? ' open' : '') + '" role="button" tabindex="0" data-gp="' + gk + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-label="' + b.length + ' артикула по ' + fmt(a._p) + '">' +
-            (hasLoco ? '<span class="rp-cw">' + CROWN + '</span>' : '') +
-            '<span class="rp-ph">' + (pic(a) ? '<img src="' + esc(pic(a)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>' +
-            '<span class="rp-gn">×' + b.length + '</span>' +
-            '<span class="rp-ck" role="checkbox" aria-checked="' + (all ? 'true' : 'false') + '" aria-label="Выбрать все" data-gck="' + gk + '">' + (all ? '✓' : '') + '</span>' +
-            '<i>' + fmt(a._p) + '</i></div>';
-    }
-    function shelfParts(g, key) {
-        var buckets = [], idx = {}, h = '', sub = '';
-        g.items.forEach(function (a) { var p = a._p ? String(a._p) : ''; if (!p) { buckets.push([a]); return; } if (idx[p] == null) { idx[p] = buckets.length; buckets.push([a]); } else buckets[idx[p]].push(a); });
-        buckets.forEach(function (b) {
-            if (b.length === 1) { h += tile(b[0], b[0].nm_id === g.loco); return; }
-            var gk = key + ':' + b[0]._p, isOpen = !!S.gopen[gk];
-            S.gb[gk] = b.map(function (x) { return x.nm_id; });
-            h += gtile(b, g.loco, gk, isOpen);
-            if (isOpen) sub += '<div class="rp-sub">' + b.map(function (a) { return tile(a, a.nm_id === g.loco); }).join('') + '</div>';
-        });
-        return { shelf: h, sub: sub };
-    }
     // Кружок себестоимости: нажал на цифру и правишь. Несколько моделей в склейке (оверсайз и укороч) — у каждой свой кружок
     function costRings(key, g) {
         var ms = costModels(g.items);
@@ -291,7 +269,7 @@
             var key = 'o' + i; OZ.map[key] = g;
             var ocat = (g.bases[0] && g.bases[0].offers[0] && g.bases[0].offers[0].name) || g.line;
             return '<div class="rp-row"><div class="rp-nm"><em class="rp-catg">Категория · ' + esc(ocat) + '</em><b>' + esc(nameOf('oz:' + g.line, g.line)) + '</b><span>' + g.bases.length + ' арт. · ' + g.offers + ' размеров</span></div>' +
-                '<div class="rp-shelf">' + g.bases.map(function (x) {
+                '<div class="rp-shelf" data-sh="' + key + '">' + g.bases.map(function (x) {
                     var sel = OZ.sel[x.base] ? ' sel' : '';
                     return '<div class="rp-it' + sel + '' + '" role="button" tabindex="0" data-ock="' + esc(x.base) + '" aria-label="' + esc(x.base) + '"><span class="rp-ph">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>' +
                         '<span class="rp-ck" role="checkbox" aria-checked="' + (sel ? 'true' : 'false') + '">' + (sel ? '✓' : '') + '</span><i>' + (x.avg ? fmt(x.avg) : '—') + '</i></div>';
@@ -381,7 +359,9 @@
         if (costTyping()) { S.later = true; return; } // пришли цены или остатки: набранное не стираем, дорисуем после выхода из поля
         S.later = false;
         var act = doc.activeElement, cf = act && act.classList && act.classList.contains('rp-cost-in') ? '.rp-cost-in[data-gc="' + act.getAttribute('data-gc') + '"]' + (act.getAttribute('data-cm') ? '[data-cm="' + act.getAttribute('data-cm') + '"]' : '') : '';
+        var sh = {}; [].forEach.call(pane.querySelectorAll('.rp-shelf[data-sh]'), function (x) { if (x.scrollLeft) sh[x.getAttribute('data-sh')] = x.scrollLeft; });
         paintPage(pane);
+        [].forEach.call(pane.querySelectorAll('.rp-shelf[data-sh]'), function (x) { var l = sh[x.getAttribute('data-sh')]; if (l) x.scrollLeft = l; }); // пролистанный ряд остаётся на месте
         var f = cf && pane.querySelector(cf); if (f) { f.focus({ preventScroll: true }); f.select(); }
     }
     function paintPage(pane) {
@@ -466,13 +446,12 @@
             pane.innerHTML = legend + '<div class="rp-stage">' + (S.load.arts ? skeleton() : S.err ? root.NrUi.failHtml('goods', open) : '<div class="rp-empty"><b>В этом кабинете пока нет артикулов в РНП</b><p>Добавьте артикулы в РНП, и они появятся здесь по склейкам.</p></div>') + '</div>';
             return;
         }
-        S.gmap = {}; S.gb = {};
+        S.gmap = {};
         var gi = 0, total = S.arts.length, rg = rnpGroups(), html, strip = '';
         function rowHtml(g, key, catLine) {
-            var sp = shelfParts(g, key);
             return '<div class="rp-row"><div class="rp-nm" data-nm="' + (g.loco || g.items[0].nm_id) + '"><em class="rp-catg">Категория · ' + esc(catLine) + '</em><b>' + esc(g.title) + '</b><span>' + g.items.length + ' арт.' + (g.min ? ' · ' + fmt(g.min) + (g.max > g.min ? '–' + fmt(g.max) : '') : '') + '</span></div>' +
-                '<div class="rp-shelf">' + sp.shelf + '</div>' +
-                '<div class="rp-side">' + rings(g, key) + '<div class="rp-acts"><button type="button" class="rp-btn" data-act="price" data-g="' + key + '">Цена</button>' + autoChip(key) + '</div></div>' + sp.sub + '</div>';
+                '<div class="rp-shelf" data-sh="' + key + '">' + g.items.map(function (a) { return tile(a, a.nm_id === g.loco); }).join('') + '</div>' +
+                '<div class="rp-side">' + rings(g, key) + '<div class="rp-acts"><button type="button" class="rp-btn" data-act="price" data-g="' + key + '">Цена</button>' + autoChip(key) + '</div></div></div>';
         }
         function shown(key) { return !picked().length || (S.gmap[key].nms || []).some(isPicked); }
         if (rg.length) {
@@ -1194,8 +1173,6 @@
             if ((b = e.target.closest('[data-pk]'))) { togglePick(b.getAttribute('data-pk'), b.getAttribute('data-v') || ''); paint(); return; }
             if ((b = e.target.closest('[data-oact]'))) { ozAct(b); return; }
             if ((b = e.target.closest('[data-ock]'))) { var bk = b.getAttribute('data-ock'); if (OZ.sel[bk]) delete OZ.sel[bk]; else OZ.sel[bk] = true; paint(); return; }
-            if ((b = e.target.closest('[data-gck]'))) { var gk = b.getAttribute('data-gck'), mem = S.gb[gk] || [], all = mem.every(function (n) { return S.sel[n]; }); mem.forEach(function (n) { if (all) delete S.sel[n]; else S.sel[n] = true; }); paint(); return; }
-            if ((b = e.target.closest('[data-gp]'))) { var gp = b.getAttribute('data-gp'); if (S.gopen[gp]) delete S.gopen[gp]; else S.gopen[gp] = true; paint(); return; }
             if ((b = e.target.closest('[data-ck]'))) { var nm = b.getAttribute('data-ck'); if (S.sel[nm]) delete S.sel[nm]; else S.sel[nm] = true; paint(); return; }
             if ((b = e.target.closest('[data-act]'))) {
                 var act = b.getAttribute('data-act');
@@ -1208,7 +1185,7 @@
         pane.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#rp-unit-inline')) unitInput(e); });
         pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) { i.defaultValue = i.value; saveGroupCost(i.getAttribute('data-gc'), i.value, i.getAttribute('data-cm')); } });
         pane.addEventListener('focusout', function (e) { if (S.later && e.target.classList && e.target.classList.contains('rp-cost-in')) setTimeout(paint, 0); });
-        pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('rp-gt')) { e.preventDefault(); e.target.click(); } });
+        pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } });
         // с кнопки РНП на левой панели всегда открывается сам РНП
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }
