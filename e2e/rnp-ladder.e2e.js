@@ -38,7 +38,7 @@ const LADDER = ['Реализация', 'Комиссия', 'Эквайринг'
         console.log('ok   РНП: расходы лесенкой (' + first.length + ' строк в верном порядке)');
         // сверка с финотчётом: «К выводу» = перечисление − логистика − хранение − штрафы − ВСЕ удержания; реклама = «WB Продвижение», в «Прочие» она не входит
         const readRow = (name) => page.evaluate((n) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => ((x.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*[▸▾]$/, '') === n); if (!r) return null; return Number(String(r.querySelector('td:last-child').innerText).replace(/[^0-9,.-]/g, '').replace(',', '.')); }, name);
-        await page.waitForFunction(() => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => /^Прочие удержания/.test((x.children[0] || {}).innerText || '')); return r && /[1-9]/.test(r.querySelector('td:last-child').innerText); }, null, { timeout: 8000 });
+        await page.waitForFunction(() => { const has = (re) => { const r = [...document.querySelectorAll('#tab-rnp table tr')].find((x) => re.test((x.children[0] || {}).innerText || '')); return r && /[1-9]/.test(r.querySelector('td:last-child').innerText); }; return has(/^Прочие удержания/) && has(/^Хранение/); }, null, { timeout: 8000 }); // хранение приходит отдельным запросом
         const adRow = await readRow('Списание рекламы'), othRow = await readRow('Прочие удержания'), payRow = await readRow('К выводу');
         assert.strictEqual(adRow, 1500, 'реклама в расходах = удержание «WB Продвижение» (300 × 5 дней): ' + adRow);
         assert.strictEqual(othRow, 250, 'в «Прочих удержаниях» нет рекламы, только «Джем» (50 × 5 дней): ' + othRow);
@@ -131,10 +131,10 @@ console.log('ok   «Продажи − возврат» под «Суммой п
         }
         const nmTd = page.locator('#tab-rnp .rnp-sheet-table tr:has-text("Реализация") td.rnp-metric-col').first(), bg = () => nmTd.evaluate((e) => getComputedStyle(e).backgroundColor), b0 = await bg(); // у названия всплывает подсказка, фон прежний
         await nmTd.hover(); await page.waitForTimeout(250); assert.strictEqual(await bg(), b0, 'название строки не темнеет'); await page.mouse.move(1, 1);
-        // «ИТОГ» цельный: от шапки до последней строки без просветов, сводной строки сверху нет
-        const solid = await page.evaluate(() => { const t = document.querySelector('#tab-rnp .rnp-sheet-table'); const c = [...t.querySelectorAll('tbody tr > td:last-child')]; return { n: c.length, meta: t.innerText.includes('Сводка по кабинету'), bad: c.filter((e, i) => { const s = getComputedStyle(e, '::before'), b = getComputedStyle(e); return s.content === 'none' || (parseFloat(b.borderTopWidth) > 1 && b.borderTopColor !== s.backgroundColor) || (i < c.length - 1 && [s.borderTopRightRadius, s.borderBottomRightRadius, s.borderTopLeftRadius, s.borderBottomLeftRadius].some((x) => x !== '0px')); }).map((e) => e.className + '|' + e.parentElement.innerText.slice(0, 30)) }; });
-        assert.ok(solid.n > 20 && !solid.meta, JSON.stringify(solid)); assert.deepStrictEqual(solid.bad, [], '«ИТОГ» сплошной');
-        console.log('ok   наведение таблицу не красит, «ИТОГ» и полосы цельные');
+        // «ИТОГ» без заливки, полосы блоков доходят до правого края, сводной строки сверху нет
+        const solid = await page.evaluate(() => { const t = document.querySelector('#tab-rnp .rnp-sheet-table'), page_ = getComputedStyle(t.querySelector('td.rnp-metric-col:not(.rnp-section-stick)')).backgroundColor, c = [...t.querySelectorAll('tbody tr > td:last-child')]; return { n: c.length, meta: t.innerText.includes('Сводка по кабинету'), bad: c.filter((e) => { const s = getComputedStyle(e, '::before'), sec = e.classList.contains('rnp-section-end'); return sec ? s.content === 'none' || s.borderTopRightRadius !== '8px' : getComputedStyle(e).backgroundColor !== page_; }).map((e) => e.className + '|' + e.parentElement.innerText.slice(0, 30)) }; });
+        assert.ok(solid.n > 20 && !solid.meta, JSON.stringify(solid)); assert.deepStrictEqual(solid.bad, [], '«ИТОГ» обычного цвета');
+        console.log('ok   наведение таблицу не красит, «ИТОГ» без заливки, полосы до края');
         assert.deepStrictEqual(env.errors, [], 'ошибок скриптов нет: ' + env.errors.join('; '));
     } catch (e) { console.error('FAIL', e.message); process.exitCode = 1; } finally { await browser.close(); srv.close(); }
 })();

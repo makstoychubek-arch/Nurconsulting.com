@@ -200,7 +200,7 @@
     function thumb(u) { return String(u || '').replace('/images/big/', '/images/c246x328/'); }
     function tile(a, loco) {
         var low = '', sel = S.sel[a.nm_id] ? ' sel' : '';
-        return '<div class="rp-it' + (loco ? ' l' : '') + low + sel + '" role="button" tabindex="0" data-nm="' + a.nm_id + '" aria-label="' + esc((a.name || '') + ' · WB ' + a.nm_id) + '">' +
+        return '<div class="rp-it' + (loco ? ' l' : '') + low + sel + '" data-nm="' + a.nm_id + '" aria-label="' + esc((a.name || '') + ' · WB ' + a.nm_id) + '">' +
             (loco ? '<span class="rp-cw">' + CROWN + '</span>' : '') +
             '<span class="rp-ph">' + (pic(a) ? '<img src="' + esc(pic(a)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>' +
             '<span class="rp-ck" role="checkbox" aria-checked="' + (sel ? 'true' : 'false') + '" aria-label="Выбрать" data-ck="' + a.nm_id + '">' + (sel ? '✓' : '') + '</span>' +
@@ -1166,10 +1166,6 @@
         else if (v === 'gtin') { try { root.NrMarking.open(); } catch (_) {} }
         else if (root.RNP && typeof root.RNP.refreshLayout === 'function') { try { root.RNP.refreshLayout(); } catch (_) {} }
     }
-    function goRnp(nm) {
-        setView('rnp');
-        setTimeout(function () { try { if (root.RNP && root.RNP.pick) root.RNP.pick(Number(nm)); } catch (_) {} }, 60);
-    }
     var watching = false;
     function mount() {
         var tab = doc.getElementById('tab-rnp'); if (!tab) return;
@@ -1208,12 +1204,11 @@
                 if (act === 'costimport') { openCostImport(); return; }
                 openModal(act, b.getAttribute('data-g')); var tb = b.getAttribute('data-tab'); if (tb && S.modal && S.modal.rule) { S.modal.tab = tb; paintModal(); } return;
             }
-            if ((b = e.target.closest('[data-nm]'))) goRnp(b.getAttribute('data-nm'));
         });
         pane.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#rp-unit-inline')) unitInput(e); });
         pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) { i.defaultValue = i.value; saveGroupCost(i.getAttribute('data-gc'), i.value, i.getAttribute('data-cm')); } });
         pane.addEventListener('focusout', function (e) { if (S.later && e.target.classList && e.target.classList.contains('rp-cost-in')) setTimeout(paint, 0); });
-        pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('rp-it')) { e.preventDefault(); goRnp(e.target.getAttribute('data-nm')); } });
+        pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('rp-gt')) { e.preventDefault(); e.target.click(); } });
         // с кнопки РНП на левой панели всегда открывается сам РНП
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }

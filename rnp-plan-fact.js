@@ -138,14 +138,17 @@
         return zero ? { min: Math.min(mn, 0), mid: 0, max: Math.max(mx, 0) } : { min: mn, mid: median(a), max: mx };
     }
     /** inv: меньше значит лучше (ДРР, цена клика, возвраты). */
-    function heatBg(v, s, inv) {
-        if (!s || v == null || !Number.isFinite(v) || s.max <= s.min) return '';
+    function heatTone(v, s, inv) { // от −1 (плохо) до 1 (хорошо), 0 середина
+        if (!s || v == null || !Number.isFinite(v) || s.max <= s.min) return 0;
         var t = v >= s.mid ? (s.max > s.mid ? (v - s.mid) / (s.max - s.mid) : 0) : (s.mid > s.min ? -(s.mid - v) / (s.mid - s.min) : 0);
         t = Math.max(-1, Math.min(1, t)); if (inv) t = -t;
-        if (Math.abs(t) < 0.04) return '';
+        return Math.abs(t) < 0.04 ? 0 : t;
+    }
+    function heatBg(v, s, inv) {
+        var t = heatTone(v, s, inv); if (!t) return '';
         return 'color-mix(in srgb, var(' + (t > 0 ? '--green' : '--red') + ') ' + (6 + 34 * Math.abs(t)).toFixed(1) + '%, transparent)';
     }
-    root.NrHeat = { scale: heatScale, bg: heatBg };
+    root.NrHeat = { scale: heatScale, bg: heatBg, tone: heatTone };
     /** Ячейка листа: заливка поверх цвета страницы (шапка закреплена, сквозь неё ничего не видно). */
     function heatCss(v, s) { var b = heatBg(v, s); return b ? 'background:' + b.replace('transparent)', 'var(--surface-solid));') : ''; }
     var PLAN_SCALE = { min: 0.4, mid: 0.85, max: 1.1 }; // выполнение плана: ниже 40% самый красный, от 110% самый зелёный
