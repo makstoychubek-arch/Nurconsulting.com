@@ -66,14 +66,14 @@ assert.ok(html.includes('colspan="3">Заказы<') && html.includes('colspan="
 assert.ok(html.includes('31 авг – 6 сен') && html.includes('14 – 20 сен') && html.includes('<small>вс</small>'));
 assert.ok(!P.shellHtml(model, true).includes('pf-bar'), 'на странице своей панели нет');
 assert.ok(html.includes('Артикул'));
-assert.ok(html.includes('пиджак_NEW_красный'));
+assert.ok(html.includes('пиджак_<wbr>NEW_<wbr>красный'));
 assert.ok(html.includes('409845462'));
 assert.ok(html.includes('31.08') && html.includes('14.09'));
 assert.ok(!html.includes('#DIV/0!'), 'no spreadsheet errors on the sheet — empty ratio stays blank');
 assert.ok(html.includes('class="pf-sheet"'));
 assert.ok(!html.includes('>0<') || html.includes('pf-total'), 'zero facts stay blank in SKU days');
 
-const emptyDay = html.match(/пиджак_NEW_красный[\s\S]*?<\/tr>/)[0];
+const emptyDay = html.match(/пиджак_<wbr>NEW_<wbr>красный[\s\S]*?<\/tr>/)[0];
 assert.ok(!/>0<\/td>/.test(emptyDay.split('pf-p')[0]), 'week-1 zero facts are blank like Excel');
 
 const sqlDash = fs.readFileSync(path.join(__dirname, 'supabase/migrations/20260921120000_dashboard_funnel_orders.sql'), 'utf8');

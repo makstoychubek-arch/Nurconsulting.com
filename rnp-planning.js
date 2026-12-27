@@ -552,7 +552,7 @@
             (st.sheet.blocks.length > 1 ? '<button type="button" class="pn-btn pn-del" data-ps-del="' + b.id + '" aria-label="Убрать модель из плана" title="Убрать модель из плана">×</button>' : '') + '</div>' + secHtml(b, weeks, sec) + '</div></section>';
     }
     /** Открыли модель: прокручиваем её недели к текущей, прошлое остаётся выше */
-    function toNow(box) { [].forEach.call((box || st.host).querySelectorAll('.pn-wk'), function (s) { var n = s.querySelector('tr.now'), h = s.querySelector('thead'); if (n && h) s.scrollTop = Math.max(0, n.offsetTop - h.offsetHeight - 26); }); }
+    function toNow(box) { [].forEach.call((box || st.host).querySelectorAll('.pn-wk'), function (s) { var n = s.querySelector('tr.now'), h = s.querySelector('thead'); if (!n || !h) return; var p = n.previousElementSibling; s.scrollTop = Math.max(0, n.offsetTop - h.offsetHeight - (p ? p.offsetHeight : 0)); }); }
     function redraw(b) { var sec = st.host.querySelector('[data-blk="' + b.id + '"]'); if (!sec) return; var t = document.createElement('div'); t.innerHTML = blockHtml(b, weekCtx().weeks); var n = t.firstChild; sec.replaceWith(n); toNow(n); }
     function weekCtx() {
         var sh = st.sheet, weeks = sheetWeeks(sh.start, sh.count), seen = {};
