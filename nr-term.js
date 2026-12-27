@@ -101,7 +101,7 @@
     function showExp(m) { var a = avail(); return staff() && (m === 'all' || !a.wb || !a.ozon); }
     function getModel() {
         var c = S.cab, st = staff(), pct = num(S.data.tax);
-        return model(S.data.days, S.data.ord, function (d, net, real) { return st ? Math.max(0, net) * root.NrFinRep._tax(d) : real * pct / 100; }, function (d) { return st && root.NrFinRep.cab() === c ? root.NrFinRep.sum(d, d, null) : 0; });
+        return model(S.data.days, S.data.ord, function (d, net, real) { return real * pct / 100; }, function (d) { return st && root.NrFinRep.cab() === c ? root.NrFinRep.sum(d, d, null) : 0; });
     }
 
     // ===== Левая колонка =====
@@ -119,7 +119,7 @@
             put('tm-dl', '<b class="tm-m ' + sg(df) + '">' + (df > 0 ? '+' : '') + nf(df) + '</b>' + (o > 0 ? '<em class="' + sg(df) + '">' + (df >= 0 ? '+' : '') + pf(df / o * 100) + '</em>' : '') + '<span>к ' + span(D[R.pa], D[R.pb]) + '</span>');
         } else put('tm-dl', '<span>маржа ' + pf(np / mx * 100) + '</span>');
         put('tm-rows', ROWS.map(function (r) {
-            var k = r[0], v = sum(A, a, b, k), top = k === 'real' || k === 'np', x = top ? v : -v, off = k === 'exp' && !showExp(m) || k === 'tax' && !v && !staff();
+            var k = r[0], v = sum(A, a, b, k), top = k === 'real' || k === 'np', x = top ? v : -v, off = k === 'exp' && !showExp(m) || k === 'tax' && !num(S.data.tax);
             if (off) return '';
             var seg = function (q, c) { return q ? '<i style="width:' + Math.min(100, Math.abs(q) / mx * 100).toFixed(1) + '%;background:var(--' + c + ')"></i>' : ''; };
             var bar = k === 'exp' ? seg(v, 'text-muted') : (m !== 'ozon' ? seg(sum(M.wb, a, b, k), 'wb') : '') + (m !== 'wb' ? seg(sum(M.ozon, a, b, k), 'oz') : '');
@@ -265,7 +265,7 @@
         put('tm-per', ['7', '14', '28', 'm0', 'm1', 'm2', 'all'].filter(function (p) { return range(D, p).b >= 0; }).map(function (p) { return '<button type="button" data-v="' + p + '">' + perName(p, lastD) + '</button>'; }).join(''));
         var R = range(D, S.per); if (R.b < 0) { S.per = 'm0'; R = range(D, 'm0'); }
         press('#tm-per button', 'data-v', S.per);
-        if (S.met === 'exp' && !showExp(m)) S.met = 'np';
+        if (S.met === 'exp' && !showExp(m) || S.met === 'tax' && !num(S.data.tax)) S.met = 'np';
         if (!a.ozon) { M.wb = M.all; } // одна площадка: расходы кабинета вычитаем из неё
         if (!a.wb) { M.ozon = M.all; }
         left(M, R, m); money(); tick(M, m); goods(M, R, m); legend(M, R, m);
@@ -365,6 +365,7 @@
         h.addEventListener('click', onClick);
         ['nr-period', 'cabinet-changed'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(refresh, 0); }); });
         ['nr-mp-change', 'nr-expenses'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(paint, 0); }); });
+        doc.addEventListener('nr-tax', function (e) { if (S.data && S.cab === cab()) { S.data.tax = num(e.detail); remember(); setTimeout(paint, 0); } }); // налог включили или выключили в настройках РНП
         doc.addEventListener('visibilitychange', function () { if (!doc.hidden) refresh(); });
         new MutationObserver(function () { setTimeout(paint, 60); }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-viewer'] });
         if (root.ResizeObserver) new ResizeObserver(function () { if (S.ch) root.requestAnimationFrame(place); else if (S.data) paint(); }).observe($('tm-ch')); // вкладка открылась или изменился размер

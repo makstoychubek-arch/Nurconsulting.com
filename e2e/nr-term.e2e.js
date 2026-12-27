@@ -34,6 +34,11 @@ async function run(b, base, w, theme, guest) {
     const rows = () => page.evaluate(() => [...document.querySelectorAll('#tm-rows button')].map((x) => [x.dataset.k, x.querySelector('b').textContent])), big = () => page.evaluate(() => document.querySelector('#tm-big b').textContent);
     const check = async (n) => { const r = await rows(), s = r.slice(0, -1).reduce((q, x) => q + dg(x[1]), 0); assert.ok(Math.abs(s - dg(r[r.length - 1][1])) < 9, n + ': строки складываются в прибыль ' + JSON.stringify(r)); assert.strictEqual(await big(), r[r.length - 1][1]); return r; };
     const all = await check('вместе'); assert.ok(all.some((x) => x[0] === 'exp' && dg(x[1]) === -70000), 'расходы видны ' + JSON.stringify(all));
+    // налог только по настройке РНП: выключен, строки нет; включён, ставка от реализации, прибыль меньше ровно на него
+    assert.ok(!all.some((x) => x[0] === 'tax'), 'налог выключен: строки нет ' + JSON.stringify(all));
+    const tax = async (n) => { await page.evaluate((v) => document.dispatchEvent(new CustomEvent('nr-tax', { detail: v })), n); await page.waitForTimeout(100); return check('налог ' + n); };
+    const tx = await tax(2), tv = tx.find((x) => x[0] === 'tax'); assert.ok(tv && Math.abs(dg(tv[1]) + dg(tx[0][1]) * 0.02) < 2, 'налог 2% от реализации ' + tv); assert.strictEqual(await geo(), g0, 'налог: каркас на месте');
+    assert.deepStrictEqual(await tax(0), all, 'налог снова выключен');
     assert.strictEqual(await page.evaluate(() => document.querySelector('#tm-gl .n').textContent), 'Кимоно чёрный');
     const wide = await page.evaluate(() => [...document.querySelectorAll('#nr-term, .tm-cw, #tm-rows button, .tm-head')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.id)); assert.deepStrictEqual(wide, [], 'ничего не вылезает');
     const press = async (s, n) => { const t = await page.evaluate((x) => { const e = document.querySelector(x), a = performance.now(); e.click(); return performance.now() - a; }, s); assert.ok(t < 100, n + ': отклик ' + Math.round(t)); };
