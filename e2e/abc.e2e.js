@@ -4,10 +4,10 @@ const { serve, openApp, chromium, ADMIN_ID, CAB } = require('./harness.js');
 const iso = (n) => new Date(Date.now() + 216e5 - n * 864e5).toISOString().slice(0, 10);
 const NAMES = ['Свитер', 'Костюм', 'Пиджак', 'Рубашка', 'Брюки', 'Жилет'];
 const arts = NAMES.map((n, i) => ({ id: 'a' + i, cabinet_id: CAB, nm_id: 101 + i, name: n + '_' + i, photo_url: '', cost_price: i === 2 ? 0 : 100, is_active: true }));
-const perDay = [8000, 1500, 500, 300, 100, 0], daily = [];
+const perDay = [10000, 1300, 600, 300, 100, 0], daily = [];
 arts.forEach((a, i) => { for (let d = 1; d <= 56; d++) {
     if (i === 4 && d > 28) continue; // новинка
-    const s = i === 1 && d > 28 ? perDay[i] * 6 : perDay[i];
+    const s = i === 1 && d > 28 ? perDay[i] * 12 : perDay[i];
     daily.push({ id: a.nm_id + '-' + d, cabinet_id: CAB, nm_id: a.nm_id, date: iso(d), orders_count: s ? 10 : 0, orders_sum: s * 2, sales_count: s ? 4 : 0, sales_sum: s, to_transfer: i === 3 ? 50 : s * 0.8, realization: s, clicks: 100, basket_count: 20 });
 } });
 const stocks = arts.map((a, i) => ({ id: 's' + i, cabinet_id: CAB, nm_id: a.nm_id, quantity: i === 0 ? 20 : 400 }));
