@@ -18,5 +18,10 @@ near(S('real') - ['comm', 'logi', 'ad', 'oth', 'cost', 'tax', 'exp'].reduce((s, 
 a.deepStrictEqual([T.range(D, '7'), T.range(D, 'all').pa, T.range(D, 'm2').pa, T.range(D, 'm3').b], [{ a: 80, b: 86, pa: 73, pb: 79 }, -1, -1, -1]);
 a.deepStrictEqual(['m0', 'm1', 'm2'].map((p) => T.perName(p, '2027-01-15')), ['Январь', 'Декабрь', 'Ноябрь']);
 const f = T.forecast(M.all, D, 'np'); a.strictEqual(f.length, 5); a.strictEqual(f[4][0], '2026-12-31'); near(f[4][1], 5 * M.all.slice(-7).reduce((s, x) => s + x.np + x.exp, 0) / 7, 'прогноз без разовых расходов');
+{ // отчёт WB за последний день ещё не пришёл: реклама не делает день убытком и не занижает прогноз
+    const late = T.compact(rows.filter((x) => x.d !== '2026-12-26').concat({ d: '2026-12-26', wb: { adv: 0, tot: { ad_spend: 60000 } }, oz: rows[rows.length - 1].oz, cost_wb: 0, cost_oz: 0 }), F, till), L = T.model(late, {}, () => 0, () => 0);
+    a.strictEqual(late[late.length - 1].wt, 'w'); a.strictEqual(L.wb[L.wb.length - 1].np, 0, 'день WB без отчёта это ноль, а не минус');
+    near(T.forecast(L.all, L.D, 'np')[0][1], L.all.slice(-8, -1).reduce((s, x) => s + x.np, 0) / 7, 'прогноз по полным дням');
+}
 a.strictEqual(T.pretty('Пиджак_черный_ИП'), 'Пиджак чёрный'); a.strictEqual(T.span('2026-12-01', '2026-12-26'), '1–26 дек'); a.strictEqual(T.kf(-1234567), '−1,23 млн'); a.strictEqual(T.growth(250, 3.5), 'в 3,5 раза');
 console.log('nr-term: все проверки прошли');
