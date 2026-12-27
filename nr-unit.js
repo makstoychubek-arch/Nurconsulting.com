@@ -147,7 +147,7 @@
         if (!m) return head() + skel();
         if (!m.list.length) return '<p class="un-no">' + (S.err ? 'Не удалось загрузить цифры, обновите страницу.' : 'Выкупов за ' + DAYS + ' дней нет, считать не из чего.') + '</p>';
         var one = m.groups.length === 1 || !!(root.NrStrip && root.NrStrip.selected('unit'));
-        return head() + '<div class="un-r un-all"><span class="un-nm"><b>В среднем</b></span>' + line(m.all) + '</div>' + m.groups.map(function (g) {
+        return head() + '<div class="un-r un-all"><span class="un-nm"><span><b>В среднем</b><small>остаётся с 1 штуки, сом</small></span></span>' + line(m.all) + '</div>' + m.groups.map(function (g) {
             var op = one || !!S.open[g.name];
             return '<button type="button" class="un-r un-g" data-g="' + esc(g.name) + '" aria-expanded="' + op + '"><span class="un-nm">' + photo(g.l[0].x) + '<span><b>' + esc(g.name) + '</b><small>' + g.l.length + ' арт.' + (g.l[0].x.oz ? '' : ', ' + dims(g.l[0].x)) + '</small></span></span>' + line(g.u) + '</button>' + (op ? g.l.map(function (o) {
                 var id = String(o.x.nm_id), on = S.det === id;

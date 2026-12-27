@@ -23,7 +23,7 @@ const tables = {
             const at = phone ? 'телефон: ' : 'ПК: '; page.on('pageerror', (e) => errors.push(at + e.message)); await page.setViewportSize(phone ? { width: 390, height: 800 } : { width: 1500, height: 900 });
             const js = (f, a) => page.evaluate(f, a), shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/un-' + (phone ? 390 : 1500) + '-' + n + '.png' }); };
             await js(() => { document.getElementById('nr-splash')?.remove(); NrNav.go('rnp', 'unit'); });
-            await page.waitForSelector('#rnp-unit-pane .un-all', { timeout: 15000 }); await page.waitForTimeout(1500); await js(() => NrMp.set('wb')); await page.waitForTimeout(300); await shot('all');
+            await page.waitForSelector('#rnp-unit-pane .un-all', { timeout: 15000 }); await page.waitForTimeout(1500); await js(() => NrMp.set('wb')); await page.waitForTimeout(300); await page.waitForSelector('.un-g', { timeout: 8000 }); await shot('all');
             assert.strictEqual(await js(() => document.querySelector('#rnp-unit-pane .rp-subtabs .on').title), 'Юнит-экономика');
             const open = async (q) => { if (await js((x) => { const b = document.querySelector(x); return b && b.getAttribute('aria-expanded') !== 'true'; }, q)) await js((x) => document.querySelector(x).click(), q); };
             for (const g of await js(() => [...document.querySelectorAll('.un-g')].map((b) => b.dataset.g))) await open(`.un-g[data-g="${g}"]`);

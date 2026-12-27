@@ -10,7 +10,7 @@ assert.equal(typeof AdsHQ.buildHqModel, 'function');
     assert.ok(src.includes("'campaign_id,date,spend,revenue,impressions,clicks'"), 'adv_daily_stats: only real columns');
 }
 assert.match(AdsHQ.formatMoney(4200), /4.200/);
-assert.equal(AdsHQ.formatDrrLabel(AdsHQ.formatDrr(4200, 20000)), '21.0%');
+assert.equal(AdsHQ.formatDrrLabel(AdsHQ.formatDrr(4200, 20000)), '21,0%');
 assert.equal(AdsHQ.tokenState({ adv_token_valid: false }), 'bad');
 assert.equal(AdsHQ.tokenState({ adv_token_valid: true, adv_token_secret_id: 'x' }), 'ok');
 assert.equal(AdsHQ.ruleRangeStatus({ target_pos_from: 5, target_pos_to: 10 }, 7), 'in');
@@ -140,13 +140,13 @@ assert.equal(AdsHQ.filterCampaigns([{ live: false, status: 7 }], 'all').length, 
         spendToday: 9204.17, views: 22160, clicks: 659, orders: 4, atbs: 50,
         revenue7: 15936, searchPos: 5, canceled: 0, shks: 3,
     };
-    assert.equal(AdsHQ.formatMetric(camp, 'ctr'), '2.97 %');
-    assert.equal(AdsHQ.formatMetric(camp, 'cpc'), '13.97');
-    assert.equal(AdsHQ.formatMetric(camp, 'cpo'), '2\u00a0301.04');
-    assert.equal(AdsHQ.formatMetric(camp, 'cr'), '0.61');
-    assert.equal(AdsHQ.formatMetric(camp, 'cpm'), '415.35');
-    assert.equal(AdsHQ.formatMetric(camp, 'roas'), '1.73');
-    assert.equal(AdsHQ.formatMetric(camp, 'drr'), '57.76 %');
+    assert.equal(AdsHQ.formatMetric(camp, 'ctr'), '2,97%');
+    assert.equal(AdsHQ.formatMetric(camp, 'cpc'), '13,97');
+    assert.equal(AdsHQ.formatMetric(camp, 'cpo'), '2\u00a0301,04');
+    assert.equal(AdsHQ.formatMetric(camp, 'cr'), '0,61');
+    assert.equal(AdsHQ.formatMetric(camp, 'cpm'), '415,35');
+    assert.equal(AdsHQ.formatMetric(camp, 'roas'), '1,73');
+    assert.equal(AdsHQ.formatMetric(camp, 'drr'), '57,76%');
     assert.equal(AdsHQ.formatMetric(camp, 'orders'), '4');
     assert.equal(AdsHQ.formatMetric(camp, 'shks'), '3');
     assert.equal(AdsHQ.formatMetric(camp, 'clicks'), '659');
@@ -509,8 +509,8 @@ global.document = {
     assert.match(els['ads-hq-kpis'].innerHTML, /CTR/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Подменный артикул/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Активные полки/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /4.00 %/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /21.00 %/);
+    assert.match(els['ads-hq-kpis'].innerHTML, /4,00%/);
+    assert.match(els['ads-hq-kpis'].innerHTML, /21,00%/);
     assert.match(els['ads-hq-kpis'].innerHTML, /4.76/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Расход сегодня/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /ДРР 7д/);
