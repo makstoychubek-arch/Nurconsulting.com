@@ -6231,6 +6231,9 @@ const RNP = (() => {
         } catch (e) { console.warn('[RNP] fbs split:', e.message); }
     }
 
+    // Поля, которые вливаются в строку артикула отдельными ответами (финотчёт, логистика, ФФ): дозагрузка строк их не стирает
+    const LATE_KEYS = ['acquiring_sum', 'compensation_sum', 'comm_base', 'comm_true', 'acceptance_sum', 'log_sale', 'log_cancel_to', 'log_cancel_from', 'log_return', 'log_other',
+        'ff_ship', 'fbs_ship_cost', 'fbs_ship_missing', 'orders_fbs', 'sales_fbs', 'ff_storage', 'fbs_storage_cost', 'pen_dims', 'pen_accept', 'pen_sub', 'pen_cancel', 'pen_pvz', 'pen_supply', 'pen_other'];
     const PEN_KEYS = ['pen_dims', 'pen_accept', 'pen_sub', 'pen_cancel', 'pen_pvz', 'pen_supply', 'pen_other'];
     // Функция базы со строками «артикул × день»: ответ обрезается на 1000 строк, поэтому читаем период кусками.
     // Раньше за 28 дней у кабинета с 50+ артикулами последние дни оставались без эквайринга, комиссии и разбивки логистики.
@@ -6266,7 +6269,6 @@ const RNP = (() => {
             const { data, error } = await _rpcAll('rnp_log_split_by_nm', args);
             if (error) throw error;
             if (cab0 !== _cab) return;
-            idSet.forEach(nm => allDates.forEach(d => { const row = _dataCache[nm] && _dataCache[nm][d]; if (row) { row.log_sale = 0; row.log_cancel_to = 0; row.log_cancel_from = 0; row.log_return = 0; row.log_other = 0; } }));
             try {
                 const { data: fz, error: fzErr } = await finP;
                 if (fzErr) throw fzErr;
@@ -6277,6 +6279,8 @@ const RNP = (() => {
                     if (row) { row.acquiring_sum = Number(r.acquiring) || 0; row.compensation_sum = Number(r.compensation) || 0; row.comm_base = Number(r.comm_base) || 0; row.comm_true = Number(r.comm_true) || 0; row.acceptance_sum = Number(r.acceptance) || 0; PEN_KEYS.forEach(k => { row[k] = Number(r[k]) || 0; }); }
                 });
             } catch (e) { console.warn('[RNP] rnp_fin_by_nm:', e.message || e); }
+            if (cab0 !== _cab) return;
+            idSet.forEach(nm => allDates.forEach(d => { const row = _dataCache[nm] && _dataCache[nm][d]; if (row) { row.log_sale = 0; row.log_cancel_to = 0; row.log_cancel_from = 0; row.log_return = 0; row.log_other = 0; } }));
             (data || []).forEach(r => {
                 const row = _dataCache[r.nm_id] && _dataCache[r.nm_id][String(r.d).split('T')[0]];
                 if (!row) return;
@@ -6313,8 +6317,11 @@ const RNP = (() => {
                     cartCount: Number(client.cartCount || r.cartCount || 0),
                     cartToOrderConversion: Number(client.cartToOrderConversion || r.cartToOrderConversion || 0),
                 });
+                const late = {};
+                LATE_KEYS.forEach((k) => { if (client[k] && !r[k]) late[k] = client[k]; });
                 _dataCache[r.nm_id][r.date] = {
                     ...r,
+                    ...late,
                     orders_count: funnelOrders != null ? funnelOrders : keep('orders_count'),
                     orders_sum: keep('orders_sum'),
                     // Продажи / реализация / к перечислению — только финотчёт.
@@ -8283,6 +8290,9 @@ const RNP = (() => {
     // Пока заказы и продажи уже пришли, а финансы, реклама и воронка ещё едут, их пустые ячейки это плашки с бликом, а не «0» и «—».
     const _RNP_CORE_KEYS = { orders_count: 1, sales_count: 1, orders_sum: 1, sales_sum: 1, spp_pct: 1, plan_fulfillment_pct: 1, price_disc: 1 };
     let _rnpLatePending = false;
+    // Деньги складываются из нескольких ответов (финотчёт, удержания, реклама, себестоимость). Пока пришла только часть, сумма неполная:
+    // «К выводу» и прибыль мелькали завышенными. До конца загрузки здесь плашка, даже если что-то уже посчиталось.
+    const _RNP_SUM_KEYS = { sales_net: 1, realization: 1, comm_after: 1, wb_commission: 1, comm_pct_real: 1, to_transfer: 1, to_transfer_unit: 1, delivery_sum: 1, other_disp: 1, tax_sum: 1, net_payout: 1, net_payout_unit: 1, log_per_unit: 1, profit: 1, profit_per_unit: 1, margin_pct: 1, roi_pct: 1, net_profit: 1 };
     function _rnpHasRealData(scope) {
         const cells = scope ? scope.querySelectorAll('.rnp-sheet-table td[data-rnp-metric]') : [];
         for (let i = 0; i < cells.length && i < 4000; i++) {
@@ -9016,6 +9026,9 @@ const RNP = (() => {
                 if (firstLoad && window._rnpBusyEnd) { lateDone = _endFirstBusy; window._rnpBusyLate = true; }
                 fullSettled = fullP.then(() => {}, () => {});
                 const latePaint = !hadTable;
+                // На экране уже стоят полные цифры этого же вида и периода: неполными их не заменяем, ждём остальное (не дольше 2,5 с)
+                const sb = document.getElementById('rnp-sheet-body');
+                const whole = hadTable && sb && (sb.getAttribute('data-rnp-cab') || '') === _cab && (sb.getAttribute('data-rnp-mp') || 'wb') === _mp() && sb.getAttribute('data-rnp-lock') === _sheetLockKey(_buildCalendar());
                 if (latePaint) _rnpLatePending = true;
                 const lateOff = () => { const was = _rnpLatePending; _rnpLatePending = false; return was; };
                 fullP.then((ok) => {
@@ -9025,6 +9038,7 @@ const RNP = (() => {
                     _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
                     _renderActiveTable();
                 }).catch((e) => { const was = lateOff(); console.warn('[RNP] догрузка итогов:', e.message || e); if (was) { try { _renderActiveTable(); } catch (e2) {} } });
+                if (whole) await Promise.race([fullSettled, new Promise((r) => setTimeout(r, 2500))]);
             } else if (first.e) { throw first.e; } else { loadOk = first.v; }
             if (_abandonStaleMain(renderId, snapReq, snapCab)) return;
             if (loadOk === false) {
@@ -10522,7 +10536,7 @@ const RNP = (() => {
                 const dedKind = (art.nm_id === -1 && (m.key === 'deduction_sum' || m.key === 'penalty_sum') && Number(val) > 0 && !isFuture)
                     ? (m.key === 'penalty_sum' ? 'penalty' : 'deduction') : '';
                 const dedDates = dedKind ? (col.dates && col.dates.length ? col.dates : [col.colKey]) : [];
-                const lateSk = _rnpLatePending && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && !(Number(val) > 0);
+                const lateSk = _rnpLatePending && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && (_RNP_SUM_KEYS[m.key] || !(Number(val) > 0));
                 const cellHtml = lateSk ? '<i class="nrs rnp-lsk" aria-hidden="true"></i>' : dedKind
                     ? `<span class="rnp-ded-link" title="Показать причину" onclick="RNP.openDeductions('${dedDates[0]}','${dedDates[dedDates.length - 1]}','${dedKind}')">${_fitNum(str ?? '')}</span>`
                     : _fitNum(str ?? '');
