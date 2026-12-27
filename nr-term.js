@@ -32,6 +32,12 @@
             var f = function (x) { return [x.real, x.comm, x.logi, x.ad, x.pen + x.other, x.cost].map(function (v) { return Math.round(num(v) * 100) / 100; }); };
             return { d: String(r.d).slice(0, 10), w: f(w), o: f(o), sp: num(t.ad_spend) };
         }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+        // Отчёт WB (и начисления Ozon) за последний день приходит позже: расход рекламы без продаж не показываем убытком, день ждёт отчёта
+        ['w', 'o'].forEach(function (k) {
+            var dead = function (x) { return !x[k][0] && !x[k][2]; }, i = out.length - 1;
+            if (!out.slice(-8).some(function (x) { return !dead(x); })) return;
+            for (; i >= 0 && dead(out[i]); i--) { out[i].wt = (out[i].wt || '') + k; if (k === 'w') out[i].sp = 0; else out[i].o[3] = 0; }
+        });
         return spreadAds(out);
     }
     /** Списание рекламы WB приходит одной суммой за неделю (пн–вс, на стыке месяцев двумя). Раскладываем по расходу кампаний; списания ещё нет: берём расход. */
@@ -50,7 +56,7 @@
         var W = [], O = [], A = [], D = days.map(function (x) {
             var q = ord && ord[x.d] || [0, 0], w = one(x.d, x.w, num(q[0])), o = one(x.d, x.o, num(q[1])), s = {};
             Object.keys(w).forEach(function (k) { s[k] = w[k] + o[k]; });
-            s.exp = num(exp(x.d)); s.np -= s.exp; W.push(w); O.push(o); A.push(s); return x.d;
+            s.exp = num(exp(x.d)); s.np -= s.exp; w.wt = o.wt = s.wt = x.wt || ''; W.push(w); O.push(o); A.push(s); return x.d;
         });
         return { D: D, wb: W, ozon: O, all: A };
     }
@@ -68,11 +74,12 @@
         return { a: a, b: b, pa: pa, pb: pb };
     }
     function perName(per, lastDay) { return per === 'all' ? 'Всё время' : per[0] === 'm' ? MONTH[(+lastDay.slice(5, 7) - 1 - Number(per[1]) + 12) % 12] : per + ' дней'; }
-    /** Прогноз до конца месяца: средний день за последнюю неделю, разовые расходы не повторяем. */
+    /** Прогноз до конца месяца: средний день за последнюю полную неделю (день без отчёта не считаем), разовые расходы не повторяем. */
     function forecast(A, D, k) {
-        var last = D.length - 1, from = Math.max(0, last - 6), av = 0, out = [], end = monthEnd(D[last]);
+        var end0 = D.length - 1, last = end0, av = 0; while (last > 0 && A[last].wt) last--;
+        var from = Math.max(0, last - 6), out = [], end = monthEnd(D[end0]);
         for (var i = from; i <= last; i++) av += (k === 'np' ? A[i].np + A[i].exp : A[i][k]) / (last - from + 1);
-        for (var d = addDays(D[last], 1), v = 0; d <= end; d = addDays(d, 1)) out.push([d, v += av]);
+        for (var d = addDays(D[end0], 1), v = 0; d <= end; d = addDays(d, 1)) out.push([d, v += av]);
         return out;
     }
     var COLOR = { черный: 'чёрный', черная: 'чёрная', желтый: 'жёлтый', зеленый: 'зелёный' };
@@ -129,7 +136,7 @@
         put('tm-mps', [['wb', 'Wildberries', 'WB', 'wb'], ['ozon', 'Ozon', 'OZ', 'oz']].filter(function (x) { return av[x[0]]; }).map(function (x) {
             var X = M[x[0]], v = sum(X, a, b, 'np'), r = sum(X, a, b, 'real'), o = R.pa >= 0 ? sum(X, R.pa, R.pb, 'np') : 0, d = o > 0 ? (v - o) / o * 100 : null, s = 0, cum = [];
             for (var i = a; i <= b; i++) cum.push(s += X[i].np);
-            return '<button type="button" data-mp="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"><i class="tm-g" style="background:var(--' + x[3] + ')">' + x[2] + '</i><span><b>' + x[1] + '</b><small>маржа ' + pf(r ? v / r * 100 : 0) + '</small></span>' + spark(cum, 'var(--' + x[3] + ')', 74, 26) + '<span class="r"><b class="tm-m">' + nf(v) + '</b><small class="' + (d === null ? '' : sg(d)) + '">' + (d === null ? '&nbsp;' : growth(d, v / o)) + '</small></span></button>';
+            return '<button type="button" data-mp="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"><i class="tm-g" style="background:var(--' + x[3] + ')">' + x[2] + '</i><span><b>' + x[1] + '</b><small>маржа ' + pf(r ? v / r * 100 : 0) + (X[b] && String(X[b].wt || '').indexOf(x[3].charAt(0)) >= 0 ? ', без ' + dm(D[b]) : '') + '</small></span>' + spark(cum, 'var(--' + x[3] + ')', 74, 26) + '<span class="r"><b class="tm-m">' + nf(v) + '</b><small class="' + (d === null ? '' : sg(d)) + '">' + (d === null ? '&nbsp;' : growth(d, v / o)) + '</small></span></button>';
         }).join(''));
     }
     function money() {
