@@ -20,10 +20,11 @@ const dayAgo = (n) => new Date(Date.now() + 6 * 36e5 - n * 864e5).toISOString().
                     { rrd_id: 13, rr_dt: dayAgo(1), supplier_oper_name: 'Хранение', storage_fee: 5210, cabinet_id: CAB },
                 ],
                 ozon_operations_daily: [{ d: dayAgo(0), op_type: 'NON_ITEM:93', op_name: 'DefectFineErrors', amount: -640, cnt: 1, cabinet_id: CAB }],
-                review_reply_log: [{ feedback_id: 'a', rating: 5, review_text: 'Очень довольна', reply_text: 'Спасибо!', status: 'published', sent_to_wb: true, buyer_name: 'Анна', product_name: 'Костюм', created_at: dayAgo(0) + 'T10:00:00Z', cabinet_id: CAB }],
+                review_reply_log: [{ feedback_id: 'a', rating: 5, review_text: 'Очень довольна', reply_text: 'Спасибо!', status: 'published', sent_to_wb: true, buyer_name: 'Анна', product_name: 'Костюм', created_at: dayAgo(0) + 'T10:00:00Z', cabinet_id: CAB }, { feedback_id: 'oz:1', rating: 4, review_text: 'Рукава короткие', reply_text: 'Нам жаль', status: 'published', sent_to_wb: true, product_name: 'Свитер', created_at: dayAgo(0) + 'T11:00:00Z', cabinet_id: CAB }],
                 wb_restock_questions: [{ question_id: 'q', question_text: 'Есть размер 48?', wb_answer: 'Да, есть', status: 'answered', product: 'Костюм', created_at: dayAgo(0) + 'T09:00:00Z', cabinet_id: CAB }],
             },
             rpcs: { is_super_admin: true },
+            functions: { 'ozon-reviews': async (b) => (b.action === 'list' ? { ok: true, reviews: [{ id: '2', sku: 7, text: 'Мягкий свитер', rating: 5, published_at: dayAgo(0) + 'T12:00:00Z', product_name: 'Свитер' }] } : { ok: true }) },
         });
         const { page } = env;
         await page.waitForSelector('#nr-tiles .nmd-tile', { timeout: 15000 });
@@ -55,6 +56,12 @@ const dayAgo = (n) => new Date(Date.now() + 6 * 36e5 - n * 864e5).toISOString().
         await page.waitForSelector('#tab-phone-reviews.active #pp-reviews .pp-rv', { timeout: 8000 });
         const r = await page.evaluate(() => ({ title: document.querySelector('#page-title').textContent.trim(), reply: !!document.querySelector('#pp-reviews .pp-rep') }));
         assert.strictEqual(r.title, 'Инструменты – Отзывы'); assert.ok(r.reply, 'ответ Акылай виден');
+        const texts = () => page.$$eval('#pp-reviews .pp-txt', (a) => a.map((x) => x.textContent));
+        await page.evaluate(() => { NrMp.avail = () => ({ wb: true, ozon: true }); NrMp.set('ozon'); });
+        await page.waitForTimeout(500);
+        assert.ok((await texts()).includes('Рукава короткие') && !(await texts()).includes('Очень довольна'), 'на Ozon только отзывы Ozon: ' + await texts());
+        await page.evaluate(() => NrMp.set('wb')); await page.waitForTimeout(300);
+        assert.deepStrictEqual(await texts(), ['Очень довольна'], 'на WB только отзывы WB');
         await page.click('#pp-reviews [data-pp="rtab:que"]');
         const q = await page.$$eval('#pp-reviews .pp-rv', (a) => a.length);
         assert.strictEqual(q, 1, 'вопросы');

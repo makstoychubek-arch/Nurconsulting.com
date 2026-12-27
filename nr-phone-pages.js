@@ -158,23 +158,26 @@
     // Ответ с сайта прямо на WB (только команда): id отзыва или вопроса, поле открывается на месте
     function replyBox(id, txt, st) {
         var may = staff() && !viewer() && st !== 'sent';
-        if (S.edit === id) return '<form class="pp-form" data-id="' + esc(id) + '"><textarea class="ui-input" rows="3" maxlength="5000" placeholder="Ответ покупателю" aria-label="Ответ покупателю">' + esc(S.draft != null ? S.draft : txt || '') + '</textarea><div><button type="submit" class="pp-btn on">Отправить на WB</button><button type="button" class="pp-btn" data-pp="edit:">Отмена</button></div></form>';
+        if (S.edit === id) return '<form class="pp-form" data-id="' + esc(id) + '"><textarea class="ui-input" rows="3" maxlength="5000" placeholder="Ответ покупателю" aria-label="Ответ покупателю">' + esc(S.draft != null ? S.draft : txt || '') + '</textarea><div><button type="submit" class="pp-btn on">Отправить на ' + (isOz(id) ? 'Ozon' : 'WB') + '</button><button type="button" class="pp-btn" data-pp="edit:">Отмена</button></div></form>';
         return '<div class="pp-rep pp-' + st + '"><small>' + STN[st] + '</small>' + (txt ? '<p>' + esc(txt) + '</p>' : '') + (may ? '<button type="button" class="pp-btn" data-pp="edit:' + esc(id) + '">' + (txt ? 'Изменить и отправить' : 'Ответить') + '</button>' : '') + '</div>';
     }
+    /** Отзыв Ozon: в журнале у него id с приставкой «oz:» (функция ozon-reviews). */
+    function isOz(id) { return String(id).indexOf('oz:') === 0; }
     // Журнал ответов плюс то, что на WB ещё без ответа (видит команда), плюс то, на что ответили с сайта только что
     function merged(kind) {
         var log = (kind === 'rev' ? S.rev : S.que) || [], seen = {}, idk = kind === 'rev' ? 'feedback_id' : 'question_id';
         var out = log.map(function (r) { seen[r[idk]] = 1; return r; });
-        out = (S.live[kind] || []).filter(function (r) { return !seen[r[idk]]; }).concat(out);
+        out = (S.live[kind] || []).concat(kind === 'rev' ? S.live.oz || [] : []).filter(function (r) { return !seen[r[idk]]; }).concat(out);
         out.forEach(function (r) { var t = S.done[r[idk]]; if (!t) return; if (kind === 'rev') { r.reply_text = t; r.sent_to_wb = true; } else { r.wb_answer = t; r.status = 'answered'; } });
+        if (S.mp !== 'all') out = out.filter(function (r) { return isOz(r[idk]) === (S.mp === 'ozon'); });
         return out.sort(function (a, b) { return dateOf(b) < dateOf(a) ? -1 : 1; });
     }
     function dateOf(r) { return String(r.review_created_at || r.created_at || ''); }
     function reviewsHtml() {
         var rv = S.rtab === 'rev', oz = S.mp === 'ozon', rev = S.rev && merged('rev'), que = S.que && merged('que');
-        function cnt(l) { return l && !oz ? '<em>' + l.length + '</em>' : ''; }
+        function cnt(l) { return l && !(oz && l === que) ? '<em>' + l.length + '</em>' : ''; }
         var h = '<div class="pp-bar">' + seg([['rtab:rev', 'Отзывы' + cnt(rev), rv], ['rtab:que', 'Вопросы' + cnt(que), !rv]]) + (staff() ? '<button type="button" class="pp-auto" onclick="showTab(\'agents\')">Автоответчик</button>' : '') + '</div>';
-        if (oz) return h + '<div class="pp-empty"><b>Отзывы Ozon пока не подключены</b><span>Переключите площадку на Wildberries, чтобы увидеть отзывы и ответы.</span></div>';
+        if (oz && !rv) return h + '<div class="pp-empty"><b>Вопросы Ozon на сайт не приходят</b><span>Переключите площадку на Wildberries, чтобы увидеть вопросы.</span></div>';
         var list = rv ? rev : que;
         if (!list && S.errR) return h + root.NrUi.failHtml('reviews', loadReviews);
         if (!list) return h + '<div class="pp-grid" aria-busy="true"><aside><div class="pp-hero"><h3>' + (rv ? 'Средняя оценка' : 'Вопросы') + '</h3><div class="pp-big">' + sk('90px', 34) + '</div></div></aside><div class="pp-main pp-cols">' +
@@ -190,7 +193,7 @@
                 [5, 4, 3, 2, 1].map(function (n) { return '<button type="button" data-pp="star:' + n + '" class="' + (S.star === n ? 'on' : S.star ? 'off' : '') + '" aria-pressed="' + (S.star === n) + '" aria-label="' + n + ' из 5: ' + s.star[n] + '"><span>' + n + ' ★</span><u><i style="width:' + (s.star[n] / mx * 100).toFixed(1) + '%"></i></u><b>' + s.star[n] + '</b></button>'; }).join('') + '</div></div>';
         }
         h += '<div class="pp-fl" role="group" aria-label="Состояние ответа">' + f('', 'Все', list.length) + f('none', 'Без ответа', c.none) + (rv ? f('wait', 'Ждут проверки', c.wait) : '') + f('sent', 'Отвечены', c.sent) + '</div></aside>';
-        if (!show.length) return h + '<div class="pp-main"><div class="pp-empty"><b>' + (list.length ? 'По этому фильтру ничего нет' : (rv ? 'Отзывов пока нет' : 'Вопросов пока нет')) + '</b><span>' + (list.length ? 'Нажмите «Все», чтобы вернуть список.' : 'Новые появятся здесь сами.') + '</span></div></div></div>';
+        if (!show.length) return h + '<div class="pp-main"><div class="pp-empty"><b>' + (list.length ? 'По этому фильтру ничего нет' : (rv ? 'Отзывов пока нет' : 'Вопросов пока нет')) + '</b><span>' + (list.length ? 'Нажмите «Все», чтобы вернуть список.' : oz ? 'Здесь отзывы с текстом: на оценку без слов Ozon ответить не даёт.' : 'Новые появятся здесь сами.') + '</span></div></div></div>';
         h += '<div class="pp-main pp-cols">' + show.slice(0, S.more).map(function (r) {
             var id = rv ? r.feedback_id : r.question_id, name = rv ? r.product_name : (r.product || r.article);
             return '<article class="pp-rv' + (rv && num(r.rating) && num(r.rating) < 4 ? ' low' : '') + '"><header>' + pic(r.nm_id) + '<div>' + (rv ? stars(r.rating) : '') + '<span class="pp-who">' + esc(name || 'Товар') + '</span></div><time>' + dlong(dateOf(r).slice(0, 10)) + '</time></header>' +
@@ -234,9 +237,9 @@
     // Фото товаров: один раз на кабинет, дальше из памяти устройства
     function loadArt() {
         var sb = db(), c = cab(); if (!sb || !c || inflight['a' + c]) return;
-        inflight['a' + c] = rowsOf(sb.from('rnp_articles').select('nm_id,photo_url').eq('cabinet_id', c).limit(1000)).then(function (a) {
-            if (!a || cab() !== c) return;
-            var m = {}; a.forEach(function (x) { if (x.photo_url) m[x.nm_id] = String(x.photo_url).replace('/images/big/', '/images/c246x328/'); });
+        inflight['a' + c] = Promise.all([rowsOf(sb.from('rnp_articles').select('nm_id,photo_url').eq('cabinet_id', c).limit(1000)), rowsOf(sb.from('ozon_products').select('sku,image_url').eq('cabinet_id', c).limit(1000)).catch(function () { return null; })]).then(function (z) {
+            var a = z[0]; if (!a || cab() !== c) return;
+            var m = {}; (z[1] || []).forEach(function (x) { if (x.sku && x.image_url) m[x.sku] = x.image_url; }); a.forEach(function (x) { if (x.photo_url) m[x.nm_id] = String(x.photo_url).replace('/images/big/', '/images/c246x328/'); });
             S.art = m; wr('nr_pp_a_' + c, m); paint();
         });
     }
@@ -312,21 +315,29 @@
             var l = d && ((d.data && d.data.feedbacks) || d.feedbacks);
             put('rev', l && l.map(function (f) { var p = f.productDetails || {}; return { feedback_id: f.id, nm_id: p.nmId || f.nmId, rating: f.productValuation, review_text: f.text || [f.pros, f.cons].filter(Boolean).join('. '), buyer_name: f.userName, product_name: p.supplierArticle || p.productName, status: 'none', created_at: f.createdDate }; }));
         });
+        ozon('list').then(function (d) {
+            put('oz', d && d.reviews.map(function (r) { return { feedback_id: 'oz:' + r.id, nm_id: r.sku, rating: r.rating, review_text: r.text, product_name: r.product_name, status: 'none', created_at: r.published_at }; }));
+        });
         wb('questions_list', { isAnswered: false, take: 50 }).then(function (d) {
             var l = d && ((d.data && d.data.questions) || d.questions);
             put('que', l && l.map(function (q) { var p = q.productDetails || {}; return { question_id: q.id, nm_id: p.nmId, question_text: q.text, product: p.supplierArticle || p.productName, status: 'new', created_at: q.createdDate }; }));
         });
     }
+    /** Отзывы Ozon идут через функцию ozon-reviews: список без ответа и отправка ответа. */
+    function ozon(action, p) {
+        var sb = db(), c = cab(); if (!sb || !c || !(root.NrMp && root.NrMp.avail && root.NrMp.avail().ozon)) return Promise.resolve(null);
+        return Promise.resolve(sb.functions.invoke('ozon-reviews', { body: Object.assign({ action: action, cabinet_id: c }, p) })).then(function (r) { return r && !r.error && r.data && r.data.ok ? r.data : null; }, function () { return null; });
+    }
     function send(id, text) {
         var rv = S.rtab === 'rev', c = cab();
         S.done[id] = text; S.edit = ''; S.draft = null; paint();   // сразу показываем отправленным, WB отвечает в фоне
-        wb(rv ? 'feedbacks_answer' : 'questions_answer', { id: id, text: text }).then(function (d) {
+        (isOz(id) ? ozon('answer', { id: id.slice(3), text: text }) : wb(rv ? 'feedbacks_answer' : 'questions_answer', { id: id, text: text })).then(function (d) {
             if (d && !d.error && d.ok !== false) { wr('nr_pp_d_' + c, S.done); return; }
             delete S.done[id];
-            [].concat(S.rev || [], S.live.rev || []).forEach(function (r) { if (r.feedback_id === id) { r.sent_to_wb = false; r.reply_text = null; } });
+            [].concat(S.rev || [], S.live.rev || [], S.live.oz || []).forEach(function (r) { if (r.feedback_id === id) { r.sent_to_wb = false; r.reply_text = null; } });
             [].concat(S.que || [], S.live.que || []).forEach(function (r) { if (r.question_id === id) { r.status = 'new'; r.wb_answer = null; } });
             S.edit = id; S.draft = text; paint();
-            root.NrUi.toast('error', 'Ответ не отправлен', 'WB его не принял. Текст сохранён, попробуйте ещё раз.');
+            root.NrUi.toast('error', 'Ответ не отправлен', (isOz(id) ? 'Ozon' : 'WB') + ' его не принял. Текст сохранён, попробуйте ещё раз.');
         });
     }
     function badgeRev() {
