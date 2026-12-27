@@ -9,12 +9,12 @@
     'use strict';
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const NB = ' ';
+    const NB = '\u00a0';
     const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
     function fmt(v, d) {
         if (v == null || !Number.isFinite(Number(v))) return '—';
         const n = Number(v);
-        return n.toLocaleString('ru-RU', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace(/ /g, NB);
+        return n.toLocaleString('ru-RU', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace(/\s/g, NB);
     }
     const pct = (a, b) => (b > 0 ? fmt(a / b * 100, 1) + '%' : '—');
 
@@ -35,33 +35,9 @@
         };
     }
 
-    const dm = (a, b, c) => [a, b, c].map((x) => fmt(x, 0)).join('×');
-    /** Ячейка «Карточка»: габариты и литры. */
-    function dimCell(c) {
-        if (c.litres == null) return '—';
-        return `<span class="lg-zm"><span class="lg-zd">${c.dims ? esc(c.dims) : ''}</span><span class="lg-zv">${fmt(c.litres, 1)}${NB}л</span></span>`;
-    }
-    /** Ячейка «Замер актив»: габариты и литры замера, под ними дата; без замера: объём, который WB берёт в тариф. */
-    function zamCell(c) {
-        if (c.na) return '—';
-        const z = c.zam;
-        if (z) return `<span class="lg-zm lg-zm-f"><span class="lg-zd">${esc(z.dims)}</span><span class="lg-zv">${fmt(z.litres, 1)}${NB}л</span><span class="lg-zt">${esc(z.date)}</span></span>`;
-        if (c.implied != null) return `<span class="lg-zm lg-zm-none"><b>замера нет</b><span class="lg-zt">по тарифу ≈ ${fmt(c.implied, 1)}${NB}л</span></span>`;
-        return '<span class="lg-zm lg-zm-none"><b>замера нет</b></span>';
-    }
-
-    /** Лучшее (наименьшее) и худшее (наибольшее) значение в строке; меньше трёх значений: подсветки нет. */
-    function bestWorst(vals) {
-        const idx = vals.map((v, i) => (v != null && Number.isFinite(v) ? i : -1)).filter((i) => i >= 0);
-        if (idx.length < 3) return { best: -1, worst: -1 };
-        let best = idx[0], worst = idx[0];
-        idx.forEach((i) => { if (vals[i] < vals[best]) best = i; if (vals[i] > vals[worst]) worst = i; });
-        return vals[best] === vals[worst] ? { best: -1, worst: -1 } : { best, worst };
-    }
-
     const TIP = {
         orders: 'Заказы, которые доехали до ПВЗ: выкупленные плюс отказы',
-        zam: 'Последний действующий замер склада из отчёта «Замеры склада»: по нему WB берёт тариф логистики. Под цифрами дата замера. Если замера нет, показываем объём, который WB берёт в тариф (считается из цены доставки).',
+        zam: 'Последний действующий замер склада из отчёта «Замеры склада»: по нему WB берёт тариф логистики. Если замера нет, показываем объём, который WB берёт в тариф (считается из цены доставки).',
         lit: 'Габариты и литраж, как заведены в карточке WB: длина × ширина × высота в сантиметрах и литры.',
         pvz: 'Средняя плата WB за одну доставку до пункта выдачи при выкупе, сом',
         buyout: 'Доля выкупленных от заказов',
@@ -75,54 +51,52 @@
     };
 
     /**
-     * cols: [{ a, cat, cell|null }] где cell: calc(...). groups: [[cat, [a...]]] в порядке колонок.
-     * imgHtml(a): разметка фото артикула. skel: данные ещё идут, цифры размыты (каркас стоит сразу).
+     * Таблица в том же виде, что «По артикулам» (владелец, 28 декабря 2026): фото в шапке, цвет только у цифр, «ИТОГ» справа.
+     * cols: [{ a, cat, cell|null }], cell: calc(...); total: calc по сумме всех строк. tone(key, dir, vals) → (i) → { attrs, style }.
+     * skel: данные ещё идут, каркас стоит сразу, вместо цифр плашки.
      */
     function tableHTML(opts) {
-        const cols = opts.cols || [];
-        const skel = !!opts.skel;
-        const imgHtml = opts.imgHtml || (() => '<span class="lg-ph"></span>');
-        const label = opts.label || ((a) => String(a.nm_id));
-        const gstart = (i) => (i > 0 && cols[i - 1].cat !== cols[i].cat ? ' lg-gs' : '');
-        const groupsHead = [];
-        cols.forEach((c, i) => {
-            if (i === 0 || cols[i - 1].cat !== c.cat) groupsHead.push({ cat: c.cat, n: 0, i });
-            groupsHead[groupsHead.length - 1].n++;
-        });
-        const gh = groupsHead.map((g) => `<th class="lg-gh${g.i > 0 ? ' lg-gs' : ''}" colspan="${g.n}"><div class="lg-gn">${esc(g.cat)}<small>${g.n}</small></div></th>`).join('');
-        const ph = cols.map((c, i) => `<th class="lg-pt${gstart(i)}" data-nm="${Number(c.a.nm_id)}" onclick="RNP.pick(${Number(c.a.nm_id)})" title="${esc(label(c.a))}">${imgHtml(c.a)}<div class="lg-nm">${esc(label(c.a))}</div></th>`).join('');
-        const pick = (fn) => cols.map((c) => (c.cell ? fn(c.cell) : null));
-        const bw = (vals) => bestWorst(vals);
-        const row = (key, name, vals, f, o) => {
-            o = o || {};
-            const hl = o.heat ? bw(vals) : { best: -1, worst: -1 };
-            const tds = cols.map((c, i) => {
-                const v = vals[i];
-                const cls = [gstart(i).trim(), i === hl.best ? 'lg-best' : '', i === hl.worst ? 'lg-worst' : '', o.big ? 'lg-big' : ''].filter(Boolean).join(' ');
-                const tip = o.tip && c.cell ? o.tip(c.cell) : '';
-                return `<td${cls ? ` class="${cls}"` : ''}${tip ? ` data-t="${esc(tip)}"` : ''}><span>${c.cell ? f(v, c.cell) : '0'}</span></td>`;
-            }).join('');
-            return `<tr class="lg-r lg-${key}"><th class="lg-lab" data-t="${esc(TIP[key] || '')}"><span class="lg-hl">${name}</span></th>${tds}</tr>`;
+        const cols = opts.cols || [], total = opts.total || null, skel = !!opts.skel;
+        const imgHtml = opts.imgHtml || (() => ''), label = opts.label || ((a) => String(a.nm_id));
+        const fit = opts.fit || ((t) => `<span class="rnp-num">${t}</span>`);
+        const tone = opts.tone || (() => () => null);
+        const head = cols.map((c, i) => `<th class="rnp-th-date rnp-day-col rnp-byart-th${i > 0 && cols[i - 1].cat !== c.cat ? ' rnp-byart-gstart' : ''}" data-nm="${Number(c.a.nm_id)}" title="${esc(label(c.a))}">${imgHtml(c.a)}<span class="rnp-byart-name">${esc(label(c.a))}</span></th>`).join('');
+        /** o: v число для подсветки, t текст, dir что лучше (high/low), key правило порогов, tip подсказка, soft серым, hero крупно, tot показывать ли «ИТОГ» */
+        const row = (name, o) => {
+            const at = o.dir && !skel ? tone(o.key || '', o.dir, cols.map((c) => (c.cell ? o.v(c.cell) : null))) : () => null;
+            const cell = (c, cls, ht) => {
+                if (skel) return `<td class="${cls}"><i class="nrs rnp-lsk" aria-hidden="true"></i></td>`;
+                const inner = c ? fit(o.t(c)) : '—', tip = c && o.tip ? o.tip(c) : '';
+                return `<td class="${cls}${c && o.soft && o.soft(c) ? ' rnp-lg-soft' : ''}"${ht && ht.attrs ? `${ht.attrs} style="${ht.style}"` : ''}${tip ? ` title="${esc(tip)}"` : ''}>${ht && ht.attrs ? `<span class="rnp-hvs">${inner}</span>` : inner}</td>`;
+            };
+            return `<tr${o.hero ? ' class="rnp-row-hero"' : ''}><td class="rnp-metric-col${o.hero ? ' rnp-metric-bold rnp-metric-hero' : ''}" title="${esc(o.help || '')}">${name}</td><td class="rnp-spark-col"></td>`
+                + cols.map((c, i) => cell(c.cell, 'rnp-day-col', at(i))).join('')
+                + (o.noTot ? '<td class="rnp-day-col rnp-data-col"></td>' : cell(total, 'rnp-day-col rnp-data-col')) + '</tr>';
         };
-        const sec = (t, q) => `<tr class="lg-sec"><th class="lg-lab">${t}${q ? '<button type="button" class="lg-q" aria-label="Как это считается" onclick="NrRnpLogi.openGuide()">?</button>' : ''}</th><td colspan="${cols.length}"></td></tr>`;
+        const sec = (t, q) => `<tr class="rnp-section-hdr"><td class="rnp-metric-col rnp-section-stick rnp-gs-section-title">${t}${q ? '<button type="button" class="rnp-lg-q" aria-label="Как это считается" onclick="NrRnpLogi.openGuide()">?</button>' : ''}</td><td class="rnp-spark-col rnp-section-stick"></td>${cols.length ? `<td class="rnp-section-fill" colspan="${cols.length}"></td>` : ''}<td class="rnp-section-end"></td></tr>`;
+        const p1 = (v) => (v == null ? '—' : fmt(v * 100, 1) + '%');
+        const litOf = (c) => (c.na ? '—' : c.zam ? fmt(c.zam.litres, 1) : c.implied != null ? '≈' + NB + fmt(c.implied, 1) : '—');
         const rows = [
-            row('orders', 'Заказы', pick((c) => c.orders), (v) => fmt(v)),
-            row('zam', 'Замер актив', pick((c) => c.zam), (v, c) => zamCell(c)),
-            row('lit', 'Карточка', pick((c) => c.litres), (v, c) => dimCell(c)),
-            row('pvz', 'До ПВЗ, сом', pick((c) => c.pvz), (v) => fmt(v), { heat: true }),
+            row('ЗАКАЗЫ', { hero: true, t: (c) => fmt(c.orders), help: TIP.orders }),
+            row('До ПВЗ, сом', { v: (c) => c.pvz, t: (c) => fmt(c.pvz), dir: 'low', help: TIP.pvz }),
+            row('ИТОГО на штуку', { hero: true, v: (c) => c.total, t: (c) => fmt(c.total), dir: 'low', help: TIP.total }),
+            sec('Габариты'),
+            row('Замер WB, л', { noTot: true, t: litOf, soft: (c) => !c.zam, help: TIP.zam }),
+            row('Замер, см', { noTot: true, t: (c) => (c.na ? '—' : c.zam ? esc(c.zam.dims) : 'нет'), soft: (c) => !c.zam, help: TIP.zam }),
+            row('Дата замера', { noTot: true, t: (c) => (c.zam && !c.na ? esc(c.zam.date) : '—'), soft: (c) => !c.zam, help: TIP.zam }),
+            row('Карточка, л', { noTot: true, t: (c) => (c.litres == null ? '—' : fmt(c.litres, 1)), help: TIP.lit }),
+            row('Карточка, см', { noTot: true, t: (c) => (c.dims ? esc(c.dims) : '—'), help: TIP.lit }),
             sec('Выкуп, отказ, возврат'),
-            row('buyout', 'Выкуп', pick((c) => c.buyout), (v) => (v == null ? '—' : fmt(v * 100, 1) + '%'), { tip: (c) => `Выкуплено: ${fmt(c.sold)} шт` }),
-            row('refusal', 'Отказ', pick((c) => c.refusal), (v) => (v == null ? '—' : fmt(v * 100, 1) + '%'), { tip: (c) => `Отказов: ${fmt(c.canc)} шт` }),
-            row('ret', 'Возврат', pick((c) => c.retRate), (v) => (v == null ? '—' : fmt(v * 100, 1) + '%'), { tip: (c) => `Возвратов: ${fmt(c.ret)} шт` }),
-            sec('На 1 выкупленную штуку, сом', true),
-            row('delivery', 'Доставка', pick((c) => c.delivery), (v) => fmt(v)),
-            row('refusals', 'Отказы', pick((c) => c.refusals), (v) => fmt(v)),
-            row('back', 'Назад', pick((c) => c.back), (v) => fmt(v)),
-            row('total', 'Итого', pick((c) => c.total), (v) => fmt(v), { heat: true, big: true }),
-            row('mult', '× к ПВЗ', pick((c) => c.mult), (v) => (v == null ? '—' : '×' + fmt(v, 1))),
+            row('Выкуп %', { key: 'buyout_fin_pct', v: (c) => (c.buyout == null ? null : c.buyout * 100), t: (c) => p1(c.buyout), dir: 'high', help: TIP.buyout, tip: (c) => `Выкуплено: ${fmt(c.sold)} шт` }),
+            row('Отказ %', { v: (c) => c.refusal, t: (c) => p1(c.refusal), dir: 'low', help: TIP.refusal, tip: (c) => `Отказов: ${fmt(c.canc)} шт` }),
+            row('Возврат %', { key: 'return_pct', v: (c) => (c.retRate == null ? null : c.retRate * 100), t: (c) => p1(c.retRate), dir: 'low', help: TIP.ret, tip: (c) => `Возвратов: ${fmt(c.ret)} шт` }),
+            sec('На 1 выкупленную, сом', true),
+            row('Доставка', { t: (c) => fmt(c.delivery), help: TIP.delivery }),
+            row('Отказы', { v: (c) => c.refusals, t: (c) => fmt(c.refusals), dir: 'low', help: TIP.refusals }),
+            row('Назад', { v: (c) => c.back, t: (c) => fmt(c.back), dir: 'low', help: TIP.back }),
+            row('× к ПВЗ', { v: (c) => c.mult, t: (c) => (c.mult == null ? '—' : '×' + fmt(c.mult, 1)), dir: 'low', help: TIP.mult }),
         ].join('');
-        return `<table class="rnp-lg${skel ? ' lg-skel' : ''}"><thead><tr class="lg-gr"><th class="lg-lab"></th>${gh}</tr><tr class="lg-pr"><th class="lg-lab lg-dim">Артикул</th>${ph}</tr></thead><tbody>${rows}</tbody></table>`
-            + '<div class="lg-note">Наведите на название строки: появится пояснение. Период общий с верхней кнопкой даты.</div>';
+        return `<table class="${opts.cls || 'rnp-sheet-table'} rnp-byart rnp-lg"${opts.style ? ` style="${opts.style}"` : ''}><thead><tr><th class="rnp-th-metric"></th>${head}<th class="rnp-th-week rnp-th-total rnp-data-col rnp-byart-total-th">ИТОГ<small>за период</small></th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     // ── Гайд «За что WB берёт деньги за логистику»: 4 слайда ───────────────────────────────────────────────────
@@ -191,7 +165,7 @@ ${body}<div class="nrlg-say"><img class="nrlg-gl" src="${IMG(who)}" alt="" loadi
         if (c) c.scrollBy({ left: d * c.clientWidth, behavior: 'smooth' });
     }
 
-    const api = { calc, bestWorst, tableHTML, fmt, pct, guideHTML, openGuide, closeGuide, go, SLIDES };
+    const api = { calc, tableHTML, fmt, pct, guideHTML, openGuide, closeGuide, go, SLIDES };
     if (typeof window !== 'undefined') window.NrRnpLogi = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

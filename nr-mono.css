@@ -1237,7 +1237,7 @@ html body .rp-nm { cursor: pointer; }
 html body .rp-nm b { display: block; font-size: 12px; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; }
 html body .rp-nm span { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 html body .rp-shelf { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; border-bottom: 3px solid var(--text-primary); padding-top: 18px; }
-html body .rp-it { position: relative; width: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+html body .rp-it { position: relative; width: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; }
 html body .rp-it .rp-ph { display: block; height: 56px; border-radius: 8px 8px 0 0; background: var(--mono-4, #e4e4e4); overflow: hidden; }
 html body .rp-it .rp-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 html body .rp-it .rp-cw { position: absolute; left: 50%; top: -17px; transform: translateX(-50%); width: 26px; height: 26px; color: var(--text-primary); }
@@ -1275,7 +1275,7 @@ html body .rp-btn.go { background: var(--text-primary); color: var(--bg-primary,
 html body .rp-btn.q { border-color: var(--mono-4, #d9d9d9); color: var(--text-muted); }
 html body .rp-btn.w { background: var(--bg-primary, #fff); color: var(--text-primary); }
 html body .rp-btn:disabled { opacity: .4; cursor: default; }
-html body .rp-it { cursor: pointer; outline-offset: 2px; }
+html body .rp-it.rp-gt { cursor: pointer; outline-offset: 2px; }
 html body .rp-ck { position: absolute; right: -5px; top: -5px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--text-primary); background: var(--bg-primary, #fff); color: var(--text-primary); display: grid; place-items: center; font-size: 11px; font-weight: 900; z-index: 2; opacity: 0; transition: opacity .12s; }
 html body .rp-it:hover .rp-ck, html body .rp-it:focus-within .rp-ck, html body .rp-it.sel .rp-ck, html body.rp-sel .rp-ck { opacity: 1; }
 html body .rp-it.sel .rp-ck { background: var(--text-primary); color: var(--bg-primary, #fff); }
@@ -3072,19 +3072,15 @@ html body .rnp-sheet-table tr.rnp-section-hdr > td::before { content: ''; positi
 html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-fill { position: relative; z-index: 0; }
 html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-end { position: sticky; right: 0; z-index: 12; padding: 0 !important; }
 html body .rnp-sheet-table tr.rnp-section-hdr > td:first-child::before { border-radius: 8px 0 0 8px; }
-/* Один тон и одна цельная фигура: столбец «ИТОГ» идёт сплошь сверху вниз, плашки блоков входят в него без зазора и выемок; круглые только края всей фигуры (владелец, 25 декабря 2026) */
-html body .rnp-sheet-table tbody tr.rnp-section-hdr > td.rnp-section-end { border-top-color: var(--rnp-bar) !important; }
+/* «ИТОГ» обычного цвета, без заливки (владелец, 28 декабря 2026); полосы блоков идут через всю таблицу до конца, круглые с обеих сторон */
+html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-end::before { border-radius: 0 8px 8px 0; }
 /* «План вперёд»: дни плана после «ИТОГ», полоса блока идёт дальше без ступеньки, прилипает только её правый край */
 html body .rnp-sheet-table tbody tr.rnp-section-hdr > td.rnp-section-mid { position: relative; right: auto; z-index: 0; }
-html body .rnp-sheet-table tbody tr.rnp-section-hdr > td.rnp-section-last { border-top-color: var(--surface-solid) !important; }
-html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-last::before { border-radius: 0 8px 8px 0 !important; }
+html body .rnp-sheet-table tr.rnp-section-hdr > td.rnp-section-mid::before { border-radius: 0; }
 html body .rnp-ahead-btn { margin-left: 10px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-primary); font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none; cursor: pointer; }
 html body .rnp-ahead-btn:active { opacity: .6; }
 html body .rnp-sheet-table { --rnp-bar: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); }
 html body .rnp-sheet-table tr :is(td.rnp-cell-period.rnp-data-col, th.rnp-period-total-th) { background: var(--surface-solid) !important; box-shadow: none; }
-html body .rnp-sheet-table :is(td.rnp-cell-period, th.rnp-period-total-th)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rnp-bar); }
-html body .rnp-sheet-table th.rnp-period-total-th::before { border-radius: 10px 10px 0 0; }
-html body .rnp-sheet-table tbody tr:last-child > td:is(.rnp-cell-period, .rnp-section-end)::before { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
 html body .rnp-workspace .rnp-head-meta .rnp-meta-input::placeholder { font-size: 10px; letter-spacing: -.03em; }
 /* Ввод плана: тонкая круглая рамка, цифра того же размера, что соседние */
 html body .rnp-sheet-table tr.rnp-row-plan .rnp-cell-plan:focus-within { background: var(--surface-solid) !important; outline: 1.5px solid var(--text-primary); outline-offset: -1px; border-radius: 6px; }
@@ -4044,32 +4040,6 @@ html body .rnp-vpill .rnp-sheet-tab:hover { color: var(--text-primary, #0b0b0b);
 html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b0b0b) !important; color: var(--bg, #fff) !important; }
 .rnp-vt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.rnp-lg-wrap { padding: 8px 12px 18px; overflow-x: auto; }
-.rnp-lg { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px; color: var(--text-primary, #0b0b0b); }
-.rnp-lg th, .rnp-lg td { padding: 0 10px; height: 24px; border-bottom: 1px solid var(--border, #e3e3e3); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rnp-lg .lg-lab { text-align: left; position: sticky; left: 0; z-index: 2; background: var(--bg, #fff); min-width: 150px; font-weight: 800; }
-.rnp-lg .lg-hl { border-bottom: 1px dotted currentColor; cursor: help; }
-.rnp-lg .lg-gs { border-left: 1px solid var(--text-primary, #0b0b0b); }
-.rnp-lg .lg-gh { text-align: left; border-bottom: 0; height: 28px; }
-.rnp-lg .lg-gn { display: inline-block; border-left: 3px solid var(--text-primary, #0b0b0b); padding-left: 8px; font-weight: 800; }
-.rnp-lg .lg-gn small { color: var(--text-muted, #8a8a8a); font-weight: 700; margin-left: 4px; }
-.rnp-lg .lg-pt { height: auto; padding: 6px 10px 4px; cursor: pointer; vertical-align: bottom; }
-.rnp-lg .lg-nm { font-size: 10px; font-weight: 700; color: var(--text-muted, #8a8a8a); max-width: 90px; overflow: hidden; text-overflow: ellipsis; margin: 3px auto 0; }
-.rnp-lg .lg-img, .rnp-lg .lg-pt img { width: 44px; height: 58px; object-fit: cover; border-radius: 10px; display: block; margin: 0 auto; background: var(--sel, #ececec); }
-.rnp-lg .lg-ph { display: block; width: 44px; height: 58px; border-radius: 10px; background: var(--sel, #ececec); margin: 0 auto; }
-.rnp-lg .lg-dim { color: var(--text-muted, #8a8a8a); font-weight: 700; vertical-align: bottom; }
-.rnp-lg .lg-sec .lg-lab { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; background: var(--sel, #f1f1f1); }
-.rnp-lg .lg-sec td { background: var(--sel, #f1f1f1); }
-.rnp-lg .lg-big span { font-size: 15px; font-weight: 900; }
-.rnp-lg .lg-best span { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); border-radius: 999px; padding: 1px 9px; }
-.rnp-lg .lg-worst span { background: var(--neg, #d64545); color: #fff; border-radius: 999px; padding: 1px 9px; }
-.rnp-lg.lg-skel td span { filter: none !important; color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; opacity: 1 !important; }
-.rnp-lg [data-t]:not(.lg-lab) { position: relative; }
-.rnp-lg [data-t]:hover::after { content: attr(data-t); position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; max-width: 280px; width: max-content; white-space: normal; text-align: left; padding: 6px 10px; border: 1px solid var(--text-primary, #0b0b0b); border-radius: 12px; background: var(--bg, #fff); color: var(--text-primary, #0b0b0b); font: 600 11px/1.35 inherit; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.rnp-lg td[data-t]:hover::after { left: 50%; transform: translateX(-50%); }
-.rnp-lg .lg-q { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; border: 1.2px solid currentColor; font: 800 9px/1 inherit; margin: -4px 0 -4px 6px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
-.rnp-lg .lg-q:hover { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
-.lg-note { padding: 10px 4px 0; color: var(--text-muted, #8a8a8a); font-size: 11px; }
 
 /* гайд «За что WB берёт деньги за логистику» */
 .nrlg-ov { position: fixed; inset: 0; z-index: 10100; display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px; background: rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -4114,7 +4084,6 @@ html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b
   .nrlg-gl { width: 84px; }
 }
 
-/* РНП → Логистика: колонка «Общее» (итог по всем или по выбранной группе) */
 
 /* РНП: кнопки «Общее» без слов, только значок слоёв (владелец, 10 декабря 2026) */
 html body .rnp-cat-sigma { width: 26px; height: 26px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
@@ -4123,28 +4092,6 @@ html body .rnp-all-btn { display: inline-flex; align-items: center; gap: 6px; he
 html body .rnp-all-btn.active { background: var(--text-primary, #0b0b0b); color: var(--bg, #fff); }
 html body .rnp-all-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-/* РНП → Логистика: плотнее, как лист РНП, и без щели слева от закреплённой колонки (владелец, 10 декабря 2026) */
-.rnp-lg-wrap { padding: 4px 0 12px; }
-.rnp-lg { font-size: 12px; }
-.rnp-lg th, .rnp-lg td { height: 21px; padding: 0 8px; }
-.rnp-lg .lg-lab { min-width: 128px; padding-left: 12px; font-size: 12px; box-shadow: 8px 0 8px -8px rgba(0, 0, 0, .25); }
-.rnp-lg .lg-gh { height: 24px; }
-.rnp-lg .lg-pt { padding: 4px 8px 2px; }
-.rnp-lg .lg-img, .rnp-lg .lg-pt img, .rnp-lg .lg-ph { width: 38px; height: 50px; border-radius: 8px; }
-.rnp-lg .lg-big span { font-size: 13px; }
-.rnp-lg .lg-nm { max-width: 76px; }
-.rnp-lg .lg-sec th, .rnp-lg .lg-sec td { height: 20px; }
-@media (max-width: 700px) {
-  .rnp-lg { font-size: 11px; }
-  .rnp-lg th, .rnp-lg td { height: 19px; padding: 0 5px; }
-  .rnp-lg .lg-lab { min-width: 0; width: 84px; max-width: 84px; padding-left: 8px; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
-  .rnp-lg .lg-sec .lg-lab { font-size: 8.5px; letter-spacing: .03em; white-space: nowrap; overflow: visible; background: transparent; box-shadow: none; }
-  .rnp-lg .lg-img, .rnp-lg .lg-pt img, .rnp-lg .lg-ph { width: 32px; height: 42px; }
-  .rnp-lg .lg-nm { max-width: 56px; font-size: 9px; }
-  .rnp-lg .lg-q { margin-left: 3px; }
-  .rnp-lg .lg-big span { font-size: 12px; }
-  .lg-note { display: none; }
-}
 /* Гайд «Логистика»: окно белое в любой теме, заголовок и текст всегда чёрные (в тёмной теме h3 брал светлый цвет) */
 html body .nrlg-dlg h3, html body .nrlg-dlg .nrlg-st b, html body .nrlg-dlg .nrlg-bub p, html body .nrlg-dlg .nrlg-cst, html body .nrlg-dlg .nrlg-cr { color: #0b0b0b; }
 html body .nrlg-dlg .nrlg-sub, html body .nrlg-dlg .nrlg-st small, html body .nrlg-dlg .nrlg-ch { color: #6b6b6b; }
@@ -4162,37 +4109,12 @@ html body .rnp-first-skel.rnp-boot span { font: 700 13px/1 inherit; color: var(-
 @keyframes rnp-boot-pulse { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { html body #tab-rnp #rnp-sheet-body:empty::before, html body .rnp-first-skel.rnp-boot img { animation: none; } }
 
-/* РНП → Логистика: колонка артикула коротко подсвечивается, когда на него нажали в полосе фото */
-.rnp-lg th.lg-pt.lg-flash { animation: lg-flash 1.6s ease-out; }
-@keyframes lg-flash { 0%, 60% { background: var(--sel, rgba(128, 128, 128, .28)); } 100% { background: transparent; } }
 
-/* РНП → Логистика: левый блок короче (владелец, 10 декабря 2026, макет «узкий левый блок») */
-.rnp-lg { min-width: 0; width: max-content; }
-.rnp-lg .lg-lab { width: 140px; min-width: 140px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-.rnp-lg .lg-sec .lg-lab { overflow: visible; white-space: nowrap; }
-.rnp-lg td, .rnp-lg th.lg-pt { min-width: 92px; }
-@media (max-width: 700px) {
-  .rnp-lg .lg-lab { width: 84px; min-width: 84px; max-width: 84px; }
-  .rnp-lg td, .rnp-lg th.lg-pt { min-width: 64px; }
-}
 /* РНП → Общий: блок со списком артикулов, литражом и остатком группы сверху убран (владелец, 10 декабря 2026).
    Сам узел остаётся в разметке (из него берутся артикулы для цены группы ▲▼), просто не занимает места. */
 html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !important; }
 
-/* РНП → Логистика: при прокрутке вбок стоят на месте три блока слева: названия строк, колонка «Σ Общее» и название группы (владелец, 15 декабря 2026). */
-.rnp-lg .lg-lab { width: var(--lg-lab-w); min-width: var(--lg-lab-w); max-width: var(--lg-lab-w); box-sizing: border-box; }
-.rnp-lg th.lg-gh:nth-child(2) { z-index: 1; }
-.rnp-lg .lg-sec td { background: var(--sel, #f1f1f1); }
 
-/* РНП → Логистика: строки «Замер актив» и «Карточка» (владелец, 16 декабря 2026): габариты и литры в одной ячейке, под замером дата. */
-.rnp-lg tr.lg-zam td, .rnp-lg tr.lg-lit td, .rnp-lg tr.lg-zam th, .rnp-lg tr.lg-lit th { vertical-align: middle; height: auto; padding-top: 4px; padding-bottom: 4px; min-width: 110px; }
-.rnp-lg tr.lg-zam .lg-lab, .rnp-lg tr.lg-lit .lg-lab { height: auto; }
-.rnp-lg .lg-zm { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
-.rnp-lg .lg-zd { font-size: 10.5px; color: var(--text-muted, #6b6b6b); font-weight: 600; }
-.rnp-lg .lg-zv { font-size: 12.5px; font-weight: 900; color: var(--text-primary, #0b0b0b); }
-.rnp-lg .lg-zt { font-size: 10px; color: var(--text-muted, #6b6b6b); }
-.rnp-lg .lg-zm-none b { font-size: 11.5px; font-weight: 700; color: var(--text-primary, #0b0b0b); }
-@media (max-width: 760px) { .rnp-lg tr.lg-zam td, .rnp-lg tr.lg-lit td { min-width: 84px; } }
 
 /* Ползунок «Степень живого стекла» в Настройки → Вид сайта (владелец, 15 декабря 2026) */
 html body .nr-dz-glass { display: grid; gap: 12px; margin-top: 14px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 18px; }
@@ -4617,17 +4539,6 @@ html body .fz-tb thead th:first-child { z-index: 3; background: var(--sel, rgba(
 html body .fz-tb tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary, #000) 3%, var(--bg, #fff)); }
 html body .pm-tw { border: 0; border-top: 1px solid var(--border, #e6e6e6); border-radius: 0; }
 
-/* РНП → Логистика в том же виде, что Аналитика (владелец, 17 декабря 2026, «логистику в рнп тоже»): без линий между строками,
-   без подписей под фото (название в подсказке), фото 40×56, шапка закреплена, прокрутка внутри. */
-html body .rnp-lg th, html body .rnp-lg td { border-bottom: 0; }
-html body .rnp-lg .lg-nm { display: none; }
-html body .rnp-lg .lg-img, html body .rnp-lg .lg-pt img, html body .rnp-lg .lg-ph { width: 40px; height: 56px; border-radius: 6px; }
-html body .rnp-lg tbody tr:not(.lg-sec):nth-child(even) td { background: color-mix(in srgb, var(--text-primary, #000) 3%, var(--bg, #fff)); }
-html body .rnp-lg thead th { position: sticky; top: 0; z-index: 3; background: var(--bg, #fff); }
-html body .rnp-lg thead .lg-lab { z-index: 4; }
-html body .rnp-lg-wrap { max-height: calc(100vh - 190px); overflow: auto; }
-.rnp-lg { --lg-lab-w: 140px; }
-.rnp-lg .lg-gh .lg-gn { position: sticky; left: calc(var(--lg-lab-w) + 10px); }
 
 
 
@@ -5108,7 +5019,6 @@ html body #adv-pulse .adm-row.exp .adm-ar { transform: none; }
 html body .an2-t.an2-tr { width: max-content; min-width: 100%; }
 html body .an2 { grid-template-columns: minmax(0, 1fr); }
 html body .an2-pane { width: 100%; }
-html body .an2-t.an2-tr .an2-r > span.an2-tot { background: linear-gradient(var(--sel, rgba(0,0,0,.05)), var(--sel, rgba(0,0,0,.05))), var(--bg, #fff) !important; }
 html body .an2-t.an2-tr .an2-ph > span.an2-tot { align-self: stretch; }
 html body .an2-t.an2-tr .an2-ph > span:first-child { z-index: 3; }
 html body .an2-sheet[data-live] .an2-t.an2-tr .an2-ph { z-index: 4; }
@@ -5166,10 +5076,6 @@ html body .nr-failed > :not(.nr-fail), html body .nr-failed > :not(.nr-fail) * {
 html body .an2-t.an2-tr { --rnp-bar: color-mix(in srgb, var(--text-primary) 8%, var(--surface-solid)); }
 html body .an2-t.an2-tr .an2-sc { background: var(--rnp-bar); border-radius: 8px; }
 html body .an2-t.an2-tr .an2-sc > span { color: var(--text-primary); font-weight: 900; }
-html body .an2-t.an2-tr .an2-r > span.an2-tot { background: var(--rnp-bar) !important; }
-html body .an2-t.an2-tr .an2-ph > span.an2-tot { border-radius: 10px 10px 0 0; }
-html body .an2-t.an2-tr .an2-sc + .an2-r > span.an2-tot { border-top-left-radius: 8px; border-top-right-radius: 8px; }
-html body .an2-t.an2-tr .an2-r:has(+ .an2-sc) > span.an2-tot, html body .an2-t.an2-tr .an2-r:last-child > span.an2-tot { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
 /* рамка первого фото на полке не срезается слева */
 html body .rp-shelf { padding-left: 3px; padding-right: 3px; scroll-padding-inline: 3px; }
 /* «Акции»: пояснение сразу под пустой таблицей */
@@ -5317,7 +5223,6 @@ html body .ps-note[hidden] { display: none; }
   html body #tab-rnp-planning .ps-tabs { position: absolute; z-index: 2; top: 13px; left: 194px; right: 0; height: 38px; align-items: center; margin: 0; padding: 0; gap: 2px; flex-wrap: nowrap; }
   html body #tab-rnp-planning .ps-tabs .ps-help { margin-left: 6px; }
 }
-html body .an2-tr [data-hc] > span, html body .an2-t [data-hc] > span { color: inherit !important; }
 /* РНП → «Финансовый отчёт» (владелец, 23 декабря 2026, макет утверждён): плотная таблица прибыли, прокрутка внутри, шапка, названия и «ИТОГ» закреплены */
 html:not(.nr-fr) body .nrp-fr { display: none; }
 html body #frp-host { --frp-l: 200px; display: flex; flex-direction: column; gap: 10px; height: calc((100dvh - 118px) / var(--nr-zoom, 1)); min-height: 360px; color: var(--text-primary); }
@@ -5406,7 +5311,7 @@ html body .rp-ring.cs.md { width: 60px; border-radius: 22px; }
    и сама заставка занимала браузер на секунды, цифры приходили позже. Клетки теперь стоят спокойно, а светлая полоса одна
    (двигается без пересчёта стилей). Новая таблица-скелетон: клетки в первое правило, её прокрутку во второе. */
 html body .rnp-pfp-host .pf-sheet:is(.is-loading, .is-skel) :is(td, th), html body .rnp-sheet-table td::after, html body .rnp-sheet-table thead .rnp-th-month-stick,
-html body .an2-scroll .nrs, html body #frp-host .frp-t .frp-w, html body .rnp-lg.lg-skel td span { animation: none !important; }
+html body .an2-scroll .nrs, html body #frp-host .frp-t .frp-w { animation: none !important; }
 html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box:has(.nrs), .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll), html.nr-period-busy body .rnp-table-scroll { position: relative; }
 html body :is(.pf-scroll:has(> .pf-sheet.is-loading), .an2-ph-box:has(.nrs), .frp-box.wait, #rnp-sheet-body[data-rnp-wait] .rnp-table-scroll)::after, html.nr-period-busy body .rnp-table-scroll::after {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 25%; z-index: 30; pointer-events: none; will-change: transform, opacity;
@@ -5814,3 +5719,25 @@ html body .pf-sheet.is-loading .pf-h { visibility: hidden; }
   html body .pf-sheet .pf-day { padding: 0; }
   html body .pf-sheet col.pf-d1 { width: 41px !important; }
 }
+
+/* Таблицы с фото сверху, один вид (владелец, 28 декабря 2026, макет «Логистика как По артикулам», «везде где фото выше»):
+   «По артикулам», «Логистика», «Аналитика». «ИТОГ» шириной с колонку и обычного цвета, цвет только у цифр. */
+html body .rnp-byart :is(th.rnp-byart-total-th, tr > td:last-child) { width: 64px !important; min-width: 64px !important; max-width: 64px !important; background: var(--surface-solid) !important; box-shadow: none; }
+/* колонка, уходящая под «ИТОГ», мягко гаснет: обрезанные цифры не слипаются с итогом */
+html body .rnp-sheet-table :is(td.rnp-cell-period, th.rnp-period-total-th)::before, html body .rnp-byart :is(th.rnp-byart-total-th, tr:not(.rnp-section-hdr) > td:last-child)::before { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 8px; background: linear-gradient(to right, transparent, var(--surface-solid)); pointer-events: none; }
+html body .rnp-lg th.rnp-byart-th { cursor: default; }
+html.rnp-heat-bv .rnp-lg td.rnp-day-col { font-weight: 800; }
+html body .rnp-lg .rnp-lg-soft { color: var(--text-muted); }
+html body .rnp-lg .rnp-lg-q { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; margin-left: 5px; border: 1.2px solid currentColor; border-radius: 50%; font-size: 9px; font-weight: 800; letter-spacing: 0; vertical-align: 1px; }
+html body .rnp-lg .rnp-lg-q:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+html body .an2-t.an2-tr .an2-r > span.an2-tot { background: var(--surface-solid, var(--bg)) !important; }
+html body .an2-t [data-hc] { color: color-mix(in srgb, var(--hc) calc(35% + var(--hv) * 65%), var(--text-primary)); }
+html body .an2-t [data-hc] > span { color: inherit !important; }
+html body .an2-t.an2-tr .an2-r:not(.an2-h, .an2-sc) { min-height: 15px; }
+html body .an2-t.an2-tr .an2-r:not(.an2-h, .an2-sc) > span { font-size: 10.5px; line-height: 13px; }
+html body .an2-t.an2-tr .an2-r:not(.an2-h, .an2-sc) > span.an2-sm { font-size: 9.5px; letter-spacing: -.03em; }
+html body .an2-t.an2-tr .an2-r > span.an2-lb { color: var(--text-secondary); }
+html body .an2-t.an2-tr .an2-sc { min-height: 16px; margin-top: 9px; }
+html body .an2-t.an2-tr .an2-ph { min-height: 62px; }
+html body .an2-t.an2-tr .an2-ph :is(img, .an2-noph) { width: 34px; height: 45px; border-radius: 7px; }
+html body .an2-t.an2-tr { min-width: 0; }

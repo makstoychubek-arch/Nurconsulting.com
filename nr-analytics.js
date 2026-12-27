@@ -305,18 +305,18 @@
         z: ['К прошлым 28 дн.', 'К выводу', 'Прибыль', 'Прибыль на 1 шт', 'Маржа %', 'Окупаемость %', 'Эффект'],
         up: ['Выручка', 'Доля %', 'Заказов', 'Заказов в день', 'Сумма заказов', 'Выкуплено', 'Выкуп %', 'Средний чек', 'Переходы', 'Корзины', 'В корзину %', 'Из корзины в заказ %', 'Переход в заказ %', 'Показы', 'CTR %', 'Заказов с рекламы', 'Реализация', 'Хватит на дней'] };
     function cellNum(html) { var t = String(html).replace(/<[^>]*>/g, '').replace(/[\s\u00a0\u202f%+]/g, '').replace(/[−–]/g, '-').replace(',', '.'); return t === '' || !isFinite(t) ? null : Number(t); }
-    /** Стили заливки для готовых ячеек одной строки (тексты уже отформатированы). */
+    /** Цвет цифр одной строки (тексты уже отформатированы): знак и сила, без заливки ячейки. */
     function heatRow(name, texts) {
         var k = Object.keys(HEAT).filter(function (x) { return HEAT[x].indexOf(name) >= 0; })[0], H = root.NrHeat; if (!k || !H) return texts.map(function () { return ''; });
         var v = texts.map(cellNum), s = H.scale(v, k === 'z');
-        return v.map(function (n) { return n == null ? '' : H.bg(n, s, k === 'inv'); });
+        return v.map(function (n) { var t = n == null ? 0 : H.tone(n, s, k === 'inv'); return t ? ' data-hc style="--hc:var(' + (t > 0 ? '--green' : '--red') + ');--hv:' + Math.abs(t).toFixed(2) + '"' : ''; });
     }
     /** Таблица «артикулы в столбцах»: фото в шапке, разделы-полосы, колонка «Итог» (если есть строки с tot). */
     function paintTable(pane, id, L, sections, empty) {
         var t = pane.querySelector('.an2-t'); if (!t) return;
         var n = L.length, hasTot = sections.some(function (s) { return s.rows.some(function (r) { return r.tot || r.at; }); });
         var fnRows = []; DATA[id] = { L: L, rows: fnRows }; SEL[id] = SEL[id] || {};
-        t.style.setProperty('--an-cols', n + 1); t.style.setProperty('--an-n', n); t.style.setProperty('--an-t', hasTot ? '96px' : '0px'); t.classList.add('an2-tr');
+        t.style.setProperty('--an-cols', n + 1); t.style.setProperty('--an-n', n); t.style.setProperty('--an-t', hasTot ? '64px' : '0px'); t.classList.add('an2-tr');
         if (!n) { // без товаров строки разъезжались на два ряда: показываем только сообщение
             t.innerHTML = '<div class="an2-empty">' + empty + '</div>';
             var sh = pane.querySelector('.an2-sheet'); if (sh) sh.setAttribute('data-live', '1');
@@ -332,7 +332,7 @@
                 var txt = L.map(function (x) { return m.f(x); }), hb = heatRow(m.name, m.ok ? txt.map(function (v, i) { return m.ok(L[i]) ? v : ''; }) : txt);
                 o += '<div class="an2-r"' + (shut ? ' hidden' : '') + ' data-sec="' + id + si + '"><span class="an2-lb">' + m.name + '</span>' + L.map(function (x, xi) {
                     var v = m.num ? m.num(x) : null;
-                    var ft = txt[xi]; return '<span' + (hb[xi] ? ' data-hc style="background:' + hb[xi] + '"' : '') + (v != null ? ' data-v="' + v + '"' : '') + (String(ft).replace(/<[^>]*>/g, '').length >= 9 ? ' class="an2-sm"' : '') + '>' + ft + '</span>';
+                    var ft = txt[xi]; return '<span' + hb[xi] + (v != null ? ' data-v="' + v + '"' : '') + (String(ft).replace(/<[^>]*>/g, '').length >= 9 ? ' class="an2-sm"' : '') + '>' + ft + '</span>';
                 }).join('') + (hasTot ? '<span class="an2-tot"' + (m.tot ? ' data-t="' + m.tot + '"' : m.at ? ' data-t="fn" data-r="' + (fnRows.push(m) - 1) + '"' : '') + '>' + (m.tot || m.at ? '' : '—') + '</span>' : '') + '</div>';
             });
         });
@@ -407,7 +407,7 @@
         var head = t.querySelector('.an2-h'), o = head ? head.outerHTML : '';
         rows.forEach(function (r) {
             var hb = heatRow('Выручка', r.slice(1)); // дни недели: чем больше, тем зеленее
-            o += '<div class="an2-r">' + r.map(function (c, i) { var h = i ? hb[i - 1] : '', st = h ? ' data-hc style="background:' + h + '"' : ''; return i === 0 && /^<span/.test(c) ? c : '<span' + st + '>' + c + '</span>'; }).join('') + '</div>'; });
+            o += '<div class="an2-r">' + r.map(function (c, i) { var st = i ? hb[i - 1] : ''; return i === 0 && /^<span/.test(c) ? c : '<span' + st + '>' + c + '</span>'; }).join('') + '</div>'; });
         if (!rows.length) o += '<div class="an2-empty">' + empty + '</div>';
         t.innerHTML = o;
         var sheet = pane.querySelector('.an2-sheet'); if (sheet) sheet.setAttribute('data-live', '1');

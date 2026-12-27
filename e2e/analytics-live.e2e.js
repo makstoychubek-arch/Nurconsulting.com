@@ -58,7 +58,7 @@ const tables = {
         await t('ABC: широкая таблица листается внутри, название слева и «Итог» справа на месте', async () => {
             const r = await page.evaluate(() => {
                 NrNav.go('analytics', 'abc');
-                const sc = document.querySelector('#an-abc .an2-scroll'), t = sc.querySelector('.an2-t'); sc.style.width = '300px'; sc.scrollLeft = 40;
+                const sc = document.querySelector('#an-abc .an2-scroll'), t = sc.querySelector('.an2-t'); sc.style.width = '260px'; sc.scrollLeft = 40;
                 const row = t.querySelector('.an2-r[data-sec]'), b = sc.getBoundingClientRect(), l = row.querySelector('.an2-lb').getBoundingClientRect(), e = row.querySelector('.an2-tot').getBoundingClientRect();
                 const o = { sl: sc.scrollLeft, l: Math.round(l.left - b.left), e: Math.round(b.right - e.right) }; sc.style.width = ''; return o;
             });

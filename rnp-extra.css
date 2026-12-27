@@ -403,15 +403,15 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
 .rnp-byart-img { display: block; width: 36px; height: 48px; margin: 0 auto 3px; border-radius: 7px; object-fit: cover; }
 .rnp-byart-name { display: block; max-width: 74px; margin: 0 auto; font-size: 9.5px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 .rnp-byart-th.open .rnp-byart-name { white-space: normal; overflow: visible; word-break: break-all; }
-.rnp-byart tr > td:last-child { background: color-mix(in srgb, var(--text-primary) 9%, var(--surface-solid, #fff)) !important; font-weight: 800; }
+.rnp-byart tr > td:last-child { font-weight: 800; }
 .rnp-byart-total-th small { display: block; font-size: 9px; font-weight: 600; opacity: .8; }
 .rnp-byart-wrap { flex: 1 1 auto; min-height: 0; }
 .rnp-byart { table-layout: auto !important; width: max-content !important; min-width: 100%; }
 .rnp-byart th.rnp-th-metric, .rnp-byart td.rnp-metric-col { position: sticky; left: 0; z-index: 7; background: var(--surface, #fff); min-width: 190px; width: 190px; }
-.rnp-byart th.rnp-byart-total-th, .rnp-byart tr > td:last-child { position: sticky; right: 0; z-index: 6; min-width: 96px; width: 96px; box-shadow: -1px 0 0 var(--border); }
+.rnp-byart th.rnp-byart-total-th, .rnp-byart tr > td:last-child { position: sticky; right: 0; z-index: 6; }
 .rnp-byart .rnp-th-month-curr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; padding-left: 8px; }
 /* ИТОГ за период — последняя колонка таблицы артикула */
-.rnp-sheet-table th.rnp-period-total-th, .rnp-sheet-table td.rnp-cell-period { background: color-mix(in srgb, var(--text-primary) 9%, var(--surface-solid, #fff)) !important; color: var(--text-primary) !important; font-weight: 800; position: sticky; right: 0; z-index: 6; box-shadow: -1px 0 0 var(--border); min-width: 86px; }
+.rnp-sheet-table th.rnp-period-total-th, .rnp-sheet-table td.rnp-cell-period { background: var(--surface-solid) !important; color: var(--text-primary) !important; font-weight: 800; position: sticky; right: 0; z-index: 6; min-width: 86px; }
 .rnp-period-total-th small { display: block; font-size: 9px; font-weight: 600; opacity: .8; }
 /* --accent-soft полупрозрачен в тёмной теме — просвечивал на липких колонках метрик/спарклайна; кладём его
    поверх непрозрачного --surface-solid, как у недель/ИТОГа. (translateZ/will-change здесь не ставим:
@@ -433,8 +433,6 @@ html.rnp-heat-bv .rnp-sheet-table .rnp-row-split-sub td.rnp-cell-split-sub{font-
 .rnp-byart-th:hover .rnp-byart-img { outline: 2px solid var(--accent); }
 .rnp-byart-th:hover .rnp-byart-name { display: block; }
 .rnp-byart-th.rnp-byart-gstart { box-shadow: inset 2px 0 0 var(--border); }
-.rnp-byart th.rnp-byart-total-th, .rnp-byart tr > td:last-child { min-width: 78px; width: 78px; }
-.rnp-byart tr > td:last-child, .rnp-byart th.rnp-byart-total-th { width: 88px !important; min-width: 88px !important; max-width: none !important; }
 .rnp-wb-link { color: var(--accent); text-decoration: none; font-weight: 700; cursor: pointer; }
 .rnp-wb-link b { color: inherit; }
 .rnp-wb-link:hover { text-decoration: underline; }

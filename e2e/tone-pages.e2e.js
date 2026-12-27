@@ -31,7 +31,7 @@ const day = (n) => new Date(Date.now() + 6 * 3600e3 - n * 864e5).toISOString().s
             await go('analytics', 'abc', '.ab-r[data-nm]'); await page.click('#an2-mode [data-abv="table"]');
             await go('analytics', 'abc', '.an2-tr .an2-sc');
             const a = await page.evaluate(() => { const b = (q) => getComputedStyle(document.querySelector('.an2-tr ' + q)); return { sc: b('.an2-sc').backgroundColor, tot: b('.an2-r[data-sec] .an2-tot').backgroundColor, r: b('.an2-sc').borderTopLeftRadius }; });
-            assert.ok(a.sc === a.tot && a.r === '8px', tag + 'ABC: плашки и «ИТОГ» одного тона, углы круглые: ' + JSON.stringify(a));
+            assert.ok(a.sc !== a.tot && a.r === '8px', tag + 'ABC: «ИТОГ» без заливки, плашки с круглыми углами: ' + JSON.stringify(a));
             await go('advertising', 'ads', '#ads-hq-kpi-drr[data-nr-ready]');
             const k = await page.evaluate(() => { const e = document.getElementById('ads-hq-kpi-drr'); return e.textContent.trim() + '|' + e.classList.contains('nr-skel'); });
             assert.strictEqual(k, '—|false', tag + '«нет данных» не выглядит как загрузка');
