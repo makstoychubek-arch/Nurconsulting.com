@@ -30,8 +30,8 @@ const tables = {
         const shot = async (n) => { if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOT + '/' + n + (phone ? '-m' : '') + '.png' }); } };
         await page.evaluate(() => { ['nr-splash', 'nr-snow'].forEach((i) => document.getElementById(i)?.remove()); });
         await page.waitForTimeout(1500);
-        const profit = () => page.evaluate((p) => Number((document.querySelector(p ? '#nr-fin .nrfc-pr b' : '#nr-fc .fc-c:nth-child(4) .fc-v b')?.textContent || '').replace('−', '-').replace(/[^\d-]/g, '')), phone);
-        await page.waitForFunction(() => !document.querySelector('#nr-fc .nr-skel') || document.querySelector('.nrfc-pr b'), null, { timeout: 10000 }); await page.waitForTimeout(900);
+        const profit = () => page.evaluate(() => Number((document.querySelector('#tm-big b')?.textContent || '').replace('−', '-').replace(/[^\d-]/g, '')));
+        await page.waitForFunction(() => document.querySelector('#tm-big b'), null, { timeout: 10000 }); await page.waitForTimeout(900);
         const p0 = await profit(); assert.ok(p0 > 0, 'прибыль на дашборде ' + p0);
         await page.evaluate(() => NrNav.go('goods-groups', 'exp'));
         await page.waitForSelector('#gg-view-exp .xp-t'); const geo = () => page.evaluate(() => ['.xp-top', '.xp-add'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' '));
@@ -53,7 +53,7 @@ const tables = {
         // дашборд: прибыль меньше ровно на расходы периода (по вчера)
         await page.waitForTimeout(500); await page.evaluate(() => showTab('dashboard')); await page.waitForTimeout(900); assert.strictEqual(p0 - await profit(), 5300, 'прибыль дашборда'); await shot('exp-dash');
         if (!phone) {
-            assert.ok(/Расходы/.test(await page.textContent('#nr-fc .fc-c:nth-child(3)')), 'расходы видны в «Налоги и затраты»');
+            assert.ok(/Расходы/.test(await page.textContent('#tm-rows')), 'расходы видны отдельной строкой');
             await page.evaluate(() => { nrOpenRnp('rnp'); }); await page.waitForFunction(() => [...document.querySelectorAll('#tab-rnp .rnp-opx')].some((x) => /^5.?300$/.test(x.textContent.trim())), null, { timeout: 20000 });
             await page.evaluate(() => nrOpenRnp('finrep')); await page.waitForFunction(() => [...document.querySelectorAll('.frp-t tr.e')].some((r) => /Прочие/.test(r.textContent) && /5.?764/.test(r.textContent)), null, { timeout: 15000 }); await page.waitForTimeout(900);
         }

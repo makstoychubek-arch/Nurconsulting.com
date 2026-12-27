@@ -30,8 +30,8 @@ const tables = {
     });
     await page.evaluate(() => { document.querySelector('#tab-dashboard').dispatchEvent(new Event('click')); document.body.appendChild(document.createElement('i')); });
     await page.waitForFunction(() => document.querySelector('#nr-md .nmd-bal2 .nmd-bcol + .nmd-bcol'), null, { timeout: 8000 });
-    // порядок: график, кнопки, финансы, потом карточки
-    const order = await page.evaluate(() => ['#nr-ob', '#nr-tiles', '#nr-fin', '#nr-md'].map((s) => document.querySelector(s).getBoundingClientRect().top));
+    // порядок: терминал, кнопки, потом карточки
+    const order = await page.evaluate(() => ['#nr-term', '#nr-tiles', '#nr-md'].map((s) => document.querySelector(s).getBoundingClientRect().top));
     assert.ok(order.every((v, i) => i === 0 || v > order[i - 1]), 'порядок блоков: ' + order);
     const tiles = await page.evaluate(() => [...document.querySelectorAll('#nr-tiles .nmd-tile span')].map((e) => e.textContent));
     assert.deepStrictEqual(tiles, ['Штрафы', 'А/Б', 'Отзывы', 'Цены'], 'кнопки');

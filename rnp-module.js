@@ -2772,6 +2772,16 @@ const RNP = (() => {
         return any ? sum : null;
     }
 
+    /** План «Общего», группы или колонки артикула: сумма планов входящих артикулов. ДРР не складывается, его не показываем. */
+    function _planOf(art, col, key) {
+        if (key === 'plan_drr') return '';
+        const ds = col.dates && col.dates.length ? col.dates : [col.colKey];
+        const nms = col.byArt && !col.isTotalCol ? [col.art.nm_id] : _rnpVisibleArticles().filter(a => !_activeGroup || _inGroup(a, _activeGroup)).map(a => a.nm_id);
+        let sum = 0, any = false;
+        nms.forEach(nm => { const v = _planSum(nm, ds, key); if (v != null) { sum += v; any = true; } });
+        return any ? sum : '';
+    }
+
     function _planVal(art, key, dates) {
         const ds = Array.isArray(dates) ? dates : [dates];
         const v = _planSum(art.nm_id, ds, key);
@@ -10330,7 +10340,8 @@ const RNP = (() => {
 
                 if (m.isPlan) {
                     if (art.nm_id < 0) {
-                        return `<td class="${cls} rnp-cell-plan ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>—</td>`;
+                        const gv = _planOf(art, col, m.key), gs = Number(gv) > 0;
+                        return `<td class="${cls} rnp-cell-plan${gs ? ' rnp-cell-plan--set' : ''} ${colWCls}${sticky.cls}"${sticky.style ? ` style="${sticky.style}"` : ''}>${gs ? _fitNum(_fmt(gv, m.type)) : '—'}</td>`;
                     }
                     // Raw plan quantities now live in `rnp_plans`, keyed per day (see
                     // Задача 3 — "Планирование"). Day cells stay directly editable here

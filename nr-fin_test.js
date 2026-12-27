@@ -24,12 +24,7 @@ near(o.real - (o.comm + o.logi + o.pen + o.other + o.ad + o.tax), o.net, 'лес
 near(o.profit, o.net - 500, 'прибыль Ozon');
 // себестоимость: (продажи − возвраты) × (себестоимость + прочие), со знаком
 near(F.calcCost([{ nm_id: 1, sales_count: 10, returns_count: 3 }, { nm_id: 2, sales_count: 2, returns_count: 5 }], [{ nm_id: 1, cost_price: 100, other_costs_unit: 20 }, { nm_id: 2, cost_price: 50 }]), 7 * 120 - 3 * 50, 'себестоимость: возврат сверх продаж вычитается, как в таблице владельца');
-// порядок строк как в РНП, налог только когда он есть
-const keys = F.rows(w, o).map((r) => r[0]).join(',');
-assert.strictEqual(keys, 'real,comm,logi,pen,other,ad,tax,net,cost,profit');
-assert.strictEqual(F.rows(F.calcWb(tot, split, 0, 0), F.calcOz(oz, 0, 0)).map((r) => r[0]).join(','), 'real,comm,logi,pen,other,ad,net,cost,profit');
 assert.strictEqual(F.nf(-1234567), '−1 234 567');
-assert.strictEqual(F.pc(0.01, 1000), '<0,1%');
 // по дням (dash_fin_daily): сумма дней даёт те же цифры, что расчёт за весь период; нет дня в таблице → null (считаем по-старому)
 {
     const d1 = { d: '2026-12-01', wb: { tot: { realization: 1000, to_transfer: 700, compensation: 50, additional: 0, delivery: 100, storage: 20, penalty: 5, acceptance: 0, deduction: 30, acquiring: 20 }, adv: 30 }, oz: { realization: 500, to_transfer: 400, delivery_sum: 40, storage_sum: 10, penalty_sum: 0, deduction_sum: 5, ad_charged: 20 }, cost_wb: 200, cost_oz: 100 };

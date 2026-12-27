@@ -255,6 +255,6 @@
         (function go(n) { if (!visible()) return; if (cabId() && sb()) load(); else if (n < 60) setTimeout(function () { go(n + 1); }, 300); })(0);
     }
     if (doc) doc.addEventListener('cabinet-changed', function () { closeDlg(); if (visible()) { S.first = true; open(); } });
-    root.NrFinRep = { open: open, dialog: openDlg, sum: sum, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd, _tax: taxRate };
+    root.NrFinRep = { cab: function () { return S.cab; }, open: open, dialog: openDlg, sum: sum, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd, _tax: taxRate };
     if (typeof module !== 'undefined') module.exports = root.NrFinRep;
 })(typeof window !== 'undefined' ? window : globalThis);

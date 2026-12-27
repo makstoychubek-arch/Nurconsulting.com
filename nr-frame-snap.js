@@ -20,7 +20,7 @@
     if (!pane || doc.getElementById('nr-frame') || doc.getElementById('nr-splash')) return 2;
     var i, r, ov = doc.querySelectorAll('[data-nr-blur], .rnp-settings-overlay.is-open');
     for (i = 0; i < ov.length; i++) if (ov[i].offsetWidth && root.getComputedStyle(ov[i]).visibility !== 'hidden') return 2;
-    var bad = pane.querySelectorAll('.nrs-wrap, .nr-skel, .nrs, [data-nrs],.skel');
+    var bad = pane.querySelectorAll('.nrs-wrap, .nr-skel, .nrs:not(.tm-empty .nrs), [data-nrs],.skel');
     for (i = 0; i < bad.length; i++) { r = bad[i].getBoundingClientRect(); if (r.width > 2 && r.height > 2 && r.top < root.innerHeight && r.bottom > 0) return 1; }
     return 0;
   }
@@ -58,6 +58,10 @@
       if (el.classList.contains('bottom-nav')) low = 2;
       else if (!low && r.top > H - 170 && el.closest('.sidebar-rail, .sidebar-app')) low = 2;
       if (cs.position === 'sticky' || cs.position === 'fixed') { lay = layers.push([r.left, r.top, r.right, r.bottom, num(cs.zIndex), lay, clear(cs.backgroundColor) && !el.classList.contains('bottom-nav')]) - 1; }
+      if (el.id === 'tm-ch') { // график терминала: те же столбики, что в его каркасе, а не одна большая плашка
+        for (var g = 0, gw = (r.width - 102) / 28; g < 28; g++) bar(r.left + 18 + g * gw, r.bottom - 30 - (r.height - 120) * (24 + ((g * 37 + 11) % 61) * (0.4 + g / 46)) / 100, r.left + 12 + (g + 1) * gw, r.bottom - 30, 4, low, clip, lay);
+        return;
+      }
       if (!hid && r.width > 0) {
         if (tag === 'img' || tag === 'canvas' || tag === 'video') { bar(r.left, r.top, r.right, r.bottom, Math.min(14, num(cs.borderTopLeftRadius)), low, clip, lay); return; }
         if (tag === 'svg') {

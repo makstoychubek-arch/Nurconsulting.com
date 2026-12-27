@@ -11,6 +11,7 @@ const tables = {
     cabinets: [{ id: CAB, name: 'Т', wb_token_set: true, ozon_client_id: '1', ozon_api_key_set: true, user_id: ADMIN_ID }],
     rnp_articles: W.map((nm, i) => ({ id: 'a' + nm, cabinet_id: CAB, nm_id: nm, name: 'w' + nm, category: 'К', is_active: true, cost_price: 100, sort_order: i })),
     rnp_daily_data: W.flatMap((nm) => L((d) => ({ cabinet_id: CAB, nm_id: nm, date: day(d), orders_count: 10, orders_sum: 5000, sales_count: 5, sales_sum: 5000, realization: 5000, to_transfer: 3500, delivery_sum: 500 }))),
+    rnp_plans: [[1001, 7], [1002, 3], [OZ, 5]].flatMap(([nm, v]) => L((d) => ({ cabinet_id: CAB, nm_id: nm, plan_date: day(d), planned_orders: v * 2, planned_sales: d === 2 ? null : v }))),
     // расход 3 к 1 каждый день, списание одно: 1200 вчера
     advertising_daily_stats: Array.from({ length: 12 }, (_, d) => ({ cabinet_id: CAB, campaign_id: 7, stat_date: day(d), spend: 200, views: 100, clicks: 10, orders: 1, atbs: 1, data: { apps: [{ nms: [{ nmId: 1001, sum: 150, views: 75 }, { nmId: 1002, sum: 50, views: 25 }] }] } })),
 };
@@ -30,7 +31,9 @@ const rpcs = {
         const rows = () => page.evaluate(() => { const o = {}; [...document.querySelectorAll('#rnp-table-wrap table tr')].forEach((r) => { const k = ((r.children[0] || {}).innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*[▸▾]$/, ''); if (k && !(k in o)) o[k] = [...r.children].slice(2).map((c) => Number(String(c.innerText).replace(/[^0-9,.\-−]/g, '').replace('−', '-').replace(',', '.')) || 0); }); return o; });
         const at = async (mp, nm) => {
             await page.evaluate(([m, n, f, to]) => { document.getElementById('nr-splash')?.remove(); NrMp.set(m); showTab('rnp'); nrSetPeriod(f, to); setTimeout(() => RNP.pick(n || 'general'), 600); }, [mp, nm, day(N), day(1)]);
-            await page.waitForTimeout(2800); return rows();
+            await page.waitForTimeout(2300);
+            let p = ''; for (let i = 0; i < 20; i++) { const r = await rows(), k = JSON.stringify(r); if (k === p && (r['Прибыль'] || []).slice(-1)[0]) return r; p = k; await page.waitForTimeout(500); } // ждём, пока цифры пришли и встали
+            return rows();
         };
         const last = (r, k) => (r[k] || [NaN]).slice(-1)[0];
         const w = await at('wb'), o = await at('ozon'), b = await at('all');
@@ -39,6 +42,8 @@ const rpcs = {
         t('WB: к выводу и прибыль по финотчёту', last(w, 'К выводу') === 5 * 6000 - 1250 && last(w, 'Прибыль') === 5 * 6000 - 1250 - 5000, w['Прибыль']);
         t('расход рекламы по дням вверху, списание одним днём', w['Расход'].slice(0, N).every((x) => x === 200) && w['Списание рекламы'].filter(Boolean).length === 2 && last(w, 'Списание рекламы') === 1200, [w['Расход'], w['Списание рекламы']]);
         t('в день без списания прибыль без рекламы', w['Прибыль'].filter((x) => x === 5000).length === N - 1, w['Прибыль']);
+        t('план продаж в «Общем»: сумма артикулов по дням и в «ИТОГ»', b['План продаж'].slice(0, N).join() === '15,15,15,0,15' && last(b, 'План продаж') === 60 && last(b, 'План заказ') === 150, [b['План продаж'], b['План заказ']]);
+        t('план по площадке: только WB и только Ozon', last(w, 'План продаж') === 40 && last(o, 'План продаж') === 20, [w['План продаж'], o['План продаж']]);
         const a = await at('wb', 1001), c = await at('wb', 1002);
         const cut = [a, c].map((x) => x['Списание рекламы']);
         t('по артикулам списание 3 к 1, в дне и в «ИТОГ»', cut[0].filter((x) => x === 900).length === 2 && cut[1].filter((x) => x === 300).length === 2, cut);

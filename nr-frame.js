@@ -73,13 +73,9 @@
   /* ───────── СТРАНИЦЫ: что внутри основного блока ───────── */
   var PAGES = {
     dashboard: function () {
-      var quick = box('f-card f-qb', many(12, function () { return sk('100%', 44); }));
-      if (typeof window !== 'undefined' && window.innerWidth > 768) return PART.head(3) + box('f-row f-grow0', many(4, function () { return box('f-card f-fc', sk('40%', 10) + sk('60%', 30) + sk('100%', 5) + sk('100%', 10) + sk('100%', 10)); })) + box('f-row f-grow0', many(4, function () { return box('f-card f-fc', sk('40%', 10) + sk('50%', 22) + sk('60%', 9)); })) + box('f-row f-grow0', box('f-card f-big', sk('30%', 10) + PART.chart(28, 170)) + quick) + box('f-card', sk('20%', 10) + PART.chart(12, 150));
-      return PART.head(3) +
-        PART.kpis(4, 30) +
-        box('f-row f-grow0', box('f-card f-big', sk('30%', 10) + PART.chart(28, 170)) + quick) +
-        box('f-row f-kp', many(6, function () { return box('f-card', sk('40%', 9) + sk('60%', 22) + sk('90%', 8)); })) +
-        box('f-row', box('f-card f-big', sk('26%', 10) + many(5, function () { return box('f-row f-li', sk(28, 28) + sk('100%', 10) + sk(60, 10)); })) + box('f-card f-big', sk('26%', 10) + many(5, function () { return box('f-row f-li', sk(28, 28) + sk('100%', 10) + sk(60, 10)); })));
+      var big = box('f-col', sk(150, 11) + sk(230, 36) + sk(180, 14)), chart = PART.chart(28, 300);
+      if (typeof window !== 'undefined' && window.innerWidth > 1199) return PART.head(3) + box('f-card f-tm', box('f-row f-grow0', many(4, function () { return sk(130, 12); })) + box('f-row', box('f-col f-tl', big + many(9, function () { return sk('100%', 14); }) + sk('100%', 56) + sk('100%', 56)) + box('f-col f-grow', sk('50%', 26) + PART.chart(28, 460) + sk('60%', 24) + box('f-row f-grow0', many(5, function () { return sk('100%', 70); })))));
+      return PART.head(3) + box('f-card f-tm', sk('100%', 40, 'pill') + big + sk('100%', 34, 'pill') + chart + many(6, function () { return sk('100%', 16); }));
     },
     rnp: function () {
       return PART.head(4) + box('f-row f-bar', PART.tabs(4) + PART.photos(10, 40)) + PART.table(40, 16, '170px');
@@ -169,13 +165,13 @@
       '#nr-frame .f-sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,' + P.sh + ' 50%,transparent 80%);transform:translateX(-100%);animation:nrfSh 1.5s infinite}' +
       '#nr-frame .f-sk.pill{border-radius:999px}#nr-frame .f-sk.r{border-radius:50%}#nr-frame .f-sk.on{background:' + P.ink + ';opacity:.14}' +
       '@keyframes nrfSh{to{transform:translateX(100%)}}' +
-      '#nr-frame .f-fc{flex:1;gap:12px;border-radius:26px}#nr-frame .f-sp{flex:1}#nr-frame .f-grow{flex:1;min-width:0}#nr-frame .f-grow0{flex:none}' +
+      '#nr-frame .f-tm{flex:1;gap:18px;border-radius:26px}#nr-frame .f-tl{width:330px;flex:none;gap:18px;justify-content:space-between}#nr-frame .f-sp{flex:1}#nr-frame .f-grow{flex:1;min-width:0}#nr-frame .f-grow0{flex:none}' +
       '#nr-frame .f-nav{display:none}#nr-frame .f-hd{display:flex;align-items:center;gap:10px;flex:none;height:34px}' +
       '#nr-frame .f-tabs{display:flex;gap:4px;border:1px solid ' + P.line + ';border-radius:999px;padding:4px;width:max-content;flex:none}' +
       '#nr-frame .f-row{display:flex;gap:10px;min-width:0;flex:none}#nr-frame .f-row>.f-card{flex:1;min-width:0}' +
       '#nr-frame .f-col{display:flex;flex-direction:column;gap:7px;min-width:0}' +
       '#nr-frame .f-card{border:1px solid ' + P.line + ';border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}' +
-      '#nr-frame .f-big{flex:3}#nr-frame .f-qb{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}' +
+      '#nr-frame .f-big{flex:3}' +
       '#nr-frame .f-chart{display:flex;align-items:flex-end;gap:5px;width:100%}#nr-frame .f-chart .f-sk{flex:1;border-radius:5px 5px 0 0}' +
       '#nr-frame .f-li{align-items:center}#nr-frame .f-bar{align-items:center}' +
       '#nr-frame .f-itm{flex-direction:row;align-items:center;gap:14px;flex:none}' +
