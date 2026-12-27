@@ -6695,7 +6695,10 @@ const RNP = (() => {
         });
     }
 
-    async function _loadRnpData(opts) {
+    /** Пока данные приходят частями, «Общий» рисуется одним куском (иначе в середину расчёта попала бы половина финансов и мелькнула бы неполная сумма) */
+    let _loading = 0;
+    async function _loadRnpData(opts) { _loading++; try { return await _loadRnpDataImpl(opts); } finally { _loading--; } }
+    async function _loadRnpDataImpl(opts) {
         const snapReq = _loadRequestId();
         const snapCab = _cab;
         if (!_cab || !_db) return false;
@@ -7319,6 +7322,7 @@ const RNP = (() => {
             if (performance.now() - t < 12) continue;
             await _yieldMain();
             if (seq !== _genSeq || _activeNm !== GENERAL_TAB) return false;
+            if (_loading) { map.clear(); return true; } // началась загрузка: считаем остаток сразу, одним куском
             if (_cabinetColsCacheVal !== mark) { map.clear(); i = -1; _colsMem.clear(); _cabinetColsCacheVal = mark; } // пришли новые цифры: считаем заново
             t = performance.now();
         }
@@ -9289,7 +9293,7 @@ const RNP = (() => {
             const gActive = _activeGroup ? active.filter(a => _inGroup(a, _activeGroup)) : active;
             let nextInner;
             const seq = ++_genSeq, days = new Map();
-            if (gActive.length > 40 && !(_cabinetColsCacheVal && _colsMem.has(_colsKey(gActive, cal))) && !(await _warmDays(gActive, cal, days, seq))) return;
+            if (!_loading && gActive.length > 40 && !(_cabinetColsCacheVal && _colsMem.has(_colsKey(gActive, cal))) && !(await _warmDays(gActive, cal, days, seq))) return;
             _dayMemo = { active: gActive, map: days };
             if (cal.mode !== 'month') _buildCabinetCols(gActive, cal).forEach(c => { if (c.type === 'day') _dayMemo.map.set(c.date, c.data); });
             try { nextInner = `
