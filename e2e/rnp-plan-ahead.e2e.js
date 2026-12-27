@@ -44,6 +44,8 @@ const rpcs = { is_super_admin: true, ozon_stock_rows: [], ozon_orders_daily: [],
             if (!phone) {
                 await page.evaluate(([f, e]) => nrSetPeriod(f, e), [day(-28), day(-1)]); await page.waitForTimeout(2500);
                 const far = () => page.evaluate(() => { const r = document.querySelector('.rnp-th-ahead').getBoundingClientRect(); return [Math.round(r.right), innerWidth]; });
+                const first = await far(); t(who + '28 дней: план вперёд виден сразу, без прокрутки', first[0] <= first[1], first);
+                await page.evaluate(() => { let b = document.querySelector('.rnp-th-ahead').closest('table').parentElement; while (b && !b.scrollLeft) b = b.parentElement; if (b) b.scrollLeft = 0; }); await page.waitForTimeout(1500);
                 const was = await far(); await page.click('.rnp-ahead-btn'); await page.waitForTimeout(900); const now = await far();
                 t(who + 'кнопка «План вперёд» показывает дни плана', was[0] > was[1] && now[0] <= now[1], [was, now]);
                 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-d28.png' });

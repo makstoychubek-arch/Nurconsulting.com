@@ -6702,6 +6702,21 @@ const RNP = (() => {
         const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         box.scrollTo({ left: box.scrollLeft + th.getBoundingClientRect().right - box.getBoundingClientRect().right + 8, behavior: still ? 'auto' : 'smooth' });
     }
+    /** ПК: лист открывается справа, чтобы были видны последние дни, «ИТОГ» и план вперёд. Один раз на период и площадку:
+     *  дальше прокруткой управляет человек, фоновые обновления её не трогают. */
+    let _aheadShown = '';
+    function _openAtPlan(body) {
+        const th = body.querySelector('.rnp-th-ahead');
+        const key = th ? [_cab, _mp(), _extRange && _extRange.from, _extRange && _extRange.to].join('|') : '';
+        if (!th || _isPhone() || key === _aheadShown) return;
+        let box = th.closest('table').parentElement;
+        while (box && box !== document.body && !(box.scrollWidth > box.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(box).overflowX))) box = box.parentElement;
+        if (!box || box === document.body) return;
+        _aheadShown = key;
+        // _preserveRnpScroll два кадра подряд возвращает прежнюю прокрутку: ставим свою сразу после неё в тех же кадрах
+        const go = () => { box.scrollLeft = box.scrollWidth; };
+        go(); requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
+    }
     /** Дописывает дни плана в колонки и в шапку: одна функция на «Общий» и на артикул. */
     function _withPlanAhead(cols, cal, on) {
         const list = on ? _planAheadCols(cal) : [];
@@ -8565,6 +8580,11 @@ const RNP = (() => {
     }
 
     function _paintSheetBody(body, nextHtml, cal) {
+        const how = _paintSheetNow(body, nextHtml, cal);
+        _openAtPlan(body);
+        return how;
+    }
+    function _paintSheetNow(body, nextHtml, cal) {
         const lock = _sheetLockKey(cal);
         const hasTable = !!body.querySelector('.rnp-sheet-table, .rnp-summary-table');
         const hasPhotos = !!body.querySelector('.rnp-head-wide-photos, .rnp-head-marquee, .rnp-marquee-wrap, .rnp-phone-hero-slides, img[data-nmid]');
@@ -10860,28 +10880,6 @@ const RNP = (() => {
             });
     }
 
-    /**
-     * Колесо и тачпад над таблицей РНП: вертикальный жест не даёт сдвиг вбок.
-     * Раньше вертикальная прокрутка тачпадом давала ещё и сдвиг вбок (маленькая горизонтальная
-     * составляющая), и вся таблица плыла по диагонали. Если жест явно диагональный или нажат Shift,
-     * ничего не трогаем.
-     */
-    let _wheelLockBound = false;
-    function _bindSheetWheelLock() {
-        if (_wheelLockBound) return;
-        _wheelLockBound = true;
-        document.addEventListener('wheel', function (e) {
-            if (e.ctrlKey || e.defaultPrevented) return;
-            const t = e.target;
-            const body = t && t.closest ? t.closest('#rnp-sheet-body') : null;
-            if (!body) return;
-            const ax = Math.abs(e.deltaX), ay = Math.abs(e.deltaY);
-            if (!ax || !ay) return;
-            // Только вертикаль без боковой примеси; горизонтальную прокрутку ведёт браузер сам (родная, плавная; владелец, 23 ноября 2026)
-            if (ay >= ax * 2.5) { e.preventDefault(); body.scrollTop += e.deltaY; }
-        }, { passive: false });
-    }
-
     async function init(supabase, cabId, proxyFn, opts) {
         ensureReady(supabase, cabId, proxyFn, opts);
         if (_initInflight) {
@@ -12086,7 +12084,6 @@ const RNP = (() => {
         if (_db && _cab) _renderActiveTable().catch(() => {});
     });
 
-    _bindSheetWheelLock(); // колесо над таблицей: одна ось за жест, подключаем сразу
     // Артикулы Ozon считаются из базы автоматически: правки там сохранить некуда, поэтому говорим об этом сразу, а не молча теряем ввод.
     const _ozGuard = (fn) => function (...a) {
         if (_mp() !== 'wb' && Number(a[0]) >= 8e9) {
