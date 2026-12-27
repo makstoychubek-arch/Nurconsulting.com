@@ -5709,3 +5709,9 @@ html body .ab-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-eve
   html body .ab-r:not(.ab-h) { position: relative; } html body .ab-r:not(.ab-h) .cl { position: absolute; left: 44px; bottom: 9px; } html body .ab-r:not(.ab-h) .nm small { visibility: hidden; height: 24px; } html body .ab-r:not(.ab-h) .ac { display: block; position: absolute; left: 118px; bottom: 11px; font-size: 12px; color: var(--text-secondary); padding: 0; }
   html body .ab-det { columns: 1; padding: 8px 6px 14px; }
 }
+
+/* Телефон: полоса выбора кабинета растянута на всю шапку и накрывала колокольчик. Сама полоса нажатия пропускает, кнопка кабинета живая. */
+@media (max-width: 768px) {
+  html body #cabinet-picker-wrap { pointer-events: none; }
+  html body #cabinet-picker-wrap > * { pointer-events: auto; }
+}

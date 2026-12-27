@@ -28,12 +28,19 @@ const ICONS = '.tab-content.active .nrp-b,.tab-content.active .rnp-vpill .rnp-sh
                     await page.click('#tab-rnp-finrep .nrp-b[aria-label="Общий"]', { timeout: 4000 }); await page.waitForSelector('#tab-rnp.active', { timeout: 4000 });
                     assert.strictEqual(await page.evaluate(() => document.documentElement.getAttribute('data-nr-tab')), 'rnp');
                 });
-            } else await t('телефон: из отчёта, плана и планирования стрелка возвращает в РНП', async () => {
+            } else {
+              await t('телефон, дашборд: колокольчик и кабинет нажимаются', async () => {
+                await page.evaluate(() => showTab('dashboard')); await page.waitForTimeout(900);
+                const l = await page.evaluate(() => ['nr-notify-btn', 'cabinet-picker-btn'].map((i) => { const e = document.getElementById(i); if (!e || !e.offsetParent) return i + ': нет'; const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return x && (x === e || e.contains(x)) ? 'ок' : i + ' под ' + (x && (x.id || x.className)); }));
+                assert.deepStrictEqual(l, ['ок', 'ок']);
+              });
+              await t('телефон: из отчёта, плана и планирования стрелка возвращает в РНП', async () => {
                 for (const id of ['finrep', 'planfact', 'planning']) {
                     await page.evaluate((i) => nrOpenRnp(i), id); await page.waitForSelector('#tab-rnp-' + id + '.active', { timeout: 8000 }); await page.waitForTimeout(900);
                     await page.tap('#header-back-btn', { timeout: 4000 }); await page.waitForSelector('#tab-rnp.active', { timeout: 4000 });
                 }
-            });
+              });
+            }
         }
     } finally { await browser.close(); srv.close(); }
     if (failed) { console.log('e2e «можно вернуться»: провалено ' + failed); process.exit(1); }
