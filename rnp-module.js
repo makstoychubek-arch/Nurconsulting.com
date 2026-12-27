@@ -7312,12 +7312,14 @@ const RNP = (() => {
     let _genSeq = 0;
     async function _warmDays(active, cal, map, seq) {
         const days = cal.mode === 'month' ? cal.months.flatMap(m => m.dates) : [...cal.weeks.flatMap(w => w.dates), ...cal.days.map(d => d.date)];
-        let t = performance.now();
-        for (const d of days) {
-            if (!map.has(d)) map.set(d, _cabinetDayCalc(active, d));
+        const mark = {}; let t = performance.now();
+        _colsMem.clear(); _cabinetColsCacheVal = mark;
+        for (let i = 0; i < days.length; i++) {
+            if (!map.has(days[i])) map.set(days[i], _cabinetDayCalc(active, days[i]));
             if (performance.now() - t < 12) continue;
             await _yieldMain();
             if (seq !== _genSeq || _activeNm !== GENERAL_TAB) return false;
+            if (_cabinetColsCacheVal !== mark) { map.clear(); i = -1; _colsMem.clear(); _cabinetColsCacheVal = mark; } // пришли новые цифры: считаем заново
             t = performance.now();
         }
         return true;
