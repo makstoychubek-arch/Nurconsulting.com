@@ -22,7 +22,8 @@ const rpcs = { is_super_admin: true, ozon_rnp_articles: [oart], ozon_finance_dai
             await page.route(slow, async (r) => { await new Promise((d) => setTimeout(d, 1800)); return r.fallback(); });
             await page.evaluate((m) => NrMp.set(m), away); await page.waitForTimeout(700);
             await page.evaluate((m) => NrMp.set(m), home); await page.waitForTimeout(5000);
-            const r = await page.evaluate((t) => ({ mp: NrMp.get(), txt: document.getElementById('tab-' + t).innerText, cats: [...document.querySelectorAll('#tab-' + t + ' [data-nmid], #tab-' + t + ' [data-nm]')].length }), tab);
+            const r = await page.evaluate((t) => ({ mp: NrMp.get(), txt: document.getElementById('tab-' + t).innerText + ' ' + [...document.getElementById('tab-' + t).querySelectorAll('[title],[aria-label],[alt]')].map((e) => (e.title || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.alt || '')).join(' '), // группы в полосе без надписей: имя в подсказке
+                cats: [...document.querySelectorAll('#tab-' + t + ' [data-nmid], #tab-' + t + ' [data-nm]')].length }), tab);
             const own = home === 'wb' ? /ВбГруппа|вб_товар/i : /ОзонГруппа|озон_товар/i, alien = home === 'wb' ? /ОзонГруппа|озон_товар/i : /ВбГруппа|вб_товар/i;
             try { assert.strictEqual(r.mp, home); assert.ok(own.test(r.txt), 'свои товары на месте'); assert.ok(!alien.test(r.txt), 'чужих товаров нет'); assert.deepStrictEqual(errors.filter((e) => !/404|400|favicon/.test(e)), []); console.log('ok   ' + tab + ': ' + home + ' → ' + away + ' → ' + home); }
             catch (e) { bad++; console.log('FAIL ' + tab + ': ' + home + ' → ' + away + ' → ' + home + ': ' + e.message.slice(0, 200) + ' | ' + r.txt.replace(/\s+/g, ' ').slice(0, 260)); }
