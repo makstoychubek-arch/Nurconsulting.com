@@ -464,7 +464,7 @@
             if (cut) draw(pageHost, cut, !!py); else pageHost.innerHTML = html;
             var pc = pageHost.querySelector('.pf-scroll');
             var shown = curMonth + '|' + isPhone(); // activeWeek уже запомнила период
-            if (pc && pc.clientWidth && shown !== shownKey) { shownKey = shown; showWeek(pc, activeWeek(model), Math.min(activeWeek(model) + 1, model.weeks.length - 1)); }
+            if (pc && pc.clientWidth && (shown !== shownKey || !pg)) { shownKey = shown; showWeek(pc, activeWeek(model), Math.min(activeWeek(model) + 1, model.weeks.length - 1)); }
             else if (pc && (px || py)) { pc.scrollLeft = px; pc.scrollTop = py; }
             bindAxisLock(pc);
             showChip();

@@ -14,10 +14,13 @@ const tables = {
     try {
         const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { phone: !!process.env.RP_PHONE, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 30, tables, rpcs: { is_super_admin: true } });
         const { page } = env, errs = []; page.on('pageerror', (e) => errs.push(e.message));
+        await page.evaluate(() => localStorage.setItem('nr_season_cur', '"Весна"'));
         await page.evaluate(() => showTab('rnp'));
         await page.waitForSelector('#rnp-views [data-rv="seasons"]', { state: 'attached', timeout: 10000 });
         await page.evaluate(() => document.querySelector('#rnp-views [data-rv="seasons"]').click());
         await page.waitForSelector('.ss-sb', { timeout: 10000 });
+        // Запомнен «Весна», а моделей в ней нет: открыт сезон, где они есть; выбранный руками пустой остаётся
+        await page.waitForSelector('.ss-card[data-f]'); await page.click('.ss-sb[data-s="Весна"]'); await page.waitForSelector('.ss-empty');
         await page.click('.ss-sb[data-s="Зима"]');
         await page.waitForSelector('.ss-card[data-f="Свитер"]');
         const z = await page.evaluate(() => { const c = document.querySelector('.ss-card[data-f="Свитер"]'); return { n: c.querySelectorAll('.ss-cols img').length, st: c.querySelector('.ss-st').textContent, one: c.querySelector('.ss-cn').scrollWidth <= c.querySelector('.ss-cn').clientWidth, h: c.querySelector('.ss-cn').getBoundingClientRect().height }; });
