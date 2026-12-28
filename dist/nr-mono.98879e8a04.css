@@ -5531,3 +5531,4 @@ html body .gs-art span { min-width: 0; }
 html body .gs-art b { overflow-wrap: anywhere; }
 @media (max-width: 768px) { html body .pf-sheet tbody .pf-b { letter-spacing: -.035em; } }
 @media (min-width: 769px) { html body .pf-sheet tbody .pf-b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } html body .pf-sheet .pf-b wbr { display: none; } }
+html body .fz-empty .fz-retry { margin-left: 6px; padding: 6px 14px; border: 1px solid currentColor; border-radius: 999px; font-weight: 700; color: var(--text-primary); }

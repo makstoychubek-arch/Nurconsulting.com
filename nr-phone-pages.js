@@ -189,7 +189,7 @@
         h += '<div class="pp-grid"><aside>';
         if (rv) {
             var s = revStats(list), mx = Math.max.apply(null, s.star.concat(1));
-            h += '<div class="pp-hero"><h3>Средняя оценка</h3><div class="pp-big">' + (s.n ? s.avg.toFixed(2).replace('.', ',') : 'нет') + '</div><p class="pp-sub">по ' + plural(s.n, ['отзыву', 'отзывам', 'отзывам']) + '</p><div class="pp-stars">' +
+            h += '<div class="pp-hero"><h3>Средняя оценка</h3><div class="pp-big">' + (s.n ? s.avg.toFixed(2).replace('.', ',') : '—') + '</div><p class="pp-sub">' + (s.n ? 'по ' + plural(s.n, ['отзыву', 'отзывам', 'отзывам']) : 'оценок пока нет') + '</p><div class="pp-stars">' +
                 [5, 4, 3, 2, 1].map(function (n) { return '<button type="button" data-pp="star:' + n + '" class="' + (S.star === n ? 'on' : S.star ? 'off' : '') + '" aria-pressed="' + (S.star === n) + '" aria-label="' + n + ' из 5: ' + s.star[n] + '"><span>' + n + ' ★</span><u><i style="width:' + (s.star[n] / mx * 100).toFixed(1) + '%"></i></u><b>' + s.star[n] + '</b></button>'; }).join('') + '</div></div>';
         }
         h += '<div class="pp-fl" role="group" aria-label="Состояние ответа">' + f('', 'Все', list.length) + f('none', 'Без ответа', c.none) + (rv ? f('wait', 'Ждут проверки', c.wait) : '') + f('sent', 'Отвечены', c.sent) + '</div></aside>';
