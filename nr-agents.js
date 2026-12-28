@@ -75,7 +75,6 @@
     }
     function telegram() {
         var h = '<section class="ag-card"><header><h3>Уведомления в Telegram</h3></header>';
-        if (!S.mutes && S.errM) return h + '<p class="ag-note">Не удалось загрузить. <button type="button" class="ag-lnk" data-ag-retry>Повторить</button></p></section>';
         h += CH.map(function (c) {
             var known = S.chans[c[0]], no = known && known.configured === false, on = S.mutes && S.mutes.indexOf(c[0]) < 0 && !no;
             return '<div class="ag-row' + (S.mutes && !on ? ' off' : '') + '"><div><b>' + c[1] + '</b><span class="mut">' + (no ? 'Чат не подключён' : c[2]) + '</span></div>' + (S.mutes ? (no ? '' : sw('data-ag-ch="' + c[0] + '"', on, 'Telegram: ' + c[1])) : sk('42px', 24)) + '</div>';
@@ -122,13 +121,13 @@
         var c = cab(), my = ++seq;
         if (S.cab !== c) {
             var m = (c && rd('nr_ag_' + c)) || {};
-            S.cab = c; S.feats = m.feats || null; S.mutes = m.mutes || null; S.chans = m.chans || {}; S.bots = m.bots || null; S.clients = m.clients || null; S.errF = S.errM = false; S.act = ''; S.open = '';
+            S.cab = c; S.feats = m.feats || null; S.mutes = m.mutes || null; S.chans = m.chans || {}; S.bots = m.bots || null; S.clients = m.clients || null; S.errF = false; S.act = ''; S.open = '';
             var a = doc.getElementById('ag-act'); if (a) { a.innerHTML = ''; a.__h = ''; }
         }
         paint(); if (!c) return;
         function ok() { return my === seq && cab() === c; }
         call('cabinet-features', { action: 'state', cabinet_id: c }).then(function (o) { if (!ok()) return; if (o.ok && Array.isArray(o.features)) setF(o.features); S.errF = !S.feats; done(); });
-        Promise.resolve(db().from('telegram_channel_mutes').select('channel,muted').eq('cabinet_id', c)).then(function (r) { if (!ok()) return; if (r.error) throw r.error; S.errM = false; S.mutes = (r.data || []).filter(function (x) { return x.muted; }).map(function (x) { return x.channel; }); done(); }).catch(function () { if (ok() && !S.mutes) { S.errM = true; paint(); } });
+        Promise.resolve(db().from('telegram_channel_mutes').select('channel,muted').eq('cabinet_id', c)).then(function (r) { if (!ok() || r.error) return; S.mutes = (r.data || []).filter(function (x) { return x.muted; }).map(function (x) { return x.channel; }); done(); }, function () { /* останется прежнее */ });
         call('telegram-admin', { action: flag('super') ? 'list' : 'channels' }).then(function (o) { if (!ok()) return; if (o.channels) S.chans = o.channels; if (o.bots) S.bots = o.bots; done(); });
         call('akylai-admin', {}).then(function (o) { if (!ok()) return; if (o.ok && o.cabinets) S.clients = o.cabinets; else if (!S.clients) S.clients = []; done(); });
         function done() { save(); paint(); }
@@ -163,7 +162,7 @@
             S.act = S.act === k ? '' : k;
             doc.querySelectorAll('#ag-act [data-ag-act]').forEach(function (b) { var x = b.getAttribute('data-ag-act') === S.act; b.classList.toggle('on', x); b.setAttribute('aria-expanded', String(x)); });
             var p = doc.getElementById('agents-panel'); p.hidden = !S.act; if (S.act && root.openAgentFn) root.openAgentFn(S.act);
-        } else if ((k = v('cl'))) { S.open = S.open === k ? '' : k; paint(); } else if ((k = v('rev'))) { root.showTab('phone-reviews'); if (root.NrPhonePages) root.NrPhonePages.filter(k); } else if (t.hasAttribute('data-ag-retry')) { S.errF = S.errM = false; load(); } else if (t.hasAttribute('data-ag-keys')) {
+        } else if ((k = v('cl'))) { S.open = S.open === k ? '' : k; paint(); } else if ((k = v('rev'))) { root.showTab('phone-reviews'); if (root.NrPhonePages) root.NrPhonePages.filter(k); } else if (t.hasAttribute('data-ag-retry')) { S.errF = false; load(); } else if (t.hasAttribute('data-ag-keys')) {
             root.showTab('settings'); if (root.showSettingsSection) root.showSettingsSection('keys', doc.getElementById('settings-tab-btn-keys'));
         }
     }
