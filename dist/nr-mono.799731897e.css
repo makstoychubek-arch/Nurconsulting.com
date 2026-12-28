@@ -1811,7 +1811,9 @@ html body #tab-dashboard #nrdb-bal .hint { margin: 0; }
 /* Продвижение: Ozon. Переключатель WB | Ozon | Вместе; у Ozon свой блок с кампаниями рекламного кабинета (nr-ads-ozon.js) */
 html body #adv-view-ozon { display: none; }
 html[data-mp="ozon"] body #adv-view-ozon, html[data-mp="all"] body #adv-view-ozon { display: block; }
-html[data-mp="ozon"] body #tab-advertising > :not(#adv-view-ozon) { display: none !important; }
+html[data-mp="ozon"] body #tab-advertising > :not(#adv-view-ozon, .nrp-bar, #nr-ads-promo, #nr-ads-give, #nr-ads-content) { display: none !important; }
+/* «Акции» и «Раздачи» только про WB: видны при любой площадке, переключатель там не нужен */
+html#nr-root.nr-no-period:is([data-nr-tab="advertising"], [data-nr-early]) body #nr-mp.nr-mp { display: none !important; }
 .aoz { margin-bottom: 16px; }
 .aoz-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 2px 12px; }
 .aoz-h b { font-size: 13px; font-weight: 800; letter-spacing: .1em; }
