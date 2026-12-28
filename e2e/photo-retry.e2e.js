@@ -9,6 +9,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
         const n = {};
         await page.route(/wbbasket\.ru/, (r) => { const u = r.request().url(); n[u] = (n[u] || 0) + 1; return /flaky/.test(u) && n[u] > 1 ? r.fulfill({ contentType: 'image/png', body: PNG }) : r.abort(); });
         await page.evaluate(() => { const d = document.createElement('div'); d.id = 'pr'; d.innerHTML = '<img id="a" src="https://basket-01.wbbasket.ru/flaky.webp" onerror="this.remove()"><img id="b" src="https://basket-01.wbbasket.ru/none.webp" onerror="this.remove()">'; document.body.appendChild(d); });
+        await page.waitForTimeout(300); assert.ok(await page.evaluate(() => [...document.querySelectorAll('#pr img')].every((i) => i.classList.contains('nr-img-bad'))), 'пока пробуем, значка битой картинки нет');
         await page.waitForFunction(() => { const a = document.getElementById('a'); return a && a.naturalWidth > 0; }, null, { timeout: 5000 });
         await page.waitForFunction(() => !document.getElementById('b'), null, { timeout: 9000 });
         const cnt = (k) => Object.entries(n).filter(([u]) => u.includes(k)).reduce((s, x) => s + x[1], 0);

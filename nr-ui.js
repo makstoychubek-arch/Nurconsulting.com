@@ -612,7 +612,7 @@ document.addEventListener('error', function (e) {
     if (!/\.wbbasket\.ru\//.test(u) || nrImgDead[u] || /imgFallback/.test(t.getAttribute('onerror') || '')) return;
     var k = t.__nrTry && t.__nrTry.u === u ? t.__nrTry.n : 0;
     if (k >= 2) { nrImgDead[u] = 1; return; }
-    e.stopImmediatePropagation(); t.__nrTry = { u: u, n: k + 1 };
+    e.stopImmediatePropagation(); t.classList.add('nr-img-bad'); t.__nrTry = { u: u, n: k + 1 };
     setTimeout(function () { if (t.isConnected && (t.currentSrc || t.src) === u) { t.loading = 'eager'; t.src = u; } }, k ? 3000 : 1000);
 }, true);
 document.addEventListener('error', function (e) {
