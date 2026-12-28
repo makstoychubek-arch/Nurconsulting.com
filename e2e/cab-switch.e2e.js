@@ -52,8 +52,9 @@ const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'gtin
                 await page.evaluate(([t, s]) => { if (s) NrNav.go(t, s); else showTab(t); }, [tab, sub]);
                 await page.waitForTimeout(500);
                 await page.evaluate((b) => selectCabinet(b), B);
-                const text = () => page.evaluate(() => document.querySelector('.tab-content.active').innerText);
-                await page.waitForFunction(() => /БЕТА/.test(document.querySelector('.tab-content.active').innerText), null, { timeout: 12000 }).catch(async () => { throw new Error(name + ': данные нового кабинета не появились: ' + (await text()).slice(0, 200)); });
+                await page.evaluate(() => { window.__txt = () => { const p = document.querySelector('.tab-content.active'); return p.innerText + ' ' + [...p.querySelectorAll('[title],[aria-label],[alt]')].filter((e) => e.getClientRects().length).map((e) => (e.title || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.alt || '')).join(' '); }; }); // группы в полосе без надписей: имя в подсказке
+                const text = () => page.evaluate(() => __txt());
+                await page.waitForFunction(() => /БЕТА/.test(__txt()), null, { timeout: 12000 }).catch(async () => { throw new Error(name + ': данные нового кабинета не появились: ' + (await text()).slice(0, 200)); });
                 await page.waitForTimeout(1400); // опоздавшие ответы прежнего кабинета
                 const t = await text(); assert.ok(!/АЛЬФА/.test(t), name + ': на экране данные прежнего кабинета: ' + (t.match(/.{0,40}АЛЬФА.{0,40}/) || [])[0]);
                 assert.ok(/БЕТА/.test(t), name + ': данные нового кабинета пропали');
