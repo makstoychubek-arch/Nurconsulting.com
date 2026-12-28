@@ -103,8 +103,14 @@
             });
             r[4].forEach(function (a) { rows.push({ nm_id: a.nm_id, name: a.name, card_title: a.card_title, photo_url: a.photo_url, cost_price: a.cost_price, agg: ob[a.nm_id] || null, oz: 1 }); });
             S.rows = rows; S.tax = op.taxOn === true ? Math.min(60, Math.max(0, num(op.taxPct))) : 0;
-            try { root.localStorage.setItem(key(), JSON.stringify({ rows: rows, tax: S.tax })); } catch (e) { /* память полна */ }
-            paint();
+            var keep = function () { try { root.localStorage.setItem(key(), JSON.stringify({ rows: rows, tax: S.tax })); } catch (e) { /* память полна */ } };
+            keep(); paint();
+            // Товар без продаж считаем по его цене. «Цены» на этом устройстве ещё не открывали: берём её у WB сами, строки добавятся тихо
+            var ask = rows.filter(function (x) { return !x.oz && !(x.price > 0) && !(x.agg && x.agg.ss > 0); }).map(function (x) { return Number(x.nm_id); }), got = {};
+            if (!ask.length || typeof root.callWbProxy !== 'function') return;
+            for (var i = 0; i < ask.length; i += 200) { var pg = await Promise.resolve(root.callWbProxy('prices_get', { nmIds: ask.slice(i, i + 200) }, cab)).catch(function () { return null; }); ((pg && pg.items) || []).forEach(function (t) { got[t.nmID] = Math.round(num(t.discounted)); }); }
+            if (my !== S.token || !Object.keys(got).length) return;
+            rows.forEach(function (x) { if (!x.oz && got[x.nm_id] > 0) x.price = got[x.nm_id]; }); keep(); paint();
         } catch (e) { if (root.console) console.warn('[nr-unit]', e && e.message); if (my === S.token && !S.rows) { S.rows = []; S.err = true; paint(); } }
     }
 

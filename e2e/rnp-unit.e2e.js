@@ -41,7 +41,9 @@ const tables = {
             await js(() => { NrMp.avail = () => ({ wb: true, ozon: true, all: true }); NrMp.set('ozon'); }); await page.waitForTimeout(700);
             await js(() => { const g = document.querySelector('.un-g'); if (g && g.getAttribute('aria-expanded') !== 'true') g.click(); });
             assert.strictEqual(await js(() => Number(document.querySelector('.un-a[data-a="9"] .un-p').textContent.replace(/\D/g, ''))), 1000, at + 'Ozon с рекламой');
-            await js(() => NrMp.set('wb')); await page.waitForTimeout(300);
+            // «Цены» на устройстве не открывали: цену товара без продаж страница берёт у WB сама
+            await js(() => { Object.keys(localStorage).filter((k) => /^nr_(rp|un_v2)_/.test(k)).forEach((k) => localStorage.removeItem(k)); window.callWbProxy = async (a, b) => ({ items: a === 'prices_get' ? b.nmIds.map((n) => ({ nmID: n, discounted: 2500 })) : [] }); NrMp.set('wb'); });
+            await page.waitForFunction(() => [...document.querySelectorAll('.un-g small')].reduce((n, x) => n + parseInt(x.textContent, 10), 0) === 4, null, { timeout: 8000 });
             if (!phone) { await js(() => document.querySelector('#rnp-unit-pane [data-vw="prices"]').click()); await page.waitForFunction(() => document.getElementById('tab-rnp').classList.contains('rp-on')); }
             console.log('ok   ' + at + 'связки, артикулы, логистика по габаритам и по отчёту, своя цена'); await ctx.close();
         }));

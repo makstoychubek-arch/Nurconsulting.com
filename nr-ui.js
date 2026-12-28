@@ -604,6 +604,17 @@
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* Фото, которое не загрузилось (WB отдал 404, нет сети): прячем значок «сломанной картинки», чтобы не портил сетку */
+/* Фото WB иногда не отдаётся с первого раза (сеть, перегрузка), а плитка убирала его навсегда. Пробуем ещё дважды, через 1 и 4 секунды,
+   и только потом отдаём ошибку самой плитке. Адрес, который трижды не ответил, до обновления страницы не трогаем. */
+var nrImgDead = {};
+document.addEventListener('error', function (e) {
+    var t = e.target, u = t && t.tagName === 'IMG' ? t.currentSrc || t.src : '';
+    if (!/\.wbbasket\.ru\//.test(u) || nrImgDead[u] || /imgFallback/.test(t.getAttribute('onerror') || '')) return;
+    var k = t.__nrTry && t.__nrTry.u === u ? t.__nrTry.n : 0;
+    if (k >= 2) { nrImgDead[u] = 1; return; }
+    e.stopImmediatePropagation(); t.__nrTry = { u: u, n: k + 1 };
+    setTimeout(function () { if (t.isConnected && (t.currentSrc || t.src) === u) { t.loading = 'eager'; t.src = u; } }, k ? 3000 : 1000);
+}, true);
 document.addEventListener('error', function (e) {
     var t = e.target;
     if (t && t.tagName === 'IMG' && !t.classList.contains('nr-img-bad')) t.classList.add('nr-img-bad');
