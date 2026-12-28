@@ -28,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="4050e8d263">
+    <meta name="nr-build" content="c9aaeda53d">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -5754,7 +5754,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
                 if (__nrPane === 'settings') {
                     try {
                         var __nrSec = localStorage.getItem('nr_settings_section');
-                        if (['security', 'integrations', 'api', 'keys'].indexOf(__nrSec) !== -1) {
+                        if (['security', 'integrations', 'api', 'ozon', 'keys'].indexOf(__nrSec) !== -1) {
                             __nrCss += '#settings-profile{display:none !important}#settings-' + __nrSec + '{display:block !important}';
                             __nrCss += 'html body #tab-settings #settings-tab-btn-profile.settings-section-tab.active{color:var(--text-muted) !important;box-shadow:none !important}';
                             __nrCss += 'html body #tab-settings #settings-tab-btn-' + __nrSec + '.settings-section-tab{color:var(--text-primary) !important;box-shadow:inset 0 -2px 0 var(--text-primary) !important}';
@@ -7181,7 +7181,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                 <div class="settings-section-tab active" id="settings-tab-btn-profile" onclick="showSettingsSection('profile', this)">Профиль</div>
                 <div class="settings-section-tab" id="settings-tab-btn-security" onclick="showSettingsSection('security', this)">Безопасность</div>
                 <div class="settings-section-tab nr-gt-off" id="settings-tab-btn-integrations" onclick="showSettingsSection('integrations', this)">Интеграции</div>
-                <div class="settings-section-tab nr-gt-off" id="settings-tab-btn-api" onclick="showSettingsSection('api', this)">API Wildberries</div>
+                <div class="settings-section-tab nr-gt-off" id="settings-tab-btn-api" onclick="showSettingsSection('api', this)">Wildberries</div>
+                <div class="settings-section-tab nr-gt-off" id="settings-tab-btn-ozon" onclick="showSettingsSection('ozon', this)">Ozon</div>
                 <div class="settings-section-tab nr-gt-off" id="settings-tab-btn-tariffs" onclick="showSettingsSection('tariffs', this)">Тарифы</div>
                 <div class="settings-section-tab nr-gt-off" id="settings-tab-btn-design" onclick="showSettingsSection('design', this)">Вид сайта</div>
                 <div class="settings-section-tab hidden-tab" id="settings-tab-btn-keys" onclick="showSettingsSection('keys', this)">Боты и ключи</div>
@@ -7283,6 +7284,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     </div>
                     <div id="cabinets-api-list" class="space-y-2"><div class="nrs-wrap" style="" aria-busy="true" aria-label="Загрузка"><i class="nrs nsk-lst" style="--n:4"></i></div></div>
                 </div>
+            </div>
+            <div id="settings-ozon" class="settings-tab-anim hidden space-y-4">
                 <div class="widget-card p-6">
                     <div class="mb-4">
                         <h3 class="font-semibold" style="color:var(--text-primary)">Ключи Ozon</h3>
@@ -7376,7 +7379,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     </div>
                     <button class="ui-btn ui-btn-secondary" onclick="showTab('settings'); showSettingsSection('api', document.getElementById('settings-tab-btn-api'))">Кабинеты WB</button>
                 </div>
-                <div class="text-sm" style="color:var(--text-secondary)">Ключи Ozon теперь вводятся в Настройки → API Wildberries, ниже кабинетов WB.</div>
+                <div class="text-sm" style="color:var(--text-secondary)">Ключи Ozon теперь вводятся в Настройки → Подключения → Ozon.</div>
             </div>
         </div>
 
@@ -7776,7 +7779,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/giveaways.33bbe3258e.min.js"></script><script src="/dist/giveaway-sets.c277c0564e.min.js"></script>
 <script src="/dist/nr-xlsx.1c1fdb63a9.min.js"></script>
 <script src="/dist/viewer-mode.1dcb4d9adb.min.js"></script>
-<script src="/dist/space-admin-ext.87304f9e78.min.js"></script>
+<script src="/dist/space-admin-ext.2f03682516.min.js"></script>
 <script src="/dist/rnp-planning.4f5ecbbc3a.min.js"></script>
 <script src="/dist/giveaway-calc.011892844f.min.js"></script>
 <script src="/dist/alina-sandbox-ui.0ca35bec6a.min.js"></script>
@@ -7800,7 +7803,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-hints.6004b3f51f.min.js"></script>
 <script src="/dist/nr-costs.33a1fb1239.min.js"></script>
 <script src="/dist/nr-motion.a14b2bc3d4.min.js"></script><script src="/dist/nr-anim.e835d71a13.min.js"></script><script src="/dist/nr-frame-snap.d52b1d95eb.min.js"></script>
-<script src="/dist/nr-ui.fa14f0dd45.min.js"></script>
+<script src="/dist/nr-ui.ee7e3b5dd2.min.js"></script>
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
 <script src="/dist/nr-abc.5432f24091.min.js"></script><script src="/dist/nr-unit.14d4a5f1a4.min.js"></script><script src="/dist/nr-analytics.9e02984459.min.js"></script><script src="/dist/nr-seasons.c8bb2d5a1c.min.js"></script><script src="/dist/nr-strip.6152f23e75.min.js"></script><script src="/dist/nr-prodorders.6895382932.min.js"></script><script src="/dist/nr-finrep.e85330af54.min.js"></script><script src="/dist/nr-expenses.be38b16fc5.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
 <script src="/dist/rnp-prices.8f303dba15.min.js"></script>
@@ -9517,7 +9520,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             }
             if (name === 'rnp') bootRnpTab(true);
             if (name === 'planning' && hasUserCabinets) loadPlanningTab();
-            if (name === 'ozon') setTimeout(() => { showTab('settings'); showSettingsSection('api', document.getElementById('settings-tab-btn-api')); }, 0);
+            if (name === 'ozon') setTimeout(() => { showTab('settings'); showSettingsSection('ozon', document.getElementById('settings-tab-btn-ozon')); }, 0);
             if (name === 'agents') loadAgentsPage();
             if (name === 'akylai') window.loadAkylaiPage?.();
             if (name === 'content-factory' && hasUserCabinets) bootContentFactory();
@@ -16079,7 +16082,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     }
 
 
-    const SETTINGS_PANES = ['profile', 'security', 'integrations', 'api', 'tariffs', 'design', 'keys', 'devsessions'];
+    const SETTINGS_PANES = ['profile', 'security', 'integrations', 'api', 'ozon', 'tariffs', 'design', 'keys', 'devsessions'];
     function showSettingsSection(section, el) {
         if (!SETTINGS_PANES.includes(section)) section = 'profile';
         el = el || document.getElementById('settings-tab-btn-' + section);
@@ -16094,7 +16097,8 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         document.getElementById('settings-' + section)?.classList.remove('hidden');
         if (section === 'profile' || section === 'integrations') { try { window.NrAccess?.card?.(); } catch (_) {} }
         if (section === 'profile') loadSettingsProfile();
-        if (section === 'api') { loadCabinetsAPIList(); if (typeof loadOzonTokenPage === 'function') loadOzonTokenPage(); }
+        if (section === 'api') loadCabinetsAPIList();
+        if (section === 'ozon' && typeof loadOzonTokenPage === 'function') loadOzonTokenPage();
         if (section === 'security') {
             loadSecuritySessions();
             if (isSuperAdmin) {
@@ -16144,7 +16148,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
     document.addEventListener('cabinet-changed', () => { if (!document.getElementById('settings-profile')?.classList.contains('hidden')) loadSettingsProfile(); });
 
     function applySettingsTabsForRole() {
-        // Профиль, Безопасность, Интеграции, API Wildberries и Тарифы видят все; «Сессии» только команда.
+        // Профиль, Безопасность, Интеграции, Wildberries, Ozon и Тарифы видят все; «Сессии» только команда.
         document.getElementById('settings-tab-btn-devsessions')?.classList.toggle('hidden-tab', !isSuperAdmin);
         document.getElementById('settings-tab-btn-keys')?.classList.toggle('hidden-tab', !isSuperAdmin);
         document.getElementById('admin-access-card')?.classList.toggle('hidden', !isSuperAdmin);

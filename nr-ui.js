@@ -405,7 +405,7 @@
     root.syncSettingsGroups = function (section) {
         var d = root.document, G = [
             { id: 'acct', n: 'Аккаунт', secs: ['profile', 'security', 'devsessions'] },
-            { id: 'conn', n: 'Подключения', secs: ['integrations', 'api', 'keys'] },
+            { id: 'conn', n: 'Подключения', secs: ['integrations', 'api', 'ozon', 'keys'] },
             { id: 'pay', n: 'Оплата', secs: ['tariffs'] },
             { id: 'look', n: 'Вид сайта', secs: ['design'] }
         ];

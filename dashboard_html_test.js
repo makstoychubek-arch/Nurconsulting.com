@@ -1227,13 +1227,13 @@ assert.ok(html.includes('function saveOzonForCabinet') && html.includes('ozon_cl
         'Ozon key is saved through the cabinet-token function, which checks it in Ozon');
     assert.ok(!/from\('cabinets'\)\.update/.test(fn), 'Ozon key is not written from the browser straight into the table');
     assert.ok(fn.includes('Проверяем ключ') && fn.includes('restore()'), 'Ozon save button answers at once and comes back to normal');
-    const api = html.slice(html.indexOf('id="settings-api"'), html.indexOf('id="tab-ozon"'));
-    assert.ok(api.includes('id="ozon-token-list"') && api.includes('Ключи Ozon'), 'Ozon keys are entered in Settings, API tab, below the WB cabinets');
+    const api = html.slice(html.indexOf('id="settings-ozon"'), html.indexOf('id="tab-ozon"'));
+    assert.ok(api.includes('id="ozon-token-list"') && api.includes('Ключи Ozon'), 'Ozon keys are entered in Settings, in their own Ozon tab');
     assert.equal((html.match(/id="ozon-token-list"/g) || []).length, 1, 'only one Ozon key list exists (input ids must stay unique)');
-    assert.ok(/section === 'api'\) \{ loadCabinetsAPIList\(\); if \(typeof loadOzonTokenPage/.test(html), 'opening the API tab loads the Ozon key list');
+    assert.ok(/section === 'ozon' && typeof loadOzonTokenPage === 'function'\) loadOzonTokenPage/.test(html), 'opening the Ozon tab loads the Ozon key list');
 }
-assert.ok(/class="settings-section-tab(?: nr-gt-off)?" id="settings-tab-btn-api"[^>]*>API Wildberries</.test(html),
-    'settings shows the API Wildberries tab to regular users, not only Super Admin');
+assert.ok(/class="settings-section-tab(?: nr-gt-off)?" id="settings-tab-btn-api"[^>]*>Wildberries</.test(html),
+    'settings shows the Wildberries tab to regular users, not only Super Admin');
 assert.ok(!html.includes('id="settings-about"') && !html.includes('id="settings-features"') && html.includes('id="ag-root"'),
     'NR Space section is gone and agent functions per cabinet live on the Agents page');
 assert.ok(/id="settings-tab-btn-integrations"/.test(html) && /class="settings-section-tab hidden-tab" id="settings-tab-btn-devsessions"[^>]*>Сессии</.test(html),
