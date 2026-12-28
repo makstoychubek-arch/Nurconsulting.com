@@ -119,7 +119,7 @@
         { k: 'profit', t: 'Прибыль', c: 'pr', v: P(function (x) { return x.profit; }), h: function (x, mx) { var v = this.v(x); return v == null ? (noCost(x) ? '<span class="ab-mu">нет себеса</span>' : dash) : '<b>' + sign(v, num(v)) + '</b><i class="ab-w"><u style="width:' + (mx > 0 && v > 0 ? Math.max(1, v / mx * 100).toFixed(1) : 0) + '%"></u></i>'; } },
         { k: 'share', t: 'Доля', c: 'sh', v: function (x) { return x.cls ? x.share : null; }, h: function (x) { var v = this.v(x); return v == null ? dash : pct(v); } },
         { k: 'unit', t: 'На 1 шт', c: 'u1', v: P(function (x) { return x.sc > 0 ? x.profit / x.sc : null; }), h: function (x) { var v = this.v(x); return v == null ? dash : sign(v, num(v)); } },
-        { k: 'margin', t: 'Маржа', c: 'mg', v: P(function (x) { return x.tt > 0 ? x.profit / x.tt * 100 : null; }), h: function (x) { var v = this.v(x); return v == null ? dash : sign(v, pct(v)); } },
+        { k: 'margin', t: 'Маржа', tip: 'Прибыль ÷ «К перечислению», как в РНП', c: 'mg', v: P(function (x) { return x.tt > 0 ? x.profit / x.tt * 100 : null; }), h: function (x) { var v = this.v(x); return v == null ? dash : sign(v, pct(v)); } },
         { k: 'roi', t: 'Окупаемость', c: 'ro', v: P(function (x) { return x.costSum > 0 ? x.profit / x.costSum * 100 : null; }), h: function (x) { var v = this.v(x); return v == null ? dash : sign(v, pct(v)); } },
         { k: 'sold', t: 'Выкуплено', c: 'od', v: function (x) { return x.ext ? x.sc : null; }, h: function (x) { return x.ext ? num(x.sc) : dash; } },
         { k: 'revenue', t: 'Выручка', c: 'rv', v: function (x) { return x.revenue; }, h: function (x) { return num(x.revenue); } },
@@ -133,7 +133,7 @@
     function detHtml(x, sections) {
         return '<div class="ab-det">' + sections.map(function (s) { return '<dl><dt>' + esc(s.title) + '</dt>' + s.rows.map(function (r) { return '<dd><span>' + r.name + '</span><b>' + r.f(x) + '</b></dd>'; }).join('') + '</dl>'; }).join('') + '</div>';
     }
-    function headHtml(st) { return '<div class="ab-r ab-h">' + COLS.map(function (c) { return '<button type="button" class="' + c.c + '" data-sort="' + c.k + '"' + (st.sort === c.k ? ' aria-sort="' + (st.dir === 1 ? 'ascending' : 'descending') + '"' : '') + '>' + c.t + (st.sort === c.k ? (st.dir === 1 ? ' ↑' : ' ↓') : '') + '</button>'; }).join('') + '</div>'; }
+    function headHtml(st) { return '<div class="ab-r ab-h">' + COLS.map(function (c) { return '<button type="button" class="' + c.c + '" data-sort="' + c.k + '"' + (c.tip ? ' title="' + c.tip + '"' : '') + (st.sort === c.k ? ' aria-sort="' + (st.dir === 1 ? 'ascending' : 'descending') + '"' : '') + '>' + c.t + (st.sort === c.k ? (st.dir === 1 ? ' ↑' : ' ↓') : '') + '</button>'; }).join('') + '</div>'; }
     function skRows() { var o = ''; for (var i = 0; i < 9; i++) o += '<div class="ab-r">' + COLS.map(function (c, j) { return '<div class="' + c.c + '">' + (j ? sk('56%', 11) : '<i class="ab-noph"></i>' + sk('120px', 11)) + '</div>'; }).join('') + '</div>'; return o; }
 
     /* ───────── НАЖАТИЯ И РИСОВАНИЕ ───────── */

@@ -19,7 +19,7 @@ const tables = {
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
         const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, {
-            userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 150, tables, rpcs: { is_super_admin: true },
+            userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 150, tables, rpcs: { is_super_admin: true, rnp_orders_daily: tables.rnp_daily_data.map((r) => ({ nm_id: r.nm_id, order_date: r.date, orders_count: r.orders_count, orders_sum: r.orders_sum })) }, // быстрая выборка заказов отвечает сразу, тяжёлая (финансы) долго
             functions: { 'wb-proxy': async () => ({}) },
         });
         const { page } = env;
@@ -27,7 +27,7 @@ const tables = {
         await page.route(/rnp_daily_data/, async (r) => { await new Promise((x) => setTimeout(x, SLOW)); r.fallback(); });
         const t0 = Date.now();
         await page.evaluate(() => showTab('rnp'));
-        await page.waitForFunction(() => [...document.querySelectorAll('tr')].some((r) => /ЗАКАЗЫ/.test(r.textContent) && /\d/.test(r.textContent.replace('ЗАКАЗЫ', ''))), null, { timeout: 20000 });
+        await page.waitForFunction(() => [...document.querySelectorAll('tr')].some((r) => /ЗАКАЗЫ/.test(r.textContent) && /[1-9]/.test(r.textContent.replace('ЗАКАЗЫ', ''))), null, { timeout: 20000 });
         const ms = Date.now() - t0;
         assert.ok(ms < SLOW, 'таблица с цифрами появилась за ' + ms + ' мс, хотя тяжёлая выборка идёт ' + SLOW + ' мс — отрисовка не должна её ждать');
         console.log('ok   РНП: таблица появляется, не дожидаясь тяжёлой выборки (' + ms + ' мс при задержке ' + SLOW + ' мс)');
