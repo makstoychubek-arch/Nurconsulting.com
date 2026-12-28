@@ -903,13 +903,17 @@ const RNP = (() => {
         return Array.isArray(data) ? data : [];
     }
 
+    /** Что сказать при сбое: наш текст по-русски показываем, ответ сервера (английский, коды) нет. */
+    function _failText(detail) { const t = String(detail || ''); return !t || _isTempErr(t) || !/[а-яё]/i.test(t) ? '' : t; }
+
     function _setRnpSheetState(kind, detail) {
         const body = document.getElementById('rnp-sheet-body');
         if (!body) return;
         if ((kind === 'loading' || kind === 'empty' || kind === 'error') && _rnpMainRendered()) return;
         if (kind === 'loading') return;
         if (kind === 'error') {
-            const msg = !detail || _isTempErr(detail) ? 'Не получилось загрузить РНП: сервер сейчас занят.' : detail;
+            const msg = _failText(detail);
+            if (!msg && window.NrUi) { body.innerHTML = NrUi.failHtml('rnp-main', () => openMain()); return; }
             body.innerHTML = `<div class="p-10 text-center" style="color:var(--text-muted)">
               <p class="mb-4">${String(msg).replace(/</g, '&lt;')}</p>
               <button type="button" class="rnp-action-btn" onclick="RNP.openMain()">Повторить</button>
@@ -929,7 +933,7 @@ const RNP = (() => {
         if (!el) return;
         if (kind === 'error' && _rnpMainRendered()) return;
         if (kind === 'error') {
-            const msg = !detail || _isTempErr(detail) ? 'Не получилось открыть РНП: сервер сейчас занят.' : detail;
+            const msg = _failText(detail) || 'Не удалось загрузить';
             el.innerHTML = `<div class="glass rounded-2xl p-14 text-center" style="color:var(--text-muted)">
               <p class="mb-4">${String(msg).replace(/</g, '&lt;')}</p>
               <button type="button" class="rnp-action-btn" onclick="RNP.openMain()">Повторить</button>

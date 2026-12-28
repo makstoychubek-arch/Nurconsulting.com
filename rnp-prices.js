@@ -238,7 +238,7 @@
         var cab = cabId(); if (!cab || !sb()) return;
         var my = ++OZ.token;
         if (OZ.cab !== cab) { OZ.cab = cab; OZ.rows = []; OZ.stock = {}; OZ.sel = {}; try { var c = JSON.parse(root.localStorage.getItem(ozKey()) || 'null'); if (c) { OZ.rows = c.rows || []; OZ.stock = c.stock || {}; } } catch (_) {} }
-        OZ.load = true; paint();
+        OZ.load = true; OZ.err = false; paint();
         Promise.all([
             pageAll(function () { return sb().from('ozon_products').select('offer_id,name,price,old_price,min_price,image_url,archived').eq('cabinet_id', cab).eq('archived', false); }, ['product_id']),
             pageAll(function () { return sb().from('ozon_stocks').select('offer_id,present').eq('cabinet_id', cab); }, ['product_id', 'scheme'])
@@ -247,7 +247,7 @@
             var st = {}; a[1].forEach(function (x) { st[x.offer_id] = (st[x.offer_id] || 0) + (Number(x.present) || 0); });
             OZ.rows = a[0]; OZ.stock = st; OZ.load = false; paint();
             try { root.localStorage.setItem(ozKey(), JSON.stringify({ rows: OZ.rows, stock: OZ.stock })); } catch (_) {}
-        }, function () { if (my === OZ.token) { OZ.load = false; paint(); } });
+        }, function () { if (my === OZ.token) { OZ.load = false; OZ.err = true; paint(); } });
     }
     function ozGroups() {
         var bases = {};
@@ -265,7 +265,7 @@
     }
     function ozHtml() {
         var gs = ozGroups(); OZ.map = {};
-        if (!gs.length) return '<div class="rp-stage">' + (OZ.load ? skeleton() : '<div class="rp-empty"><b>У этого кабинета нет товаров Ozon</b><p>Подключите ключ Ozon в Настройки → API, товары подтянутся сами.</p></div>') + '</div>';
+        if (!gs.length) return '<div class="rp-stage">' + (OZ.load ? skeleton() : OZ.err ? root.NrUi.failHtml('goods-oz', loadOz) : '<div class="rp-empty"><b>У этого кабинета нет товаров Ozon</b><p>Подключите ключ Ozon в Настройки → API, товары подтянутся сами.</p></div>') + '</div>';
         var html = gs.map(function (g, i) {
             var key = 'o' + i; OZ.map[key] = g;
             var ocat = (g.bases[0] && g.bases[0].offers[0] && g.bases[0].offers[0].name) || g.line;

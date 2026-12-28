@@ -87,7 +87,7 @@
             var a = m.cls.A.n, b = a + m.cls.B.n;
             body = '<div class="ab-plot" tabindex="0" role="img" aria-label="Накопленная доля ' + WORDS[m.by] + ': ' + goods(a) + ' класса A дают 80%"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
                 '<path class="g" d="M0 0H100M0 50H100M0 100H100"/><path class="z" d="M' + X(a) + ' 0V100M' + X(b) + ' 0V100"/><path class="f" d="' + d + 'L100 100Z"/><path class="r" d="M0 20H100"/><path class="l" d="' + d + '"/></svg>' +
-                '<u class="ab-x" hidden></u><u class="ab-dot" hidden></u><em style="left:' + X(a) + '%">80%</em></div>' +
+                '<u class="ab-x" hidden></u><u class="ab-dot" hidden></u><em' + (X(a) > 84 ? ' class="lf"' : '') + ' style="left:' + X(a) + '%">80%</em></div>' +
                 '<div class="ab-ax">' + [['A', a], ['B', b - a], ['C', n - b]].map(function (z) { return '<span style="flex-grow:' + z[1] + '">' + (z[1] / n > 0.07 ? z[0] : '') + '</span>'; }).join('') + '</div>';
         } else body = '<div class="ab-plot">' + (m ? '' : sk('100%', 150)) + '</div><div class="ab-ax"><span></span></div>';
         return card('ab-cur', 'Накопленная ' + WORD[m ? m.by : 'profit'], n ? goods(n) + ' от самого прибыльного' : 'от самого прибыльного артикула', body);

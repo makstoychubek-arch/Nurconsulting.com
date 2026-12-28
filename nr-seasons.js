@@ -83,7 +83,10 @@
     function skelCards() { var h = ''; for (var i = 0; i < 6; i++) h += '<div class="ss-card ss-sk"><div class="ss-ph nr-skel"></div><div class="ss-cb"><div class="ss-cn nr-skel">&nbsp;</div><div class="ss-st nr-skel">&nbsp;</div><div class="ss-cols nr-skel"></div></div></div>'; return h; }
     function paint() {
         var p = pane(); if (!p) return;
-        var gs = S.groups, side = SEASONS.map(function (s) {
+        var gs = S.groups, has = function (s) { return gs.some(function (x) { return x.s === s; }); };
+        // Сезон человек в этом кабинете ещё не выбирал, а в запомненном моделей нет: открываем первый, где они есть
+        if (gs && gs.length && S.tap !== S.cab && !has(S.cur)) S.cur = SEASONS.filter(has)[0] || S.cur;
+        var side = SEASONS.map(function (s) {
             var n = gs ? gs.filter(function (x) { return x.s === s; }).length : '';
             return '<button type="button" class="ss-sb' + (s === S.cur ? ' on' : '') + '" data-s="' + s + '">' + s + ' <b>' + (gs ? n : '') + '</b></button>';
         }).join('');
@@ -117,7 +120,7 @@
         var b;
         if ((b = e.target.closest('[data-vw]'))) { try { root.NrRnpPrices.setView(b.getAttribute('data-vw')); } catch (er) { /* страница цен не загружена */ } return; }
         if ((b = e.target.closest('.ss-mv'))) { menu(b, b.getAttribute('data-mv')); return; }
-        if ((b = e.target.closest('.ss-sb'))) { S.cur = b.getAttribute('data-s'); lsSet('nr_season_cur', S.cur); paint(); return; }
+        if ((b = e.target.closest('.ss-sb'))) { S.cur = b.getAttribute('data-s'); S.tap = S.cab; lsSet('nr_season_cur', S.cur); paint(); return; }
         if ((b = e.target.closest('.ss-card[data-f]'))) {
             var f = b.getAttribute('data-f'), g = (S.groups || []).filter(function (x) { return x.t === f; })[0]; if (!g || !g.arts.length) return;
             S.back = true; var nm = g.arts[0].nm;
