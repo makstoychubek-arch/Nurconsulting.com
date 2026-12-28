@@ -11182,6 +11182,10 @@ const RNP = (() => {
         const pfHost = document.getElementById('rnp-pfp-host'), pfCab = _cab;
         const pfFail = !!window.NrUi && !_planFactHasCache(from, to) && (_partialFetch.has('rnp_daily_data') || _articlesErr === _cab);
         _paintPlanFact(false);
+        // Список прочитан, а активных товаров нет: говорим об этом, а не держим плашки вечно
+        if (!pfFail && pfHost && _articlesCab === _cab && _articlesErr !== _cab && !_planFactArticles().length) {
+            pfHost.innerHTML = '<div class="p-10 text-center"><h3 class="text-lg font-bold mb-2">Нет активных артикулов</h3><p class="text-sm mb-5" style="color:var(--text-muted)">Включите товары в «РНП – Общий», и план появится здесь.</p><button type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold" style="background:var(--accent);color:var(--on-accent,#fff)" onclick="NrNav.go(\'rnp\',\'rnp\')">Открыть РНП</button></div>';
+        }
         if (pfFail) NrUi.failOver(pfHost, 'planfact', async () => {
             if (_cab !== pfCab || !document.querySelector('#tab-rnp-planfact.active')) return;
             if (_articlesErr === _cab) await _loadArticles(_cab);

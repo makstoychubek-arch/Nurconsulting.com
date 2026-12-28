@@ -133,7 +133,7 @@
             if (!S.cols.length) { /* sync ещё не создал колонки */ }
         } catch (e) {
             if (root.console) console.warn('[nr-tasks]', e && e.message);
-            if (!S.cols && S.host) S.host.innerHTML = '<div class="fz-hd"><div class="fz-t">Задачи</div></div><div class="fz-empty">Не получилось загрузить. <button type="button" class="fz-retry">Повторить</button></div>';
+            if (!S.cols && S.host) S.host.innerHTML = '<div class="fz-empty">Не удалось загрузить. <button type="button" class="fz-retry">Повторить</button></div>';
         }
         if (initial && S.meCab !== cab && cab === S.cab) { S.meCab = cab; loadMembers(); loadMe(); }
     }
