@@ -341,10 +341,9 @@
             if (it) { label = (tab === 'rnp' && it.id === 'rnp') ? '' : (it.id === 'prices' ? 'Товары' : it.crumb || it.label); secTitle = it.crumb || s.title; go1 = it.go || (s.items.filter(function (x) { return x.dflt; })[0] || it).id; }
         } else if (FIXED_T[tab] && !/^rnp/.test(tab)) { secTitle = FIXED_T[tab][0]; label = FIXED_T[tab][1]; go1 = tab === 'tariffs' ? '*settings' : ''; }
         if (!label) {
-            el.innerHTML = ''; el.classList.remove('on'); if (!root.performance || root.performance.now() > 4000) doc.documentElement.classList.remove('nr-f-crumb'); return; // при загрузке не снимаем: подраздел (Товары, Юнит-экономика) включается чуть позже первого прохода
+            el.innerHTML = ''; el.classList.remove('on'); return;
         }
         el.classList.add('on');
-        doc.documentElement.classList.add('nr-f-crumb');
         el.innerHTML = '<button type="button" class="nr-crumb" data-nrc="' + (go1 ? (go1.charAt(0) === '*' ? go1 : tab + ':' + go1) : '') + '">' + esc(secTitle) + '</button><span class="nr-crumb-sep">›</span><span class="nr-crumb-cur">' + esc(label) + '</span>';
     }
     // Название страницы = «Раздел – Подраздел» (владелец, 22 декабря 2026): часть после тире меняется вместе с выбранным значком на всех вкладках.

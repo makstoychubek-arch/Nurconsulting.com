@@ -582,7 +582,6 @@ html body .nr-crumbs.on { display: flex; }
 /* ПК: содержимое страниц стоит выше. Заголовок занимает до 64px (с хлебными крошками до 84px), раньше под ним оставалось 41px и 21px пустоты. */
 @media (min-width: 769px) {
   html body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; }
-  html.nr-f-crumb.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 82px !important; }
 }
 html body .nr-crumb { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--text-muted); cursor: pointer; transition: color .2s; }
 html body .nr-crumb:hover { color: var(--text-primary); text-decoration: underline; }
@@ -2314,27 +2313,21 @@ html.nr-f-give #nr-foot { display: none; }
 .as-text-pv { margin-top: 6px; padding: 8px 12px; border-radius: 16px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; max-width: 92%; }
 .as-hint { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; }
 
-/* Цепочка над заголовком: место зарезервировано с первого кадра (html.nr-f-crumb), заголовок не прыгает при загрузке; когда цепочка нарисована, резерв снимается */
-html.nr-f-crumb body header.glass.app-header .header-page-title::before { content: ''; display: block; height: 20px; }
-html.nr-f-crumb body header.glass.app-header .header-page-title:has(.nr-crumbs.on)::before { display: none; }
 /* Дашборд: ряд «Заказы / Выкупы / Логистика / Реклама» держит высоту готовой карточки (с таблеткой динамики) уже в каркасе, ниже ничего не сдвигается */
 html body #tab-dashboard .pnl-mini-grid > .pnl-mini { min-height: 121px !important; box-sizing: border-box; }
 /* Юнит-экономика: плотная сетка как в РНП, «Σ Общее», карточки справа (макет 18 ноября 2026) */
 
 /* РНП: панель действий держит высоту готовой (кнопки приходят позже), таблица ниже не сдвигается */
 html body .rnp-workspace > #rnp-action-bar-wrap { min-height: 32px; box-sizing: border-box; }
-/* Отступ сверху у страниц с цепочкой тот же с первого кадра (иначе всё содержимое съезжает на 20px, когда цепочка нарисована) */
-@media (min-width: 769px) { html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 82px !important; } }
 /* РНП: полоса вкладок артикулов держит высоту готовой (группы приходят позже) */
 html body #rnp-sheet-tabs { min-height: 54px; box-sizing: border-box; }
 /* Дашборд: полоса «Баланс» занимает своё место с первого кадра (скрытая карточка «Динамика заказов» не растягивает ряд до 140px, потом схлопываясь) */
 html body #tab-dashboard .pnl-grid.ff-row > #ff-chart { display: none !important; }
 html body #tab-dashboard .pnl-grid.ff-row { min-height: 84px; }
 /* Шапка закреплена: содержимое при прокрутке уходит под неё и не просвечивает сквозь название и кнопки.
-   Верхняя полоса высотой с отступ страницы (62px, с цепочкой 82px) закрыта маской, шапка остаётся на своём месте поверх. */
+   Верхняя полоса высотой с отступ страницы (62px) закрыта маской, шапка остаётся на своём месте поверх. */
 @media (min-width: 769px) {
   html body .main-rail .main-content:not(#nr-x) { --nr-pt: 62px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent calc(var(--nr-pt) - 6px), #000 var(--nr-pt)); mask-image: linear-gradient(to bottom, transparent 0, transparent calc(var(--nr-pt) - 6px), #000 var(--nr-pt)); }
-  html.nr-f-crumb.nr-f-crumb body .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { --nr-pt: 82px; }
 }
 
 /* ─── РНП: подсветка «хорошо / плохо» (Настройки РНП → Подсветка таблицы) ──────────────────────────────
@@ -4442,8 +4435,8 @@ html body #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody :is(tr > td.rnp-
 /* ПК: все страницы кроме дашборда стоят как РНП (владелец, 21 декабря 2026, «точно так же, высота и отступы по бокам»):
    название в одну строку без цепочки «Раздел › Подраздел» (шапка 66px), панель вкладок сразу под ней, по бокам 24px. */
 @media (min-width: 769px) {
-  html body .nr-crumbs.on, html.nr-f-crumb body .nr-crumbs { display: none !important; }
-  html body .main-rail .main-content:not(#nr-x), html.nr-f-crumb.nr-f-crumb body .main-rail .main-content:not(#nr-x), html.nr-f-crumb body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; --nr-pt: 62px; }
+  html body .nr-crumbs { display: none !important; }
+  html body .main-rail .main-content:not(#nr-x) { padding-top: 62px !important; --nr-pt: 62px; }
   html body .main-rail .main-content:not(#nr-x) > .tab-content:not(#tab-dashboard):not([id^="tab-rnp"]) { padding-left: 7px !important; padding-right: 7px !important; }
 }
 
@@ -4503,7 +4496,7 @@ html body .po-chip img { width: 22px; height: 30px; object-fit: cover; border-ra
 html body .po-chip span { margin-left: 5px; }
 html body .po-chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 @media (min-width: 769px) { html body .rps-row > .po-chips { margin-top: 10px; } }
-html body .po-dl { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+html body .po-dl { white-space: nowrap;  color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 html body .po-card { border: 1px solid var(--border); border-radius: 26px; padding: 18px 20px 14px; overflow: hidden; }
 html body .po-hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 12px; border-bottom: 1.5px solid var(--text-primary); }
 html body .po-ey { font-size: 10px; font-weight: 800; letter-spacing: .14em; opacity: .55; }
@@ -4626,10 +4619,6 @@ html body #adv-pulse .adm-mo .adm-det { background: transparent; border: 0; padd
 }
 html body #adv-pulse .adm-row.exp .adm-ar { transform: none; }
 
-/* ПК: цепочка «Раздел › Подраздел» скрыта, значит и место под неё не резервируем: заголовок «Логистика / Задачи» стоял на 44px и прыгал на 24px (22 декабря 2026, ночной обход). */
-@media (min-width: 769px) {
-  html.nr-f-crumb body header.glass.app-header .header-page-title::before { display: none !important; }
-}
 
 /* Аналитика: строка таблицы шириной со все колонки, иначе название слева и «Итог» справа отрывались при прокрутке; таблица до низа страницы */
 html body .an2-t.an2-tr { width: max-content; min-width: 100%; }

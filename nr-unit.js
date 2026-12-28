@@ -127,7 +127,7 @@
     /** Пустые колонки (налог выключен, расходов на штуку нет) не показываем */
     function cols() { return S.cols || ITEMS; }
     function line(u) { return '<span class="un-c" data-l="Цена"><b>' + f(u.price) + '</b></span>' + bar(u) + cols().map(function (i) { return '<span class="un-e">' + (num(u[i[0]]) ? f(u[i[0]]) : '') + '</span>'; }).join('') + tail(u); }
-    function head() { return '<div class="un-r un-h"><span>На 1 выкупленную, сом</span><span>Цена</span><span>Из чего цена</span>' + cols().map(function (i) { return '<span title="' + esc(i[0] === 'log' ? (S.mode === 'fact' ? 'Из финотчёта WB' : 'По литражу карточки и проценту выкупа') : i[2]) + '">' + i[1] + '</span>'; }).join('') + '<span>Остаётся</span><span>Маржа</span></div>'; }
+    function head() { return '<div class="un-r un-h"><span>На 1 выкупленную, сом</span><span>Цена</span><span>Из чего цена</span>' + cols().map(function (i) { return '<span title="' + esc(i[0] === 'log' ? (S.mode === 'fact' ? 'Из финотчёта WB' : 'По литражу карточки и проценту выкупа') : i[2]) + '">' + i[1] + '</span>'; }).join('') + '<span>Остаётся</span><span title="Остаётся ÷ цена. В РНП и ABC маржа считается от «К перечислению», поэтому там процент выше">% от цены</span></div>'; }
     function det(x, u) {
         var how = u.logD == null ? (x.oz ? 'Логистика по начислениям Ozon.' : 'Габаритов нет в карточке WB, логистика из отчёта.') :
             f1(u.litres) + ' л: одна доставка ' + f(u.one) + ' сом. На 1 выкупленную приходится ' + f1(u.out) + ' доставки' + (u.ret > 0.05 ? ' и ' + f1(u.ret) + ' возврата' : '') + ', выкупают ' + f(100 / u.out) + '%.' + (u.logF != null ? ' По отчёту WB вышло ' + f(u.logF) + ' сом.' : '');

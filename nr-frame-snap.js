@@ -51,7 +51,7 @@
       if (cs.display === 'none') return;
       if (cs.display !== 'contents') {
         if (r.width < 1 && r.height < 1 && cs.overflow !== 'visible') return;
-        if (r.width > 0 && r.height > 0 && (r.top >= clip[3] || r.left >= clip[2] || r.bottom <= clip[1] || r.right <= clip[0])) return;
+        if (r.width > 0 && r.height > 0 && (r.top >= clip[3] || r.left >= clip[2] || r.bottom <= clip[1] || (r.right <= clip[0] && !(cs.overflowX === 'visible' && el.scrollWidth > el.clientWidth + 2)))) return; // обёртка прокрученной вбок таблицы сама за краем, а её ячейки видны
         if (cs.opacity === '0') return;
       }
       var hid = cs.visibility === 'hidden', tag = el.tagName.toLowerCase();

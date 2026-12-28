@@ -81,7 +81,7 @@
     function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
     function tableHtml(o) {
         var g = groupOf(o), day = DAYS.filter(function (d) { return d.id === g.d; })[0];
-        var head = '<div class="po-hd"><div><div class="po-ey">' + 'ЗАКАЗ ' + day.full + (g.n ? ' · ' + g.n : '') + ' · <a class="po-dl" href="/img/po/' + g.pdf + '" download>СКАЧАТЬ PDF</a></div><h3>' + esc(o.t) + '</h3>' + (o.sub ? '<div class="po-sub">' + esc(o.sub) + '</div>' : '') + '</div><div class="po-big">' + nf(o.total) + '<small>ШТУК</small></div></div>';
+        var head = '<div class="po-hd"><div><div class="po-ey">' + 'ЗАКАЗ ' + day.full + (g.n ? ' · ' + g.n : '') + ' <a class="po-dl" href="/img/po/' + g.pdf + '" download>СКАЧАТЬ PDF</a></div><h3>' + esc(o.t) + '</h3>' + (o.sub ? '<div class="po-sub">' + esc(o.sub) + '</div>' : '') + '</div><div class="po-big">' + nf(o.total) + '<small>ШТУК</small></div></div>';
         var th = '<tr><th class="po-c1">ФОТО</th><th class="po-cn"></th>' + o.sizes.map(function (s) { return '<th>' + esc(s) + '</th>'; }).join('') + '<th class="po-tot">ОБЩЕЕ</th></tr>';
         var body = o.rows.map(function (r, i) {
             return '<tr><td class="po-c1"><img alt="" src="/img/po/' + o.ph + '-' + i + '.jpg"></td><td class="po-cn">' + esc(r[0]) + (r[3] ? '<span>' + esc(r[3]) + '</span>' : '') + '</td>' +
