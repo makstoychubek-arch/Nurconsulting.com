@@ -227,7 +227,7 @@ test('настройки по группам: Аккаунт, Подключен
     assert.deepStrictEqual(await tabs(), ['Профиль', 'Безопасность', 'Сессии'], 'в «Аккаунте» профиль, безопасность и (админу) сессии');
     await page.click('#settings-groups [data-sg="conn"]');
     assert.deepStrictEqual(await groups(), ['Аккаунт', 'Подключения*', 'Оплата', 'Вид сайта']);
-    assert.deepStrictEqual(await tabs(), ['Интеграции', 'API Wildberries', 'Боты и ключи'], 'в «Подключениях» интеграции, API и (админу) боты и ключи');
+    assert.deepStrictEqual(await tabs(), ['Интеграции', 'Wildberries', 'Ozon', 'Боты и ключи'], 'в «Подключениях» интеграции, WB и Ozon отдельно и (админу) боты и ключи');
     assert.ok(await page.evaluate(() => !document.getElementById('settings-integrations').classList.contains('hidden')), 'открылся первый раздел группы');
     await page.click('#settings-groups [data-sg="pay"]');
     assert.deepStrictEqual(await tabs(), [], 'в «Оплате» один раздел, вторая ступень скрыта');

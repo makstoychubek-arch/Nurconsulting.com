@@ -421,9 +421,9 @@
 #tab-settings #settings-devsessions .security-sessions-card h3{font-size:15px;font-weight:600}
 #tab-settings #settings-devsessions .security-sessions-card>.px-6{padding:0!important}
 #tab-settings #dev-sessions-list{background:var(--surface-solid,var(--surface));border:1px solid var(--border);border-radius:14px;overflow:hidden}
-#tab-settings #settings-api>.widget-card{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
-#tab-settings #settings-api h3{font-size:15px;font-weight:600;margin-bottom:12px}
-#tab-settings #settings-api .flex.items-center.justify-between h3{margin-bottom:0}
+#tab-settings :is(#settings-api,#settings-ozon)>.widget-card{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
+#tab-settings :is(#settings-api,#settings-ozon) h3{font-size:15px;font-weight:600;margin-bottom:12px}
+#tab-settings :is(#settings-api,#settings-ozon) .flex.items-center.justify-between h3{margin-bottom:0}
 #tab-settings #cabinets-api-list>*{background:var(--surface-solid,var(--surface));border:1px solid var(--border)!important;border-radius:14px;padding:14px 16px}
 #tab-settings #settings-api button[onclick^="showAddCabinetForm"]{background:var(--text-primary);color:var(--bg,#fff);border:1px solid var(--text-primary);border-radius:9px}
 #tab-settings #add-cabinet-form{background:var(--surface-solid,var(--surface))!important;border:1px solid var(--border)!important;border-radius:14px}

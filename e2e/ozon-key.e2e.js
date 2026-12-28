@@ -20,7 +20,7 @@ async function open(browser, base, ozon) {
         },
     });
     await env.page.evaluate(() => showTab('settings'));
-    await env.page.evaluate(() => showSettingsSection('api'));
+    await env.page.evaluate(() => showSettingsSection('ozon'));
     await env.page.locator('#ozon-token-list .ui-list-row').first().waitFor({ state: 'attached' });
     return { ...env, sent };
 }
@@ -35,7 +35,7 @@ const fill = async (page) => {
 
 test('в настройках API есть карточка «Ключи Ozon» с кабинетом, поля скрыты до нажатия', async ({ page }) => {
     const r = await page.evaluate(() => ({
-        card: /Ключи Ozon/.test(document.getElementById('settings-api').textContent),
+        card: /Ключи Ozon/.test(document.getElementById('settings-ozon').textContent),
         row: document.querySelectorAll('#ozon-token-list .ui-list-row').length,
         sub: document.querySelector('#ozon-token-list .ui-list-row-sub').textContent,
         hidden: document.querySelector('#ozon-token-list [id^="edit-ozon-"]').classList.contains('hidden'),
