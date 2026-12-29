@@ -212,6 +212,7 @@
         return persist(function () { return S.sb.from('task_columns').update({ title: col.title }).eq('id', id); }, function () { col.title = old; });
     }
     function delCol(id) {
+        if ((colById(id) || {}).is_done) { toast('warning', 'Эту колонку удалить нельзя: в ней готовые задачи'); return; }
         if (!S.owner) { toast('warning', 'Колонки удаляет владелец кабинета'); return; }
         var col = colById(id); if (!col || S.cols.length < 2) { toast('warning', 'Нельзя удалить последнюю колонку'); return; }
         var cards = cardsOf(S.cards, id), idx = S.cols.indexOf(col), target = S.cols[idx > 0 ? idx - 1 : 1];
@@ -429,7 +430,7 @@
     }
     function colMenu(btn) {
         var id = btn.getAttribute('data-cmenu'); var old = doc.querySelector('.tkb-pop'); if (old) old.remove();
-        var pop = doc.createElement('div'); pop.className = 'tkb-pop'; pop.innerHTML = '<button type="button" data-pr>Переименовать</button><button type="button" data-pd>Удалить колонку</button>';
+        var pop = doc.createElement('div'); pop.className = 'tkb-pop'; pop.innerHTML = '<button type="button" data-pr>Переименовать</button>' + ((colById(id) || {}).is_done ? '' : '<button type="button" data-pd>Удалить колонку</button>');
         var r = btn.getBoundingClientRect(); pop.style.left = Math.min(r.left, root.innerWidth - 190) + 'px'; pop.style.top = (r.bottom + 4) + 'px'; doc.body.appendChild(pop);
         var off = function () { pop.remove(); doc.removeEventListener('mousedown', away, true); };
         var away = function (e) { if (!pop.contains(e.target)) off(); };
