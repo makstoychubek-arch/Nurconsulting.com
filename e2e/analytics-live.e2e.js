@@ -19,7 +19,7 @@ const tables = {
     let failed = 0;
     const t = async (name, fn) => { try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message); } };
     try {
-        const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', tables, rpcs: { is_super_admin: true, analytics_abc: ABC, analytics_prices: PRICES, analytics_season: SEASON }, functions: { 'wb-proxy': async () => ({}) } });
+        const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { userId: ADMIN_ID, email: 'makstoychubek@gmail.com', tables, rpcs: { is_super_admin: true, analytics_abc: ABC, analytics_prices: PRICES, analytics_season: SEASON, analytics_season_months: [{ ym: new Date().getFullYear() + '-01', sales: 40 }, { ym: (new Date().getFullYear() - 1) + '-01', sales: 20 }] }, functions: { 'wb-proxy': async () => ({}) } });
         const { page } = env;
         const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         await page.setViewportSize({ width: 1500, height: 900 });

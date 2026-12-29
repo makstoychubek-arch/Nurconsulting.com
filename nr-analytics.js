@@ -59,7 +59,7 @@
         if (s.id === 'price') return frameT(s);
         if (s.id === 'abc') return (root.NrAbc ? '<div class="ab"' + (VIEW === 'map' ? '' : ' hidden') + '>' + root.NrAbc.skeleton() + '</div>' : '') + frameAbc(s).replace('<div class="an2-sheet">', '<div class="an2-sheet"' + (VIEW === 'map' && root.NrAbc ? ' hidden' : '') + '>');
         var n = s.cols.length;
-        var o = '<p class="an2-hint">' + s.hint + '</p>';
+        var o = (s.id === 'season' ? '<div class="sz">' + seasonCharts(null, null) + '</div>' : '') + '<p class="an2-hint">' + s.hint + '</p>';
         o += '<div class="an2-kpis">' + s.kpi.map(function (k, i) {
             return '<div class="an2-k' + (i === 0 ? ' an2-k-dark' : '') + '"><span class="an2-kl">' + k + '</span><span class="an2-kv">' + pill('64%', 26) + '</span></div>';
         }).join('') + '</div>';
@@ -199,6 +199,31 @@
         return { orders: ao, revenue: ar, ok: ok, best: ok ? DOW[hi] : null, worst: ok ? DOW[lo] : null, peak: ok ? peak : null, spread: ok && mx > 0 ? (mx - mn) / mx * 100 : null };
     }
 
+
+    /** Продано по месяцам: два последних года рядом. rows: [{ym:'2026-03', sales}] */
+    function monthsCalc(rows, year) {
+        var y = year || new Date().getFullYear(), a = [], b = [], i, by = {};
+        (rows || []).forEach(function (x) { by[x.ym] = Number(x.sales) || 0; });
+        for (i = 1; i <= 12; i++) { var m = '-' + ('0' + i).slice(-2); a.push(by[(y - 1) + m] || 0); b.push(by[y + m] || 0); }
+        return { y: y, prev: a, cur: b, max: Math.max.apply(null, a.concat(b)), ok: a.concat(b).some(function (v) { return v > 0; }) };
+    }
+    var MON = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    /** Два графика столбиками: месяцы (этот год и прошлый) и дни недели. Без данных те же места стоят плашками. */
+    function seasonCharts(c, m) {
+        var bar = function (v, mx, cls, t) { return '<i class="' + cls + '" style="height:' + (mx > 0 && v > 0 ? Math.max(1.5, v / mx * 100).toFixed(1) : 0) + '%"' + (t ? ' title="' + t + '"' : '') + '></i>'; };
+        var wait = function (n) { return '<div class="sz-b">' + new Array(n + 1).join('<span><em></em><u>' + pill('60%', 70) + '</u><small></small></span>') + '</div>'; };
+        var k = function (v) { return v >= 10000 ? Math.round(v / 1000) + 'к' : v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString('ru-RU') + 'к' : v ? fmtN(v) : ''; };
+        var mo = !m ? wait(12) : !m.ok ? '<p class="sz-no">Продаж по месяцам пока нет</p>' : '<div class="sz-b">' + MON.map(function (n, i) {
+            return '<span><em>' + k(m.cur[i] || m.prev[i]) + '</em><u>' + bar(m.prev[i], m.max, 'p', n + ' ' + (m.y - 1) + ': ' + fmtN(m.prev[i]) + ' шт') + bar(m.cur[i], m.max, 'c', n + ' ' + m.y + ': ' + fmtN(m.cur[i]) + ' шт') + '</u><small>' + n + '</small></span>';
+        }).join('') + '</div>';
+        var mx = c ? Math.max.apply(null, c.orders) : 0;
+        var we = !c ? wait(7) : !c.ok ? '<p class="sz-no">Заказов за 12 недель нет</p>' : '<div class="sz-b">' + c.orders.map(function (v, i) {
+            return '<span><em>' + fmtN(v) + '</em><u>' + bar(v, mx, DOW[i] === c.best ? 'c' : 'p', '') + '</u><small>' + DOW[i] + '</small></span>';
+        }).join('') + '</div>';
+        var y = m ? m.y : new Date().getFullYear();
+        return '<section><h4>Продано по месяцам, шт<span><i class="p"></i>' + (y - 1) + '<i class="c"></i>' + y + '</span></h4>' + mo + '</section>' +
+            '<section><h4>Заказов в день по дням недели<span>' + (c && c.ok ? 'лучший ' + c.best + ', слабый ' + c.worst : '') + '</span></h4>' + we + '</section>';
+    }
 
     /** Цены: эффект смены = (заказов в день после − до) / до; эластичность = медиана эффект / изменение цены по сменам ≥1% с 2+ днями после. */
     function pricesCalc(rows) {
@@ -380,8 +405,14 @@
                     { name: 'Эффект', f: function (x) { return '<span style="color:' + col(x.eff) + '">' + sg(x.eff) + '</span>'; } }] }
             ], 'Смен цены через сайт за 90 дней нет.');
         } },
-        season: { rpc: 'analytics_season', args: { p_days: 84 }, paint: function (pane, rows) {
-            var c = seasonCalc(rows);
+        season: { every: 600000, fetch: function (sb, c) {
+            return Promise.all([sb.rpc('analytics_season', { p_cabinet: c, p_days: 84 }), Promise.resolve(sb.rpc('analytics_season_months', { p_cabinet: c })).catch(function () { return {}; })]).then(function (r) {
+                if (r[0].error || !Array.isArray(r[0].data)) throw new Error('нет данных');
+                return [{ days: r[0].data, months: Array.isArray(r[1].data) ? r[1].data : [] }];
+            });
+        }, paint: function (pane, rows) {
+            if (!rows[0] || !rows[0].days) return; // память прежнего вида
+            var c = seasonCalc(rows[0].days), sz = pane.querySelector('.sz'); if (sz) sz.innerHTML = seasonCharts(c, monthsCalc(rows[0].months));
             setKpi(pane, [c.best || '—', c.worst || '—', c.peak ? c.peak + '-е число' : '—', pct(c.spread)]);
             if (!c.ok) return;
             var avg = c.orders.reduce(function (t, v) { return t + v; }, 0) / 7 || 1;
@@ -485,5 +516,5 @@
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
     doc.addEventListener('date-range-changed', period);
-    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, abcAgg: abcAgg, total: total, xyz: xyz, pricesCalc: pricesCalc, seasonCalc: seasonCalc };
+    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, abcAgg: abcAgg, total: total, xyz: xyz, pricesCalc: pricesCalc, seasonCalc: seasonCalc, monthsCalc: monthsCalc };
 })(window);

@@ -159,7 +159,7 @@
     function dm(s) { return s.slice(8) + '.' + s.slice(5, 7); }
     function dmy(s) { return dm(s) + '.' + s.slice(0, 4); }
     function V(i) { return function (c) { return c.v[i]; }; }
-    function share(f) { return function (c) { return f(c) / c.v[0]; }; }
+    function share(f) { return function (c) { return c.v[0] > 0 ? f(c) / c.v[0] : null; }; /* возвратов больше продаж: процент от минуса врал («маржа 177%» при убытке) */ }
     // [вид строки, раздел, название, формула, формат]: s раздел, k итог, n чистая прибыль, e расход (вводится)
     var ROWS = [
         ['s', 'inc', 'Продажи'], ['', 'inc', 'Продажи до СПП', V(0)], ['', 'inc', 'Продажи с СПП', V(1)], ['', 'inc', 'Продано, шт', function (c) { return c.v[9] || null; }], ['', 'inc', 'Средний чек', function (c) { return c.v[9] ? c.v[0] / c.v[9] : null; }, 'q'],
@@ -168,7 +168,7 @@
         ['s', 'op', 'Операционные расходы']].concat(Object.keys(CAT).map(function (k) { return ['e', 'op', CAT[k], k]; }), [
         ['k', '', 'Всего операционных', function (c) { return c.op; }], ['', '', 'Налог', function (c) { return c.k.tax; }, 'tax'],
         ['n', '', 'ЧИСТАЯ ПРИБЫЛЬ', function (c) { return c.k.net; }, 'pm'],
-        ['s', 'pct', 'Проценты от продаж до СПП'], ['', 'pct', 'Маржинальность', share(function (c) { return c.k.gr; }), '%c'], ['', 'pct', 'Рентабельность к себестоимости', function (c) { return c.k.gr / c.v[8]; }, '%c'],
+        ['s', 'pct', 'Проценты от продаж до СПП'], ['', 'pct', 'Маржинальность', share(function (c) { return c.k.gr; }), '%c'], ['', 'pct', 'Рентабельность к себестоимости', function (c) { return c.v[8] > 0 ? c.k.gr / c.v[8] : null; }, '%c'],
         ['', 'pct', 'Комиссия', share(function (c) { return c.v[0] - c.v[2]; }), '%'], ['', 'pct', 'Логистика', share(V(3)), '%'], ['', 'pct', 'Хранение', share(V(4)), '%'], ['', 'pct', 'Реклама (ДРР)', share(function (c) { return c.v[7] - (c.v[10] || 0); }), '%'],
         ['', 'pct', 'Все услуги WB', share(function (c) { return c.v[0] - c.k.out; }), '%'], ['', 'pct', 'Себестоимость', share(V(8)), '%'], ['', 'pct', 'Валовая прибыль на 1 шт', function (c) { return c.v[9] ? c.k.gr / c.v[9] : null; }, 'q']]);
     function visible() { var t = doc && doc.getElementById('tab-rnp-finrep'); return !!t && t.classList.contains('active'); }

@@ -219,7 +219,7 @@
         if (two && S.on.oz) line({ color: c.oz, lastValueVisible: isC }).setData(seq(M.ozon));
         if (!isC && S.on.avg) line({ color: c.ink, lineWidth: 2, lineType: 2 }).setData(days.map(function (t, j) { var e = a + j, f = Math.max(0, e - 6); return { time: t, value: sum(A, f, e, k) / (e - f + 1) }; }));
         var end = null, hasFc = S.per === 'm0' && isC && k !== 'exp' && D[b] < monthEnd(D[b]);
-        if (hasFc && S.on.fc) { var v0 = main[main.length - 1].value, f = forecast(A, D, k); end = v0 + f[f.length - 1][1]; line({ color: color(col), lineStyle: 1, lineWidth: 2, lastValueVisible: true }).setData([{ time: D[b], value: v0 }].concat(f.map(function (x) { return { time: x[0], value: v0 + x[1] }; }))); }
+        if (hasFc && S.on.fc) { var v0 = main[main.length - 1].value, f = forecast(A, D, k); end = v0 + f[f.length - 1][1]; line({ color: color(k === 'np' && end < 0 ? '--red' : col), lineStyle: 1, lineWidth: 2, lastValueVisible: true }).setData([{ time: D[b], value: v0 }].concat(f.map(function (x) { return { time: x[0], value: v0 + x[1] }; }))); }
         var mk = [];
         if (isC && m === 'all' && (k === 'np' || k === 'exp')) days.forEach(function (t, j) { var e = A[a + j].exp; if (e > 50000) mk.push({ time: t, position: 'aboveBar', shape: 'arrowDown', color: c.dn, text: 'Расходы ' + kf(e) }); });
         if (!isC && k === 'np' && main.length > 6) { var bst = main.reduce(function (x, y) { return y.value > x.value ? y : x; }); mk.push({ time: bst.time, position: 'aboveBar', shape: 'circle', color: c.up, text: 'Лучший день ' + kf(bst.value) }); }

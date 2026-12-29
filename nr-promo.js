@@ -67,8 +67,8 @@
                 '<td>' + (r.a && r.known ? nf(r.a.profit) + '<small>' + r.a.margin.toFixed(1).replace('.', ',') + '%</small>' : '—') + '</td>' +
                 '<td class="pm-m">' + (r.b && r.known ? '<b>' + nf(r.b.profit) + '</b><small>' + r.b.margin.toFixed(1).replace('.', ',') + '%</small>' : '—') + '</td>' +
                 '<td>' + (r.bad ? '<a class="pm-out" href="' + CAB_URL + '" target="_blank" rel="noopener">Выйти в кабинете WB</a>' : (r.known ? '' : '<i class="pm-miss">укажи себестоимость</i>')) + '</td></tr>';
-        }).join('') : '<tr><td colspan="7" class="pm-empty">' + (!all.length ? 'Сейчас ни один товар не участвует в обычных акциях' : S.f === 'bad' ? 'Все товары в обычных акциях выше минимальной маржи' : 'Нет товаров') + '</td></tr>';
-        h.innerHTML = hd + cards + '<div class="pm-tw"><table class="pm-tb"><thead><tr><th>Артикул</th><th>Акция</th><th>Цена сейчас</th><th>Цена в акции</th><th>Прибыль сейчас</th><th>Прибыль в акции</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+        }).join('') : '<tr><td colspan="7" class="pm-empty">' + (S.f === 'bad' ? 'Все товары в обычных акциях выше минимальной маржи' : 'Нет товаров') + '</td></tr>';
+        h.innerHTML = !all.length ? hd + cards + '<div class="pm-zero"><b>В обычных акциях товаров нет</b><p>' + (d.auto.length ? 'Автоакций сейчас ' + d.auto.length + '. Какие товары в них попали, видно только в кабинете WB.' : 'Когда WB добавит товар в акцию, здесь будет цена и прибыль до и после.') + '</p><a href="' + CAB_URL + '" target="_blank" rel="noopener">Открыть акции в WB</a></div>' : hd + cards + '<div class="pm-tw"><table class="pm-tb"><thead><tr><th>Артикул</th><th>Акция</th><th>Цена сейчас</th><th>Цена в акции</th><th>Прибыль сейчас</th><th>Прибыль в акции</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>' +
             '<div class="pm-note">Только обычные акции, идущие сейчас или в ближайшие 14 дней. Цена продавца после скидки, сом. Прибыль на 1 проданную штуку по данным РНП за 28 дней.</div>';
     }
     function help() {
