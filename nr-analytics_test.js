@@ -14,6 +14,7 @@ const se = A.seasonCalc(days);
 assert.strictEqual(se.best, 'Пт'); assert.strictEqual(se.worst, 'Пн');
 assert.strictEqual(Math.round(se.spread), 90);
 assert.strictEqual(A.seasonCalc([]).best, null);
+const mc = A.monthsCalc([{ ym: '2025-03', sales: 5 }, { ym: '2026-03', sales: 9 }, { ym: '2024-03', sales: 99 }], 2026); assert.deepStrictEqual([mc.prev[2], mc.cur[2], mc.max, mc.ok], [5, 9, 9, true]); assert.ok(!A.monthsCalc([]).ok);
 const pr = A.pricesCalc([
     { label: 'А', old_price: 1000, new_price: 900, before_per_day: 10, after_per_day: 13, after_days: 7, changed_at: '2026-12-01T10:00:00Z' },
     { label: 'Б', old_price: 1000, new_price: 1100, before_per_day: 10, after_per_day: 9, after_days: 7, changed_at: '2026-12-02T10:00:00Z' },
