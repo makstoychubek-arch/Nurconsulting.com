@@ -23,5 +23,6 @@ assert.strictEqual(g('28'), '2026-12-01/2026-12-28'); assert.strictEqual(g('pm')
 assert.strictEqual(T._presets(new Date(2027, 0, 1)).find((q) => q.id === 'm').from, '2026-12-01', '1 января «Этот месяц» это декабрь: январь ещё пуст');
 const rows = Array.from({ length: 60 }, (_, i) => ({ name: 'т' + i, n: 60 - i, s: i, p: i ? 30 : 0 })), a = T._top(rows, 'n'), b = T._top(rows, 's');
 assert.strictEqual(a.list.length, 50); assert.strictEqual(a.n, 1830); assert.strictEqual(a.list[0].d, null); assert.strictEqual(a.list[30].d, 0); assert.strictEqual(b.list[0].x.name, 'т59'); assert.ok(Math.abs(a.share - (1830 - 55) / 18.3) < 1e-9);
+assert.ok(!T._canCmp('2025-01-01', '2025-12-31', 'wb'), '2024 год неполный: сравнения нет'); assert.ok(T._canCmp('2026-01-01', '2026-12-28', 'wb')); assert.ok(!T._canCmp('2026-01-01', '2026-12-28', 'ozon')); assert.ok(T._canCmp('2026-12-01', '2026-12-28', 'ozon'));
 assert.strictEqual(T._top([], 'n').list.length, 0);
 console.log('nr-launch: ok');

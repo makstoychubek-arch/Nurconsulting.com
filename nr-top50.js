@@ -3,7 +3,7 @@
  * «К прошлому»: такой же по длине период сразу перед выбранным. */
 (function (root) {
     'use strict';
-    var doc = root.document, LIM = 50, FIRST = '2025-01-01';
+    var doc = root.document, LIM = 50, FIRST = '2025-01-01', SINCE = { wb: '2024-10-01', ozon: '2025-05-01' }; // SINCE: раньше продажи в базе неполные, с ними не сравниваем
 
     /* ───────── РАСЧЁТ ───────── */
     function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -14,6 +14,8 @@
         for (var k = ly; k >= 2025; k--) o.push(['y' + k, String(k), new Date(k, 0, 1), k === ly ? last : new Date(k, 11, 31)]);
         return o.map(function (x) { return { id: x[0], t: x[1], from: iso(x[2]), to: iso(x[3]) }; });
     }
+    /** Есть ли целиком такой же период перед выбранным */
+    function canCmp(from, to, mp) { var a = new Date(from + 'T00:00:00'), n = Math.round((new Date(to + 'T00:00:00') - a) / 864e5) + 1; return iso(new Date(a.getFullYear(), a.getMonth(), a.getDate() - n)) >= SINCE[mp]; }
     function top(rows, by) {
         var all = rows || [], sum = function (k) { return all.reduce(function (a, x) { return a + (Number(x[k]) || 0); }, 0); }, tn = sum('n'), ts = sum('s'), tot = by === 's' ? ts : tn;
         var L = all.slice().sort(function (a, b) { return (b[by] - a[by]) || (b.n - a.n) || String(a.name).localeCompare(String(b.name)); }).slice(0, LIM), mx = L.length ? L[0][by] : 0;
@@ -44,11 +46,12 @@
         var x = r.x, cur = S.mp === 'ozon' ? '₽' : 'с', back = x.n > 0 && x.r ? x.r / x.n * 100 : null;
         return '<div class="tp-r"><span class="tp-i">' + (i + 1) + '</span>' + img(x) + '<span class="tp-nm"><b title="' + esc(x.name || x.card_title) + '">' + esc(x.name || x.card_title || 'WB ' + x.nm_id) + '</b>' + (x.nm_id ? '<button type="button" data-cp="' + x.nm_id + '" title="Скопировать артикул">' + x.nm_id + '</button>' : '') + '</span>' +
             '<span class="tp-bar"><i style="width:' + r.w.toFixed(1) + '%"></i></span><b class="tp-n">' + nf(x.n) + '<small> шт</small></b><span class="tp-s">' + nf(x.s) + ' ' + cur + '</span><span class="tp-sh">' + pc(r.sh) + '</span>' +
-            '<span class="tp-rt">' + (back == null ? '–' : pc(back)) + '</span><span class="tp-d ' + (r.d == null ? '' : r.d >= 0 ? 'up' : 'dn') + '">' + (r.d == null ? 'новый' : (r.d >= 0 ? '+' : '−') + nf(Math.abs(r.d)) + '%') + '</span></div>';
+            '<span class="tp-rt">' + (back == null ? '–' : pc(back)) + '</span><span class="tp-d ' + (!S.cmp || r.d == null ? '' : r.d >= 0 ? 'up' : 'dn') + '">' + (!S.cmp ? '–' : r.d == null ? 'новый' : (r.d >= 0 ? '+' : '−') + nf(Math.abs(r.d)) + '%') + '</span></div>';
     }
     function skel() { var h = ''; for (var i = 0; i < 12; i++) h += '<div class="tp-r"><span class="tp-i">' + (i + 1) + '</span><i class="tp-no nr-skel"></i><span class="tp-nm"><b class="nr-skel">Название товара</b></span><span class="tp-bar"></span><b class="tp-n nr-skel">0000</b><span class="tp-s nr-skel">000 000</span><span class="tp-sh nr-skel">00</span><span class="tp-rt nr-skel">00</span><span class="tp-d nr-skel">00</span></div>'; return h; }
     function bodyHtml() {
         if (!S.rows) return S.err ? root.NrUi.failHtml('top50', function () { S.err = false; load(); }) : '<div class="tp-sum"><span class="nr-skel">Продано 00 000 шт на 00 000 000</span></div>' + headHtml() + skel();
+        S.cmp = canCmp(S.key.split('|')[2] || S.from, S.key.split('|')[3] || S.to, S.mp);
         var t = top(S.rows, S.by), cur = S.mp === 'ozon' ? '₽' : 'с';
         if (!t.list.length) return '<div class="tp-sum"></div><p class="tp-empty">За эти дни продаж нет</p>';
         return '<div class="tp-sum"><b>' + nf(t.n) + ' шт</b><span>на ' + nf(t.s) + ' ' + cur + '</span>' + (t.all > LIM ? '<span>топ-50 из ' + t.all + ', это ' + pc(t.share) + ' продаж</span>' : '<span>товаров: ' + t.all + '</span>') + '</div>' + headHtml() + t.list.map(row).join('');
@@ -106,6 +109,6 @@
         paint(); load();
     }
     if (doc) doc.addEventListener('cabinet-changed', function () { var t = doc.getElementById('tab-rnp'); if (t && t.classList.contains('tp-on')) setTimeout(open, 0); });
-    root.NrTop50 = { open: open, _presets: presets, _top: top };
+    root.NrTop50 = { open: open, _presets: presets, _top: top, _canCmp: canCmp };
     if (typeof module !== 'undefined') module.exports = root.NrTop50;
 })(typeof window !== 'undefined' ? window : globalThis);
