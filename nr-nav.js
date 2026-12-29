@@ -101,8 +101,10 @@
             fly: 'fly-rnp', title: 'РНП',
             items: [
                 { id: 'unit', label: 'Юнит-экономика', ico: 'calc', hidden: true, crumb: 'Товары', go: 'unit', sel: '#rnp-views [data-rv="unit"]', on: '#rnp-views [data-rv="unit"].is-on' },
-                { id: 'prices', label: 'Товары', ico: 'price', sel: '#rnp-views [data-rv="prices"]', on: '#rnp-views [data-rv="prices"].is-on, #rnp-views [data-rv="unit"].is-on, #rnp-views [data-rv="orders"].is-on, #rnp-views [data-rv="gtin"].is-on, #rnp-views [data-rv="seasons"].is-on' },
+                { id: 'prices', label: 'Товары', ico: 'price', sel: '#rnp-views [data-rv="prices"]', on: '#rnp-views [data-rv="prices"].is-on, #rnp-views [data-rv="unit"].is-on, #rnp-views [data-rv="orders"].is-on, #rnp-views [data-rv="gtin"].is-on, #rnp-views [data-rv="seasons"].is-on, #rnp-views [data-rv="launch"].is-on, #rnp-views [data-rv="top"].is-on' },
                 { id: 'seasons', label: 'Сезоны', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="seasons"]', on: '#rnp-views [data-rv="seasons"].is-on' },
+                { id: 'launch', label: 'План запусков', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="launch"]', on: '#rnp-views [data-rv="launch"].is-on' },
+                { id: 'top', label: 'Топ-50', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="top"]', on: '#rnp-views [data-rv="top"].is-on' },
                 { id: 'orders', label: 'Заказ на производство', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="orders"]', on: '#rnp-views [data-rv="orders"].is-on' },
                 { id: 'gtin', label: 'Маркировка', ico: 'tbl', hidden: true, crumb: 'Товары', go: 'prices', sel: '#rnp-views [data-rv="gtin"]', on: '#rnp-views [data-rv="gtin"].is-on' },
                 { id: 'planning', label: 'Планирование', ico: 'calc', act: 'openPlanning', always: true },
@@ -300,7 +302,7 @@
         });
     }
     // «Товары» отдельный пункт меню: это виды цен, заказа на производство, GTIN и сезонов внутри вкладки РНП
-    var GOODS = { prices: 1, unit: 1, orders: 1, gtin: 1, seasons: 1 };
+    var GOODS = { prices: 1, unit: 1, orders: 1, gtin: 1, seasons: 1, launch: 1, top: 1 };
     function syncGoods(tab) {
         var g = doc.querySelector('.rail-btn[data-go="goods"]'), r = doc.querySelector('.rail-btn[data-tab="rnp"]:not([data-go])');
         if (!g || !r) return;
@@ -347,7 +349,7 @@
         el.innerHTML = '<button type="button" class="nr-crumb" data-nrc="' + (go1 ? (go1.charAt(0) === '*' ? go1 : tab + ':' + go1) : '') + '">' + esc(secTitle) + '</button><span class="nr-crumb-sep">›</span><span class="nr-crumb-cur">' + esc(label) + '</span>';
     }
     // Название страницы = «Раздел – Подраздел» (владелец, 22 декабря 2026): часть после тире меняется вместе с выбранным значком на всех вкладках.
-    var GOODS_T = { prices: 'Цены', unit: 'Юнит-экономика', orders: 'Заказ на производство', gtin: 'Маркировка', seasons: 'Сезоны' };
+    var GOODS_T = { prices: 'Цены', unit: 'Юнит-экономика', orders: 'Заказ на производство', gtin: 'Маркировка', seasons: 'Сезоны', launch: 'План запусков', top: 'Топ-50' };
     var FIXED_T = { 'rnp-settings': ['РНП', 'Настройки'], 'rnp-planfact': ['РНП', 'План/факт'], 'rnp-planning': ['РНП', 'Планирование'], 'rnp-finrep': ['РНП', 'Финансовый отчёт'],
         'ab-testing': ['Инструменты', 'А/Б тесты'], 'phone-reviews': ['Инструменты', 'Отзывы'], 'phone-fines': ['Логистика', 'Штрафы'], agents: ['Инструменты', 'Агенты'], akylai: ['Инструменты', 'Агенты'], tariffs: ['Настройки', 'Тарифы'] };
     function titleMem() { try { return JSON.parse(localStorage.getItem('nr_ttl_v1') || '{}') || {}; } catch (_) { return {}; } }

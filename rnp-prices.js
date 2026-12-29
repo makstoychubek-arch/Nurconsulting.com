@@ -184,10 +184,12 @@
         unit: '<circle cx="12" cy="12" r="8.5"/><path d="M12 12V3.5M12 12l7.4 4.2"/>',
         orders: '<path d="M3 21V10l6 4v-4l6 4V5h6v16z"/>',
         gtin: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/>',
-        seasons: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>'
+        seasons: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+        launch: '<path d="M4 6h9M8 12h9M12 18h8"/>',
+        top: '<path d="M4 20h16M6 20v-7h4v7M10 20V5h4v15M14 20v-10h4v10"/>'
     };
     function subTabs(on) {
-        var t = [['prices', 'Цены', on === 'prices'], ['unit', 'Юнит-экономика', on === 'unit'], ['orders', 'Заказ на производство', on === 'orders'], ['gtin', 'Маркировка', on === 'gtin'], ['seasons', 'Сезоны', on === 'seasons']];
+        var t = [['prices', 'Цены', on === 'prices'], ['unit', 'Юнит-экономика', on === 'unit'], ['orders', 'Заказ на производство', on === 'orders'], ['gtin', 'Маркировка', on === 'gtin'], ['seasons', 'Сезоны', on === 'seasons'], ['launch', 'План запусков', on === 'launch'], ['top', 'Топ-50', on === 'top']];
         return '<div class="rp-subtabs nrp-pill">' + t.map(function (x) { return '<button type="button" class="nrp-b' + (x[2] ? ' on' : '') + '" data-vw="' + x[0] + '" title="' + x[1] + '" aria-label="' + x[1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + VW_ICO[x[0]] + '</svg><span>' + x[1] + '</span></button>'; }).join('') + '</div>';
     }
     var GEAR_BTN = '<button type="button" class="rp-gear" data-act="settings" title="Настройки" aria-label="Настройки товаров"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
@@ -888,11 +890,13 @@
 
 
     /* ───── страница внутри вкладки РНП ───── */
+    // Страницы «Товаров» внутри вкладки РНП и класс вкладки, по которому nr-mono.css показывает нужную
+    var GOODS_V = { prices: 'rp-on', unit: 'ru-on', seasons: 'ss-on', orders: 'po-on', gtin: 'gt-on', launch: 'ln-on', top: 'tp-on' };
     function setView(v) {
-        try { if (v === 'prices' || v === 'unit' || v === 'seasons' || v === 'orders' || v === 'gtin') doc.documentElement.setAttribute('data-nr-rv', v); else doc.documentElement.removeAttribute('data-nr-rv'); } catch (_) {}
-        S.view = v; S.opened = (v === 'prices' || v === 'unit' || v === 'seasons' || v === 'orders' || v === 'gtin') && !!doc.getElementById('tab-rnp') && doc.getElementById('tab-rnp').classList.contains('active'); try { root.localStorage.setItem('nr_rnp_view', v); } catch (_) {}
+        try { if (GOODS_V[v]) doc.documentElement.setAttribute('data-nr-rv', v); else doc.documentElement.removeAttribute('data-nr-rv'); } catch (_) {}
+        S.view = v; S.opened = !!GOODS_V[v] && !!doc.getElementById('tab-rnp') && doc.getElementById('tab-rnp').classList.contains('active'); try { root.localStorage.setItem('nr_rnp_view', v); } catch (_) {}
         var tab = doc.getElementById('tab-rnp'); if (!tab) return;
-        tab.classList.toggle('rp-on', v === 'prices'); tab.classList.toggle('ru-on', v === 'unit'); tab.classList.toggle('ss-on', v === 'seasons'); tab.classList.toggle('po-on', v === 'orders'); tab.classList.toggle('gt-on', v === 'gtin'); try { if (root.NrSeasons) root.NrSeasons.onView(v); } catch (_) {}
+        Object.keys(GOODS_V).forEach(function (k) { tab.classList.toggle(GOODS_V[k], v === k); }); try { if (root.NrSeasons) root.NrSeasons.onView(v); } catch (_) {}
         Array.prototype.forEach.call(doc.querySelectorAll('#rnp-views [data-rv]'), function (b) { b.classList.toggle('is-on', b.getAttribute('data-rv') === v); b.setAttribute('aria-selected', b.getAttribute('data-rv') === v ? 'true' : 'false'); });
         // Заголовок страницы и запомненный подраздел меняем и при программном переходе (строка юнитки → РНП артикула), иначе сверху остаётся «Юнит-экономика»
         try { root.localStorage.setItem('nr_sub_rnp', v); } catch (_) {}
@@ -900,6 +904,8 @@
         if (v === 'prices') open();
         else if (v === 'unit') { try { root.NrUnit.open(); } catch (_) {} }
         else if (v === 'seasons') { try { root.NrSeasons.open(); } catch (_) {} }
+        else if (v === 'launch') { try { root.NrLaunch.open(); } catch (_) {} }
+        else if (v === 'top') { try { root.NrTop50.open(); } catch (_) {} }
         else if (v === 'orders') { try { root.NrProdOrders.open(); } catch (_) {} }
         else if (v === 'gtin') { try { root.NrMarking.open(); } catch (_) {} }
         else if (root.RNP && typeof root.RNP.refreshLayout === 'function') { try { root.RNP.refreshLayout(); } catch (_) {} }
@@ -914,14 +920,14 @@
         }
         if (doc.getElementById('rnp-views')) return;
         var bar = doc.createElement('div'); bar.id = 'rnp-views'; bar.setAttribute('role', 'tablist');
-        bar.innerHTML = '<button type="button" class="gg-view-btn is-on" role="tab" aria-selected="true" data-rv="rnp">РНП</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="prices">Цены</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="unit">Юнит-экономика</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="seasons">Сезоны</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="orders">Заказ на производство</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="gtin">Маркировка</button>';
+        bar.innerHTML = '<button type="button" class="gg-view-btn is-on" role="tab" aria-selected="true" data-rv="rnp">РНП</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="prices">Цены</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="unit">Юнит-экономика</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="seasons">Сезоны</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="launch">План запусков</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="top">Топ-50</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="orders">Заказ на производство</button><button type="button" class="gg-view-btn" role="tab" aria-selected="false" data-rv="gtin">Маркировка</button>';
         var pane = doc.createElement('div'); pane.id = 'rnp-prices-pane'; pane.className = 'rp-pane';
         var upane = doc.createElement('div'); upane.id = 'rnp-unit-pane'; upane.className = 'rp-pane';
         var gpane = doc.createElement('div'); gpane.id = 'rnp-gtin-pane'; gpane.className = 'rp-pane';
         tab.insertBefore(bar, tab.firstChild); tab.appendChild(pane); tab.appendChild(upane); tab.appendChild(gpane);
         // после обновления страницы остаёмся на «Ценах», если были на них (открываем, когда вкладка РНП действительно показана)
-        try { var sv = root.localStorage.getItem('nr_rnp_view'); if (sv === 'gtin') { S.view = 'gtin'; tab.classList.add('gt-on'); } else if (sv === 'prices') { S.view = 'prices'; tab.classList.add('rp-on'); } else if (sv === 'unit') { S.view = 'unit'; tab.classList.add('ru-on'); } else if (sv === 'seasons') { S.view = 'seasons'; tab.classList.add('ss-on'); } else if (sv === 'orders') { S.view = 'orders'; tab.classList.add('po-on'); } } catch (_) {}
-        function kick() { if ((S.view === 'prices' || S.view === 'unit' || S.view === 'seasons' || S.view === 'orders' || S.view === 'gtin') && tab.classList.contains('active') && !S.opened) { S.opened = true; setView(S.view); } }
+        try { var sv = root.localStorage.getItem('nr_rnp_view'); if (GOODS_V[sv]) { S.view = sv; tab.classList.add(GOODS_V[sv]); } } catch (_) {}
+        function kick() { if (GOODS_V[S.view] && tab.classList.contains('active') && !S.opened) { S.opened = true; setView(S.view); } }
         if (root.MutationObserver) new MutationObserver(function () { if (!tab.classList.contains('active')) S.opened = false; kick(); }).observe(tab, { attributes: true, attributeFilter: ['class'] });
         setTimeout(kick, 0);
         bar.addEventListener('click', function (e) { var b = e.target.closest('[data-rv]'); if (b) setView(b.getAttribute('data-rv')); });

@@ -8,7 +8,7 @@ const tables = {
     spaces: [{ id: 's0', user_id: ADMIN_ID, email: ADMIN_EMAIL, status: 'active', tariff_plan: 'vip', is_super_admin: true, full_name: 'М' }],
     cabinets: [{ id: CAB, name: 'Zevina 1', wb_token_set: true, ozon_api_key_set: true, user_id: ADMIN_ID }],
 };
-const PAGES = [['dashboard'], ['rnp', 'prices'], ['rnp', 'orders'], ['rnp', 'seasons'], ['advertising', 'ads'], ['advertising', 'promo'], ['advertising', 'give'], ['ab-testing'], ['agents'], ['logistics', 'tasks'], ['settings'], ['phone-fines'], ['phone-reviews'], ['analytics', 'abc']];
+const PAGES = [['dashboard'], ['rnp', 'prices'], ['rnp', 'orders'], ['rnp', 'seasons'], ['rnp', 'launch'], ['rnp', 'top'], ['advertising', 'ads'], ['advertising', 'promo'], ['advertising', 'give'], ['ab-testing'], ['agents'], ['logistics', 'tasks'], ['settings'], ['phone-fines'], ['phone-reviews'], ['analytics', 'abc']];
 const probe = () => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 1; const x = cv.getContext('2d', { willReadFrequently: true });
     const paint = (list) => { list.forEach((c) => { x.fillStyle = c; x.fillRect(0, 0, 1, 1); }); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };

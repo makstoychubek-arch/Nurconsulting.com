@@ -49,7 +49,7 @@ const tables = {
         await page.screenshot({ path: '/tmp/prices-multi.png' });
         assert.ok(await page.$('.rail-btn[data-go="goods"].active'), '«Товары» в меню отдельным пунктом');
         const tabs = await page.$$eval('.rp-subtabs button', (b) => b.map((x) => x.textContent));
-        assert.deepStrictEqual(tabs, ['Цены', 'Юнит-экономика', 'Заказ на производство', 'Маркировка', 'Сезоны'], 'вкладки: ' + tabs);
+        assert.deepStrictEqual(tabs, ['Цены', 'Юнит-экономика', 'Заказ на производство', 'Маркировка', 'Сезоны', 'План запусков', 'Топ-50'], 'вкладки: ' + tabs);
         await page.click('.rp-subtabs button[data-vw="orders"]');
         await page.waitForSelector('#rnp-orders-pane .rp-subtabs');
         await page.click('#rnp-orders-pane .rp-subtabs button[data-vw="gtin"]');

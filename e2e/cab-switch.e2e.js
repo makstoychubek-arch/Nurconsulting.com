@@ -12,6 +12,7 @@ const make = (c, L, k, base) => {
     return {
         rnp_articles: nms.map((nm, i) => ({ id: L + i, cabinet_id: c, nm_id: nm, name: L + ' пижама ' + i, card_title: L + ' пижама', category: L, is_active: true, cost_price: 500, sort_order: i })),
         rnp_daily_data: nms.flatMap((nm) => Array.from({ length: 40 }, (_, d) => ({ id: nm * 100 + d, cabinet_id: c, nm_id: nm, date: day(d), orders_count: 10 * k, funnel_orders: 10 * k, orders_sum: 50000, sales_count: 6, sales_sum: 30000 }))),
+        top_sales: nms.map((nm) => ({ nm_id: nm, name: L + ' топ', n: 5 * k, r: 0, s: 100, p: 1 })),
         gtin_codes: [{ cabinet_id: c, gtin: '0466000000000' + k, brand: L, name: L + ' пижама', variant: 'ч' }],
         giveaway_sets: [{ id: 'g' + k, cabinet_id: c, name: L + ' раздача', articles: [], schedule: { blocks: [] }, settings: {}, created_at: '2026-12-01T00:00:00Z' }],
         cabinets: [{ id: c, name: L + ' кабинет', wb_token_set: true, created_at: '2026-01-01T00:00:00Z' }],
@@ -22,7 +23,7 @@ const make = (c, L, k, base) => {
     };
 };
 const DATA = { [A]: make(A, 'АЛЬФА', 1, 1000), [B]: make(B, 'БЕТА', 3, 2000) };
-const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'gtin'], ['rnp', 'planning'], ['rnp', 'planfact'], ['advertising', 'give'], ['ab-testing', ''], ['goods-groups', 'tasks'], ['analytics', 'abc'], ['settings', ''], ['phone-fines', ''], ['phone-reviews', '']];
+const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'top'], ['rnp', 'gtin'], ['rnp', 'planning'], ['rnp', 'planfact'], ['advertising', 'give'], ['ab-testing', ''], ['goods-groups', 'tasks'], ['analytics', 'abc'], ['settings', ''], ['phone-fines', ''], ['phone-reviews', '']];
 (async () => {
     const srv = await serve(), browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try {
@@ -41,7 +42,7 @@ const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'gtin
                 if (!c || t === 'spaces') return r.fallback();
                 await new Promise((ok) => setTimeout(ok, c === A ? 1200 : 40));
                 if (r.request().method() !== 'GET' && !/\/rpc\//.test(url.pathname)) return r.fulfill({ status: 204, body: '' }).catch(() => {});
-                const rows = /\/rpc\//.test(url.pathname) || Number(url.searchParams.get('offset') || 0) ? [] : (DATA[c][t] || []);
+                const rows = /\/rpc\/(?!top_sales)/.test(url.pathname) || Number(url.searchParams.get('offset') || 0) ? [] : (DATA[c][t] || []);
                 return r.fulfill({ json: /pgrst.object/.test(r.request().headers().accept || '') ? (rows[0] || null) : rows }).catch(() => {});
             });
             await page.reload(); await page.waitForFunction(() => typeof showTab === 'function' && window.NrNav && document.getElementById('cabinet-select-header')?.options.length > 1);
