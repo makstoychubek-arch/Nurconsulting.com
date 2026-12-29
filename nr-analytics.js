@@ -67,7 +67,7 @@
         o += '<div class="an2-r an2-h">' + s.cols.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>';
         for (var r = 0; r < s.rows; r++) {
             o += '<div class="an2-r">' + s.cols.map(function (c, ci) {
-                if (s.id === 'season' && ci === 0) return '<span class="an2-lb">' + ['Заказов в день', 'Выручка в день', 'Средний чек', 'Индекс заказов'][r] + '</span>';
+                if (s.id === 'season' && ci === 0) return '<span class="an2-lb">' + ['Заказов в день', 'Выручка, тыс', 'Средний чек', 'Индекс заказов'][r] + '</span>';
                 return '<span>' + pill(ci === 0 ? '78%' : '70%', 12) + '</span>';
             }).join('') + '</div>';
         }
@@ -292,7 +292,7 @@
     }
     function renderStrip() {
         var el = doc.getElementById('an2-strip'); if (!el) return;
-        el.innerHTML = stripHtml(ACTIVE); el.style.visibility = DATA[ACTIVE] && DATA[ACTIVE].L.length ? '' : 'hidden';
+        el.innerHTML = stripHtml(ACTIVE); el.classList.toggle('none', ACTIVE === 'season'); el.style.visibility = DATA[ACTIVE] && DATA[ACTIVE].L.length ? '' : 'hidden';
     }
     function applySel(id) {
         var pane = doc.getElementById('an-' + id), d = DATA[id]; if (!pane || !d) return;
@@ -417,7 +417,7 @@
             if (!c.ok) return;
             var avg = c.orders.reduce(function (t, v) { return t + v; }, 0) / 7 || 1;
             setRows(pane, [['<span class="an2-lb">Заказов в день</span>'].concat(c.orders.map(function (v) { return (Math.round(v * 10) / 10).toLocaleString('ru-RU'); })),
-                ['<span class="an2-lb">Выручка в день</span>'].concat(c.revenue.map(fmtN)),
+                ['<span class="an2-lb">Выручка, тыс</span>'].concat(c.revenue.map(function (v) { return fmtN(v / 1000); })),
                 ['<span class="an2-lb">Средний чек</span>'].concat(c.orders.map(function (v, i) { return v > 0 ? fmtN(c.revenue[i] / v) : '—'; })),
                 ['<span class="an2-lb">Индекс заказов</span>'].concat(c.orders.map(function (v) { var ix = v / avg * 100; return '<span class="an2-num" style="color:' + (ix >= 105 ? 'var(--green,#16a34a)' : ix <= 95 ? 'var(--red,#dc2626)' : 'inherit') + '">' + Math.round(ix) + '%</span>'; }))], '', true);
         } }
@@ -489,7 +489,7 @@
                 var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false');
                 var pane = doc.getElementById('an-' + x.getAttribute('data-an')); if (pane) pane.hidden = !on;
             });
-            ACTIVE = b.getAttribute('data-an'); modeBar(); mapCls(); renderStrip();
+            ACTIVE = b.getAttribute('data-an'); modeBar(); mapCls(); renderStrip(); period();
         });
         host.querySelector('#an2-mode').addEventListener('click', function (e) { var b = e.target.closest('[data-abv]'); if (b && b.getAttribute('data-abv') !== VIEW) setView(b.getAttribute('data-abv')); });
         modeBar(); mapCls();
@@ -508,13 +508,11 @@
 
     function period() {
         var el = doc.getElementById('an2-per'); if (!el) return;
-        try {
-            var r = typeof root.getActiveDateRange === 'function' ? root.getActiveDateRange() : null;
-            if (r && r.from) el.textContent = r.from.split('-').reverse().join('.') + ' – ' + r.to.split('-').reverse().join('.');
-        } catch (e) { /* период покажем позже */ }
+        // подпись говорит, за что посчитан открытый раздел: общий период сайта на эти расчёты не влияет
+        var y = Date.now() + 216e5 - 864e5, f = function (n) { return new Date(y - n * 864e5).toISOString().slice(0, 10).split('-').reverse().join('.'); };
+        el.textContent = ACTIVE === 'season' ? 'дни недели за 12 недель' : ACTIVE === 'price' ? 'смены за 90 дней' : f(27) + ' – ' + f(0);
     }
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
-    doc.addEventListener('date-range-changed', period);
     root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, abcAgg: abcAgg, total: total, xyz: xyz, pricesCalc: pricesCalc, seasonCalc: seasonCalc, monthsCalc: monthsCalc };
 })(window);
