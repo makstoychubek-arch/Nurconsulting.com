@@ -41,6 +41,7 @@
         return { list: list, total: tot };
     }
 
+    var TOP = 4; // самые дорогие кампании видно сразу, остальные по кнопке: ниже на странице кампании WB
     function html(a, state) {
         var t = a.total, k = [['Расход', fmt(t.spend) + ' ₽'], ['Выручка с РК', fmt(t.revenue) + ' ₽'], ['ДРР', pct(t.drr)], ['ROAS', isFinite(t.roas) ? t.roas.toFixed(2).replace('.', ',') : '—'],
             ['Показы', fmt(t.impressions)], ['Клики', fmt(t.clicks)], ['CTR', pct(t.ctr)], ['Заказы', fmt(t.orders)]];
@@ -50,9 +51,9 @@
         }
         h += '<div class="aoz-k">' + k.map(function (x) { return '<div class="aoz-card"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
         h += '<div class="aoz-card aoz-tc"><div class="aoz-t">Кампании</div><div class="aoz-tw"><table><thead><tr><th>Кампания</th><th>Расход</th><th>Показы</th><th>Клики</th><th>CTR</th><th>CPC</th><th>Заказы</th><th>Выручка</th><th>ДРР</th></tr></thead><tbody>' +
-            a.list.map(function (c) {
+            (state.all ? a.list : a.list.slice(0, TOP)).map(function (c) {
                 return '<tr><td><b>' + esc(c.title || ('Кампания ' + c.id)) + '</b><small>' + esc(c.id) + (c.last ? ' · была активна ' + esc(c.last.slice(8, 10) + '.' + c.last.slice(5, 7)) : '') + '</small></td><td>' + fmt(c.spend) + '</td><td>' + fmt(c.impressions) + '</td><td>' + fmt(c.clicks) + '</td><td>' + pct(c.ctr) + '</td><td>' + money(c.cpc) + '</td><td>' + (c.blind ? '—' : fmt(c.orders)) + '</td><td>' + (c.blind ? '—' : fmt(c.revenue)) + '</td><td>' + pct(c.drr) + '</td></tr>';
-            }).join('') + '</tbody></table></div></div>';
+            }).join('') + '</tbody></table></div>' + (a.list.length > TOP ? '<button type="button" class="aoz-more" aria-expanded="' + !!state.all + '">' + (state.all ? 'Свернуть' : 'Ещё ' + (a.list.length - TOP)) + '</button>' : '') + '</div>';
         if (t.blind) h += '<p class="aoz-note">Заказы и выручку «Оплаты за заказ» Ozon не отдаёт, поэтому в ДРР и ROAS она не входит.</p>';
         h += '<p class="aoz-note">Запуск, остановка и пополнение кампаний Ozon делаются в кабинете Ozon. Здесь только цифры.</p>';
         return h;
@@ -73,8 +74,9 @@
     function dd(iso) { return iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) : ''; }
     function paint(rows, when) {
         var el = host(); if (!el) return;
-        var r = range(), out = html(agg(rows), { range: dd(r[0]) + ' – ' + dd(r[1]), when: when || '' });
+        var r = range(), out = html(agg(rows), { range: dd(r[0]) + ' – ' + dd(r[1]), when: when || '', all: S.all });
         if (el.__html !== out) { el.innerHTML = out; el.__html = out; }
+        if (!el.__more) { el.__more = 1; el.addEventListener('click', function (e) { if (e.target.closest('.aoz-more')) { S.all = !S.all; var m = S.mem[S.key]; if (m) paint(m.rows, m.when); } }); }
         // Готовый вид блока помним на устройстве: при обновлении страницы он стоит на месте с первого кадра (см. скрипт под #adv-view-ozon в dashboard.html)
         try {
             var av = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : null;
@@ -98,8 +100,12 @@
         if (S.busy && S.key === key) return;
         S.busy = true; S.key = key;
         try {
-            var q = await sb.from('ozon_ads_daily').select('d,campaign_id,title,impressions,clicks,spend,orders,orders_sum').eq('cabinet_id', c).gte('d', r[0]).lte('d', r[1]).range(0, 4999);
-            if (q.error) throw q.error;
+            var q = { data: [] };
+            for (var i = 0; ; i += 1000) { // база отдаёт не больше 1000 строк за раз
+                var pg = await sb.from('ozon_ads_daily').select('d,campaign_id,title,impressions,clicks,spend,orders,orders_sum').eq('cabinet_id', c).gte('d', r[0]).lte('d', r[1]).order('d').order('campaign_id').range(i, i + 999);
+                if (pg.error) throw pg.error;
+                q.data = q.data.concat(pg.data || []); if ((pg.data || []).length < 1000) break;
+            }
             var st = null; try { var s2 = await sb.from('ozon_sync_state').select('last_ok_at').eq('cabinet_id', c).eq('part', 'ads').maybeSingle(); st = s2 && s2.data; } catch (e) { /* статус не критичен */ }
             var when = st && st.last_ok_at ? new Date(st.last_ok_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
             var rec = { rows: q.data || [], when: when }; S.mem[key] = rec;

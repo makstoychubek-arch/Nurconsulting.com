@@ -126,6 +126,8 @@
     function tail(u) { var c = u.costNo ? '' : u.profit < 0 ? ' neg' : ' pos'; return '<span class="un-p' + c + '">' + (u.costNo ? 'нет себеса' : f(u.profit)) + '</span><span class="un-m' + c + '">' + (u.costNo ? '' : f1(u.margin) + '%') + '</span>'; }
     /** Пустые колонки (налог выключен, расходов на штуку нет) не показываем */
     function cols() { return S.cols || ITEMS; }
+    var FEW = 5; // меньше выкупов: реклама и удержания на штуку скачут, это не юнит-экономика товара
+    function few(u) { return !u.guess && u.net < FEW; }
     function line(u) { return '<span class="un-c" data-l="Цена"><b>' + f(u.price) + '</b></span>' + bar(u) + cols().map(function (i) { return '<span class="un-e">' + (num(u[i[0]]) ? f(u[i[0]]) : '') + '</span>'; }).join('') + tail(u); }
     function head() { return '<div class="un-r un-h"><span>На 1 выкупленную, сом</span><span>Цена</span><span>Из чего цена</span>' + cols().map(function (i) { return '<span title="' + esc(i[0] === 'log' ? (S.mode === 'fact' ? 'Из финотчёта WB' : 'По литражу карточки и проценту выкупа') : i[2]) + '">' + i[1] + '</span>'; }).join('') + '<span>Остаётся</span><span title="Остаётся ÷ цена. В РНП и ABC маржа считается от «К перечислению», поэтому там процент выше">% от цены</span></div>'; }
     function det(x, u) {
@@ -155,9 +157,9 @@
         var one = m.groups.length === 1 || !!(root.NrStrip && root.NrStrip.selected('unit'));
         return head() + '<div class="un-r un-all"><span class="un-nm"><span><b>В среднем</b><small>остаётся с 1 штуки, сом</small></span></span>' + line(m.all) + '</div>' + m.groups.map(function (g) {
             var op = one || !!S.open[g.name];
-            return '<button type="button" class="un-r un-g" data-g="' + esc(g.name) + '" aria-expanded="' + op + '"><span class="un-nm">' + photo(g.l[0].x) + '<span><b>' + esc(g.name) + '</b><small>' + g.l.length + ' арт.' + (g.l[0].x.oz ? '' : ', ' + dims(g.l[0].x)) + '</small></span></span>' + line(g.u) + '</button>' + (op ? g.l.map(function (o) {
+            return '<button type="button" class="un-r un-g' + (few(g.u) ? ' few' : '') + '" data-g="' + esc(g.name) + '" aria-expanded="' + op + '"><span class="un-nm">' + photo(g.l[0].x) + '<span><b>' + esc(g.name) + '</b><small>' + g.l.length + ' арт.' + (few(g.u) ? ', мало выкупов: ' + f(g.u.net) : g.l[0].x.oz ? '' : ', ' + dims(g.l[0].x)) + '</small></span></span>' + line(g.u) + '</button>' + (op ? g.l.map(function (o) {
                 var id = String(o.x.nm_id), on = S.det === id;
-                return '<button type="button" class="un-r un-a' + (o.u.guess ? ' guess' : '') + '" data-a="' + id + '" aria-expanded="' + on + '"><span class="un-nm">' + photo(o.x) + '<span><b>' + esc(o.x.name || o.x.nm_id) + '</b><small>' + dims(o.x) + (o.u.guess ? ', прикидка' : '') + '</small></span></span>' + line(o.u) + '</button>' + (on ? det(o.x, o.u) : '');
+                return '<button type="button" class="un-r un-a' + (o.u.guess ? ' guess' : few(o.u) ? ' few' : '') + '" data-a="' + id + '" aria-expanded="' + on + '"><span class="un-nm">' + photo(o.x) + '<span><b>' + esc(o.x.name || o.x.nm_id) + '</b><small>' + dims(o.x) + (o.u.guess ? ', прикидка' : few(o.u) ? ', мало выкупов: ' + f(o.u.net) : '') + '</small></span></span>' + line(o.u) + '</button>' + (on ? det(o.x, o.u) : '');
             }).join('') : '');
         }).join('') + (m.skip ? '<p class="un-foot">' + 'Без цены и выкупов, не показаны: ' + m.skip + '</p>' : '');
     }

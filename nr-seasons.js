@@ -54,7 +54,9 @@
     function nf(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
     function th(u) { return String(u || '').replace('/big/', '/c246x328/'); }
 
-    var S = { cab: '', groups: null, cur: 'Лето', loading: false, token: 0, back: false, ov: {} };
+    /** Время года сейчас: с него открывается страница */
+    function now() { return ['Зима', 'Весна', 'Лето', 'Осень'][Math.floor((new Date().getMonth() + 1) % 12 / 3)]; }
+    var S = { cab: '', groups: null, cur: now(), loading: false, token: 0, back: false, ov: {} };
     function sb() { return root.supabase; }
     function cabId() { var c = root.currentCabinetId; if (c) return c; try { return root.localStorage.getItem('selected_cabinet_id') || ''; } catch (e) { return ''; } }
     function lsGet(k) { try { return JSON.parse(root.localStorage.getItem(k)); } catch (e) { return null; } }
@@ -120,7 +122,7 @@
         var b;
         if ((b = e.target.closest('[data-vw]'))) { try { root.NrRnpPrices.setView(b.getAttribute('data-vw')); } catch (er) { /* страница цен не загружена */ } return; }
         if ((b = e.target.closest('.ss-mv'))) { menu(b, b.getAttribute('data-mv')); return; }
-        if ((b = e.target.closest('.ss-sb'))) { S.cur = b.getAttribute('data-s'); S.tap = S.cab; lsSet('nr_season_cur', S.cur); paint(); return; }
+        if ((b = e.target.closest('.ss-sb'))) { S.cur = b.getAttribute('data-s'); S.tap = S.cab; lsSet('nr_season_cur', { s: S.cur, at: now() }); paint(); return; }
         if ((b = e.target.closest('.ss-card[data-f]'))) {
             var f = b.getAttribute('data-f'), g = (S.groups || []).filter(function (x) { return x.t === f; })[0]; if (!g || !g.arts.length) return;
             S.back = true; var nm = g.arts[0].nm;
@@ -155,7 +157,7 @@
             S.err = false; S.groups = build(RAW.arts, st, o, S.ov); paint();
         }, function () { if (my === S.token && !S.groups) { S.err = true; paint(); } });
     }
-    function open() { var s = lsGet('nr_season_cur'); if (s && SEASONS.indexOf(s) >= 0) S.cur = s; load(); }
+    function open() { var s = lsGet('nr_season_cur'); if (s && s.at === now() && SEASONS.indexOf(s.s) >= 0) S.cur = s.s; /* наступило другое время года: выбор прошлого сезона не держим */ load(); }
     if (doc) doc.addEventListener('cabinet-changed', function () { S.cab = ''; var t = doc.getElementById('tab-rnp'); if (t && t.classList.contains('ss-on')) open(); });
     root.NrSeasons = { open: open, onView: onView, _famOf: famOf, _build: build, _seasonOfFam: seasonOfFam, SEASONS: SEASONS };
     if (typeof module !== 'undefined') module.exports = root.NrSeasons;
