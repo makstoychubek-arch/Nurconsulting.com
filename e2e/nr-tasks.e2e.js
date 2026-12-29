@@ -58,6 +58,10 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
       await page.mouse.move(h3.x + 5, h3.y + 5); await page.mouse.down(); await page.mouse.move(h3.x - 40, h3.y + 6, { steps: 4 }); await page.mouse.move(h1.x + 10, h3.y + 6, { steps: 10 }); await page.mouse.up(); await page.waitForTimeout(150);
       assert.deepStrictEqual(await page.$$eval('.tkb-col[data-col] .tkb-cn', (a) => a.map((e) => e.textContent)), ['На проверке', 'Новые', 'В работе', 'Готово'], 'колонка перенесена');
     }
+    // «Готово» удалить нельзя, остальные колонки можно и удалить, и переименовать
+    const menu = async (c) => { await page.$eval('.tkb-col[data-col="' + c + '"]', (e) => { e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.offsetLeft - 20; }); await page.click('[data-cmenu="' + c + '"]'); await page.waitForTimeout(80); const t = await page.$$eval('.tkb-pop button', (a) => a.map((e) => e.textContent)); await page.mouse.click(w - 5, h - 5); await page.waitForTimeout(80); return t; };
+    assert.deepStrictEqual(await menu('c4'), ['Переименовать'], '«Готово» без удаления'); assert.deepStrictEqual(await menu('c2'), ['Переименовать', 'Удалить колонку'], '«В работе» удаляется'); assert.deepStrictEqual(await menu('c3'), ['Переименовать', 'Удалить колонку'], '«На проверке» удаляется');
+    await page.evaluate(() => { document.querySelector('.tkb-board').scrollLeft = 0; });
     // модалка: источник, метки, чек-лист, комментарий, Esc/× закрывают
     await page.click('.tkb-card[data-id="k3"]'); await page.waitForTimeout(250);
     assert.ok(await page.$('#tkb-ov'), 'модалка открыта');
