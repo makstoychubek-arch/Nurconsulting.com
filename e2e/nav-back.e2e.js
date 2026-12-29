@@ -18,7 +18,7 @@ const ICONS = '.tab-content.active .nrp-b,.tab-content.active .rnp-vpill .rnp-sh
             if (!phone) {
                 await page.setViewportSize({ width: 1700, height: 950 });
                 const tops = () => page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [e.getAttribute('aria-label') || e.title, !!x && (x === e || e.contains(x))]; }), ICONS);
-                for (const [sec, sub] of [['rnp', 'rnp'], ['rnp', 'planfact'], ['rnp', 'planning'], ['rnp', 'finrep'], ['rnp', 'prices'], ['rnp', 'gtin'], ['rnp', 'orders'], ['rnp', 'seasons'], ['advertising', 'ads'], ['advertising', 'promo'], ['goods-groups', 'tasks'], ['goods-groups', 'exp']])
+                for (const [sec, sub] of [['rnp', 'rnp'], ['rnp', 'planfact'], ['rnp', 'planning'], ['rnp', 'finrep'], ['rnp', 'prices'], ['rnp', 'gtin'], ['rnp', 'orders'], ['rnp', 'seasons'], ['rnp', 'launch'], ['rnp', 'top'], ['advertising', 'ads'], ['advertising', 'promo'], ['goods-groups', 'tasks'], ['goods-groups', 'exp']])
                     await t('ПК ' + sec + '/' + sub + ': все значки сверху нажимаются', async () => {
                         await page.evaluate(([a, b]) => { showTab(a); NrNav.go(a, b); }, [sec, sub]); await page.waitForTimeout(1100);
                         const l = await tops(); assert.ok(l.length >= 2, 'значков ' + l.length); assert.deepStrictEqual(l.filter((x) => !x[1]).map((x) => x[0]), [], 'накрыты');
