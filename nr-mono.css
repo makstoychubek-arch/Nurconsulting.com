@@ -4240,7 +4240,7 @@ html body .tkb-q, html body .tkb-fs { height: 30px; border: 1px solid var(--bord
 html body .tkb-q { width: 150px; }
 html body .tkb-wrap { min-height: 520px; }
 html body .tkb-board { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; padding: 2px 2px 14px; height: calc(100vh - 200px); min-height: 480px; scroll-snap-type: none; -webkit-overflow-scrolling: touch; }
-html body .tkb-col { flex: 0 0 280px; width: 280px; max-height: 100%; display: flex; flex-direction: column; border: 1px solid var(--border-strong); border-radius: 26px; background: var(--bg, #fff); padding: 12px 10px 8px; box-sizing: border-box; }
+html body .tkb-col { flex: 1 1 210px; min-width: 210px; max-width: 280px; max-height: 100%; display: flex; flex-direction: column; border: 1px solid var(--border-strong); border-radius: 26px; background: var(--bg, #fff); padding: 12px 10px 8px; box-sizing: border-box; }
 html body .tkb-ch { display: flex; align-items: center; gap: 8px; padding: 2px 6px 10px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 html body .tkb-cn { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
 html body .tkb-rn { flex: 1; min-width: 0; height: 24px; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 800; padding: 0 6px; }
@@ -4267,7 +4267,7 @@ html body .tkb-av { width: 22px; height: 22px; border-radius: 50%; background: v
 html body .tkb-add { padding: 4px 4px 2px; }
 html body .tkb-addb, html body .tkb-addc { width: 100%; text-align: left; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 800; padding: 8px 8px; border-radius: 12px; cursor: pointer; }
 html body .tkb-addb:hover, html body .tkb-addc:hover { background: var(--sel); color: inherit; }
-html body .tkb-newc { border-style: dashed; padding: 8px; align-self: flex-start; }
+html body .tkb-newc { border-style: dashed; padding: 8px; align-self: flex-start; flex: 0 0 170px; min-width: 0; }
 html body .tkb-nt { width: 100%; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 14px; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 8px 10px; resize: none; }
 html body .tkb-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 html body .tkb-btn { border: 1px solid var(--border-strong); background: transparent; color: inherit; border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -4276,6 +4276,7 @@ html body .tkb-x { border: 0; background: transparent; color: var(--text-muted);
 html body .tkb-ph { border: 1.5px dashed var(--border-strong); border-radius: 18px; background: var(--sel); flex: 0 0 auto; }
 html body .tkb-phc { border-radius: 26px; flex: 0 0 280px; }
 html body .tkb-ghost { position: fixed; z-index: 100000; pointer-events: none; margin: 0; opacity: .94; box-shadow: 0 14px 34px rgba(0,0,0,.28); transform-origin: 30% 30%; list-style: none; }
+html.tkb-dragging .tkb-board { scroll-snap-type: none !important; }
 html.tkb-dragging, html.tkb-dragging body { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 html body .tkb-pop { position: fixed; z-index: 100001; background: var(--bg, #fff); border: 1px solid var(--border-strong); border-radius: 16px; padding: 4px; min-width: 170px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
 html body .tkb-pop button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
@@ -4308,7 +4309,7 @@ html body .tkb-it { display: flex; align-items: center; gap: 8px; font-size: 13p
 html body .tkb-cmt { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--text-primary); } html body .tkb-cmt small { color: var(--text-muted); font-size: 10.5px; } html body .tkb-cmt p { margin: 2px 0 8px; font-weight: 600; white-space: pre-wrap; word-break: break-word; }
 @media (max-width: 768px) {
   html body .tkb-board { height: calc(100vh - 250px); scroll-snap-type: x proximity; padding-bottom: 10px; }
-  html body .tkb-col { flex-basis: calc(100vw - 64px); width: calc(100vw - 64px); scroll-snap-align: center; }
+  html body .tkb-col { flex: 0 0 calc(100vw - 64px); min-width: 0; max-width: none; scroll-snap-align: center; }
   html body .tkb-q { flex: 1 1 100%; width: auto; } html body .tkb-fs { flex: 1 1 40%; }
   html body .tkb-ov { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
   html body .tkb-md { width: min(360px, 100%); }

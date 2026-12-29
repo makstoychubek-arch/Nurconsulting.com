@@ -320,7 +320,8 @@
     function dragStart(kind, el, ev) {
         var r = el.getBoundingClientRect();
         var ghost = el.cloneNode(true); ghost.classList.add('tkb-ghost'); ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px';
-        var ph = doc.createElement('div'); ph.className = kind === 'card' ? 'tkb-ph' : 'tkb-ph tkb-phc'; ph.style.height = r.height + 'px'; if (kind === 'col') ph.style.width = r.width + 'px';
+        var z = el.offsetWidth ? r.width / el.offsetWidth : 1; // масштаб страницы: место внутри доски меряем её же пикселями
+        var ph = doc.createElement('div'); ph.className = kind === 'card' ? 'tkb-ph' : 'tkb-ph tkb-phc'; ph.style.height = r.height / z + 'px'; if (kind === 'col') { ph.style.width = r.width / z + 'px'; ph.style.flex = '0 0 auto'; }
         el.parentNode.insertBefore(ph, el); el.style.display = 'none'; doc.body.appendChild(ghost);
         S.drag = { kind: kind, el: el, ghost: ghost, ph: ph, dx: ev.clientX - r.left, dy: ev.clientY - r.top, id: el.getAttribute(kind === 'card' ? 'data-id' : 'data-col'), x: ev.clientX, y: ev.clientY, raf: 0 };
         doc.documentElement.classList.add('tkb-dragging');
@@ -329,9 +330,9 @@
     function dragMove(x, y) {
         var d = S.drag; if (!d) return; d.x = x; d.y = y;
         d.ghost.style.transform = 'translate(' + (x - d.dx - parseFloat(d.ghost.style.left)) + 'px,' + (y - d.dy - parseFloat(d.ghost.style.top)) + 'px) rotate(2.5deg)';
-        var under = doc.elementFromPoint(x, y); if (!under) return;
         if (d.kind === 'card') {
-            var list = under.closest('.tkb-list'); if (!list) { var col = under.closest('.tkb-col[data-col]'); list = col && col.querySelector('.tkb-list'); } if (!list) return;
+            // Колонку выбираем по горизонтали: отпустить карточку можно и на пустом месте под короткой колонкой
+            var list = null, near = Infinity; [].forEach.call(S.host.querySelectorAll('.tkb-col[data-col]'), function (c) { var q = c.getBoundingClientRect(), far = x < q.left ? q.left - x : x > q.right ? x - q.right : 0; if (far < near) { near = far; list = c.querySelector('.tkb-list'); } }); if (!list) return;
             var cs = [].slice.call(list.querySelectorAll('.tkb-card')).filter(function (c) { return c !== d.el && c.style.display !== 'none'; }), before = null;
             for (var i = 0; i < cs.length; i++) { var b = cs[i].getBoundingClientRect(); if (y < b.top + b.height / 2) { before = cs[i]; break; } }
             if (before) { if (before.previousSibling !== d.ph) list.insertBefore(d.ph, before); } else if (list.lastChild !== d.ph) list.appendChild(d.ph);
@@ -347,7 +348,8 @@
         var bd = S.host && S.host.querySelector('.tkb-board');
         if (bd) {
             var r = bd.getBoundingClientRect();
-            if (d.x > r.right - 50) bd.scrollLeft += 14; else if (d.x < r.left + 50) bd.scrollLeft -= 14;
+            var was = bd.scrollLeft; if (d.x > r.right - 50) bd.scrollLeft += 14; else if (d.x < r.left + 50) bd.scrollLeft -= 14;
+            if (bd.scrollLeft !== was) dragMove(d.x, d.y); // доска едет под неподвижным пальцем: место карточки едет вместе с ней
             if (d.kind === 'card') { var l = d.ph.parentNode; if (l && l.classList && l.classList.contains('tkb-list')) { var lr = l.getBoundingClientRect(); if (d.y > lr.bottom - 40) l.scrollTop += 12; else if (d.y < lr.top + 40) l.scrollTop -= 12; } }
         }
         d.raf = root.requestAnimationFrame(autoscroll);
@@ -370,8 +372,8 @@
             if (e.button > 0 || S.drag) return;
             var hd = e.target.closest('.tkb-ch'), cd = e.target.closest('.tkb-card'), el = null, kind = '';
             if (e.target.closest('button,input,select,textarea,[data-ren].editing')) return;
-            if (cd) { el = cd; kind = 'card'; } else if (hd) { el = hd.parentNode; kind = 'col'; } else return;
-            st = { el: el, kind: kind, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', id: e.pointerId, started: false, timer: 0 };
+            if (cd) { el = cd; kind = 'card'; } else if (hd) { el = hd.parentNode; kind = 'col'; } else { el = e.target.closest('.tkb-board'); kind = 'pan'; if (!el || e.pointerType === 'touch') return; }
+            st = { el: el, kind: kind, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', id: e.pointerId, started: false, timer: 0, sx: kind === 'pan' ? el.scrollLeft : 0, x0: e.clientX };
             if (st.touch) st.timer = setTimeout(function () { if (st && !st.started) { st.started = true; dragStart(st.kind, st.el, { clientX: st.x, clientY: st.y }); if (root.navigator && navigator.vibrate) { try { navigator.vibrate(8); } catch (_) { /* ок */ } } } }, 280);
         });
         doc.addEventListener('pointermove', function (e) {
@@ -379,11 +381,12 @@
             if (!st.started) {
                 var mv = Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y);
                 if (st.touch) { if (mv > 8) { clearTimeout(st.timer); st = null; } return; }
-                if (mv > 5) { st.started = true; dragStart(st.kind, st.el, e); } else return;
+                if (mv > 5) { st.started = true; if (st.kind === 'pan') doc.documentElement.classList.add('tkb-dragging'); else dragStart(st.kind, st.el, e); } else return;
             }
+            if (st.kind === 'pan') { st.el.scrollLeft = st.sx - (e.clientX - st.x0); return; } // за пустое место мышью двигаем всю доску
             st.x = e.clientX; st.y = e.clientY; dragMove(e.clientX, e.clientY);
         });
-        var up = function (e) { if (!st || (e.pointerId !== undefined && e.pointerId !== st.id)) return; clearTimeout(st.timer); var was = st.started; st = null; if (was) dragEnd(e.type === 'pointercancel'); };
+        var up = function (e) { if (!st || (e.pointerId !== undefined && e.pointerId !== st.id)) return; clearTimeout(st.timer); var was = st.started, pan = st.kind === 'pan'; st = null; if (pan) doc.documentElement.classList.remove('tkb-dragging'); else if (was) dragEnd(e.type === 'pointercancel'); };
         doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', up);
         doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.drag) { var x = st; st = null; dragEnd(true); } });
         doc.addEventListener('touchmove', function (e) { if (S.drag && e.cancelable) e.preventDefault(); }, { passive: false });

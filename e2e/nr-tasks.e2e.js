@@ -40,11 +40,18 @@ const tables = { spaces: [{ id: 's0', user_id: ADMIN_ID, email: 'makstoychubek@g
     await page.evaluate(() => { document.querySelector('.tkb-board').scrollLeft = 0; }); await page.waitForTimeout(100);
     // перенос мышью k1 → «Готово»
     const b1 = await (await page.$('.tkb-card[data-id="k1"]')).boundingBox(); const dst = await (await page.$(w > 800 ? '.tkb-col[data-col="c4"] .tkb-list' : '.tkb-col[data-col="c1"] .tkb-list')).boundingBox(); if (w <= 800) dst.y += 160;
-    await page.mouse.move(b1.x + 20, b1.y + 20); await page.mouse.down(); await page.mouse.move(b1.x + 60, b1.y + 40, { steps: 3 }); await page.mouse.move(dst.x + 40, dst.y + 20, { steps: 8 });
+    await page.mouse.move(b1.x + 20, b1.y + 20); await page.mouse.down(); await page.mouse.move(b1.x + 60, b1.y + 40, { steps: 3 }); await page.mouse.move(dst.x + 40, w > 800 ? h - 90 : dst.y + 20, { steps: 8 }); // на пустом месте далеко под короткой колонкой
     assert.strictEqual(await q('.tkb-ghost'), 1, 'призрак при перетаскивании ' + tag); assert.strictEqual(await q('.tkb-ph'), 1, 'заглушка места');
     await page.mouse.up(); await page.waitForTimeout(150);
     if (w > 800) { assert.strictEqual(await page.$$eval('.tkb-col[data-col="c4"] .tkb-card', (a) => a.length), 1, 'k1 в «Готово»'); assert.ok(calls.some((c) => c.kind === 'write' && c.method === 'PATCH'), 'сохранение переноса');
       const cache = JSON.parse(await page.evaluate((c) => localStorage.getItem('nr_tkb_v1_' + c), CAB)); assert.strictEqual(cache.cards.find((x) => x.id === 'k1').column_id, 'c4', 'порядок в кэше (F5)'); }
+    // доска двигается за пустое место
+    if (tag === 'pc') {
+      await page.setViewportSize({ width: 1100, height: h }); await page.waitForTimeout(200); const bd = await (await page.$('.tkb-board')).boundingBox();
+      await page.mouse.move(bd.x + 500, h - 90); await page.mouse.down(); await page.mouse.move(bd.x + 300, h - 90, { steps: 6 }); await page.mouse.up();
+      assert.ok(await page.$eval('.tkb-board', (e) => e.scrollLeft) > 100, 'доска едет за мышью'); assert.strictEqual(await q('.tkb-ghost'), 0, 'карточка не прилипла');
+      await page.setViewportSize({ width: w, height: h }); await page.$eval('.tkb-board', (e) => { e.scrollLeft = 0; }); await page.waitForTimeout(200);
+    }
     // перетаскивание колонки
     if (w > 800) {
       const h3 = await (await page.$('.tkb-col[data-col="c3"] .tkb-cn')).boundingBox(); const h1 = await (await page.$('.tkb-col[data-col="c1"] .tkb-ch')).boundingBox();
