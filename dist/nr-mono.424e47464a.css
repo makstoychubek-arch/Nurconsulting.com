@@ -4873,7 +4873,7 @@ html body #frp-ov .frp-go { display: flex; gap: 8px; margin-top: 16px; } html bo
 html body #frp-ov .frp-its { max-height: 150px; overflow-y: auto; } html body #frp-ov .frp-it { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 html body #frp-ov .frp-it span { flex: 1; min-width: 0; overflow-wrap: anywhere; } html body #frp-ov .frp-it button { width: 30px; height: 30px; color: var(--text-muted); font-size: 18px; }
 @media (max-width: 768px) {
-  html body #frp-host { --frp-l: 112px; --frp-c: calc((100vw - 14px - 112px - 82px) / 3); height: auto; } html body #frp-host .frp-t .t { min-width: 82px; }
+  html body #frp-host { --frp-l: 112px; --frp-c: calc((100vw - 24px - 112px - 82px) / 3); height: auto; } html body #frp-host .frp-t .t { min-width: 82px; }
   /* рядом с «ИТОГ» видны ровно три недели, без обрезанной колонки */
   html body #frp-host .frp-t { font-size: 11px; } html body #frp-host .frp-t :is(th, td) { padding: 0 3px; letter-spacing: -.025em; } html body #frp-host .frp-t .l { padding-left: 8px; }
   html body #frp-host .frp-t :is(td, thead tr + tr th):not(.l):not(.t):not([colspan]) { min-width: var(--frp-c); box-sizing: border-box; } html body #frp-host .frp-t thead tr + tr th:not(.l):not(.t) { font-size: 9px; letter-spacing: -.02em; padding: 0 2px 0 0; } html body #frp-host .frp-t .l { letter-spacing: -.025em; }
@@ -5588,3 +5588,23 @@ html body :is(#rnp-launch-pane, #rnp-top-pane) .nr-skel { color: transparent !im
   html body .tp-r { grid-template-columns: 20px 32px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 0; height: 60px; } html body .tp-r :is(.tp-bar, .tp-sh, .tp-rt) { display: none; } html body .tp-r > :is(.tp-i, img, .tp-no, .tp-nm) { grid-row: 1 / 3; } html body .tp-r > .tp-n { grid-column: 4; grid-row: 1; align-self: end; } html body .tp-r > .tp-d { grid-column: 4; grid-row: 2; align-self: start; font-size: 12px; } html body .tp-r > .tp-s { display: none; }
   html body .tp-h { height: 32px; } html body .tp-h > .tp-s { display: block; grid-column: 3; grid-row: 1 / 3; align-self: center; } html body .tp-h > .tp-n { grid-row: 1 / 3; align-self: center; } html body .tp-h > :is(.tp-d, .tp-nm) { display: none; }
 }
+
+/* «Реклама Ozon» коротко: показатели одной строкой, кампании WB видно без прокрутки */
+html body .aoz-k { display: flex; flex-wrap: wrap; gap: 6px 30px; margin: 0 2px 12px; }
+html body .aoz-k .aoz-card { border: 0; border-radius: 0; padding: 0; gap: 2px; }
+html body .aoz-k b { font-size: 19px; font-weight: 800; white-space: nowrap; }
+html body .aoz-tc { padding: 6px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+html body .aoz-tc .aoz-t { display: none; }
+html body .aoz td { padding: 6px 10px; }
+html body .aoz :is(th, td):first-child { padding-left: 2px; max-width: 380px; }
+html body #adv-view-ozon .aoz-more { margin: 8px 0 0; padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-primary); font-size: 12px; font-weight: 700; cursor: pointer; }
+@media (max-width: 768px) {
+  html body .aoz-k { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 10px 8px; }
+  html body .aoz-k span { font-size: 9px; letter-spacing: .04em; } html body .aoz-k b { font-size: 14px; letter-spacing: -.02em; }
+  html body .aoz :is(th, td):first-child { min-width: 130px; max-width: 150px; }
+  /* «План/факт»: длинное имя артикула в две строки вместо четырёх */
+  html body .pf-sheet tbody .pf-b { font-size: 9px; line-height: 1.15; letter-spacing: -.045em; }
+}
+/* «Юнит»: выкупов слишком мало, остаток на штуку приглушён */
+html body .un-r.few :is(.un-p, .un-m) { color: var(--text-muted); }
+@media (min-width: 769px) { html body #an2-tabs .an2-b { flex: 1 1 0; justify-content: center; } }

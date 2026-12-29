@@ -14,7 +14,7 @@ const tables = {
     try {
         const env = await openApp(browser, 'http://127.0.0.1:' + srv.address().port, { phone: !!process.env.RP_PHONE, userId: ADMIN_ID, email: 'makstoychubek@gmail.com', latencyMs: 30, tables, rpcs: { is_super_admin: true } });
         const { page } = env, errs = []; page.on('pageerror', (e) => errs.push(e.message));
-        await page.evaluate(() => localStorage.setItem('nr_season_cur', '"Весна"'));
+        await page.evaluate(() => localStorage.setItem('nr_season_cur', JSON.stringify({ s: 'Весна', at: ['Зима', 'Весна', 'Лето', 'Осень'][Math.floor((new Date().getMonth() + 1) % 12 / 3)] })));
         await page.evaluate(() => showTab('rnp'));
         await page.waitForSelector('#rnp-views [data-rv="seasons"]', { state: 'attached', timeout: 10000 });
         await page.evaluate(() => document.querySelector('#rnp-views [data-rv="seasons"]').click());

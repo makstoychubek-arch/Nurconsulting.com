@@ -46,7 +46,7 @@ const PAGES = [['rnp', ''], ['rnp', 'prices'], ['rnp', 'seasons'], ['rnp', 'top'
                 return r.fulfill({ json: /pgrst.object/.test(r.request().headers().accept || '') ? (rows[0] || null) : rows }).catch(() => {});
             });
             await page.reload(); await page.waitForFunction(() => typeof showTab === 'function' && window.NrNav && document.getElementById('cabinet-select-header')?.options.length > 1);
-            await page.evaluate(() => { document.getElementById('nr-splash')?.remove(); localStorage.setItem('nr_season_cur', JSON.stringify('Всесезонные')); });
+            await page.evaluate(() => { document.getElementById('nr-splash')?.remove(); localStorage.setItem('nr_season_cur', JSON.stringify({ s: 'Всесезонные', at: ['Зима', 'Весна', 'Лето', 'Осень'][Math.floor((new Date().getMonth() + 1) % 12 / 3)] })); });
             for (const [tab, sub] of PAGES) {
                 const name = tag + tab + (sub ? '/' + sub : '');
                 await page.evaluate((a) => selectCabinet(a), A); await page.waitForTimeout(100);
