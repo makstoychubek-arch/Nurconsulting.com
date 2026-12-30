@@ -2396,7 +2396,6 @@ const RNP = (() => {
         // «По артикулам»: колонки не зависят от дат, пустой период рисовать незачем (сотни колонок, каждая перерисовка заметна).
         const byArt = _activeNm === BYART_TAB && !!document.querySelector('#rnp-sheet-body .rnp-byart');
         let fullDone = false;
-        _rangeLate = false;
         _setRangeWait(!known, byArt);
         try { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; if (known || !byArt) await _renderActiveTable(); } catch (e) { /* догрузка перерисует */ }
         const fullP = (async () => {
@@ -2404,7 +2403,6 @@ const RNP = (() => {
                 if (known || seq !== _rangeSeq) return; // готовые цифры неполными не заменяем
                 const paint = () => {
                     if (fullDone || seq !== _rangeSeq) return;
-                    _rangeLate = true; // неполные деньги не показываем: у сумм плашки, пока не придёт финотчёт (раньше прибыль мелькала без себестоимости)
                     _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
                     Promise.resolve(_renderActiveTable()).catch(() => {}).then(() => { if (seq === _rangeSeq) _setRangeWait(false); });
                 };
@@ -2413,14 +2411,13 @@ const RNP = (() => {
             } });
             fullDone = true;
             if (seq !== _rangeSeq) return; // за это время период сменили ещё раз: рисует последняя загрузка
-            const wasLate = _rangeLate; _rangeLate = false;
             _setRangeWait(false);
-            if (ok === false) { if (wasLate) { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; await _renderActiveTable(); } return; }
+            if (ok === false) { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; await _renderActiveTable(); return; }
             await _renderActiveTable();
             // Страница План/факт открыта: период в шапке один на РНП и План/факт, перерисовываем и её.
             if (document.getElementById('tab-rnp-planfact')?.classList.contains('active')) await _refreshPlanFactPage();
         })();
-        fullP.catch((e) => { fullDone = true; _setRangeWait(false); const wasLate = seq === _rangeSeq && _rangeLate; if (wasLate) { _rangeLate = false; _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; } if ((byArt || wasLate) && seq === _rangeSeq) _renderActiveTable().catch(() => {}); console.warn('[RNP] период:', e && e.message || e); });
+        fullP.catch((e) => { fullDone = true; _setRangeWait(false); _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; if (seq === _rangeSeq) _renderActiveTable().catch(() => {}); console.warn('[RNP] период:', e && e.message || e); });
     }
     // soft: таблица из тысяч ячеек. Плашка в каждой ячейке стоит браузеру полсекунды, это дольше самой загрузки,
     // поэтому сразу приглушаем таблицу целиком, а плашки ставим, только если ждём дольше 0,7 с.
@@ -6709,8 +6706,12 @@ const RNP = (() => {
 
     /** Пока данные приходят частями, «Общий» рисуется одним куском (иначе в середину расчёта попала бы половина финансов и мелькнула бы неполная сумма) */
     let _loading = 0;
-    async function _loadRnpData(opts) { _loading++; try { return await _loadRnpDataImpl(opts); } finally { _loading--; } }
-    async function _loadRnpDataImpl(opts) {
+    let _loadNo = 0;
+    async function _loadRnpData(opts) {
+        const no = ++_loadNo; _loading++;
+        try { return await _loadRnpDataImpl(opts, no); } finally { _loading--; if (_coreOnly === no) _coreOnly = null; }
+    }
+    async function _loadRnpDataImpl(opts, loadNo) {
         const snapReq = _loadRequestId();
         const snapCab = _cab;
         if (!_cab || !_db) return false;
@@ -6749,6 +6750,7 @@ const RNP = (() => {
             _metricsCache = _buildRnpMetricsFromDaily(dRows, stk, st, _articles);
             _populateDataCacheFromDaily(dRows, nmIds, cal, st);
             _applyStocksToCache(stk, nmIds);
+            _coreOnly = loadNo;
         };
         try {
             const c = JSON.parse(localStorage.getItem(_coreKey) || 'null');
@@ -6781,6 +6783,7 @@ const RNP = (() => {
         _metricsCache = _buildRnpMetricsFromDaily(dailyRows, stocks, settings, _articles);
         _populateDataCacheFromDaily(dailyRows, nmIds, cal, settings);
         _applyStocksToCache(stocks, nmIds);
+        _coreOnly = loadNo;
         if (Array.isArray(dailyRows) && dailyRows.length) {
             try {
                 {
@@ -8295,7 +8298,7 @@ const RNP = (() => {
     // Пока заказы и продажи уже пришли, а финансы, реклама и воронка ещё едут, их пустые ячейки это плашки с бликом, а не «0» и «—».
     const _RNP_CORE_KEYS = { orders_count: 1, sales_count: 1, orders_sum: 1, sales_sum: 1, spp_pct: 1, plan_fulfillment_pct: 1, price_disc: 1 };
     let _rnpLatePending = false;
-    let _rangeLate = false; // то же при смене периода: заказы уже пришли, финансы и реклама ещё нет
+    let _coreOnly = null; // номер загрузки, у которой в памяти пока только заказы и остатки, без финансов: кто бы ни рисовал, у денег плашки
     // Деньги складываются из нескольких ответов (финотчёт, удержания, реклама, себестоимость). Пока пришла только часть, сумма неполная:
     // «К выводу» и прибыль мелькали завышенными. До конца загрузки здесь плашка, даже если что-то уже посчиталось.
     const _RNP_SUM_KEYS = { sales_net: 1, realization: 1, comm_after: 1, wb_commission: 1, comm_pct_real: 1, to_transfer: 1, to_transfer_unit: 1, delivery_sum: 1, other_disp: 1, tax_sum: 1, net_payout: 1, net_payout_unit: 1, log_per_unit: 1, profit: 1, profit_per_unit: 1, margin_pct: 1, roi_pct: 1, net_profit: 1 };
@@ -10541,7 +10544,7 @@ const RNP = (() => {
                 const dedKind = (art.nm_id === -1 && (m.key === 'deduction_sum' || m.key === 'penalty_sum') && Number(val) > 0 && !isFuture)
                     ? (m.key === 'penalty_sum' ? 'penalty' : 'deduction') : '';
                 const dedDates = dedKind ? (col.dates && col.dates.length ? col.dates : [col.colKey]) : [];
-                const lateSk = (_rnpLatePending || _rangeLate) && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && (_RNP_SUM_KEYS[m.key] || !(Number(val) > 0));
+                const lateSk = (_rnpLatePending || _coreOnly) && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && (_RNP_SUM_KEYS[m.key] || !(Number(val) > 0));
                 const cellHtml = lateSk ? '<i class="nrs rnp-lsk" aria-hidden="true"></i>' : dedKind
                     ? `<span class="rnp-ded-link" title="Показать причину" onclick="RNP.openDeductions('${dedDates[0]}','${dedDates[dedDates.length - 1]}','${dedKind}')">${_fitNum(str ?? '')}</span>`
                     : _fitNum(str ?? '');
