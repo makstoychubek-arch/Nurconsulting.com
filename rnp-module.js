@@ -2412,12 +2412,12 @@ const RNP = (() => {
             fullDone = true;
             if (seq !== _rangeSeq) return; // за это время период сменили ещё раз: рисует последняя загрузка
             _setRangeWait(false);
-            if (ok === false) return;
+            if (ok === false) { _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; await _renderActiveTable(); return; }
             await _renderActiveTable();
             // Страница План/факт открыта: период в шапке один на РНП и План/факт, перерисовываем и её.
             if (document.getElementById('tab-rnp-planfact')?.classList.contains('active')) await _refreshPlanFactPage();
         })();
-        fullP.catch((e) => { fullDone = true; _setRangeWait(false); if (byArt && seq === _rangeSeq) _renderActiveTable().catch(() => {}); console.warn('[RNP] период:', e && e.message || e); });
+        fullP.catch((e) => { fullDone = true; _setRangeWait(false); _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null; if (seq === _rangeSeq) _renderActiveTable().catch(() => {}); console.warn('[RNP] период:', e && e.message || e); });
     }
     // soft: таблица из тысяч ячеек. Плашка в каждой ячейке стоит браузеру полсекунды, это дольше самой загрузки,
     // поэтому сразу приглушаем таблицу целиком, а плашки ставим, только если ждём дольше 0,7 с.
@@ -3854,6 +3854,12 @@ const RNP = (() => {
         if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
     }
 
+    /** Видимая ширина нужна только фотоленте в шапке. На таблицу её не пишем: переменную наследуют все ячейки,
+     *  и браузер пересчитывал стили у 5–7 тысяч ячеек на каждую отрисовку (телефон, 90 артикулов: по 0,4 с, до трёх раз). */
+    function _setMarqueeW(table, px) {
+        table.querySelectorAll('.rnp-head-marquee-pin').forEach(el => _setCssVar(el, '--rnp-marquee-visible', `${Math.round(px)}px`));
+    }
+
     function _setInlineLeft(el, px) {
         const next = `${Math.round(px)}px`;
         if (el.style.left !== next) el.style.left = next;
@@ -3890,14 +3896,12 @@ const RNP = (() => {
             if (phone) {
                 const frozen = metricW + sparkW;
                 _setCssVar(table, '--rnp-frozen-left', `${frozen}px`);
-                if (scroll) _setCssVar(scroll, '--rnp-frozen-left', `${frozen}px`);
                 const prev = table.querySelector('.rnp-th-month-prev');
                 if (prev) _setInlineLeft(prev, metricW + sparkW);
                 table.querySelectorAll('.rnp-th-month-stick').forEach(el => _setInlineLeft(el, frozen));
                 if (scroll) {
                     const visible = Math.max(160, scroll.clientWidth - frozen);
-                    _setCssVar(table, '--rnp-marquee-visible', `${Math.round(visible)}px`);
-                    _setCssVar(scroll, '--rnp-marquee-visible', `${Math.round(visible)}px`);
+                    _setMarqueeW(table, visible);
                 }
                 return;
             }
@@ -3918,7 +3922,6 @@ const RNP = (() => {
             const cal = _buildCalendar();
             const frozen = _leftFrozenPx(cal);
             _setCssVar(table, '--rnp-frozen-left', `${frozen}px`);
-            if (scroll) _setCssVar(scroll, '--rnp-frozen-left', `${frozen}px`);
 
             // Проход по всем строкам нужен, только если есть закреплённые колонки и что-то поменялось
             // (позиции или число строк, например после дорисовки ленивых секций).
@@ -3941,8 +3944,7 @@ const RNP = (() => {
 
             if (scroll) {
                 const visible = Math.max(160, scroll.clientWidth - frozen);
-                _setCssVar(table, '--rnp-marquee-visible', `${Math.round(visible)}px`);
-                _setCssVar(scroll, '--rnp-marquee-visible', `${Math.round(visible)}px`);
+                _setMarqueeW(table, visible);
             }
         });
     }
@@ -6704,8 +6706,12 @@ const RNP = (() => {
 
     /** Пока данные приходят частями, «Общий» рисуется одним куском (иначе в середину расчёта попала бы половина финансов и мелькнула бы неполная сумма) */
     let _loading = 0;
-    async function _loadRnpData(opts) { _loading++; try { return await _loadRnpDataImpl(opts); } finally { _loading--; } }
-    async function _loadRnpDataImpl(opts) {
+    let _loadNo = 0;
+    async function _loadRnpData(opts) {
+        const no = ++_loadNo; _loading++;
+        try { return await _loadRnpDataImpl(opts, no); } finally { _loading--; if (_coreOnly === no) _coreOnly = null; }
+    }
+    async function _loadRnpDataImpl(opts, loadNo) {
         const snapReq = _loadRequestId();
         const snapCab = _cab;
         if (!_cab || !_db) return false;
@@ -6744,6 +6750,7 @@ const RNP = (() => {
             _metricsCache = _buildRnpMetricsFromDaily(dRows, stk, st, _articles);
             _populateDataCacheFromDaily(dRows, nmIds, cal, st);
             _applyStocksToCache(stk, nmIds);
+            _coreOnly = loadNo;
         };
         try {
             const c = JSON.parse(localStorage.getItem(_coreKey) || 'null');
@@ -6776,6 +6783,7 @@ const RNP = (() => {
         _metricsCache = _buildRnpMetricsFromDaily(dailyRows, stocks, settings, _articles);
         _populateDataCacheFromDaily(dailyRows, nmIds, cal, settings);
         _applyStocksToCache(stocks, nmIds);
+        _coreOnly = loadNo;
         if (Array.isArray(dailyRows) && dailyRows.length) {
             try {
                 {
@@ -8290,6 +8298,7 @@ const RNP = (() => {
     // Пока заказы и продажи уже пришли, а финансы, реклама и воронка ещё едут, их пустые ячейки это плашки с бликом, а не «0» и «—».
     const _RNP_CORE_KEYS = { orders_count: 1, sales_count: 1, orders_sum: 1, sales_sum: 1, spp_pct: 1, plan_fulfillment_pct: 1, price_disc: 1 };
     let _rnpLatePending = false;
+    let _coreOnly = null; // номер загрузки, у которой в памяти пока только заказы и остатки, без финансов: кто бы ни рисовал, у денег плашки
     // Деньги складываются из нескольких ответов (финотчёт, удержания, реклама, себестоимость). Пока пришла только часть, сумма неполная:
     // «К выводу» и прибыль мелькали завышенными. До конца загрузки здесь плашка, даже если что-то уже посчиталось.
     const _RNP_SUM_KEYS = { sales_net: 1, realization: 1, comm_after: 1, wb_commission: 1, comm_pct_real: 1, to_transfer: 1, to_transfer_unit: 1, delivery_sum: 1, other_disp: 1, tax_sum: 1, net_payout: 1, net_payout_unit: 1, log_per_unit: 1, profit: 1, profit_per_unit: 1, margin_pct: 1, roi_pct: 1, net_profit: 1 };
@@ -9482,13 +9491,12 @@ const RNP = (() => {
         if (!body) return;
         const panel = _headPinPanel(body);
         if (!panel) {
-            _setCssVar(body, '--rnp-pin-h', '0px');
-            const w0 = body.clientWidth;
-            if (w0 > 0) _setCssVar(body, '--rnp-scroll-w', `${w0}px`);
+            // Закреплённой шапки нет: 0px и так стоит в стилях, лишняя запись заставляла пересчитать все ячейки таблицы
+            if (body.style.getPropertyValue('--rnp-pin-h')) body.style.removeProperty('--rnp-pin-h');
             return;
         }
         const scrollW = body.clientWidth;
-        if (scrollW > 0) _setCssVar(body, '--rnp-scroll-w', `${scrollW}px`);
+        if (scrollW > 0) _setCssVar(panel, '--rnp-scroll-w', `${scrollW}px`);
         const pinned = body.scrollTop > 12;
         const changed = panel.classList.contains('is-pinned') !== pinned;
         if (changed) panel.classList.toggle('is-pinned', pinned);
@@ -10536,7 +10544,7 @@ const RNP = (() => {
                 const dedKind = (art.nm_id === -1 && (m.key === 'deduction_sum' || m.key === 'penalty_sum') && Number(val) > 0 && !isFuture)
                     ? (m.key === 'penalty_sum' ? 'penalty' : 'deduction') : '';
                 const dedDates = dedKind ? (col.dates && col.dates.length ? col.dates : [col.colKey]) : [];
-                const lateSk = _rnpLatePending && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && (_RNP_SUM_KEYS[m.key] || !(Number(val) > 0));
+                const lateSk = (_rnpLatePending || _coreOnly) && !isFuture && !m.isPlan && m.src !== 'manual' && !_RNP_CORE_KEYS[m.key] && (_RNP_SUM_KEYS[m.key] || !(Number(val) > 0));
                 const cellHtml = lateSk ? '<i class="nrs rnp-lsk" aria-hidden="true"></i>' : dedKind
                     ? `<span class="rnp-ded-link" title="Показать причину" onclick="RNP.openDeductions('${dedDates[0]}','${dedDates[dedDates.length - 1]}','${dedKind}')">${_fitNum(str ?? '')}</span>`
                     : _fitNum(str ?? '');

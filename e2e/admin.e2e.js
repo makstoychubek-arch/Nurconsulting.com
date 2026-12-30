@@ -33,7 +33,7 @@ async function open(browser, base) {
             admin_alert_settings: [{ key: 'ai_balance', enabled: true, threshold: 5, value: 12, value_at: new Date().toISOString() }, { key: 'tokens', enabled: true }, { key: 'bots', enabled: false }],
             admin_audit: [{ at: new Date().toISOString(), actor_email: 'makstoychubek@gmail.com', action: 'access_granted', target: 'Zevina 1', detail: 'aizada@example.test' }],
             site_uptime: [{ id: 1, status: 'up', last_checked: new Date().toISOString() }], client_errors: [{ count: 3, last_seen: new Date().toISOString() }] },
-        rpcs: { is_super_admin: true, admin_overview: OVERVIEW, admin_assign_owner: { status: 'invited' }, admin_unassign_owner: null, admin_set_super_admin: { status: 'granted' }, admin_move_to_consulting: { status: 'moved' }, admin_return_cabinet: { status: 'returned' } },
+        rpcs: { is_super_admin: true, admin_overview: OVERVIEW, admin_assign_owner: { status: 'invited' }, admin_unassign_owner: null, admin_set_super_admin: { status: 'granted' }, admin_move_to_consulting: ({ p_cabinet }) => { OVERVIEW.cabinets.filter((c) => c.id === p_cabinet).forEach((c) => { c.owner_email = 'makstoychubek@gmail.com'; c.nr_managed = true; }); return { status: 'moved' }; }, admin_return_cabinet: { status: 'returned' } },
         functions: { 'telegram-admin': async (b) => (b.action === 'list' ? { bots: BOTS } : { ok: true }), 'cabinet-features': async (b) => ({ ok: true, features: FEATS.map((f) => (b.feature === f.feature && b.action === 'set' ? { ...f, enabled: false, active: false } : f)) }) },
     });
     await env.page.waitForFunction(() => window.NrAdmin && document.querySelector('.rail-logo-name.nra-entry'), null, { timeout: 20000 });

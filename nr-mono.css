@@ -4402,6 +4402,8 @@ html body .gpl-tile:is(.gpl-logi, .gpl-comm, .gpl-ad, .gpl-g) :is(.gpl-n, .gpl-p
 html body .nr-obrow { display: contents; }
 html body #nr-qb { display: none; }
 @media (min-width: 769px) {
+  /* Календарь блока открывается ниже его края: ряд стоит выше соседей, иначе последняя неделя месяца уходила под «Остатки по складам» и не нажималась */
+  html body #tab-dashboard > .nr-obrow { z-index: 3; }
   html body #tab-dashboard .nr-obrow { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
   html body #tab-dashboard .nr-obrow > #nr-ob { margin: 0; min-width: 0; }
   html body #nr-qb { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px 22px; border-radius: 26px; border: 1px solid var(--lgm-edge, rgba(0,0,0,.12)); background: var(--lgm-tint, rgba(255,255,255,.62)); backdrop-filter: blur(var(--lgm-blur, 22px)) saturate(1.6); -webkit-backdrop-filter: blur(var(--lgm-blur, 22px)) saturate(1.6); box-shadow: inset 1px 1px 1px var(--lgm-hi, rgba(255,255,255,.7)), inset -1px -1px 1px var(--lgm-lo, rgba(0,0,0,.05)); }
@@ -4767,20 +4769,20 @@ html body .fz-hd, html body .pm-hd { margin-bottom: 6px; }
 
 /* Все остальные таблицы в плотном виде РНП и Аналитики (владелец, 17 декабря 2026, «привести остальные вкладки к такому же виду», «все остальные таблицы»):
    строки ~18px, шрифт 12px, шапка 10px на серой заливке и закреплена, без линий между строками, зебра. Только таблицы страниц (.tab-content), окна не трогаем. */
-html body .main-content .tab-content table.data-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.ps-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.ads-hq-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.supply-goods-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.cl-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.wbr-tbl { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.cbh-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.ev-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.gv-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.gc-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.ap-t { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.adx-tbl { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.nra-t { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
-html body .main-content .tab-content table.ru-t2 { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; },
+html body .main-content .tab-content table.data-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.ps-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.ads-hq-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.supply-goods-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.cl-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.wbr-tbl { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.cbh-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.ev-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.gv-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.gc-table { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.ap-t { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.adx-tbl { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.nra-t { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html body .main-content .tab-content table.ru-t2 { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 html body .main-content .tab-content table.kt { font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 html body .main-content .tab-content table.data-table th,
 html body .main-content .tab-content table.ps-table th,

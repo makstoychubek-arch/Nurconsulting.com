@@ -82,6 +82,8 @@ const calc = (f, t) => { sumWbO = sm(wbR, 'orders_count', f, t); sumWbS = sm(wbR
         // календарь: свой период
         await page.click('#nrob-chip');
         const a = addD(yIso(), -5), z = addD(yIso(), -2);
+        // последняя неделя месяца не уходит под блок ниже (31 декабря 2026)
+        assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#nrob-menu [data-d]')].filter((x) => { const q = x.getBoundingClientRect(), e = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return q.bottom < innerHeight && !(e && (e === x || x.contains(e))); }).map((x) => x.textContent)), [], 'все дни календаря нажимаются');
         const monthOk = await page.evaluate(([a, z]) => !!document.querySelector('#nrob-menu [data-d="' + a + '"]') && !!document.querySelector('#nrob-menu [data-d="' + z + '"]'), [a, z]);
         if (monthOk) {
             await page.click('#nrob-menu [data-d="' + a + '"]'); await page.click('#nrob-menu [data-d="' + z + '"]');
