@@ -21,7 +21,10 @@ async function run(b, base, w, theme) {
     if (phone) { await page.waitForTimeout(1500); assert.strictEqual(await page.evaluate(() => document.getElementById('nr-fc').getClientRects().length), 0, 'на телефоне карточек нет'); assert.deepStrictEqual(errors, []); await ctx.close(); return console.log('ok   ' + name); }
     const geo = () => page.evaluate(() => JSON.stringify([...document.querySelectorAll('#nr-fc .fc-c, #nr-ob, #nr-qb')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })));
     const vals = () => page.evaluate(() => [...document.querySelectorAll('#nr-fc .fc-c')].map((c) => ({ t: c.querySelector('.fc-t').textContent, v: c.querySelector('.fc-v b').textContent, r: [...c.querySelectorAll('.fc-r b')].map((x) => x.textContent), cut: c.querySelector('.fc-v').scrollWidth > c.querySelector('.fc-v').clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 })));
-    await page.evaluate(() => NrMp.set('all')); await page.waitForTimeout(400); const g0 = await geo();
+    await page.evaluate(() => NrMp.set('all'));
+    // меню после смены ширины окна сворачивается плавно: ждём, пока каркас встанет
+    for (let i = 0, p = ''; i < 20; i++) { const g = await geo(); if (g === p) break; p = g; await page.waitForTimeout(150); }
+    const g0 = await geo();
     await page.waitForFunction(() => !document.querySelector('#nr-fc .nr-skel') && !document.querySelector('#nr-fc.fc-stale'), null, { timeout: 8000 }).catch(async () => { throw new Error(await page.evaluate(() => JSON.stringify({ S: { ...NrFinCards._S }, r: [activeDateFrom, activeDateTo], stale: document.getElementById('nr-fc').className, d: getComputedStyle(document.getElementById('nr-fc')).display, sk: document.querySelectorAll('#nr-fc .nr-skel').length }))); });
     assert.strictEqual(await geo(), g0, name + ': данные не сдвинули каркас');
     const v = await vals(); if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: process.env.SHOT + '/fc-' + w + '-' + theme + '.png' }); }
