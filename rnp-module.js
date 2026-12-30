@@ -3854,6 +3854,12 @@ const RNP = (() => {
         if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
     }
 
+    /** Видимая ширина нужна только фотоленте в шапке. На таблицу её не пишем: переменную наследуют все ячейки,
+     *  и браузер пересчитывал стили у 5–7 тысяч ячеек на каждую отрисовку (телефон, 90 артикулов: по 0,4 с, до трёх раз). */
+    function _setMarqueeW(table, px) {
+        table.querySelectorAll('.rnp-head-marquee-pin').forEach(el => _setCssVar(el, '--rnp-marquee-visible', `${Math.round(px)}px`));
+    }
+
     function _setInlineLeft(el, px) {
         const next = `${Math.round(px)}px`;
         if (el.style.left !== next) el.style.left = next;
@@ -3890,14 +3896,12 @@ const RNP = (() => {
             if (phone) {
                 const frozen = metricW + sparkW;
                 _setCssVar(table, '--rnp-frozen-left', `${frozen}px`);
-                if (scroll) _setCssVar(scroll, '--rnp-frozen-left', `${frozen}px`);
                 const prev = table.querySelector('.rnp-th-month-prev');
                 if (prev) _setInlineLeft(prev, metricW + sparkW);
                 table.querySelectorAll('.rnp-th-month-stick').forEach(el => _setInlineLeft(el, frozen));
                 if (scroll) {
                     const visible = Math.max(160, scroll.clientWidth - frozen);
-                    _setCssVar(table, '--rnp-marquee-visible', `${Math.round(visible)}px`);
-                    _setCssVar(scroll, '--rnp-marquee-visible', `${Math.round(visible)}px`);
+                    _setMarqueeW(table, visible);
                 }
                 return;
             }
@@ -3918,7 +3922,6 @@ const RNP = (() => {
             const cal = _buildCalendar();
             const frozen = _leftFrozenPx(cal);
             _setCssVar(table, '--rnp-frozen-left', `${frozen}px`);
-            if (scroll) _setCssVar(scroll, '--rnp-frozen-left', `${frozen}px`);
 
             // Проход по всем строкам нужен, только если есть закреплённые колонки и что-то поменялось
             // (позиции или число строк, например после дорисовки ленивых секций).
@@ -3941,8 +3944,7 @@ const RNP = (() => {
 
             if (scroll) {
                 const visible = Math.max(160, scroll.clientWidth - frozen);
-                _setCssVar(table, '--rnp-marquee-visible', `${Math.round(visible)}px`);
-                _setCssVar(scroll, '--rnp-marquee-visible', `${Math.round(visible)}px`);
+                _setMarqueeW(table, visible);
             }
         });
     }
@@ -9482,13 +9484,12 @@ const RNP = (() => {
         if (!body) return;
         const panel = _headPinPanel(body);
         if (!panel) {
-            _setCssVar(body, '--rnp-pin-h', '0px');
-            const w0 = body.clientWidth;
-            if (w0 > 0) _setCssVar(body, '--rnp-scroll-w', `${w0}px`);
+            // Закреплённой шапки нет: 0px и так стоит в стилях, лишняя запись заставляла пересчитать все ячейки таблицы
+            if (body.style.getPropertyValue('--rnp-pin-h')) body.style.removeProperty('--rnp-pin-h');
             return;
         }
         const scrollW = body.clientWidth;
-        if (scrollW > 0) _setCssVar(body, '--rnp-scroll-w', `${scrollW}px`);
+        if (scrollW > 0) _setCssVar(panel, '--rnp-scroll-w', `${scrollW}px`);
         const pinned = body.scrollTop > 12;
         const changed = panel.classList.contains('is-pinned') !== pinned;
         if (changed) panel.classList.toggle('is-pinned', pinned);

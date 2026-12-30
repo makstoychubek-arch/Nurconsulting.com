@@ -85,12 +85,13 @@ function buildScripts() {
 // Стили отдельных модулей кладём в dist с хэшем и подключаем <link>, чтобы не раздувать dashboard.html.
 const MODULE_CSS = ['cabinets-hub.css', 'rnp-extra.css', 'nr-motion.css', 'content-factory.css', 'ads-pulse.css', 'adv-stats.css', 'nr-admin.css', 'nr-mono.css'];
 function buildModuleCss() {
-    const crypto = require('crypto');
+    const crypto = require('crypto'), esbuild = require('esbuild');
     const map = {};
     for (const name of MODULE_CSS) {
         const src = path.join(ROOT, name);
         if (!fs.existsSync(src)) continue;
-        const css = fs.readFileSync(src, 'utf8');
+        // Убираем только пробелы и комментарии: сами правила, их порядок и запасные варианты не трогаем (nr-mono.css легче на треть)
+        const css = esbuild.transformSync(fs.readFileSync(src, 'utf8'), { loader: 'css', minifyWhitespace: true, target: 'esnext', logLevel: 'silent' }).code;
         const hash = crypto.createHash('sha1').update(css).digest('hex').slice(0, 10);
         const out = name.replace(/\.css$/, `.${hash}.css`);
         fs.writeFileSync(path.join(DIST, out), css);
