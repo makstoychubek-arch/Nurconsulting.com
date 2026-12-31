@@ -25,11 +25,12 @@ async function run(b, base, w, theme, guest) {
         await page.evaluate(() => NrViewer.enable([{ cabinet_id: currentCabinetId, sections: ['dashboard'] }])); await page.waitForTimeout(300);
         assert.ok(!(await seen('#nr-term')) && await seen('#nr-ob'), 'гость видит прежний блок заказов, не прибыль'); await ctx.close(); return console.log('ok   ' + name);
     }
-    const geo = () => page.evaluate(() => JSON.stringify(['.tm', '.tm-tick', '.tm-head', '#tm-rows', '#tm-mps', '.tm-top', '.tm-cw', '#tm-per', '.tm-goods', '#nr-tiles'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [s, r.x, r.y + scrollY, r.width, r.height].map((v) => typeof v === 'number' ? Math.round(v) : v); })));
+    const geo = () => page.evaluate(() => JSON.stringify(['.tm', '.tm-tick', '.tm-head', '#tm-rows', '#tm-mps', '.tm-top', '.tm-cw', '#tm-per', '.tm-goods', '#tm-pay', '#nr-tiles'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [s, r.x, r.y + scrollY, r.width, r.height].map((v) => typeof v === 'number' ? Math.round(v) : v); })));
     const g0 = await geo();
     await page.waitForSelector('#tm-ch.on').catch(async () => { throw new Error('нет графика ' + errors + await page.evaluate(() => JSON.stringify([NrTerm._S.cab, NrTerm._S.at, !!NrTerm._S.data, document.getElementById('tm-hl').textContent]))); });
-    await page.waitForFunction(() => document.querySelectorAll('#tm-gl .q').length === 2 && !document.querySelector('#tm-gl .nrs, #tm-rows .nrs, #tm-cash .nrs, #tm-mps .nrs'));
+    await page.waitForFunction(() => document.querySelectorAll('#tm-gl .q').length === 2 && !document.querySelector('#tm-gl .nrs, #tm-rows .nrs, #tm-cash .nrs, #tm-pay .nrs, #tm-mps .nrs'));
     assert.strictEqual(await geo(), g0, name + ': данные не сдвинули каркас');
+    { const p = await page.evaluate(() => [...document.querySelectorAll('#tm-pay div')].map((x) => x.textContent)); assert.ok(p.length === 2 && /^WB .*\d$/.test(p[0]) && /^Ozon .*≈ [\d ]+$/.test(p[1]), 'ближайшие выплаты ' + p); }
     if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOT + '/tm-' + w + '-' + theme + '.png', fullPage: phone }); }
     const rows = () => page.evaluate(() => [...document.querySelectorAll('#tm-rows button')].map((x) => [x.dataset.k, x.querySelector('b').textContent])), big = () => page.evaluate(() => document.querySelector('#tm-big b').textContent);
     const check = async (n) => { const r = await rows(), s = r.slice(0, -1).reduce((q, x) => q + dg(x[1]), 0); assert.ok(Math.abs(s - dg(r[r.length - 1][1])) < 9, n + ': строки складываются в прибыль ' + JSON.stringify(r)); assert.strictEqual(await big(), r[r.length - 1][1]); return r; };

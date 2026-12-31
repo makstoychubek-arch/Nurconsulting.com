@@ -253,7 +253,7 @@
                 // Сумма выплаты Ozon фиксируется на начало следующего периода (opening на день после конца): поздние начисления в отчёте её не меняют (владелец, 5 декабря 2026: кабинет 971 962 с).
                 Promise.resolve(sb.from('ozon_balance_daily').select('d,opening').eq('cabinet_id', cab).order('d', { ascending: false }).limit(70)).then(function (b) {
                     var rows = b && b.data || []; if (!rows.length) return;
-                    m.ozPays = raw.map(function (x) { var n = addDays(x.period_end, 1), op = rows.filter(function (o) { return String(o.d).slice(0, 10) === n && o.opening != null; })[0]; return op ? { period_begin: x.period_begin, period_end: x.period_end, eb: String(op.opening) } : x; }); paint();
+                    m.ozPays = raw.map(function (x) { var n = addDays(x.period_end, 1), op = rows.filter(function (o) { return String(o.d).slice(0, 10) === n && o.opening != null && n.slice(8) === '01'; /* opening это начало месяца, 16-го он от прошлой выплаты */ })[0]; return op ? { period_begin: x.period_begin, period_end: x.period_end, eb: String(op.opening) } : x; }); paint();
                 }).catch(function () {});
             }).catch(function () {});
             Promise.resolve(sb.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1)).then(function (r) { var v = r && r.data && r.data[0]; if (v) { m.rate = Number(v.rate); paint(); } }).catch(function () {});
