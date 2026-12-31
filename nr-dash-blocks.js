@@ -155,7 +155,7 @@
             '<div class="r"><span>' + dotC('wb') + 'Wildberries</span><b>' + (wb ? fmt(wbv) + ' сом' : '—') + '</b></div>' +
             '<div class="r"' + sk + '><span>' + dotC('oz') + 'Ozon</span><b>' + (A && A.bal ? fmt(ozv) + ' ₽' : '—') + '</b></div>' +
             '<div class="r hi"><span>К выводу WB' + (nx ? ' · ' + dm(nx.date) : '') + '</span><b>' + (nx ? fmt(nx.amount) + ' сом' : '—') + '</b></div>' +
-            '<div class="r hi"' + sk + '><span>К выводу Ozon' + (A && A.next ? ' · ' + dm(A.next.pay) : '') + '</span><b>' + (A && A.next ? fmt(A.next.eb * PAY_RATE) + ' сом' : '—') + '</b></div>';
+            '<div class="r hi"' + sk + '><span>К выводу Ozon' + (A && A.next ? ' · ' + dm(A.next.pay) : '') + '</span><b>' + (A && A.next ? fmt(A.next.eb * (A.rate ? A.rate * 0.983 : PAY_RATE)) + ' сом' : '—') + '</b></div>';
     }
     if (doc) doc.addEventListener('nr-mp-change', function () { if (mpIsAll()) loadOzAll(cab()); if (mpIsOz() && S.ozBalCab !== cab()) loadOzBal(cab()); else paint(); });
     // На ПК карточка «Баланс» с дашборда убрана (правило с nr-dash-full в nr-mono.css): тяжёлый расчёт выплат для неё не просим

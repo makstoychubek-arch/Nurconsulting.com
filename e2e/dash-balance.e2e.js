@@ -37,7 +37,7 @@ const tables = {
     assert.deepStrictEqual(tiles, ['Штрафы', 'А/Б', 'Отзывы', 'Цены'], 'кнопки');
     const t = await page.evaluate(() => ({ bal: document.querySelector('.nmd-bal2').textContent.replace(/\s+/g, ' '), k4: !!document.querySelector('.nmd-k4'), stockGrid: document.querySelectorAll('.nmd-stock .nmd-st-grid > div').length }));
     assert.ok(/644\s?110/.test(t.bal) && /1\s?028\s?575/.test(t.bal), 'баланс WB и Ozon: ' + t.bal);
-    assert.ok(/971\s?9\d\d/.test(t.bal), 'к выводу Ozon: ' + t.bal);
+    assert.ok(/≈ 973\s?243/.test(t.bal), 'к выводу Ozon: ' + t.bal);
     assert.ok(/139\s?516/.test(t.bal), 'к выводу WB: ' + t.bal);
     assert.ok(!t.k4, 'строки «Выкуп / ДРР / ROI / Возвраты» нет');
     assert.strictEqual(t.stockGrid, 2, 'остатки: только WB и Ozon, без FBO/FBS');
