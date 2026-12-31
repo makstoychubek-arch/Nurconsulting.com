@@ -40,16 +40,10 @@ if 'nr-mono.css' in M:
 h=re.sub(r'(<meta name="nr-build" content=")[^"]*',lambda m:m[1]+hashlib.sha1(h.encode()).hexdigest()[:10],h)
 strip=lambda s:re.sub(P,'',re.sub(r'<script src="/[^"]*"></script>','',re.sub(r'nr-build" content="[^"]*','',s)))
 if strip(old)!=strip(g): print('NOTE: dashboard.html markup changed too')
-sub=[('active{color:var(--text-muted) !important;box-shadow:none !important}','active{color:var(--text-muted) !important;background:transparent !important}'),('{color:var(--text-primary) !important;box-shadow:inset 0 -2px 0 var(--text-primary) !important}','{color:var(--text-primary) !important;background:var(--nr-tab2) !important}')]
-for x,y in sub:
-    if h.count(x)==1: h=h.replace(x,y)
-    else: print('no',x[:40])
-TS=[("' + (real > 0 ? pf(np / real * 100) : '–') + '</span>')","' + pf(np / mx * 100) + '</span>')"),("(real > 0 ? pf(Math.abs(v) / real * 100, 0) : '–')","pf(Math.abs(v) / mx * 100, 0)"),("(r > 0 ? pf(v / r * 100) : '–')","pf(r ? v / r * 100 : 0)"),
-("{ var ft = forecast(M[m], D, k); L.push(['fc', 'Прогноз', k !== 'np' ? '--text-primary' : sum(M[m], R.a, R.b, k) + ft[ft.length - 1][1] < 0 ? '--red' : '--green', 1]); }","L.push(['fc', 'Прогноз', k === 'np' ? '--green' : '--text-primary', 1]);")]
 t=rd(S+'nr-term.js'); f0=re.search(r'dist/nr-term\.\w+\.min\.js',h)[0]; assert rd(S+f0)==t
-for new,o in TS:
-    if t.count(new)==0:
-        assert t.count(o)==1,o; t=t.replace(o,new)
+if any(c[1]=='nr-term.js' for c in ch): # на Маке своя версия файла: переносим только разницу
+    p=B+'nr-term.js'; open(p,'wb').write(g_('show',OLD+':nr-term.js'))
+    r=subprocess.run(['git','merge-file','-p',S+'nr-term.js',p,R+'nr-term.js'],capture_output=True); assert r.returncode==0,('conflict nr-term',r.returncode); t=r.stdout.decode()
 tn='dist/nr-term.'+hashlib.sha1(t.encode()).hexdigest()[:10]+'.min.js'; h=h.replace(f0,tn); M['nr-term.js']=t.encode(); print(tn)
 if '--dry' in sys.argv: print('dry',sorted(M)); sys.exit()
 os.makedirs(K,exist_ok=True)

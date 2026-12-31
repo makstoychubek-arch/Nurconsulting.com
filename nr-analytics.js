@@ -200,9 +200,11 @@
     }
 
 
+    /** Год на графике: в январе этот год ещё пуст, поэтому до февраля сравниваем два прошлых. */
+    function seasonYear(t) { var d = new Date((t || Date.now()) + 216e5); return d.getUTCFullYear() - (d.getUTCMonth() ? 0 : 1); }
     /** Продано по месяцам: два последних года рядом. rows: [{ym:'2026-03', sales}] */
     function monthsCalc(rows, year) {
-        var y = year || new Date().getFullYear(), a = [], b = [], i, by = {};
+        var y = year || seasonYear(), a = [], b = [], i, by = {};
         (rows || []).forEach(function (x) { by[x.ym] = Number(x.sales) || 0; });
         for (i = 1; i <= 12; i++) { var m = '-' + ('0' + i).slice(-2); a.push(by[(y - 1) + m] || 0); b.push(by[y + m] || 0); }
         return { y: y, prev: a, cur: b, max: Math.max.apply(null, a.concat(b)), ok: a.concat(b).some(function (v) { return v > 0; }) };
@@ -220,7 +222,7 @@
         var we = !c ? wait(7) : !c.ok ? '<p class="sz-no">Заказов за 12 недель нет</p>' : '<div class="sz-b">' + c.orders.map(function (v, i) {
             return '<span><em>' + fmtN(v) + '</em><u>' + bar(v, mx, DOW[i] === c.best ? 'c' : 'p', '') + '</u><small>' + DOW[i] + '</small></span>';
         }).join('') + '</div>';
-        var y = m ? m.y : new Date().getFullYear();
+        var y = m ? m.y : seasonYear();
         return '<section><h4>Продано по месяцам, шт<span><i class="p"></i>' + (y - 1) + '<i class="c"></i>' + y + '</span></h4>' + mo + '</section>' +
             '<section><h4>Заказов в день по дням недели<span>' + (c && c.ok ? 'лучший ' + c.best + ', слабый ' + c.worst : '') + '</span></h4>' + we + '</section>';
     }
@@ -514,5 +516,5 @@
     }
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
-    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, abcAgg: abcAgg, total: total, xyz: xyz, pricesCalc: pricesCalc, seasonCalc: seasonCalc, monthsCalc: monthsCalc };
+    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, abcAgg: abcAgg, total: total, xyz: xyz, pricesCalc: pricesCalc, seasonCalc: seasonCalc, monthsCalc: monthsCalc, seasonYear: seasonYear };
 })(window);

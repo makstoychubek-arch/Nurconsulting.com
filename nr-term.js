@@ -136,7 +136,8 @@
         put('tm-mps', [['wb', 'Wildberries', 'WB', 'wb'], ['ozon', 'Ozon', 'OZ', 'oz']].filter(function (x) { return av[x[0]]; }).map(function (x) {
             var X = M[x[0]], v = sum(X, a, b, 'np'), r = sum(X, a, b, 'real'), o = R.pa >= 0 ? sum(X, R.pa, R.pb, 'np') : 0, d = o > 0 ? (v - o) / o * 100 : null, s = 0, cum = [];
             for (var i = a; i <= b; i++) cum.push(s += X[i].np);
-            return '<button type="button" data-mp="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"><i class="tm-g" style="background:var(--' + x[3] + ')">' + x[2] + '</i><span><b>' + x[1] + '</b><small>маржа ' + (r > 0 ? pf(v / r * 100) : '–') + (X[b] && String(X[b].wt || '').indexOf(x[3].charAt(0)) >= 0 ? ', без ' + dm(D[b]) : '') + '</small></span>' + spark(cum, 'var(--' + x[3] + ')', 74, 26) + '<span class="r"><b class="tm-m">' + nf(v) + '</b><small class="' + (d === null ? '' : sg(d)) + '">' + (d === null ? '&nbsp;' : growth(d, v / o)) + '</small></span></button>';
+            var wt = X[b] && String(X[b].wt || '').indexOf(x[3].charAt(0)) >= 0; /* отчёта за день ещё нет: пометке нужно место мини-графика */
+            return '<button type="button" ' + (wt ? 'class="wt" ' : '') + 'data-mp="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"><i class="tm-g" style="background:var(--' + x[3] + ')">' + x[2] + '</i><span><b>' + x[1] + '</b><small>маржа ' + (r > 0 ? pf(v / r * 100) : '–') + (wt ? ', без ' + dm(D[b]) : '') + '</small></span>' + spark(cum, 'var(--' + x[3] + ')', 74, 26) + '<span class="r"><b class="tm-m">' + nf(v) + '</b><small class="' + (d === null ? '' : sg(d)) + '">' + (d === null ? '&nbsp;' : growth(d, v / o)) + '</small></span></button>';
         }).join(''));
     }
     function money() {
