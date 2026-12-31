@@ -21,6 +21,7 @@
     function growth(d, x) { return d >= 200 ? 'в ' + x.toFixed(1).replace('.', ',').replace(',0', '') + ' раза' : (d >= 0 ? '+' : '') + pf(d, 0); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function addDays(iso, n) { var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+    function shift(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
     function dm(iso) { return +iso.slice(8) + ' ' + MON[+iso.slice(5, 7) - 1]; }
     function span(a, b) { return a === b ? dm(a) : a.slice(0, 7) === b.slice(0, 7) ? +a.slice(8) + '–' + dm(b) : dm(a) + ' – ' + dm(b); }
     function monthEnd(iso) { return new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7), 0)).toISOString().slice(0, 10); }
@@ -147,6 +148,23 @@
         var v = function (x) { return '<b class="tm-m">' + (x == null ? '—' : nf(x)) + '</b>'; };
         put('tm-cash', L.map(function (x) { return '<div><i class="tm-d" style="background:var(--' + x[0] + ')"></i>' + x[1] + v(x[2]) + '</div>'; }).join('') + (L.length > 1 ? '<div class="t">Всего' + v(B.wb == null || B.oz == null ? null : num(B.wb) + num(B.oz)) + '</div>' : ''));
         put('tm-cd', B.d ? 'на ' + dm(B.d) : '');
+        var P = B.pay, t = TX.today(); if (!P) return;
+        put('tm-pay', L.map(function (x) { var p = P[x[0]] || {}; return '<div><i class="tm-d" style="background:var(--' + x[0] + ')"></i>' + (x[0] === 'wb' ? 'WB' : 'Ozon') + ' <span style="color:var(--text-muted)">' + (p.d === t ? 'сегодня' : p.d ? dm(p.d) : '') + '</span><b class="tm-m">' + (p.v == null ? '—' : (p.about ? '≈ ' : '') + nf(p.v)) + '</b></div>'; }).join(''));
+    }
+    /** Ближайшие выплаты. WB: неделя пн–вс приходит в понедельник через неделю (сверено с падением баланса кабинета).
+     *  Ozon: 16–конец месяца платит 15-го, 1–15 платит 30-го. a..b период, за который платят. */
+    function payDates(t) {
+        var dow = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7, m = shift(t, dow ? 7 - dow : 0), ym = t.slice(0, 7), day = +t.slice(8), oz;
+        var last = function (s) { return new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7), 0)).toISOString().slice(0, 10); }, le = last(ym), p30 = le.slice(8) < '30' ? le : ym + '-30';
+        if (day <= 15) oz = { d: ym + '-15', b: shift(ym + '-01', -1) };
+        else if (t <= p30) oz = { d: p30, b: ym + '-15' };
+        else oz = { d: shift(le, 15), b: le };
+        return { wb: { d: m, a: shift(m, -14), b: shift(m, -8) }, oz: oz };
+    }
+    /** К выплате WB за неделю: перечисление минус все удержания; about, если отчёт за неделю ещё не весь. */
+    function wbPay(rows, p) {
+        var n = 0, s = (rows || []).reduce(function (q, r) { var t = r.wb && r.wb.tot; if (!t || !(num(t.realization) || num(t.to_transfer))) return q; n++; return q + num(t.to_transfer) + num(t.additional) - num(t.delivery) - num(t.storage) - num(t.penalty) - num(t.acceptance) - num(t.deduction); }, 0);
+        return { d: p.d, v: n ? Math.max(0, s) : null, about: n < 7 };
     }
     function stockNow() {
         try {
@@ -322,9 +340,13 @@
     }
     async function loadMoney(sb, c) {
         var q = function (t, s, k) { return sb.from(t).select(s).eq('cabinet_id', c).order(k, { ascending: false }).limit(1); };
-        var r = await Promise.all([q('wb_balance_daily', 'date,current', 'date'), q('ozon_balance_daily', 'd,closing', 'd'), sb.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1)]);
+        var pd = payDates(TX.today()), r = await Promise.all([q('wb_balance_daily', 'date,current', 'date'), q('ozon_balance_daily', 'd,closing', 'd'), sb.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1),
+            sb.from('dash_fin_daily').select('d,wb').eq('cabinet_id', c).gte('d', pd.wb.a).lte('d', pd.wb.b), sb.from('ozon_cashflow').select('period_end,eb:detail->>end_balance_amount').eq('cabinet_id', c).eq('period_end', pd.oz.b).limit(1), sb.from('ozon_balance_daily').select('opening').eq('cabinet_id', c).eq('d', shift(pd.oz.b, 1)).limit(1)]);
         if (S.cab !== c) return; var f = function (x) { return !x.error && x.data && x.data[0] || null; }, w = f(r[0]), o = f(r[1]), k = f(r[2]), old = S.data.bal || {};
         S.data.bal = { d: String(w ? w.date : o ? o.d : old.d || '').slice(0, 10), wb: w ? num(w.current) : old.wb, oz: o && k ? num(o.closing) * num(k.rate) : old.oz };
+        // Сумма Ozon: в новом месяце она уже зафиксирована (opening 1-го числа), иначе конец периода по отчёту, иначе баланс сейчас. Платит по своему курсу, он ниже НБКР примерно на 1,7%
+        var op = f(r[5]), cf = f(r[4]), rub = shift(pd.oz.b, 1).slice(8) === '01' && op && num(op.opening) || cf && num(cf.eb) || o && num(o.closing);
+        S.data.bal.pay = { wb: r[3].error ? { d: pd.wb.d, v: null } : wbPay(r[3].data, pd.wb), oz: { d: pd.oz.d, v: rub && k ? rub * num(k.rate) * 0.983 : null, about: true } };
     }
     function need(c) { if (!S.data || !S.data.days || !S.data.days.length) return; var D = S.data.days.map(function (x) { return x.d; }), R = range(D, S.per), from = R.b < 0 ? D[0] : R.pa >= 0 ? D[R.pa] : D[R.a], sb = db(); if (sb) return loadOrders(sb, c, from, D[D.length - 1]); }
     async function refresh(force) {
@@ -355,7 +377,7 @@
         soft(loadMoney(sb, c)); soft(loadArts(sb, c)); soft(need(c));
     }
     var SK = null; // каркас из разметки: к нему возвращаемся, когда у другого кабинета ещё нет цифр
-    var BOX = ['tm-tick', 'tm-big', 'tm-dl', 'tm-rows', 'tm-mps', 'tm-cash', 'tm-gl', 'tm-ro', 'tm-p1', 'tm-p2'];
+    var BOX = ['tm-tick', 'tm-big', 'tm-dl', 'tm-rows', 'tm-mps', 'tm-cash', 'tm-pay', 'tm-gl', 'tm-ro', 'tm-p1', 'tm-p2'];
     function skeleton() { BOX.forEach(function (id) { var e = $(id); if (e && SK) { e.innerHTML = SK[id]; e.__h = undefined; } }); }
 
     function onClick(e) {
@@ -380,7 +402,7 @@
         if (root.ResizeObserver) new ResizeObserver(function () { if (S.ch) root.requestAnimationFrame(place); else if (S.data) paint(); }).observe($('tm-ch')); // вкладка открылась или изменился размер
         refresh(); setTimeout(refresh, 0); setTimeout(refresh, 1500); [3000, 6000, 12000].forEach(function (t) { setTimeout(function () { S.late = t === 12000; if (S.data) paint(); }, t); }); // остатки считает общий загрузчик дашборда
     }
-    var api = { compact: compact, spreadAds: spreadAds, model: model, range: range, sum: sum, forecast: forecast, pretty: pretty, perName: perName, span: span, growth: growth, kf: kf, refresh: refresh, paint: paint, _S: S };
+    var api = { payDates: payDates, wbPay: wbPay, compact: compact, spreadAds: spreadAds, model: model, range: range, sum: sum, forecast: forecast, pretty: pretty, perName: perName, span: span, growth: growth, kf: kf, refresh: refresh, paint: paint, _S: S };
     root.NrTerm = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!doc) return;

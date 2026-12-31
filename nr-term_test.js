@@ -24,4 +24,11 @@ const f = T.forecast(M.all, D, 'np'); a.strictEqual(f.length, 5); a.strictEqual(
     near(T.forecast(L.all, L.D, 'np')[0][1], L.all.slice(-8, -1).reduce((s, x) => s + x.np, 0) / 7, 'прогноз по полным дням');
 }
 a.strictEqual(T.pretty('Пиджак_черный_ИП'), 'Пиджак чёрный'); a.strictEqual(T.span('2026-12-01', '2026-12-26'), '1–26 дек'); a.strictEqual(T.kf(-1234567), '−1,23 млн'); a.strictEqual(T.growth(250, 3.5), 'в 3,5 раза');
+{ // ближайшие выплаты: WB в понедельник за позапрошлую неделю, Ozon 15-го и 30-го
+    const P = (t) => { const p = T.payDates(t); return [p.wb.d, p.wb.a, p.wb.b, p.oz.d, p.oz.b].join(' '); };
+    a.strictEqual(P('2027-01-01'), '2027-01-04 2026-12-21 2026-12-27 2027-01-15 2026-12-31'); a.strictEqual(P('2026-12-28'), '2026-12-28 2026-12-14 2026-12-20 2026-12-30 2026-12-15');
+    a.strictEqual(P('2027-01-31').slice(-21), '2027-02-15 2027-01-31'); a.strictEqual(P('2027-02-20').slice(-21), '2027-02-28 2027-02-15');
+    const w = (n) => Array.from({ length: n }, () => ({ wb: { tot: { realization: 900, to_transfer: 1000, additional: 10, delivery: 100, storage: 5, penalty: 5, acceptance: 0, deduction: 200 } } }));
+    a.deepStrictEqual(T.wbPay(w(7), { d: 'x' }), { d: 'x', v: 4900, about: false }); a.strictEqual(T.wbPay(w(6).concat({ wb: { tot: {} } }), {}).about, true); a.strictEqual(T.wbPay([], {}).v, null);
+}
 console.log('nr-term: все проверки прошли');
