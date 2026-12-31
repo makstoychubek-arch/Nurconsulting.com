@@ -24,7 +24,7 @@ const tables = {
         await page.click('.po-chip[data-g="d22"]');
         await page.waitForFunction(() => [...document.querySelectorAll('.po-c1 img')].every((i) => i.complete), null, { timeout: 8000 });
         z = await page.evaluate(() => ({ t: [...document.querySelectorAll('.po-hd h3')].map((e) => e.textContent), th: [...document.querySelectorAll('.po-card')[0].querySelectorAll('thead th')].map((e) => e.textContent), imgs: [...document.querySelectorAll('.po-c1 img')].every((i) => i.complete && i.naturalWidth > 0) }));
-        assert.deepStrictEqual(z.t, ['Лонгслив SKIMS', 'Оверсайз лонгслив']); assert.ok(z.imgs, 'фото загрузились');
+        assert.deepStrictEqual(z.t, ['Лонгслив SKIMS', 'Оверсайз лонгслив']); assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.po-big')].map((e) => e.textContent.replace(/\s/g, ''))), ['10000ШТУК', '7900ШТУК']); assert.ok(z.imgs, 'фото загрузились');
         await page.screenshot({ path: '/tmp/po-2.png' });
         await page.click('.po-chip[data-g="d19"]');
         assert.ok(await page.evaluate(() => [...document.querySelectorAll('.po-hd h3')].map((e) => e.textContent).join() === 'Костюм-рубашка,Кимоно принт'));
