@@ -5652,3 +5652,4 @@ html body .rp-db { grid-auto-rows: max-content; }
   html body .rp-tbl th:nth-child(5), html body .rp-tbl td:nth-child(5) { display: table-cell; }
   html body .rp-tbl th:nth-child(5) { white-space: normal; }
 }
+html body .tm .tm-mps button.wt { grid-template-columns: 32px minmax(0, 1fr) auto; } html body .tm-mps .wt svg { display: none; }

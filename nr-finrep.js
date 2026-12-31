@@ -175,6 +175,8 @@
     function months() { var o = []; for (var d = LIVE.slice(0, 8) + '01', t = today(); d <= t; d = shift(monthEnd(d), 1)) o.push(d.slice(0, 7)); return o.slice(-5); }
     function periods() { return S.view === 'd' ? months().map(function (m) { return [m, MN[+m.slice(5) - 1]]; }) : years().map(function (y) { return [y, y]; }).concat([['all', 'Всё']]); }
     function years() { var y = {}; ((S.m || {}).w || []).forEach(function (c) { y[c.a.slice(0, 4)] = 1; }); y[today().slice(0, 4)] = 1; return Object.keys(y).sort().reverse(); }
+    /** Новый год начался, а отчётов ещё нет: открываем прошлый год, а не пустую таблицу. */
+    function lastYear(ps, w) { var f = ps.filter(function (p) { return w.some(function (c) { return c.a.slice(0, 4) === p[0] && c.v[0]; }); })[0]; return (f || ps[0])[0]; }
     function total(cs) { var t = { v: cs.reduce(function (s, c) { return add(s, c.v); }, zero()), op: 0, tax: 0 }; cs.forEach(function (c) { t.op += c.op; t.tax += c.tax; }); t.k = calc(t.v, t.op, t.tax); return t; }
     /** Неделя идёт или только закончилась, а рекламу WB ещё не списал: вместо «0» пишем «ещё нет», прибыль пока без неё. */
     function adWait(c) { return S.view === 'w' && c.v[1] > 0 && !Math.round(c.v[7] - (c.v[10] || 0)) && c.b >= shift(today(), -7); }
@@ -205,7 +207,7 @@
     function draw(keep) {
         var host = doc && doc.getElementById('frp-host'); if (!host) return;
         if (!host.firstElementChild) { host.innerHTML = '<div class="frp-top"></div><div class="frp-pills"></div><div class="frp-box" tabindex="0" role="region" aria-label="Финансовый отчёт"><table class="frp-t"></table></div>'; host.addEventListener('click', onClick); keep = false; }
-        var ps = periods(); if (!ps.some(function (p) { return p[0] === S.per; })) S.per = S.view === 'd' ? ps[ps.length - 1][0] : ps[0][0];
+        var ps = periods(); if (S.auto || !ps.some(function (p) { return p[0] === S.per; })) { S.per = S.view === 'd' ? ps[ps.length - 1][0] : lastYear(ps, (S.m || {}).w || []); S.auto = !S.m; }
         var wait = !S.m, m = S.m || build([], {}, {}, today()), cs = columns(m, S.view, S.per, taxPct()), box = host.querySelector('.frp-box'), x = box.scrollLeft, y = box.scrollTop;
         host.querySelector('.frp-top').innerHTML = seg('view', [['d', 'Дни'], ['w', 'Недели'], ['m', 'Месяцы']], S.view) + seg('per', ps, S.per) + '<button type="button" class="frp-add">+ Расход</button>';
         if (S.err) { box.classList.remove('wait'); host.querySelector('.frp-pills').innerHTML = ''; box.innerHTML = '<div class="frp-err">Отчёт не загрузился. <button type="button" data-retry>Повторить</button></div>'; return; }
@@ -220,7 +222,7 @@
     }
     function onClick(e) {
         var b = e.target.closest('button'); if (!b) return; var g = b.closest('.frp-sw');
-        if (g) { S[g.getAttribute('data-g')] = b.getAttribute('data-k'); S.first = true; lsSet('nr_fr_view', { v: S.view, p: S.per }); draw(); return; }
+        if (g) { S[g.getAttribute('data-g')] = b.getAttribute('data-k'); S.first = true; S.auto = false; lsSet('nr_fr_view', { v: S.view, p: S.per }); draw(); return; }
         if (b.hasAttribute('data-retry')) { S.err = false; draw(); load(); return; }
         if (b.classList.contains('frp-add')) { openDlg({}); return; }
         if (b.hasAttribute('data-s')) { var s = b.getAttribute('data-s'); S.hid[s] = S.hid[s] ? 0 : 1; draw(true); return; }
@@ -272,6 +274,6 @@
     }
     if (doc) doc.addEventListener('nr-tax', function (e) { if (S.raw && S.cab === cabId()) { S.raw.tax = num(e.detail); remember(); if (visible()) draw(true); } });
     if (doc) doc.addEventListener('cabinet-changed', function () { closeDlg(); if (visible()) { S.first = true; open(); } });
-    root.NrFinRep = { cab: function () { return S.cab; }, open: open, dialog: openDlg, sum: sum, split: split, loadArts: loadArts, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd };
+    root.NrFinRep = { lastYear: lastYear, cab: function () { return S.cab; }, open: open, dialog: openDlg, sum: sum, split: split, loadArts: loadArts, load: loadExpenses, save: saveExpense, drop: dropExpense, list: function () { return S.e; }, arts: function () { return S.arts; }, _build: build, _columns: columns, _calc: calc, _part: part, _exp: exp, _weekEnd: weekEnd };
     if (typeof module !== 'undefined') module.exports = root.NrFinRep;
 })(typeof window !== 'undefined' ? window : globalThis);
