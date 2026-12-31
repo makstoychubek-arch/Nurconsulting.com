@@ -28,7 +28,8 @@ a.strictEqual(T.pretty('Пиджак_черный_ИП'), 'Пиджак чёрн
     const P = (t) => { const p = T.payDates(t); return [p.wb.d, p.wb.a, p.wb.b, p.oz.d, p.oz.b].join(' '); };
     a.strictEqual(P('2027-01-01'), '2027-01-04 2026-12-21 2026-12-27 2027-01-15 2026-12-31'); a.strictEqual(P('2026-12-28'), '2026-12-28 2026-12-14 2026-12-20 2026-12-30 2026-12-15');
     a.strictEqual(P('2027-01-31').slice(-21), '2027-02-15 2027-01-31'); a.strictEqual(P('2027-02-20').slice(-21), '2027-02-28 2027-02-15');
-    const w = (n) => Array.from({ length: n }, () => ({ wb: { tot: { realization: 900, to_transfer: 1000, additional: 10, delivery: 100, storage: 5, penalty: 5, acceptance: 0, deduction: 200 } } }));
-    a.deepStrictEqual(T.wbPay(w(7), { d: 'x' }), { d: 'x', v: 4900, about: false }); a.strictEqual(T.wbPay(w(6).concat({ wb: { tot: {} } }), {}).about, true); a.strictEqual(T.wbPay([], {}).v, null);
+    const pw = T.payDates('2027-01-01').wb, w = (n) => Array.from({ length: n }, (_, k) => ({ d: '2026-12-' + (21 + k), wb: { tot: { realization: 900, to_transfer: 1000, additional: 10, delivery: 100, storage: 5, penalty: 5, acceptance: 0, deduction: 200 } } }));
+    a.deepStrictEqual(T.wbPay(w(9), pw), { d: '2027-01-04', v: 4900, about: false }); a.strictEqual(T.wbPay(w(6), pw).about, true); a.strictEqual(T.wbPay([], pw).v, null);
+    a.strictEqual(T.wbPay(w(7), pw, -10).v, 0, 'баланс в минусе: выплаты нет'); a.strictEqual(T.wbPay(w(7), pw, 3000).v, 3000);
 }
 console.log('nr-term: все проверки прошли');

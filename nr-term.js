@@ -161,10 +161,16 @@
         else oz = { d: shift(le, 15), b: le };
         return { wb: { d: m, a: shift(m, -14), b: shift(m, -8) }, oz: oz };
     }
-    /** К выплате WB за неделю: перечисление минус все удержания; about, если отчёт за неделю ещё не весь. */
-    function wbPay(rows, p) {
-        var n = 0, s = (rows || []).reduce(function (q, r) { var t = r.wb && r.wb.tot; if (!t || !(num(t.realization) || num(t.to_transfer))) return q; n++; return q + num(t.to_transfer) + num(t.additional) - num(t.delivery) - num(t.storage) - num(t.penalty) - num(t.acceptance) - num(t.deduction); }, 0);
-        return { d: p.d, v: n ? Math.max(0, s) : null, about: n < 7 };
+    /** К выплате WB за неделю: перечисление минус все удержания, но не больше баланса (bal): при минусе WB не платит.
+     *  about, если отчёт до воскресенья ещё не дошёл. rows: дни с начала недели и позже. */
+    function wbPay(rows, p, bal) {
+        var full = false, n = 0, s = 0;
+        (rows || []).forEach(function (r) {
+            var t = r.wb && r.wb.tot; if (!t || !(num(t.to_transfer) || num(t.delivery) || num(t.storage))) return;
+            var d = String(r.d).slice(0, 10); if (d >= p.b) full = true; if (d < p.a || d > p.b) return;
+            n++; s += num(t.to_transfer) + num(t.additional) - num(t.delivery) - num(t.storage) - num(t.penalty) - num(t.acceptance) - num(t.deduction);
+        });
+        return { d: p.d, v: n ? Math.max(0, bal == null ? s : Math.min(s, bal)) : null, about: !full };
     }
     function stockNow() {
         try {
@@ -341,12 +347,12 @@
     async function loadMoney(sb, c) {
         var q = function (t, s, k) { return sb.from(t).select(s).eq('cabinet_id', c).order(k, { ascending: false }).limit(1); };
         var pd = payDates(TX.today()), r = await Promise.all([q('wb_balance_daily', 'date,current', 'date'), q('ozon_balance_daily', 'd,closing', 'd'), sb.from('exchange_rates').select('rate').eq('pair', 'RUB_KGS').order('date', { ascending: false }).limit(1),
-            sb.from('dash_fin_daily').select('d,wb').eq('cabinet_id', c).gte('d', pd.wb.a).lte('d', pd.wb.b), sb.from('ozon_cashflow').select('period_end,eb:detail->>end_balance_amount').eq('cabinet_id', c).eq('period_end', pd.oz.b).limit(1), sb.from('ozon_balance_daily').select('opening').eq('cabinet_id', c).eq('d', shift(pd.oz.b, 1)).limit(1)]);
+            sb.from('dash_fin_daily').select('d,wb').eq('cabinet_id', c).gte('d', pd.wb.a).order('d').limit(20), sb.from('ozon_cashflow').select('period_end,eb:detail->>end_balance_amount').eq('cabinet_id', c).eq('period_end', pd.oz.b).limit(1), sb.from('ozon_balance_daily').select('opening').eq('cabinet_id', c).eq('d', shift(pd.oz.b, 1)).limit(1)]);
         if (S.cab !== c) return; var f = function (x) { return !x.error && x.data && x.data[0] || null; }, w = f(r[0]), o = f(r[1]), k = f(r[2]), old = S.data.bal || {};
         S.data.bal = { d: String(w ? w.date : o ? o.d : old.d || '').slice(0, 10), wb: w ? num(w.current) : old.wb, oz: o && k ? num(o.closing) * num(k.rate) : old.oz };
         // Сумма Ozon: в новом месяце она уже зафиксирована (opening 1-го числа), иначе конец периода по отчёту, иначе баланс сейчас. Платит по своему курсу, он ниже НБКР примерно на 1,7%
         var op = f(r[5]), cf = f(r[4]), rub = shift(pd.oz.b, 1).slice(8) === '01' && op && num(op.opening) || cf && num(cf.eb) || o && num(o.closing);
-        S.data.bal.pay = { wb: r[3].error ? { d: pd.wb.d, v: null } : wbPay(r[3].data, pd.wb), oz: { d: pd.oz.d, v: rub && k ? rub * num(k.rate) * 0.983 : null, about: true } };
+        S.data.bal.pay = { wb: r[3].error ? { d: pd.wb.d, v: null } : wbPay(r[3].data, pd.wb, w ? num(w.current) : null), oz: { d: pd.oz.d, v: rub && k ? rub * num(k.rate) * 0.983 : null, about: true } };
     }
     function need(c) { if (!S.data || !S.data.days || !S.data.days.length) return; var D = S.data.days.map(function (x) { return x.d; }), R = range(D, S.per), from = R.b < 0 ? D[0] : R.pa >= 0 ? D[R.pa] : D[R.a], sb = db(); if (sb) return loadOrders(sb, c, from, D[D.length - 1]); }
     async function refresh(force) {
