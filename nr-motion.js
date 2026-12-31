@@ -292,7 +292,7 @@
         }
         // ===== Баланс WB и Ozon одной карточкой и окна по нажатию (владелец, 3 декабря 2026) =====
         // Ozon «к выводу» в сомах: в кабинете Ozon за 16–30 нояб показано 971 962 с при балансе отчёта 937 393,04 ₽; формула кабинета нам не известна, пока считаем с этим коэффициентом.
-        var PAY_RATE = 971962 / 937393.04;
+        var PAY_RATE = 971962 / 937393.04; // выплата 15 декабря 2026; будущие: курс НБКР минус 1,7%, как в nr-term.js
         function avail() { var a = root.NrMp && root.NrMp.avail ? root.NrMp.avail() : null; return a || { wb: true, ozon: true }; }
         function dm(d) { var x = String(d || '').slice(0, 10); return x ? x.slice(8, 10) + '.' + x.slice(5, 7) : ''; }
         var MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -341,7 +341,7 @@
                 total += rate ? Number(oz.closing) * rate : 0;
                 ozc = '<div class="nmd-bcol"><div class="nmd-lbl"><u style="background:var(--oz,#005bff)"></u>Ozon</div><div class="nmd-bbig">' + fmt(Number(oz.closing)) + ' <small>₽</small></div>' +
                     (dl != null ? pill(dl >= 0 ? 'up' : 'dn', (dl >= 0 ? '+' : '−') + fmt(Math.abs(dl)) + ' за час') : '') +
-                    (pn ? '<div data-nmd="sheet:pay:oz" class="nmd-bpay"><div class="nmd-lbl">К выводу · ' + esc(dmon(pn.pay)) + ' ›</div><div class="nmd-bmid">' + fmt(pn.eb * PAY_RATE) + ' <small>с</small></div><div class="nmd-bsub">за ' + dm(pn.begin) + '–' + dm(pn.end) + ', как в кабинете</div></div>' : '') + '</div>';
+                    (pn ? '<div data-nmd="sheet:pay:oz" class="nmd-bpay"><div class="nmd-lbl">К выводу · ' + esc(dmon(pn.pay)) + ' ›</div><div class="nmd-bmid">' + '≈ ' + fmt(pn.eb * (rate ? rate * 0.983 : PAY_RATE)) + ' <small>с</small></div><div class="nmd-bsub">за ' + dm(pn.begin) + '–' + dm(pn.end) + '</div></div>' : '') + '</div>';
             }
             var both = wbOn && ozOn;
             return '<div data-nmd="sheet:bal" class="nmd-card nmd-bal2"><span class="nmd-st-arrow">↗</span><div class="nmd-lbl">Баланс</div><div class="nmd-bgrid' + (both ? '' : ' one') + '">' + wbc + ozc + '</div>' +
@@ -428,7 +428,7 @@
                     return [dmon(x.pay_date), fmt(x.to_withdraw) + ' сом', st, paid ? 'up' : (x.closed ? '' : 'mute'), 'за ' + dm(x.week_start) + '–' + dm(x.week_end)];
                 });
             } else {
-                rows = (M.ozPays || []).map(function (x) { var pay = addDays(x.period_end, 15), paid = pay < today; return [dmon(pay), fmt(Number(x.eb) * PAY_RATE) + ' с', paid ? 'выплачено' : 'ожидает', paid ? 'up' : '', 'за ' + dm(x.period_begin) + '–' + dm(x.period_end)]; });
+                rows = (M.ozPays || []).map(function (x) { var pay = addDays(x.period_end, 15), paid = pay < today; return [dmon(pay), fmt(Number(x.eb) * (paid || !M.rate ? PAY_RATE : M.rate * 0.983)) + ' с', paid ? 'выплачено' : 'ожидает', paid ? 'up' : '', 'за ' + dm(x.period_begin) + '–' + dm(x.period_end)]; });
             }
             if (!rows.length) return h + '<div class="nrx-note">Выплат пока нет.</div>';
             return h + rows.map(function (r) { return '<div class="nrx-r nrx-r3"><span class="nrx-t">' + esc(r[0]) + '</span><span class="nrx-w"><b>' + esc(r[1]) + '</b><em>' + esc(r[4]) + '</em></span><b class="' + r[3] + '">' + esc(r[2]) + '</b></div>'; }).join('') +
