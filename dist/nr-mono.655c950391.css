@@ -5635,3 +5635,20 @@ html body .pm-zero a { display: inline-block; padding: 10px 18px; border: 1px so
   html body #an-season .an2-r > span { font-size: 9.5px; letter-spacing: -.045em; padding: 3px 1px; white-space: nowrap; } html body #an-season .an2-r > span:first-child { white-space: normal; line-height: 1.15; }
   html body #an2-strip.none { display: none; }
 }
+/* Настройки, вторая ступень: тихие таблетки вместо подчёркивания, которое резали круглые углы; на телефоне все разделы видны сразу */
+html { --nr-tab2: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+html body #tab-settings .settings-section-tabs:not(.nr-gt-off) { display: flex !important; }
+html body #tab-settings .settings-section-tabs { gap: 4px !important; border: 0 !important; border-radius: 0 !important; overflow: visible; margin-bottom: 14px !important; }
+html body #tab-settings .settings-section-tab { flex: 0 0 auto; padding: 8px 14px !important; border-radius: 999px !important; }
+html body #tab-settings .settings-section-tab + .settings-section-tab { border-left: 0; }
+html body #tab-settings .settings-section-tab.active { background: var(--nr-tab2) !important; box-shadow: none; }
+/* Окно «Цена»: список товаров виден целиком, а не одной строкой */
+html body .rp-db { grid-auto-rows: max-content; }
+@media (max-width: 768px) {
+  html body #tab-settings .settings-section-tabs { gap: 2px !important; justify-content: space-between; }
+  html body #tab-settings .settings-section-tab { padding: 9px 11px !important; font-size: 12.5px !important; }
+  /* открыт список кабинетов: кнопка белая, значит буквы чёрные */
+  html#nr-root.nr-f-cab body header.glass.app-header #cabinet-picker-btn :is(.cabinet-picker-label, .cabinet-picker-chevron) { color: #000 !important; -webkit-text-fill-color: #000; }
+  html body .rp-tbl th:nth-child(5), html body .rp-tbl td:nth-child(5) { display: table-cell; }
+  html body .rp-tbl th:nth-child(5) { white-space: normal; }
+}

@@ -67,6 +67,7 @@ const tables = {
         console.log('ok   правила: окно с вкладками, минимум по умолчанию, сохранение, плашка «Авто ↓»');
         // «Цена»: выбор одного цвета
         await page.click('.rp-row .rp-btn[data-act="price"]');
+        assert.ok(await page.evaluate(() => { const t = document.querySelector('#rp-modal .rp-tw'), n = t.nextElementSibling; return t.scrollHeight <= t.clientHeight + 1 && t.querySelector('table').getBoundingClientRect().bottom <= n.getBoundingClientRect().top; }), 'список товаров в окне цены виден целиком');
         await page.waitForSelector('#rp-modal .rp-pick');
         await page.click('#rp-modal .rp-pk[data-pn="3"]');
         assert.ok(await page.evaluate(() => /Выбранные · 1/.test(document.querySelector('#rp-modal .rp-pickh').textContent)), 'выбран один цвет');
