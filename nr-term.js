@@ -6,6 +6,7 @@
    Гости (data-viewer) терминал не видят, у них прежний блок «Заказы и выкупы». Ссылка на TradingView под графиком нужна по лицензии. */
 (function (root) {
     'use strict';
+    var TX = root.NrTax || (typeof require === 'function' ? require('./nr-tax.js') : null);
     var doc = root.document, MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
     var MONTH = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
     var ROWS = [['real', 'Реализация'], ['comm', 'Комиссия'], ['logi', 'Логистика'], ['ad', 'Реклама'], ['oth', 'Прочее'], ['cost', 'Себестоимость'], ['tax', 'Налог'], ['exp', 'Расходы'], ['np', 'Чистая прибыль']];
@@ -107,8 +108,8 @@
     /** Расходы кабинета общие: строка есть, когда показаны обе площадки или площадка одна. */
     function showExp(m) { var a = avail(); return staff() && (m === 'all' || !a.wb || !a.ozon); }
     function getModel() {
-        var c = S.cab, st = staff(), pct = num(S.data.tax);
-        return model(S.data.days, S.data.ord, function (d, net, real) { return real * pct / 100; }, function (d) { return st && root.NrFinRep.cab() === c ? root.NrFinRep.sum(d, d, null) : 0; });
+        var c = S.cab, st = staff(), rule = S.data.tax;
+        return model(S.data.days, S.data.ord, function (d, net) { return net * TX.at(rule, d) / 100; }, function (d) { return st && root.NrFinRep.cab() === c ? root.NrFinRep.sum(d, d, null) : 0; });
     }
 
     // ===== Левая колонка =====
@@ -126,7 +127,7 @@
             put('tm-dl', '<b class="tm-m ' + sg(df) + '">' + (df > 0 ? '+' : '') + nf(df) + '</b>' + (o > 0 ? '<em class="' + sg(df) + '">' + (df >= 0 ? '+' : '') + pf(df / o * 100) + '</em>' : '') + '<span>к ' + span(D[R.pa], D[R.pb]) + '</span>');
         } else put('tm-dl', '<span>маржа ' + (real > 0 ? pf(np / real * 100) : '–') + '</span>');
         put('tm-rows', ROWS.map(function (r) {
-            var k = r[0], v = sum(A, a, b, k), top = k === 'real' || k === 'np', x = top ? v : -v, off = k === 'exp' && !showExp(m) || k === 'tax' && !num(S.data.tax);
+            var k = r[0], v = sum(A, a, b, k), top = k === 'real' || k === 'np', x = top ? v : -v, off = k === 'exp' && !showExp(m) || k === 'tax' && !TX.any(S.data.tax, D[a], D[b]);
             if (off) return '';
             var seg = function (q, c) { return q ? '<i style="width:' + Math.min(100, Math.abs(q) / mx * 100).toFixed(1) + '%;background:var(--' + c + ')"></i>' : ''; };
             var bar = k === 'exp' ? seg(v, 'text-muted') : (m !== 'ozon' ? seg(sum(M.wb, a, b, k), 'wb') : '') + (m !== 'wb' ? seg(sum(M.ozon, a, b, k), 'oz') : '');
@@ -341,7 +342,7 @@
             var r = await Promise.all([sb.from('dash_fin_daily').select('d,wb,oz,cost_wb,cost_oz').eq('cabinet_id', c).order('d', { ascending: false }).limit(400), sb.from('rnp_settings').select('options').eq('cabinet_id', c).maybeSingle(), sb.from('dash_snapshots').select('kind,payload,d_from,d_to').eq('cabinet_id', c).in('kind', ['ob', 'ob3'])]);
             if (seq !== S.seq || S.cab !== c) return; r.slice(0, 2).forEach(root.NrFin.need); if (r[0].error) throw r[0].error; // без налога или дней итог был бы неверным
             var opt = r[1].data && r[1].data.options || {}; S.data = S.data || {};
-            S.data.days = compact(r[0].data, root.NrFin, yesterday()); S.data.tax = opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0;
+            S.data.days = compact(r[0].data, root.NrFin, yesterday()); S.data.tax = TX.rule(opt);
             list(r[2].data).sort(function (x) { return x.kind === 'ob3' ? -1 : 1; }).forEach(function (s) { if (s.payload) { mergeOrd(s.payload.wb, 0, String(s.d_from), String(s.d_to)); mergeOrd(s.payload.oz, 1, String(s.d_from), String(s.d_to)); } });
             if (root.NrUi && root.NrUi.failOff) root.NrUi.failOff(h, 'tm');
             remember(); paint();
@@ -373,7 +374,7 @@
         h.addEventListener('click', onClick);
         ['nr-period', 'cabinet-changed'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(refresh, 0); }); });
         ['nr-mp-change', 'nr-expenses'].forEach(function (ev) { doc.addEventListener(ev, function () { setTimeout(paint, 0); }); });
-        doc.addEventListener('nr-tax', function (e) { if (S.data && S.cab === cab()) { S.data.tax = num(e.detail); remember(); setTimeout(paint, 0); } }); // налог включили или выключили в настройках РНП
+        doc.addEventListener('nr-tax', function (e) { if (S.data && S.cab === cab()) { S.data.tax = e.detail; remember(); setTimeout(paint, 0); } }); // налог включили или выключили в настройках РНП
         doc.addEventListener('visibilitychange', function () { if (!doc.hidden) refresh(); });
         new MutationObserver(function () { setTimeout(paint, 60); }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-viewer'] });
         if (root.ResizeObserver) new ResizeObserver(function () { if (S.ch) root.requestAnimationFrame(place); else if (S.data) paint(); }).observe($('tm-ch')); // вкладка открылась или изменился размер

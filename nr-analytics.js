@@ -5,6 +5,7 @@
  * Подраздел из левого меню: кнопки переключателя лежат в #an2-tabs с атрибутом data-an (их кликает nr-nav.js). */
 (function (root) {
     'use strict';
+    var TX = root.NrTax || (typeof require === 'function' ? require('./nr-tax.js') : null);
     var doc = root.document;
     if (!doc) return;
 
@@ -96,12 +97,11 @@
         var m = w.reduce(function (a, b) { return a + b; }, 0) / w.length, d = Math.sqrt(w.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / w.length), cv = d / m * 100;
         return { cv: cv, cls: cv <= 25 ? 'X' : cv <= 50 ? 'Y' : 'Z' };
     }
-    /** Деньги артикула по формулам РНП: к выводу = к перечислению − расходы WB − реклама − налог от реализации; прибыль = к выводу − себестоимость − прочие расходы. */
+    /** Деньги артикула по формулам РНП: к выводу = к перечислению − расходы WB − реклама − налог от вывода; прибыль = к выводу − себестоимость − прочие расходы. */
     function money(x) {
         var net = Math.max(0, x.sc - x.rc);
-        x.tax = x.taxPct / 100 * x.real;
         x.costSum = net * x.cost; x.otherSum = net * x.other;
-        x.payout = x.tt - x.dl - x.st - x.pn - x.ad - x.tax; x.profit = x.payout - x.costSum - x.otherSum;
+        var out = x.tt - x.dl - x.st - x.pn - x.ad; x.tax = x.taxPct / 100 * out; x.payout = out - x.tax; x.profit = x.payout - x.costSum - x.otherSum;
         // Себестоимость не внесена: прибыль была бы завышена, поэтому её не показываем и в итог не берём
         x.noCost = !(x.cost > 0); if (x.noCost) x.profit = 0; x.ttc = x.noCost ? 0 : x.tt; x.scc = x.noCost ? 0 : x.sc;
         return x;
@@ -381,7 +381,7 @@
                 rowsOf(sb, 'advertising_daily_stats', c, from, to, 'id,data', 'stat_date'), sb.from('rnp_settings').select('options').eq('cabinet_id', c).limit(1)]);
             if (r[4].error) throw r[4].error;
             var op = r[4].data && r[4].data[0] && r[4].data[0].options || {};
-            if (r[0].length) return abcAgg({ daily: r[0], arts: r[1], stocks: r[2], ads: r[3], taxPct: op.taxOn === true ? Math.min(60, Math.max(0, n0(op.taxPct))) : 0 }, from);
+            if (r[0].length) return abcAgg({ daily: r[0], arts: r[1], stocks: r[2], ads: r[3], taxPct: TX.avg(TX.rule(op), from, to) }, from);
         } catch (e) { if (root.console) console.warn('[nr-analytics] abc', e && e.message); }
         var s = await sb.rpc('analytics_abc', { p_cabinet: c, p_days: 28 }); if (s.error) throw s.error; return s.data;
     }

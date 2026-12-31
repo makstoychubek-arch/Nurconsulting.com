@@ -4,6 +4,7 @@
    Данные: функция wb-promos (календарь акций WB, только чтение) + РНП (себестоимость, комиссия, логистика, хранение, реклама за 28 дней). */
 (function (root) {
     'use strict';
+    var TX = root.NrTax || (typeof require === 'function' ? require('./nr-tax.js') : null);
     var doc = root.document;
     var CAB_URL = 'https://seller.wildberries.ru/dp-promo-calendar';
     var S = { host: null, sb: null, cab: '', data: null, err: '', f: 'bad', busy: false };
@@ -30,11 +31,11 @@
         });
         return by;
     }
-    /** Прибыль с единицы при цене price (сом, цена продавца после скидки): цена − комиссия − налог − логистика − хранение/штрафы − реклама − себестоимость (с учётом выкупа). */
+    /** Прибыль с единицы при цене price (сом, цена продавца после скидки): цена − комиссия − логистика − хранение/штрафы − реклама − налог от остатка (к выводу) − себестоимость (с учётом выкупа). */
     function profit(price, e, art, taxPct) {
         if (!e || !(price > 0)) return null;
         var cost = (num(art && art.cost_price) + num(art && art.other_costs_unit) + num(art && art.logistics_unit)) * e.buy;
-        var p = price * e.buy * (1 - e.comm / 100 - num(taxPct) / 100) - e.log - e.stoPen - e.ads - cost;
+        var p = (price * e.buy * (1 - e.comm / 100) - e.log - e.stoPen - e.ads) * (1 - num(taxPct) / 100) - cost;
         return { profit: p, margin: p / price * 100 };
     }
     /** Строка акции: цена продавца сейчас и по акции, прибыль и маржа в обоих случаях, признак «ниже минимума». */
@@ -75,7 +76,7 @@
         var c = S.cab, ov = doc.createElement('div'); ov.className = 'gpl-ov'; ov.setAttribute('data-nr-blur', '');
         ov.innerHTML = '<div class="gpl-md" style="width:min(720px,100%)"><div class="gpl-mh"><b>Как это работает</b><button type="button" class="gpl-x" aria-label="Закрыть">×</button></div><div class="gpl-mb"><div class="nlk-how">' +
             '<p><b>Что показывает.</b> Товары, которые участвуют в обычных акциях WB, с ценой сейчас и ценой в акции и прибылью с единицы в обоих случаях.</p>' +
-            '<p><b>Формула.</b> Прибыль = цена × выкуп × (1 − комиссия − налог) − логистика − хранение и штрафы − реклама − себестоимость × выкуп. Комиссия, логистика, хранение, реклама и выкуп берутся из РНП за 28 дней на 1 проданную штуку.</p>' +
+            '<p><b>Формула.</b> К выводу = цена × выкуп × (1 − комиссия) − логистика − хранение и штрафы − реклама. Прибыль = к выводу − налог − себестоимость × выкуп. Комиссия, логистика, хранение, реклама и выкуп берутся из РНП за 28 дней на 1 проданную штуку.</p>' +
             '<p><b>Красным</b>, если прибыль по акции отрицательна или маржа ниже минимума.</p>' +
             '<p><b>Автоакции.</b> WB не отдаёт список их товаров, и выйти из акции через API нельзя, поэтому выход делается вручную в кабинете WB по ссылке в строке. Автовыхода нет.</p>' +
             '<label class="nlk-th">Минимальная маржа, % <input type="number" min="0" step="1" value="' + minPct(c) + '"></label></div></div></div>';
@@ -113,7 +114,7 @@
             }
             S.err = '';
             var opt = res[3] && res[3].data && res[3].data.options || {};
-            var raw = { res: r0, arts: res[1].data || [], daily: res[2].data || [], tax: opt.taxOn === true ? Math.min(60, Math.max(0, num(opt.taxPct))) : 0 };
+            var raw = { res: r0, arts: res[1].data || [], daily: res[2].data || [], tax: TX.at(TX.rule(opt), TX.today()) };
             S.raw = raw; S.data = rebuild(raw); wr(key, raw);
         } catch (e) { if (cab !== S.cab) return; if (root.console) console.warn('[nr-promo]', e && e.message); if (!S.data) S.err = 'Не получилось загрузить акции WB. <button type="button" class="pm-retry">Повторить</button>'; }
         finally { if (S.busy === cab) S.busy = false; }

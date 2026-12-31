@@ -12,7 +12,7 @@ const w = F.calcWb(tot, split, 300, 10);
 near(w.real, 1500, 'реализация');
 near(w.logi, 158, 'логистика с хранением');
 near(w.ad, 50, 'реклама');
-near(w.tax, 150, 'налог 10%');
+near(w.tax, (w.net + w.tax) * 0.1, 'налог 10% от «К выводу»');
 const sumCosts = w.comm + w.logi + w.pen + w.other + w.ad + w.tax;
 near(w.real - sumCosts, w.net, 'лестница WB сходится до «К выводу»');
 near(w.net - w.cost, w.profit, 'прибыль = К выводу − себестоимость');

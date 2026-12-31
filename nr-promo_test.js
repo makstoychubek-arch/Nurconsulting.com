@@ -9,8 +9,8 @@ const art = { nm_id: 1, name: 'тест', cost_price: 800, other_costs_unit: 0, 
 const a = P.profit(2000, e, art, 0); assert.strictEqual(a.profit, 640); assert.strictEqual(a.margin, 32);
 // цена 1200: 960 − 960 = 0 → маржа 0
 assert.strictEqual(P.profit(1200, e, art, 0).profit, 0);
-// налог 2% уменьшает прибыль на 2% цены
-assert.strictEqual(P.profit(2000, e, art, 2).profit, 600);
+// налог 2% уменьшает прибыль на 2% от суммы к выводу
+assert.strictEqual(P.profit(2000, e, art, 2).profit, 640 - (640 + 800) * 0.02);
 // выкуп 50%: всё домножается на долю выкупа (цена, себестоимость), расходы на штуку остаются
 const e2 = Object.assign({}, e, { buy: 0.5 }); assert.strictEqual(P.profit(2000, e2, art, 0).profit, 2000 * 0.5 * 0.8 - 160 - 400);
 // строка акции: цена продавца сейчас = цена × (1 − скидка), по акции = planPrice; красная при марже ниже минимума

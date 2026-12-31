@@ -1,7 +1,7 @@
 /* Дашборд: «Куда уходит выручка» живым стеклом (владелец, 15 декабря 2026, макеты dash-glass и «в стиле Apple»).
    Плитка на каждую статью, размер по доле реализации, плавное перестроение при смене площадки и периода. Кнопка «Детализация» открывает недельный отчёт,
    его итог «Операционная прибыль» равен плитке. Цифры те же, что в «Финансы» (NrFin.load: РНП для WB, ozon_finance_daily для Ozon).
-   Налог: от «К выводу» (без налога), до 1 января 2027 это 2%, с 1 января 0,75%. Каркас стоит в dashboard.html (#nr-gpl) фиксированной высоты. */
+   Налог: от «К выводу», ставка и даты из настроек РНП (nr-tax.js). Каркас стоит в dashboard.html (#nr-gpl) фиксированной высоты. */
 (function (root) {
     'use strict';
     var doc = root.document;
@@ -18,12 +18,11 @@
     function ck(c, f, t) { return 'nr_gpl_v1_' + c + '_' + f + '_' + t; }
     function rd(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
     function wr(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* без памяти */ } }
-    function rate(to) { return String(to) < '2027-01-01' ? 2 : 0.75; }
     /** Сводит строки площадок в одну: real, статьи, К выводу (до налога), налог, опер. прибыль. */
-    function pick(d, m, to) {
-        var a = m === 'wb' ? [d.wb] : m === 'ozon' ? [d.oz] : [d.wb, d.oz], x = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, cost: 0, pre: 0 };
-        a.forEach(function (s) { if (!s) return; ['real', 'comm', 'logi', 'pen', 'other', 'ad', 'cost'].forEach(function (k) { x[k] += +s[k] || 0; }); x.pre += (+s.net || 0) + (+s.tax || 0); });
-        x.tax = Math.round(x.pre * rate(to) / 100); x.profit = Math.round(x.pre - x.cost - x.tax);
+    function pick(d, m) {
+        var a = m === 'wb' ? [d.wb] : m === 'ozon' ? [d.oz] : [d.wb, d.oz], x = { real: 0, comm: 0, logi: 0, pen: 0, other: 0, ad: 0, cost: 0, tax: 0, pre: 0 };
+        a.forEach(function (s) { if (!s) return; ['real', 'comm', 'logi', 'pen', 'other', 'ad', 'cost', 'tax'].forEach(function (k) { x[k] += +s[k] || 0; }); x.pre += (+s.net || 0) + (+s.tax || 0); });
+        x.tax = Math.round(x.tax); x.profit = Math.round(x.pre - x.cost - x.tax);
         return x;
     }
     function squarify(items, W, H) {
@@ -48,7 +47,7 @@
         var r = range();
         if (!S.data) { if (!h.__sk) { h.innerHTML = skel(); h.__sk = 1; h.__tiles = null; } return; }
         var m = mode(); if (m === 'all' && !bothOn()) m = 'wb';
-        var x = pick(S.data, m, r[1]);
+        var x = pick(S.data, m);
         if (!h.__tiles) {
             h.innerHTML = '<div class="gpl-hd"><div><div class="gpl-t" id="gpl-t"></div></div><div class="gpl-tot"><span class="gpl-big" id="gpl-big"></span><span class="gpl-sub" id="gpl-sub"></span></div><div class="gpl-side"><button type="button" class="gpl-btn" id="gpl-det">Детализация</button><div class="gpl-kp" id="gpl-kp"></div></div></div><div class="gpl-stage" id="gpl-stage"></div>';
             h.__tiles = {}; h.__sk = 0;
@@ -65,7 +64,7 @@
         var st = $('#gpl-stage'), W = st.clientWidth, H = st.clientHeight; if (!W || !H) return;
         var items = DEF.map(function (d) { return { k: d[0], n: d[1], v: Math.max(Math.abs(x[d[0]]), x.real * 0.07) || 1, val: x[d[0]] }; }).sort(function (a, b) { return b.v - a.v; });
         var skm = st.querySelector('.gpl-skm'); if (skm) skm.remove();
-        var lay = squarify(items, W, H), gap = 6, xw = m === 'all' ? pick(S.data, 'wb', r[1]) : {}, xo = m === 'all' ? pick(S.data, 'ozon', r[1]) : {};
+        var lay = squarify(items, W, H), gap = 6, xw = m === 'all' ? pick(S.data, 'wb') : {}, xo = m === 'all' ? pick(S.data, 'ozon') : {};
         lay.forEach(function (c) {
             var el = h.__tiles[c.it.k];
             if (!el) { el = doc.createElement('div'); el.className = 'gpl-tile gpl-' + (TONE[c.it.k] || 'r'); el.innerHTML = '<span class="gpl-n"></span><div class="gpl-bt"><b class="gpl-v"></b><em class="gpl-p"></em><div class="gpl-sp"><i></i><i></i></div></div>'; st.appendChild(el); h.__tiles[c.it.k] = el; }
@@ -99,19 +98,19 @@
         var close = function () { ov.remove(); };
         ov.addEventListener('click', function (e) { if (e.target === ov) close(); }); ov.querySelector('.gpl-x').addEventListener('click', close);
         var W = weeks(r[0], r[1]);
-        var cols = await Promise.all(W.map(function (w) { return root.NrFin.load(c, w[0], w[1]).then(function (d) { return pick(d, m, w[1]); }).catch(function () { return null; }); }));
+        var cols = await Promise.all(W.map(function (w) { return root.NrFin.load(c, w[0], w[1]).then(function (d) { return pick(d, m); }).catch(function () { return null; }); }));
         var tot = h2(); function h2() { return host() && host().__x; }
         var th = '<tr><th></th>' + W.map(function (w) { return '<th>' + dm(w[0]) + '–' + dm(w[1]) + '</th>'; }).join('') + '<th>Итого</th></tr>';
         function line(k, n) { return '<tr><td>' + n + '</td>' + cols.map(function (x) { return '<td>' + (x ? nf(x[k]) : '—') + '</td>'; }).join('') + '<td><b>' + (tot ? nf(tot[k]) : '—') + '</b></td></tr>'; }
         var body = ROWS.map(function (q) { return line(q[0], q[1]); }).join('') +
             '<tr class="gpl-fin"><td>Операционная прибыль</td>' + cols.map(function (x) { return '<td>' + (x ? nf(x.profit) : '—') + '</td>'; }).join('') + '<td><b>' + (tot ? nf(tot.profit) : '—') + '</b></td></tr>';
-        ov.querySelector('.gpl-mb').innerHTML = '<div class="gpl-tw"><table class="gpl-tb">' + th + body + '</table></div><div class="gpl-ok">Итог равен плитке «Операционная прибыль»: ' + (tot ? nf(tot.profit) : '—') + '. Налог: ' + rate(r[1]).toString().replace('.', ',') + '% от «К выводу».</div>';
+        ov.querySelector('.gpl-mb').innerHTML = '<div class="gpl-tw"><table class="gpl-tb">' + th + body + '</table></div><div class="gpl-ok">Итог равен плитке «Операционная прибыль»: ' + (tot ? nf(tot.profit) : '—') + '. Налог по ставке из настроек РНП, от «К выводу».</div>';
     }
     async function loadWeek(c, to, seq) {
         try {
             var f = new Date(new Date(to + 'T00:00:00Z').getTime() - 6 * 864e5).toISOString().slice(0, 10), m = mode(); if (m === 'all' && !bothOn()) m = 'wb';
             var d = await root.NrFin.load(c, f, to); if (seq !== S.seq) return;
-            S.week = { m: m, v: pick(d, m, to).pen }; paint();
+            S.week = { m: m, v: pick(d, m).pen }; paint();
         } catch (e) { /* без цифры */ }
     }
     async function refresh() {
@@ -132,6 +131,6 @@
         root.addEventListener('resize', function () { var h = host(); if (h) setTimeout(paint, 0); });
         setTimeout(refresh, 0); setTimeout(refresh, 1500);
     }
-    root.NrGlassPl = { refresh: refresh, paint: paint, pick: pick, rate: rate, _S: S };
+    root.NrGlassPl = { refresh: refresh, paint: paint, pick: pick, _S: S };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(window);

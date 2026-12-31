@@ -101,7 +101,8 @@ async function syncStocks(admin: Admin, cabinetId: string, c: OzonCreds): Promis
 }
 
 async function syncPostings(admin: Admin, cabinetId: string, c: OzonCreds, days: number): Promise<number> {
-    const since = new Date(Date.now() - days * 86400_000).toISOString();
+    // Статус и состав заказа меняются неделями: при окне в 5 дней старые заказы навсегда оставались «в пути», а часть не попадала в базу
+    const since = new Date(Date.now() - Math.max(days, 45) * 86400_000).toISOString();
     const to = new Date(Date.now() + 86400_000).toISOString();
     let cur = '', total = 0;
     for (let i = 0; i < 200; i++) {
@@ -114,6 +115,16 @@ async function syncPostings(admin: Admin, cabinetId: string, c: OzonCreds, days:
         if (!r.has_next || !cur) break;
         await sleep(250);
     }
+    // Заказы со своего склада (FBS): без них заказы и выкупы были меньше, чем начислил Ozon. Сбой здесь не отменяет FBO
+    try {
+        for (let offset = 0; offset < 20000; offset += 1000) {
+            const r = await ozonCall(c, '/v3/posting/fbs/list', { dir: 'DESC', filter: { since, to }, limit: 1000, offset, with: { analytics_data: true } }, fetchFn);
+            const res = (r.result as Record<string, unknown>) || {}, posts = (res.postings as Record<string, unknown>[]) || [];
+            if (posts.length) total += await upsert(admin, 'ozon_postings', buildPostingRows(cabinetId, posts, new Date().toISOString(), 'fbs') as unknown as Record<string, unknown>[], 'cabinet_id,posting_number');
+            if (!res.has_next || !posts.length) break;
+            await sleep(250);
+        }
+    } catch (e) { console.warn('[ozon-sync] fbs:', e instanceof Error ? e.message : e); }
     return total;
 }
 

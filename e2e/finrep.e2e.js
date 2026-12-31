@@ -15,7 +15,7 @@ const tables = {
     rnp_daily_data: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, cabinet_id: CAB, nm_id: 11, date: day(i), orders_count: 5, funnel_orders: 5, orders_sum: 9000, sales_count: 3, sales_sum: 6000, to_transfer: 5000 })),
     dash_fin_daily: daily, fin_sales_daily: sales,
     fin_weeks: [{ cabinet_id: CAB, a: '2025-12-22', b: '2025-12-28', paid: true, v: [500000, 400000, 300000, 50000, 5000, 0, 0, 0, 100000, 0] }],
-    fin_expenses: [{ id: 'e1', cabinet_id: CAB, d: day(1), d_to: null, cat: 'give', nm_id: null, amount: 7777, note: 'тест' }],
+    fin_expenses: [{ id: 'e1', cabinet_id: CAB, d: day(0), d_to: null, cat: 'give', nm_id: null, amount: 7777, note: 'тест' }],
 };
 (async () => {
     const srv = await serve(), browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
@@ -42,7 +42,8 @@ const tables = {
         // налог только по настройке РНП: выключен, строки нет; включили, прибыль меньше ровно на него
         const nn = (s) => Number(s.replace('−', '-')), was = nn((await row('ЧИСТАЯ ПРИБЫЛЬ', '.frp-t'))[1]), setTax = (v) => page.evaluate((x) => document.dispatchEvent(new CustomEvent('nr-tax', { detail: x })), v);
         assert.strictEqual(await row('Налог', '.frp-t'), null, 'налог выключен: строки нет');
-        await setTax(2); const tx = nn((await row('Налог', '.frp-t'))[1]), rl = nn((await row('Продажи с СПП', '.frp-t'))[1]); assert.ok(Math.abs(tx - rl * 0.02) < 2, 'налог 2% от реализации ' + tx);
+        await setTax(2); const tx = nn((await row('Налог', '.frp-t'))[1]), rl = nn((await row('К выводу на счёт', '.frp-t'))[1]); assert.ok(Math.abs(tx - rl * 0.02) < 2, 'налог 2% от вывода ' + tx);
+        await setTax({ p: 2, f: '2099-01-01', t: '' }); assert.strictEqual(await row('Налог', '.frp-t'), null, 'дата ещё не наступила: налога нет'); await setTax(2);
         assert.ok(Math.abs(was - nn((await row('ЧИСТАЯ ПРИБЫЛЬ', '.frp-t'))[1]) - tx) < 2, 'прибыль меньше на налог'); await setTax(0); assert.strictEqual(await row('Налог', '.frp-t'), null);
         const net0 = (await row('ЧИСТАЯ ПРИБЫЛЬ', '.frp-t'))[1];
         await page.screenshot({ path: '/tmp/finrep' + (phone ? '-m' : '') + '.png' });

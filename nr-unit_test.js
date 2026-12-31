@@ -8,8 +8,8 @@ near(U.weight(3.6), 1 + 2.6 * 14 / 46); near(U.weight(0.3), 26 / 46); near(U.wei
 const a = art({ agg: { n: 100, r: 10, cc: 140, ss: 280000, real: 250000, tt: 171000, dl: 240 * 180 + 150 * 50, ls: 240 * 180, lc: 240, st: 1800, pn: 0, ad: 18000 } });
 const c = U.calib([a]); near(c.base * U.weight(3.6), 180, 'доставка 3,6 л'); near(c.back, 50);
 const u = U.unit(a, c, 2), d = U.close(u, 'dims');
-near(u.price, 2800); near(u.comm, 2800 - 1900); near(u.stor, 20); near(u.ads, 200); near(u.tax, 0.02 * 250000 / 90); near(u.out, 240 / 90);
-near(u.logD, u.logF, 'на одном артикуле расчёт по габаритам равен отчёту'); near(d.profit * 90, 171000 - a.agg.dl - 1800 - 18000 - 5000 - 700 * 90, 'сумма по штукам равна прибыли РНП');
+near(u.price, 2800); near(u.comm, 2800 - 1900); near(u.stor, 20); near(u.ads, 200); near(u.tax, 0.02 * (171000 - a.agg.dl - 1800 - 18000) / 90); near(u.out, 240 / 90);
+near(u.logD, u.logF, 'на одном артикуле расчёт по габаритам равен отчёту'); near(d.profit * 90, 171000 - a.agg.dl - 1800 - 18000 - u.tax * 90 - 700 * 90, 'сумма по штукам равна прибыли РНП');
 near(d.price, d.sum + d.profit);
 // вдвое больший литраж дороже ровно по тарифу; без выкупов считается прикидка от текущей цены
 const big = art({ dim_h_cm: 6, agg: null, price: 3000 }), g = U.unit(big, c, 0); assert.strictEqual(g.guess, true); near(g.one, 180 * U.weight(7.2) / U.weight(3.6)); assert.ok(g.logD > u.logD); near(g.comm, 3000 * 900 / 2800);

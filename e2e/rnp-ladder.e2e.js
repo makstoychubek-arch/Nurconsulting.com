@@ -53,12 +53,15 @@ console.log('ok   «Продажи − возврат» под «Суммой п
         assert.strictEqual(await read('Налог'), null, 'ставка есть, но тумблер выключен: налога нет');
         assert.strictEqual(await read('Прибыль'), profit0, 'прибыль не меняется, пока тумблер выключен');
         await page.evaluate(() => RNP.setTaxOn(true)); await page.waitForTimeout(800);
-        const profit1 = await read('Прибыль'), tax1 = await read('Налог'), real = await read('Реализация'), payout1 = await read('К выводу');
-        assert.ok(tax1 > 0 && Math.abs(tax1 - real * 0.1) <= Math.max(2, real * 0.002), 'налог 10% от реализации: ' + tax1 + ' из ' + real);
+        const profit1 = await read('Прибыль'), tax1 = await read('Налог'), payout1 = await read('К выводу');
+        assert.ok(tax1 > 0 && Math.abs(tax1 - (payout1 + tax1) * 0.1) <= 2, 'налог 10% от вывода: ' + tax1 + ' из ' + (payout1 + tax1));
         assert.ok(profit1 < profit0 && Math.abs((profit0 - profit1) - tax1) <= 3, 'прибыль уменьшилась на налог: ' + profit0 + ' → ' + profit1);
         const cost1 = await read('Себестоимость'); assert.ok(Math.abs(payout1 - cost1 - profit1) <= 2, 'К выводу − себестоимость = прибыль: ' + payout1 + ' − ' + cost1 + ' ≠ ' + profit1);
+        await page.evaluate(() => RNP.setTaxDate('taxFrom', '2099-01-01')); await page.waitForTimeout(800);
+        assert.strictEqual(await read('Налог'), null, 'до даты начала налога нет'); assert.strictEqual(await read('Прибыль'), profit0, 'до даты начала прибыль прежняя');
+        await page.evaluate(() => RNP.setTaxDate('taxFrom', '')); await page.waitForTimeout(800);
         const order = await labels(); assert.ok(order.indexOf('Налог') < order.indexOf('К выводу') && order.indexOf('К выводу') < order.indexOf('Себестоимость') && order.indexOf('Себестоимость') < order.indexOf('Прибыль'), 'налог стоит перед себестоимостью');
-        console.log('ok   налог 10% от реализации (' + tax1 + ') вычитается из прибыли (' + profit0 + ' → ' + profit1 + ')');
+        console.log('ok   налог 10% от вывода (' + tax1 + ') вычитается из прибыли (' + profit0 + ' → ' + profit1 + ')');
         // раскрытие: «Комиссия» показывает процент, «Прочие удержания и доплаты» и «Штрафы» показывают виды; стрелки синие
         await page.evaluate(() => { RNP.pick('general'); }); await page.waitForTimeout(1200);
         const arrows = await page.evaluate(() => [...document.querySelectorAll('#tab-rnp .rnp-split-toggle')].map((e) => ({ t: e.innerText.replace(/\s+/g, ' ').trim(), c: getComputedStyle(e.querySelector('.rnp-split-arrow')).color, o: Number(getComputedStyle(e.querySelector('.rnp-split-arrow')).opacity) })));

@@ -21,6 +21,8 @@ const RNP = (() => {
         showCompetitor: true,
         taxPct: 0,
         taxOn: false,
+        taxFrom: '',
+        taxTo: '',
         hiddenGroups: [],
         groupNames: {},
         wbGroups: false,
@@ -1358,6 +1360,8 @@ const RNP = (() => {
             showCompetitor: o.showCompetitor !== false,
             taxPct: Math.min(60, Math.max(0, Number(o.taxPct) || 0)),
             taxOn: o.taxOn === true,
+            taxFrom: NrTax.iso(o.taxFrom),
+            taxTo: NrTax.iso(o.taxTo),
             hiddenGroups: Array.isArray(o.hiddenGroups)
                 ? [...new Set(o.hiddenGroups.map(s => String(s || '').trim()).filter(Boolean))]
                 : [],
@@ -1369,14 +1373,24 @@ const RNP = (() => {
         };
     }
 
-    // Налог, % от реализации (одна ставка на кабинет, хранится в настройках РНП в аккаунте; в финотчётах WB и Ozon налога нет).
-    function _taxPct() { return _settings.taxOn === true ? Math.min(60, Math.max(0, Number(_settings.taxPct) || 0)) : 0; }
-    function _taxTell() { try { document.dispatchEvent(new CustomEvent('nr-tax', { detail: _taxPct() })); } catch (e) { /* дашборд перечитает сам */ } }
+    // Налог: % от «К выводу» за каждый день, пока действует по датам (nr-tax.js). Одна ставка на кабинет, WB и Ozon одинаково.
+    function _taxOf(date, out) { return NrTax.at(NrTax.rule(_settings), date) / 100 * (Number(out) || 0); }
+    function _taxTell() { try { document.dispatchEvent(new CustomEvent('nr-tax', { detail: NrTax.rule(_settings) })); } catch (e) { /* дашборд перечитает сам */ } }
+    /** «К выводу» дня до налога и ФФ по строке артикула (сом). */
+    function _outDay(r, nm) { return ((Number(r.to_transfer) || 0) - (Number(r.delivery_sum) || 0) - (Number(r.storage_sum) || 0) - (Number(r.penalty_sum) || 0) - (Number(r.deduction_sum) || 0) - (Number(r.acceptance_sum) || 0)) * _rateFor(r.date, r) - _adCut(r, nm); }
     async function setTaxOn(on) {
         _settings.taxOn = !!on;
         _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
         _taxTell();
         try { await _saveSettings({ options: { taxOn: !!on } }); } catch (e) { console.warn('[RNP] налог:', e.message || e); }
+        try { _renderActiveTable(); } catch (e) { /* таблица обновится при следующем открытии */ }
+    }
+    async function setTaxDate(key, v) {
+        const k = key === 'taxTo' ? 'taxTo' : 'taxFrom';
+        _settings[k] = NrTax.iso(v);
+        _cabinetColsCacheKey = ''; _cabinetColsCacheVal = null;
+        _taxTell();
+        try { await _saveSettings({ options: { [k]: _settings[k] } }); } catch (e) { console.warn('[RNP] налог:', e.message || e); }
         try { _renderActiveTable(); } catch (e) { /* таблица обновится при следующем открытии */ }
     }
     async function setTaxPct(v) {
@@ -1512,10 +1526,12 @@ const RNP = (() => {
         return `<div class="widget-card p-5 rnp-settings-tax">
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <div><h3 class="font-semibold" style="color:var(--text-primary)">Налог</h3>
-              <p class="text-xs leading-snug" style="color:var(--text-muted);max-width:520px">Процент от реализации. В финотчётах WB и Ozon налога нет, его платите вы сами, поэтому ставка вводится здесь. 0 — налог не считается. Общая для WB и Ozon.</p></div>
+              <p class="text-xs leading-snug" style="color:var(--text-muted);max-width:520px">Процент от суммы «К выводу» за каждый день, одинаково для WB и Ozon. Вне этих дат налог 0. Дата пустая: без ограничения.</p></div>
             <label class="flex items-center gap-2 text-sm" style="color:var(--text-primary)"><input id="rnp-tax-on" type="checkbox" ${_settings.taxOn === true ? 'checked' : ''} onchange="RNP.setTaxOn(this.checked)"> Показывать в РНП</label>
             <label class="flex items-center gap-2 text-sm" style="color:var(--text-primary)">Налог, %
-              <input id="rnp-tax-pct" type="number" min="0" max="60" step="0.1" value="${_taxPct() || ''}" placeholder="0" class="ui-input" style="width:90px" onchange="RNP.setTaxPct(this.value)"></label>
+              <input id="rnp-tax-pct" type="number" min="0" max="60" step="0.01" value="${_settings.taxPct || ''}" placeholder="0" class="ui-input" style="width:90px" onchange="RNP.setTaxPct(this.value)"></label>
+            <label class="flex items-center gap-2 text-sm" style="color:var(--text-primary)">С <input id="rnp-tax-from" type="date" value="${_settings.taxFrom || ''}" class="ui-input" onchange="RNP.setTaxDate('taxFrom', this.value)"></label>
+            <label class="flex items-center gap-2 text-sm" style="color:var(--text-primary)">По <input id="rnp-tax-to" type="date" value="${_settings.taxTo || ''}" class="ui-input" onchange="RNP.setTaxDate('taxTo', this.value)"></label>
           </div></div>`;
     }
 
@@ -1529,6 +1545,8 @@ const RNP = (() => {
             showCompetitor: _settings.showCompetitor,
             taxPct: Math.min(60, Math.max(0, Number(_settings.taxPct) || 0)),
             taxOn: _settings.taxOn === true,
+            taxFrom: _settings.taxFrom || '',
+            taxTo: _settings.taxTo || '',
             responsibles: Array.isArray(_settings.responsibles) ? _settings.responsibles : [],
             hiddenGroups: _hiddenGroupList(),
             groupNames: _normGroupNames(_settings.groupNames),
@@ -1701,7 +1719,7 @@ const RNP = (() => {
             if (m.key === 'wb_commission' && _mp() === 'ozon' && _ozHasComp) return false;
             if (m.key === 'ff_sum' && (!_ffShow || _mp() === 'ozon')) return false;
             if (m.key === 'ff_per_unit' && (!_ffShow || _mp() === 'ozon')) return false;
-            if (m.key === 'tax_sum' && _settings.taxOn !== true) return false;
+            if (m.key === 'tax_sum' && !(_extRange ? NrTax.any(NrTax.rule(_settings), _extRange.from, _extRange.to) : NrTax.rule(_settings))) return false; // в даты без налога строки нет
             if (m.key === 'giveaways' && !_settings.showGiveaways) return false;
             if (m.competitor && !_settings.showCompetitor) return false;
             return true;
@@ -3632,7 +3650,7 @@ const RNP = (() => {
         comm_pct_real: ['Комиссия %', 'Процент комиссии WB от цены продавца (цена после вашей скидки, до скидок WB): (цена продавца − эквайринг − к перечислению) ÷ цена продавца. В него входит и процент ваших опций из «Конструктора тарифов». Это не сумма «Комиссии» ÷ «Реализации»: реализация считается по цене покупателя, она ниже.'],
         net_payout_unit: ['К выводу на единицу', 'К выводу ÷ проданные штуки: сколько остаётся с одной вещи после всех расходов WB, до себестоимости.'],
         net_payout: ['К выводу', 'Реализация − комиссия − эквайринг − логистика − хранение − приёмка − штрафы − прочие удержания − реклама (− фулфилмент и налог, если включены). Себестоимость ещё не вычтена: она идёт следующей строкой, затем прибыль.'],
-        tax_sum: ['Налог', 'Ставка из «Настройки РНП → Налог» × реализация. В финотчётах налога нет: это ваш налог государству. Ставка 0 — не считается.'],
+        tax_sum: ['Налог', 'Ставка из «Настройки РНП → Налог» × сумма к выводу за день (до налога). Вне дат, указанных в настройках, налог 0.'],
         profit: ['Прибыль', 'К перечислению − логистика − хранение − штрафы − удержания − себестоимость − расход РК − прочие расходы. Всё в сомах.'],
         profit_per_unit: ['Прибыль на 1 ед', 'Прибыль ÷ проданные штуки.'],
         margin_pct: ['Маржинальность %', 'Прибыль ÷ «К перечислению» × 100.'],
@@ -7213,7 +7231,7 @@ const RNP = (() => {
                      'impressions','clicks','basket_count',
                      'realization','penalty_sum','delivery_sum','storage_sum','deduction_sum','storage_raw',
                      'log_to_client_sum','log_to_client_cnt',
-                     'log_sale','log_cancel_to','log_cancel_from','log_return','log_other','ff_ship','ff_storage','acquiring_sum','compensation_sum','comm_base','comm_true','acceptance_sum','pen_dims','pen_accept','pen_sub','pen_cancel','pen_pvz','pen_supply','pen_other','ad_charged','ded_prem','ded_bonus','ded_move','ded_cross','ded_supply','ded_pcom','ded_misc','ded_rest','ad_spend_order','ad_spend_click','ad_spend_site','comp_pts','comp_adj'];
+                     'log_sale','log_cancel_to','log_cancel_from','log_return','log_other','ff_ship','ff_storage','acquiring_sum','compensation_sum','comm_base','comm_true','acceptance_sum','pen_dims','pen_accept','pen_sub','pen_cancel','pen_pvz','pen_supply','pen_other','ad_charged','ded_prem','ded_bonus','ded_move','ded_cross','ded_supply','ded_misc','ded_rest','ad_spend_order','ad_spend_click','ad_spend_site','comp_pts','comp_adj'];
         const AVG = ['spp_pct','avg_check','price_base','price_disc','price_spp','disc_pct','buyout_pct','return_pct','logistics_per_unit','logistics_pct',
                      'storage_pct','ctr_pct','basket_pct','drr_pct','drr_sales_pct','margin_pct','roi_pct','ad_ctr','ad_cro','ad_cpc','wb_share_pct',
                      'funnel_order_conv','wb_rate'];
@@ -7222,6 +7240,7 @@ const RNP = (() => {
                       'competitor_cro','competitor_ctr'];
         const a = {};
         SUM.forEach(k => a[k] = rows.reduce((s, r) => s + (r[k] || 0), 0));
+        a.tax_days = rows.reduce((s, r) => s + _taxOf(r.date, _outDay(r)), 0); // ставка зависит от даты: налог периода складываем из дней
         a.ad_charged = rows.reduce((s, r) => s + _adCut(r), 0); // без этого «ИТОГ» артикула WB был без рекламы
         AVG.forEach(k => {
             const vs = rows.map(r => r[k] || 0).filter(v => v > 0);
@@ -7286,7 +7305,6 @@ const RNP = (() => {
         { key: 'ded_move',  label: 'Перемещение и вывоз', type: 'ff' },
         { key: 'ded_cross', label: 'Кросс-докинг', type: 'ff' },
         { key: 'ded_supply', label: 'Поставка: доп. услуги, недостача, излишки', type: 'ff' },
-        { key: 'ded_pcom',  label: 'Premium: комиссия за период', type: 'ff' },
         { key: 'ded_misc',  label: 'Прочее: реклама на сайте, отзывы, брак', type: 'ff' },
         { key: 'ded_rest',  label: 'Прочее и возмещения', type: 'ff' },
     ] };
@@ -7327,7 +7345,7 @@ const RNP = (() => {
         'realization','penalty_sum','delivery_sum','deduction_sum','storage_raw',
         'log_to_client_sum','log_to_client_cnt','acceptance_sum','to_withdraw','acquiring_sum','compensation_sum','additional_sum','wb_commission','other_net_sum','other_disp',
         ...FIN_SPLIT_KEYS,
-        'ff_ship', 'ff_storage', 'ff_extra', 'ff_sum', 'comm_base', 'comm_true', 'ad_charged', 'ded_prem', 'ded_bonus', 'ded_move', 'ded_cross', 'ded_supply', 'ded_pcom', 'ded_misc', 'ded_rest', 'ad_spend_order', 'ad_spend_click', 'ad_spend_site', 'adc_order', 'adc_click', 'adc_site', 'comp_pts', 'comp_adj', 'comm_after', 'comm_gross', 'comm_pts_neg', 'comm_adj_neg', 'comm_left',
+        'ff_ship', 'ff_storage', 'ff_extra', 'ff_sum', 'comm_base', 'comm_true', 'ad_charged', 'ded_prem', 'ded_bonus', 'ded_move', 'ded_cross', 'ded_supply',  'ded_misc', 'ded_rest', 'ad_spend_order', 'ad_spend_click', 'ad_spend_site', 'adc_order', 'adc_click', 'adc_site', 'comp_pts', 'comp_adj', 'comm_after', 'comm_gross', 'comm_pts_neg', 'comm_adj_neg', 'comm_left',
     ];
 
     function _cabinetWbRate(active, date) {
@@ -7540,9 +7558,10 @@ const RNP = (() => {
         m.ad_cpm = m.ad_impressions > 0 ? m.ad_spend / m.ad_impressions * 1000 : 0;
         m.ad_roas = m.ad_spend > 0 ? (m.ad_revenue || 0) / m.ad_spend : 0;
         m.ff_sum = (m.ff_ship || 0) + (m.ff_storage || 0) + (m.ff_extra || 0);
-        m.tax_sum = _taxPct() / 100 * (m.realization || 0);
+        const out0 = m.to_transfer + m.additional_sum - m.delivery_sum - m.storage_sum - m.penalty_sum - m.acceptance_sum - m.deduction_sum;
+        m.tax_sum = _taxOf(date, out0);
         // Как «Итого к оплате» WB: перечисление + доплаты − логистика − хранение − приёмка − штрафы − все удержания (в них и реклама), затем ФФ и налог
-        m.net_payout = m.to_transfer + m.additional_sum - m.delivery_sum - m.storage_sum - m.penalty_sum - m.acceptance_sum - m.deduction_sum - m.ff_sum - m.tax_sum;
+        m.net_payout = out0 - m.ff_sum - m.tax_sum;
         m.profit = m.net_payout - (m.cost_price_val || 0) - otherCosts;
         m.profit_per_unit = m.sales_count > 0 ? m.profit / m.sales_count : 0;
         m.margin_pct = m.to_transfer > 0 ? m.profit / m.to_transfer * 100 : 0;
@@ -7940,7 +7959,7 @@ const RNP = (() => {
         const totalCost = netUnits * cost;
         const otherCosts = netUnits * otherCostsUnitSom;
         d.cost_price_val  = totalCost; // Себестоимость = (продажи − возвраты), шт × себест. за ед.
-        // Фулфилмент (отправки + хранение ФФ) и налог (процент от реализации) идут расходами до себестоимости; прибыль = К выводу.
+        // Фулфилмент (отправки + хранение ФФ) и налог (процент от «К выводу») идут расходами до себестоимости; прибыль = К выводу.
         _logDerived(d);
         // Комиссия WB: реализация − эквайринг − (к перечислению − компенсации); у артикула считается так же, как по кабинету
         d.acquiring_sum   = Number(d.acquiring_sum) || 0;
@@ -7949,7 +7968,6 @@ const RNP = (() => {
         d.acq_pct         = (d.realization || 0) > 0 ? (d.acquiring_sum || 0) / d.realization * 100 : 0;
         _ozCommAfter(d);
         d.ff_sum          = (d.ff_ship || 0) + (d.ff_storage || 0);
-        d.tax_sum         = _taxPct() / 100 * ((d.realization || 0) * er);
         // Ozon отдаёт списания по дням сам; у WB это доля артикула в недельном списании (_splitAdv), дневной расход кампаний сюда не идёт
         d.ad_charged      = _adCut(d, art && art.nm_id);
         if (_mp() === 'ozon') {
@@ -7957,6 +7975,7 @@ const RNP = (() => {
             const adK = adSum > 0 ? (d.ad_charged || 0) / adSum : 0;
             d.adc_order = (Number(d.ad_spend_order) || 0) * adK; d.adc_click = (Number(d.ad_spend_click) || 0) * adK; d.adc_site = (Number(d.ad_spend_site) || 0) * adK;
         }
+        d.tax_sum         = d.tax_days != null ? d.tax_days : _taxOf(d.date, revenue - wbCosts - d.ad_charged);
         d.net_payout      = revenue - wbCosts - d.ad_charged - d.ff_sum * er - d.tax_sum;   // «К выводу»: все расходы, до себестоимости
         d.net_payout_unit = units > 0 ? d.net_payout / units : 0;
         d.storage_per_unit = units > 0 ? (d.storage_sum || 0) / units : 0;
@@ -12212,7 +12231,7 @@ const RNP = (() => {
         return fn.apply(this, a);
     };
     const _tA = _ozGuard(toggleArt), _tC = _ozGuard(setCost), _tL = _ozGuard(setLogisticsUnit), _tO = _ozGuard(setOtherCosts), _tG = _ozGuard(setCategory), _tM = _ozGuard(saveMeta), _tS = _ozGuard(saveManual), _tP = _ozGuard(openPrice);
-    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, goPlanAhead, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
+    return { ready: () => { try { return _rnpMainRendered() && !_rnpIsLoading() && window._rnpLoadedForCabinet === _cab; } catch (e) { return true; } }, init, initCore, ensureReady, setDateRange, renderSummary, setTaxPct, setTaxOn, setTaxDate, openSettings, closeSettings, openPlanFact, openPlanning, getWeekFacts, refreshPlans, closePlanFact, openPhoto, closePhoto, openMain, pick, tog, togGroup, pickGroup, allBtn, pickHit, syncArts, refreshArticles, resyncArticles, syncFinance, toggleArt: _tA, enableAll, setCost: _tC, setLogisticsUnit: _tL, setOtherCosts: _tO, setCategory: _tG, toggleCategory, toggleGroupVisible, openPrice: _tP, openGroupPrice: _ozGuard(openGroupPrice), priceAmount, priceStep, priceAll, priceSend, saveRnpOptions, saveManual: _tS, savePlan, goPlanAhead, saveOzPayout, saveNote, savePhotoComment, saveMeta: _tM, savePeriod, savePromo, refresh, refreshAll, toggleSection, openDeductions, ghOpen, ghInfo, toggleSplit, heatSet, heatRule, heatReset, imgFallback,
              setView, setCompare, toggleCompare, copyPlanFromPrevWeek, exportExcel, setStrategyTab, toggleNotes, notesVisible, setPlanPeriod, setRefMonth, setCompareMonth, toggleCompareMonthMenu, togglePrevWeeks, toggleGalleryPanel, toggleEditMode, togglePhoneBlock, setStockSchemeView,
              syncFinanceRange: _syncFinanceRange, syncAds: _syncAdStats, editResponsibles, wbPhotoUrl: _wbPhotoUrl, copyNmId, copySellerArticle, phoneAllDays, togglePhoneHead, copyArtIds, renameGroup, resetGroupName, moveGroup, moveArt, toggleSettingsGroupOpen, groupsView, setGroupOrder, openExpense, openFinRep };
 })();
