@@ -123,11 +123,11 @@ export function buildPostingRows(cabinetId: string, postings: Record<string, unk
         const items = (Array.isArray(p.products) ? p.products : []).map((x: Record<string, any>) => ({
             offer_id: String(x.offer_id), sku: num(x.sku), quantity: Number(x.quantity) || 0, price: Number(x.price?.amount ?? x.price) || 0,
         }));
-        const cur = (Array.isArray(p.products) && p.products[0]?.price?.currency) || 'KGS';
+        const cur = (Array.isArray(p.products) && (p.products[0]?.price?.currency || p.products[0]?.currency_code)) || 'KGS';
         const status = String(p.status);
         return {
             cabinet_id: cabinetId, posting_number: String(p.posting_number), scheme, order_id: num(p.order_id), status, substatus: str(p.substatus),
-            created_at: String(p.created_at), in_process_at: str(p.in_process_at), cancelled: status === 'cancelled',
+            created_at: String(p.created_at || p.in_process_at || p.shipment_date), in_process_at: str(p.in_process_at), cancelled: status === 'cancelled',
             cancel_reason: str(p.cancellation?.cancel_reason), city: str(p.analytics_data?.city), warehouse_name: str(p.analytics_data?.warehouse_name),
             currency: String(cur), total_amount: items.reduce((s, x) => s + x.price * x.quantity, 0), items, synced_at: nowIso,
         };

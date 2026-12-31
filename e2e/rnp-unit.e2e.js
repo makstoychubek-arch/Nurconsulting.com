@@ -26,21 +26,22 @@ const tables = {
             await page.waitForSelector('#rnp-unit-pane .un-all', { timeout: 15000 }); await page.waitForTimeout(1500); await js(() => NrMp.set('wb')); await page.waitForTimeout(300); await page.waitForSelector('.un-g', { timeout: 8000 }); await shot('all');
             assert.strictEqual(await js(() => document.querySelector('#rnp-unit-pane .rp-subtabs .on').title), 'Юнит-экономика');
             const open = async (q) => { if (await js((x) => { const b = document.querySelector(x); return b && b.getAttribute('aria-expanded') !== 'true'; }, q)) await js((x) => document.querySelector(x).click(), q); };
-            for (const g of await js(() => [...document.querySelectorAll('.un-g')].map((b) => b.dataset.g))) await open(`.un-g[data-g="${g}"]`);
+            // названия связок приходят чуть позже строк: открываем, пока не видны все три артикула
+            for (let k = 0; k < 20 && await js(() => document.querySelectorAll('.un-a').length) < 3; k++) { for (const g of await js(() => [...document.querySelectorAll('.un-g')].map((b) => b.dataset.g))) await open(`.un-g[data-g="${g}"]`); await page.waitForTimeout(200); }
             const p1 = () => js(() => Number(document.querySelector('.un-a[data-a="1"] .un-p').textContent.replace(/[^\d−-]/g, '').replace('−', '-')));
             assert.strictEqual(await js(() => document.querySelectorAll('.un-a').length), 3, at + 'без цены и выкупов не показываем');
             assert.match(await js(() => document.querySelector('.un-foot').textContent), /: 1$/);
             await open('.un-a[data-a="1"]'); assert.match(await js(() => document.querySelector('.un-how').textContent), /3,6 л.*доставки/); await shot('open');
-            // (171000 − 50700 − 1800 − 2% от 250000) / 90 − 700 = 561, по отчёту
-            await js(() => document.querySelector('[data-m="fact"]').click()); assert.strictEqual(await p1(), 561, at + 'по отчёту');
+            // (171000 − 50700 − 1800 − 2% от 118500) / 90 − 700 = 590, по отчёту
+            await js(() => document.querySelector('[data-m="fact"]').click()); assert.strictEqual(await p1(), 590, at + 'по отчёту');
             await js(() => { const i = document.querySelector('[data-try="1"]'); i.value = '4000'; i.dispatchEvent(new Event('input', { bubbles: true })); });
             assert.deepStrictEqual(await js(() => [...document.querySelectorAll('.un-h span')].map((e) => e.textContent).filter((t) => /Налог|Прочее/.test(t))), ['Налог'], at + 'пустых колонок нет');
             assert.ok(await js(() => Number(document.querySelector('[data-res="1"]').textContent.replace(/\D/g, '')) > 1000), at + 'своя цена пересчитывает остаток');
             assert.deepStrictEqual(await js(() => [...document.querySelectorAll('.un-r, .un-d, .un-bar')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length), 0, at + 'не шире экрана');
-            // Ozon: 24 000 − 4 000 − 1 000 − 2 000 рекламы = 17 000 на 10 штук, минус себестоимость 700
+            // Ozon: 24 000 − 4 000 − 1 000 − 2 000 рекламы = 17 000, минус налог 2%, на 10 штук, минус себестоимость 700
             await js(() => { NrMp.avail = () => ({ wb: true, ozon: true, all: true }); NrMp.set('ozon'); }); await page.waitForTimeout(700);
-            await js(() => { const g = document.querySelector('.un-g'); if (g && g.getAttribute('aria-expanded') !== 'true') g.click(); });
-            assert.strictEqual(await js(() => Number(document.querySelector('.un-a[data-a="9"] .un-p').textContent.replace(/\D/g, ''))), 1000, at + 'Ozon с рекламой');
+            for (let k = 0; k < 20 && !await js(() => document.querySelector('.un-a[data-a="9"]')); k++) { await js(() => { const g = document.querySelector('.un-g'); if (g && g.getAttribute('aria-expanded') !== 'true') g.click(); }); await page.waitForTimeout(200); }
+            assert.strictEqual(await js(() => Number(document.querySelector('.un-a[data-a="9"] .un-p').textContent.replace(/\D/g, ''))), 966, at + 'Ozon с рекламой и налогом');
             // «Цены» на устройстве не открывали: цену товара без продаж страница берёт у WB сама
             await js(() => { Object.keys(localStorage).filter((k) => /^nr_(rp|un_v2)_/.test(k)).forEach((k) => localStorage.removeItem(k)); window.callWbProxy = async (a, b) => ({ items: a === 'prices_get' ? b.nmIds.map((n) => ({ nmID: n, discounted: 2500 })) : [] }); NrMp.set('wb'); });
             await page.waitForFunction(() => [...document.querySelectorAll('.un-g small')].reduce((n, x) => n + parseInt(x.textContent, 10), 0) === 4, null, { timeout: 8000 });

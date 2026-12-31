@@ -1341,7 +1341,9 @@ assert.ok(rnpSrc.includes('function _stGroupHtml') && rnpSrc.includes('function 
     const start = rnpSrc.indexOf('function _normGroupNames');
     const end = rnpSrc.indexOf('function _settingsOptions');
     assert.ok(start > 0 && end > start);
+    global.NrTax = require('./nr-tax.js');
     const fns = new Function(`${rnpSrc.slice(start, end)}; return { _normalizeOptions };`)();
+    { const o = fns._normalizeOptions({ taxOn: true, taxPct: 0.25, taxFrom: '2027-01-01', taxTo: 'мусор' }); assert.deepStrictEqual([o.taxPct, o.taxFrom, o.taxTo], [0.25, '2027-01-01', '']); }
     assert.deepStrictEqual(fns._normalizeOptions({ hiddenGroups: ['Бомбер', 'Бомбер', ''] }).hiddenGroups, ['Бомбер']);
     assert.deepStrictEqual(fns._normalizeOptions({}).hiddenGroups, []);
 }

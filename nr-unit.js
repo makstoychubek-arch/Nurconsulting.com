@@ -5,10 +5,11 @@
  * Устройство: СЧЁТ → ДАННЫЕ → РИСОВАНИЕ → НАЖАТИЯ → API. Стили .un-* в конце nr-mono.css. */
 (function (root) {
     'use strict';
+    var TX = root.NrTax || (typeof require === 'function' ? require('./nr-tax.js') : null);
     var DAYS = 28, MIN_TRIPS = 20;
     /** Статьи расхода на 1 шт: ключ, название, пояснение */
     var ITEMS = [['comm', 'Комиссия', 'Цена минус «к перечислению»: комиссия площадки и эквайринг'], ['log', 'Логистика', ''], ['stor', 'Удержания', 'Хранение, штрафы и прочие удержания из финотчёта'], ['ads', 'Реклама', 'Расход кампаний на этот артикул'],
-        ['tax', 'Налог', 'Ставка из «Настроек РНП», от реализации'], ['cost', 'Себестоимость', 'Из «Товары → Цены»'], ['other', 'Прочее', 'Расходы на штуку из РНП']];
+        ['tax', 'Налог', 'Ставка из «Настроек РНП», от суммы к выводу'], ['cost', 'Себестоимость', 'Из «Товары → Цены»'], ['other', 'Прочее', 'Расходы на штуку из РНП']];
 
     /* ───────── СЧЁТ ───────── */
     function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
@@ -33,10 +34,10 @@
     function unit(x, c, taxPct) {
         var a = x.agg, net = a ? Math.max(0, a.n - a.r) : 0, v = litres(x), u = { net: net, litres: v, guess: false, costNo: !(num(x.cost_price) > 0) };
         if (net > 0 && a.ss > 0) {
-            u.price = a.ss / a.n; u.comm = u.price - a.tt / net; u.logF = a.dl / net; u.stor = (a.st + a.pn) / net; u.ads = a.ad / net; u.tax = num(taxPct) / 100 * a.real / net;
+            u.price = a.ss / a.n; u.comm = u.price - a.tt / net; u.logF = a.dl / net; u.stor = (a.st + a.pn) / net; u.ads = a.ad / net; u.tax = num(taxPct) / 100 * (a.tt - a.dl - a.st - a.pn - a.ad) / net;
         } else {
             if (!(x.price > 0) || c.comm == null) return null;
-            u.guess = true; u.price = x.price; u.comm = u.price * c.comm; u.logF = null; u.stor = c.stor; u.ads = u.price * c.ads; u.tax = num(taxPct) / 100 * u.price;
+            u.guess = true; u.price = x.price; u.comm = u.price * c.comm; u.logF = null; u.stor = c.stor; u.ads = u.price * c.ads; u.taxP = num(taxPct);
         }
         var own = a && net > 0 && a.n + a.cc >= MIN_TRIPS;
         u.out = own ? (a.n + a.cc) / net : c.out; u.ret = own ? (a.cc + a.r) / net : c.ret;
@@ -49,6 +50,7 @@
     function close(u, mode) {
         var o = {}; Object.keys(u).forEach(function (k) { o[k] = u[k]; });
         o.log = mode === 'fact' ? (u.logF != null ? u.logF : u.logD) : (u.logD != null ? u.logD : u.logF); if (o.log == null) { o.log = 0; o.logNo = true; }
+        if (o.guess) o.tax = num(o.taxP) / 100 * (o.price - o.comm - o.log - o.stor - o.ads);
         o.sum = ITEMS.reduce(function (s, i) { return s + num(o[i[0]]); }, 0); o.profit = o.price - o.sum; o.margin = o.price > 0 ? o.profit / o.price * 100 : 0; return o;
     }
     /** Среднее по связке: взвешено выкупами, без прикидок (если продаж нет ни у кого, простое среднее). */
@@ -102,7 +104,7 @@
                 g.n += num(d.sales_count); g.r += num(d.returns_count); g.cc += num(d.cancels_count); g.ss += num(d.sales_sum); g.real += num(d.realization); g.tt += num(d.to_transfer); g.dl += num(d.delivery_sum); g.st += num(d.storage_sum); g.pn += num(d.penalty_sum) + num(d.deduction_sum); g.ad += num(d.ad_charged);
             });
             r[4].forEach(function (a) { rows.push({ nm_id: a.nm_id, name: a.name, card_title: a.card_title, photo_url: a.photo_url, cost_price: a.cost_price, agg: ob[a.nm_id] || null, oz: 1 }); });
-            S.rows = rows; S.tax = op.taxOn === true ? Math.min(60, Math.max(0, num(op.taxPct))) : 0;
+            S.rows = rows; S.tax = TX.at(TX.rule(op), TX.today());
             var keep = function () { try { root.localStorage.setItem(key(), JSON.stringify({ rows: rows, tax: S.tax })); } catch (e) { /* память полна */ } };
             keep(); paint();
             // Товар без продаж считаем по его цене. «Цены» на этом устройстве ещё не открывали: берём её у WB сами, строки добавятся тихо
@@ -141,7 +143,7 @@
     function model() {
         if (!S.rows) return null;
         var c = calib(S.rows.filter(function (x) { return !x.oz; }), (rd('nr_wb_tariff_v1') || {}).body), has = function (x) { return x.oz || !root.NrStrip || root.NrStrip.has('unit', x.nm_id); }, by = {};
-        var list = S.rows.filter(has).map(function (x) { var u = unit(x, c, x.oz ? 0 : S.tax); return u && { x: x, u: close(u, S.mode) }; }).filter(Boolean);
+        var list = S.rows.filter(has).map(function (x) { var u = unit(x, c, S.tax); return u && { x: x, u: close(u, S.mode) }; }).filter(Boolean);
         list.forEach(function (o) { by[o.x.nm_id] = o; });
         var gs = (root.NrStrip ? root.NrStrip.groups('unit') : []).map(function (g) { return { name: g.name, l: g.items.map(function (a) { var o = by[a.nm_id]; delete by[a.nm_id]; return o; }).filter(Boolean) }; });
         var rest = list.filter(function (o) { return by[o.x.nm_id]; }), oz = rest.filter(function (o) { return o.x.oz; }), wb = rest.filter(function (o) { return !o.x.oz; });

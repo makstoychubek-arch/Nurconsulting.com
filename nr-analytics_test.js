@@ -41,9 +41,9 @@ console.log('nr-analytics_test: ok');
     const c = A.abcCalc(rows), s = c.list[0], k = c.list[1];
     assert.strictEqual(s.label, 'Свитер'); assert.strictEqual(k.label, 'Костюм'); assert.strictEqual(k.other, 0, 'ноль на единицу важнее старого поля');
     assert.strictEqual(s.prevRev, 500); assert.strictEqual(s.revenue, 1000, 'прошлый период в выручку не попал');
-    // 2000 − 200 − 50 − 10 − 100 реклама − 4% от 2500 = 1540; себестоимость 8 × 100, прочие 8 × 5
-    assert.strictEqual(s.payout, 1540); assert.strictEqual(s.profit, 700);
-    assert.strictEqual(k.profit, 400 - 20 - 900); assert.strictEqual(k.actS, 'Убыток'); assert.strictEqual(k.cls, 'C'); assert.strictEqual(s.cls, 'A'); assert.strictEqual(c.by, 'profit');
+    // 2000 − 200 − 50 − 10 − 100 реклама = 1640, налог 4% от вывода = 1574,4; себестоимость 8 × 100, прочие 8 × 5
+    assert.strictEqual(s.payout, 1574.4); assert.ok(Math.abs(s.profit - 734.4) < 1e-9);
+    assert.strictEqual(k.profit, 400 - 16 - 900); assert.strictEqual(k.actS, 'Убыток'); assert.strictEqual(k.cls, 'C'); assert.strictEqual(s.cls, 'A'); assert.strictEqual(c.by, 'profit');
     assert.strictEqual(s.stock, 10); assert.strictEqual(Math.round(s.days), 10); assert.strictEqual(s.actS, 'Пополнить'); assert.strictEqual(s.frozen, 1000);
     const t = A.total(c.list); assert.strictEqual(t.revenue, 1500); assert.strictEqual(t.profit, s.profit + k.profit);
     assert.strictEqual(A.xyz([10, 10, 11, 9, 10, 10, 10, 10]).cls, 'X'); assert.strictEqual(A.xyz([0, 0, 0, 0, 0, 0, 5, 0]), null); assert.strictEqual(A.xyz([1, 30, 2, 0, 25, 1, 0, 3]).cls, 'Z');
