@@ -124,19 +124,19 @@
         if (R.pa >= 0) {
             var o = sum(A, R.pa, R.pb, 'np'), df = np - o;
             put('tm-dl', '<b class="tm-m ' + sg(df) + '">' + (df > 0 ? '+' : '') + nf(df) + '</b>' + (o > 0 ? '<em class="' + sg(df) + '">' + (df >= 0 ? '+' : '') + pf(df / o * 100) + '</em>' : '') + '<span>к ' + span(D[R.pa], D[R.pb]) + '</span>');
-        } else put('tm-dl', '<span>маржа ' + pf(np / mx * 100) + '</span>');
+        } else put('tm-dl', '<span>маржа ' + (real > 0 ? pf(np / real * 100) : '–') + '</span>');
         put('tm-rows', ROWS.map(function (r) {
             var k = r[0], v = sum(A, a, b, k), top = k === 'real' || k === 'np', x = top ? v : -v, off = k === 'exp' && !showExp(m) || k === 'tax' && !num(S.data.tax);
             if (off) return '';
             var seg = function (q, c) { return q ? '<i style="width:' + Math.min(100, Math.abs(q) / mx * 100).toFixed(1) + '%;background:var(--' + c + ')"></i>' : ''; };
             var bar = k === 'exp' ? seg(v, 'text-muted') : (m !== 'ozon' ? seg(sum(M.wb, a, b, k), 'wb') : '') + (m !== 'wb' ? seg(sum(M.ozon, a, b, k), 'oz') : '');
-            return '<button type="button" data-k="' + k + '" aria-pressed="' + (S.met === k) + '"' + (k === 'np' ? ' class="tot"' : '') + '><span>' + r[1] + '</span><span class="tm-bar">' + bar + '</span><b class="tm-m ' + (k === 'np' || (!top && x > 0) ? sg(x) : '') + '">' + (!top && x > 0 ? '+' : '') + nf(x) + '</b><em>' + pf(Math.abs(v) / mx * 100, 0) + '</em></button>';
+            return '<button type="button" data-k="' + k + '" aria-pressed="' + (S.met === k) + '"' + (k === 'np' ? ' class="tot"' : '') + '><span>' + r[1] + '</span><span class="tm-bar">' + bar + '</span><b class="tm-m ' + (k === 'np' || (!top && x > 0) ? sg(x) : '') + '">' + (!top && x > 0 ? '+' : '') + nf(x) + '</b><em>' + (real > 0 ? pf(Math.abs(v) / real * 100, 0) : '–') + '</em></button>';
         }).join(''));
         var av = avail();
         put('tm-mps', [['wb', 'Wildberries', 'WB', 'wb'], ['ozon', 'Ozon', 'OZ', 'oz']].filter(function (x) { return av[x[0]]; }).map(function (x) {
             var X = M[x[0]], v = sum(X, a, b, 'np'), r = sum(X, a, b, 'real'), o = R.pa >= 0 ? sum(X, R.pa, R.pb, 'np') : 0, d = o > 0 ? (v - o) / o * 100 : null, s = 0, cum = [];
             for (var i = a; i <= b; i++) cum.push(s += X[i].np);
-            return '<button type="button" data-mp="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"><i class="tm-g" style="background:var(--' + x[3] + ')">' + x[2] + '</i><span><b>' + x[1] + '</b><small>маржа ' + pf(r ? v / r * 100 : 0) + (X[b] && String(X[b].wt || '').indexOf(x[3].charAt(0)) >= 0 ? ', без ' + dm(D[b]) : '') + '</small></span>' + spark(cum, 'var(--' + x[3] + ')', 74, 26) + '<span class="r"><b class="tm-m">' + nf(v) + '</b><small class="' + (d === null ? '' : sg(d)) + '">' + (d === null ? '&nbsp;' : growth(d, v / o)) + '</small></span></button>';
+            return '<button type="button" data-mp="' + x[0] + '" aria-pressed="' + (m === x[0]) + '"><i class="tm-g" style="background:var(--' + x[3] + ')">' + x[2] + '</i><span><b>' + x[1] + '</b><small>маржа ' + (r > 0 ? pf(v / r * 100) : '–') + (X[b] && String(X[b].wt || '').indexOf(x[3].charAt(0)) >= 0 ? ', без ' + dm(D[b]) : '') + '</small></span>' + spark(cum, 'var(--' + x[3] + ')', 74, 26) + '<span class="r"><b class="tm-m">' + nf(v) + '</b><small class="' + (d === null ? '' : sg(d)) + '">' + (d === null ? '&nbsp;' : growth(d, v / o)) + '</small></span></button>';
         }).join(''));
     }
     function money() {
@@ -254,7 +254,7 @@
         if (m === 'all' && k !== 'exp') L.push(['wb', 'Wildberries', '--wb'], ['oz', 'Ozon', '--oz']);
         if (!isC) L.push(['avg', 'Среднее 7 дней', '--text-primary']);
         if (isC && R.pa >= 0) L.push(['prev', prev, '--text-muted', 1]);
-        if (isC && S.per === 'm0' && k !== 'exp' && D[R.b] < monthEnd(D[R.b])) L.push(['fc', 'Прогноз', k === 'np' ? '--green' : '--text-primary', 1]);
+        if (isC && S.per === 'm0' && k !== 'exp' && D[R.b] < monthEnd(D[R.b])) { var ft = forecast(M[m], D, k); L.push(['fc', 'Прогноз', k !== 'np' ? '--text-primary' : sum(M[m], R.a, R.b, k) + ft[ft.length - 1][1] < 0 ? '--red' : '--green', 1]); }
         put('tm-leg', L.map(function (x) { return '<button type="button" data-l="' + x[0] + '" aria-pressed="' + !!S.on[x[0]] + '"><i style="border-top:2px ' + (x[3] ? 'dashed' : 'solid') + ' var(' + x[2] + ')"></i>' + x[1] + '</button>'; }).join(''));
         put('tm-ct', ROWS.filter(function (x) { return x[0] === k; })[0][1]);
     }
