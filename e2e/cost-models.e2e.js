@@ -11,7 +11,7 @@ const tables = {
     cabinets: [{ id: CAB, name: 'T', wb_token_set: true, user_id: ADMIN_ID }],
     rnp_articles: ARTS.map(([nm, imt, name, cost], i) => ({ id: 'a' + i, cabinet_id: CAB, nm_id: nm, name, imt_id: imt, card_title: imt === 100 ? 'Костюм брючный' : imt === 300 ? 'Платье' : 'Свитер вязаный', subject_name: 'Костюмы', is_active: true, sort_order: i, cost_price: cost }))
 };
-const fields = () => [...document.querySelectorAll('.rp-row')].map((r) => [...r.querySelectorAll('.rp-ring.cs')].map((e) => e.querySelector('span').textContent + '=' + e.querySelector('b').textContent).join(' ')).sort();
+const fields = () => [...document.querySelectorAll('.rp-row')].map((r) => [...r.querySelectorAll('.rp-ring.cs')].map((e) => e.querySelector('span').textContent + '=' + e.querySelector('b').textContent).join(' ')).filter(Boolean).sort();   // строки-плашки Ozon без кружков не считаем
 
 (async () => {
     const srv = await serve(), browser = await chromium.launch();
