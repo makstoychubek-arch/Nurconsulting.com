@@ -38,6 +38,7 @@ const fields = () => [...document.querySelectorAll('.rp-row')].map((r) => [...r.
         // плашка: у нового артикула нет себестоимости
         await page.evaluate(() => nrOpenRnp('rnp')); await page.waitForSelector('#nr-nocost', { timeout: 6000 });
         assert.ok(/у 1 артикула/.test(await page.textContent('#nr-nocost'))); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/bar.png' });
+        await page.evaluate(() => nrOpenRnp('prices')); await page.waitForTimeout(300); assert.ok(await page.isVisible('#nr-nocost'), 'плашка видна и в «Товарах»');
         await page.click('#nr-nocost .nc-go'); await page.fill('.nc-g [data-nm="7"]', '500'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
         assert.strictEqual(await page.locator('#nr-nocost').count(), 0, 'внесли: плашки нет'); console.log('ok   РНП напоминает о себестоимости, после ввода плашка уходит');
         await page.evaluate(() => nrOpenRnp('prices')); await page.waitForTimeout(400);
