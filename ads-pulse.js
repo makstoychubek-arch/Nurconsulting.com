@@ -504,7 +504,7 @@
     function admSwHtml(n) {
         var on = admActiveOnly();
         return '<div class="adm-sbar" data-key="flt"><button type="button" class="adm-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-pact="admact"><i></i>Только активные</button>' +
-            '<button type="button" class="adm-only' + (S.only ? ' on' : '') + '" data-pact="admonly" aria-pressed="' + !!S.only + '"' + (n || S.only ? '' : ' hidden') + '>Требуют внимания <b>' + (n || 0) + '</b></button>' +
+            '<button type="button" class="adm-only' + (S.only ? ' on' : '') + '" data-pact="admonly" aria-pressed="' + !!S.only + '"' + (n || S.only ? '' : ' hidden') + '>Внимание <b>' + (n || 0) + '</b></button>' +
             '<label class="adm-so"><span>Сначала</span><select data-pact-change="sort">' + [['spend', 'расход'], ['profit', 'прибыль'], ['drr', 'ДРР'], ['orders', 'заказы'], ['cpo', 'цена заказа']].map(function (o) { return '<option value="' + o[0] + '"' + (sortOf().k === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>';
     }
     function setSort(k, flip) { var s = sortOf(); S.sort = { k: k, d: flip && s.k === k ? -s.d : -1 }; S.ord = null; try { localStorage.setItem('nr_adl_sort', JSON.stringify(S.sort)); } catch (e) { /* без памяти */ } render(); }

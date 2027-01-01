@@ -22,8 +22,10 @@ assert.deepEqual(ids({ live: false }, {}), ['up'], 'на паузе, а была
 // у CPC ключами управлять нельзя: про ключи и «Полки» не пишем никогда
 const hint = (c) => A.flags({ ...base, ...c }, { rec: rec['5'], unit: u, k: 1, tax: 0, last: L })[0].hint;
 assert.ok(!/ключ|Полки/i.test(hint({ kind: 'cpc' }))); assert.match(hint({}), /ключи/); assert.match(hint({ unified: true }), /Полки/); assert.ok(!/Полки/.test(hint({ unified: true, shelves: true })));
+// день, записанный до полуночи, не закрыт
+assert.equal(A.closed([{ stat_date: '2026-12-31', updated_at: '2026-12-31T22:50:00Z' }, { stat_date: '2027-01-01', updated_at: '2027-01-01T01:08:00Z' }, { stat_date: '2027-01-02' }], '2027-01-02'), '2026-12-31');
 // график
-const g = A.chart([[day(1), [10, 0, 0, 0, 1, 100, -5]], [L, [30, 0, 0, 0, 2, 100, 15]]], 'p', L);
+const g = A.chart([[day(1), [10, 0, 0, 0, 1, 100, -5]], [L, [30, 0, 0, 0, 2, 100, 15]]], 'p', day(1));
 assert.match(g, /class="neg"/); assert.match(g, /aq-d now/); assert.match(g, /расход <i>40</); assert.ok(!/data-aqm="p"/.test(A.chart([[L, [1, 0, 0, 0, 0, 0, null]]], 'p', L)), 'прибыль неизвестна: вкладки нет');
 assert.equal((A.spark(rec['5'], L).match(/<rect/g) || []).length, 14);
 console.log('nr-adhq_test: ok');
