@@ -548,6 +548,7 @@
         const shksIn = new Map();
         const posIn = new Map();
         const posDay = new Map();
+        const daysIn = new Map(); // кампания → {день: [расход, показы, клики, корзины, заказы, сумма]} для графика
         const productDays = [];
         const now = input.now instanceof Date ? input.now : new Date();
         const yesterday = String(input.yesterday || ymd(addDays(now, -1))).slice(0, 10);
@@ -588,6 +589,10 @@
             bump(canceledIn, ck, canceled);
             bump(shksIn, cabinetId, shks);
             bump(shksIn, ck, shks);
+            const dm = daysIn.get(ck) || {};
+            daysIn.set(ck, dm);
+            const dv = dm[day] || (dm[day] = [0, 0, 0, 0, 0, 0]);
+            [n, views, clicks, carts, orders, revenue].forEach((v, i) => { dv[i] = Math.round((dv[i] + num(v)) * 100) / 100; });
             if (searchPos != null && Number(searchPos) > 0) {
                 const prev = posDay.get(ck);
                 if (!prev || day >= prev) {
@@ -784,6 +789,7 @@
                     atbs: pickSpend(cartsIn),
                     orders: pickSpend(ordersIn),
                     shks: pickSpend(shksIn),
+                    days: pickSpend(daysIn) || {},
                     canceled: pickSpend(canceledIn),
                     searchPos: fromBoost || snapPos || null,
                     usedYesterday: pickSpend(spendYesterday) > 0,
@@ -1260,7 +1266,7 @@
         }
         const pb = document.getElementById('ads-hq-products-tbody');
         if (pb) {
-            pb.innerHTML = '<tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td></tr><tr class="nrs-trw"><td><i class="nrs nrs-w nsk-w0"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td><td><i class="nrs nrs-w nsk-w3"></i></td><td><i class="nrs nrs-w nsk-w4"></i></td><td><i class="nrs nrs-w nsk-w1"></i></td><td><i class="nrs nrs-w nsk-w2"></i></td></tr>';
+pb.innerHTML = pb.__h = Array(6).fill('<tr class="nrs-trw">' + Array(9).fill('<td><i class="nrs"></i></td>').join('') + '</tr>').join('');
         }
         const phone = document.getElementById('ads-hq-phone');
         if (phone) phone.innerHTML = '<div class="ads-hq-phone-empty text-center py-8">Загрузка кампаний…</div>';
@@ -1272,9 +1278,13 @@
             const pct = src.drr7;
             return pct != null && Number.isFinite(pct) ? formatPct2(pct) : '—';
         }
-        if (kind === 'roas') {
-            const v = src.roas != null ? src.roas : (num(src.spendToday) > 0 && num(src.revenue7) > 0 ? src.revenue7 / src.spendToday : null);
-            return v != null && Number.isFinite(v) ? formatFixed(v, 2) : '—';
+        if (kind === 'cpo' || kind === 'cpc') {
+            const d = num(kind === 'cpo' ? src.orders : src.clicks);
+            return d > 0 ? (kind === 'cpo' ? formatInt : formatMoney2)(num(src.spendToday) / d) : '—';
+        }
+        if (kind === 'profit') {
+            const h = root.NrAdHq, t = h && h.total(src.campaigns);
+            return t ? h.nf(t.p) : h && !h.ready() ? null : '—'; // null: РНП ещё грузится, плашка стоит
         }
         if (kind === 'ctr') {
             const v = src.ctr != null ? src.ctr : (num(src.views) > 0 && num(src.clicks) > 0 ? src.clicks / src.views * 100 : null);
@@ -1283,13 +1293,16 @@
         return '—';
     }
 
-    /* Динамика к прошлому периоду той же длины. up: рост это хорошо (заказы, ROAS, CTR); для затрат и доли затрат наоборот. */
+    /* Динамика к прошлому периоду той же длины. up: рост это хорошо (заказы, CTR); для расхода, ДРР и цены заказа наоборот. */
     const KPI_DEFS = [
-        { id: 'spend', label: 'Затраты', goodUp: false, main: true },
+        { id: 'spend', label: 'Расход', goodUp: false },
         { id: 'revenue', label: 'Сумма заказов', goodUp: true },
-        { id: 'drr', label: 'Доля затрат', goodUp: false },
-        { id: 'roas', label: 'ROAS', goodUp: true },
+        { id: 'orders', label: 'Заказы', goodUp: true },
+        { id: 'drr', label: 'ДРР', goodUp: false },
+        { id: 'cpo', label: 'Цена заказа', goodUp: false },
         { id: 'ctr', label: 'CTR', goodUp: true },
+        { id: 'cpc', label: 'Цена клика', goodUp: false },
+        { id: 'profit', label: 'После рекламы', goodUp: true },
     ];
     function kpiDynHtml(def) {
         const d = state.kpiDyn && state.kpiDyn[def.id];
@@ -1309,10 +1322,10 @@
         });
     }
     function sumStatRows(legacy, v2, from, to) {
-        const t = { spend: 0, rev: 0, views: 0, clicks: 0 };
+        const t = { spend: 0, rev: 0, views: 0, clicks: 0, orders: 0 };
         const inRange = (d) => { const day = String(d || '').slice(0, 10); return (!from || day >= from) && (!to || day <= to); };
-        (legacy || []).forEach((r) => { if (!inRange(r.stat_date)) return; t.spend += num(r.spend); t.rev += num(r.sum_price || r.revenue); t.views += num(r.views); t.clicks += num(r.clicks); });
-        (v2 || []).forEach((r) => { if (!inRange(r.date)) return; t.spend += num(r.spend); t.rev += num(r.revenue); t.views += num(r.views != null ? r.views : r.impressions); t.clicks += num(r.clicks); });
+        (legacy || []).forEach((r) => { if (!inRange(r.stat_date)) return; t.spend += num(r.spend); t.rev += num(r.sum_price || r.revenue); t.views += num(r.views); t.clicks += num(r.clicks); t.orders += num(r.orders); });
+        (v2 || []).forEach((r) => { if (!inRange(r.date)) return; t.spend += num(r.spend); t.rev += num(r.revenue); t.views += num(r.views != null ? r.views : r.impressions); t.clicks += num(r.clicks); t.orders += num(r.orders); });
         return t;
     }
     function dynOf(cur, prev) { return prev > 0 && Number.isFinite(cur) ? (cur - prev) / prev * 100 : null; }
@@ -1320,7 +1333,9 @@
         return {
             revenue: t.rev, spend: t.spend,
             drr: t.rev > 0 ? t.spend / t.rev * 100 : null,
-            roas: t.spend > 0 ? t.rev / t.spend : null,
+            orders: t.orders,
+            cpo: t.orders > 0 ? t.spend / t.orders : null,
+            cpc: t.clicks > 0 ? t.spend / t.clicks : null,
             ctr: t.views > 0 ? t.clicks / t.views * 100 : null,
         };
     }
@@ -1338,12 +1353,12 @@
                 { op: 'in', column: 'cabinet_id', value: ids },
                 { op: 'gte', column: 'stat_date', value: pFrom },
                 { op: 'lte', column: 'stat_date', value: pTo },
-            ], 'cabinet_id,stat_date,spend,sum_price,views,clicks', 25000) : [],
+            ], 'cabinet_id,stat_date,spend,sum_price,views,clicks,orders', 25000) : [],
             v2Ids.length ? safeRows('adv_daily_stats', [
                 { op: 'in', column: 'campaign_id', value: v2Ids },
                 { op: 'gte', column: 'date', value: pFrom },
                 { op: 'lte', column: 'date', value: pTo },
-            ], 'campaign_id,date,spend,revenue,impressions,clicks', 25000) : [],
+            ], 'campaign_id,date,spend,revenue,impressions,clicks,orders', 25000) : [],
         ]);
         if (gen !== state.dynGen || cab !== state.filterCabinetId) return;
         if (pl.failed || pv.failed) return; // без прошлого периода динамики нет, а не «рост с нуля»
@@ -1361,36 +1376,23 @@
         const one = state.filterCabinetId ? (cabinetRows()[0] || null) : null;
         const useTotals = !state.filterCabinetId && totals;
         const src = pending ? null : (one || (useTotals ? totals : null));
-        const big = src && Number(src.spendToday) >= 100000 && window.innerWidth <= 1100; // телефон и планшет: копейки у больших сумм обрезались («2 014 144.»)
         const values = {
-            'ads-hq-kpi-revenue': pending ? '—' : formatInt(src && src.revenue7),
-            'ads-hq-kpi-spend': pending ? '—' : (big ? formatInt : formatMoney2)(src && src.spendToday),
-            'ads-hq-kpi-drr': pending ? '—' : kpiRatio(src, 'drr'),
-            'ads-hq-kpi-roas': pending ? '—' : kpiRatio(src, 'roas'),
-            'ads-hq-kpi-ctr': pending ? '—' : kpiRatio(src, 'ctr'),
+            spend: src ? formatInt(src.spendToday) : '—', revenue: src ? formatInt(src.revenue7) : '—', orders: src ? formatInt(src.orders) : '—',
+            drr: kpiRatio(src, 'drr'), cpo: kpiRatio(src, 'cpo'), ctr: kpiRatio(src, 'ctr'), cpc: kpiRatio(src, 'cpc'), profit: kpiRatio(src, 'profit'),
         };
-        const live = Object.keys(values).every((id) => document.getElementById(id));
-        if (live) {
-            Object.keys(values).forEach((id) => {
-                const node = document.getElementById(id);
-                const next = values[id];
-                if (!node) return;
-                // ответ пришёл: прочерк здесь окончательный («нет данных»), а не загрузка
-                if (!pending) { node.setAttribute('data-nr-ready', ''); node.classList.remove('nr-skel'); } else node.removeAttribute('data-nr-ready');
-                if (node.textContent === next) return;
-                if (window.NrWow) window.NrWow.tickText(node, next);
-                else node.textContent = next;
-            });
-            paintKpiDyn();
-            return;
+        const wait = '<i class="nrs"></i>';
+        if (!document.getElementById('ads-hq-kpi-spend')) {
+            el.innerHTML = KPI_DEFS.map((def) => '<div><span>' + def.label + '</span><b id="ads-hq-kpi-' + def.id + '">' + (pending || values[def.id] == null ? wait : esc(values[def.id])) + '</b><em id="ads-hq-kpi-d-' + def.id + '"></em></div>').join('');
         }
-        el.innerHTML = KPI_DEFS.map((def) =>
-            '<div class="ads-hq-kpi' + (def.main ? ' main' : '') + '"><div class="ads-hq-kpi-label">' + def.label + '</div>' +
-            '<div class="ads-hq-kpi-value"><span id="ads-hq-kpi-' + def.id + '">' + esc(values['ads-hq-kpi-' + def.id]) + '</span>' +
-            '<span class="ads-hq-kpi-d" id="ads-hq-kpi-d-' + def.id + '"></span></div></div>').join('');
+        KPI_DEFS.forEach((def) => {
+            const node = document.getElementById('ads-hq-kpi-' + def.id), v = pending ? null : values[def.id];
+            if (!node) return;
+            // ответ пришёл: прочерк здесь окончательный («нет данных»), а не загрузка
+            if (v == null) { node.removeAttribute('data-nr-ready'); node.innerHTML = wait; } else { node.setAttribute('data-nr-ready', ''); if (node.textContent !== v) node.textContent = v; }
+            if (def.id === 'profit') node.classList.toggle('bad', /^−/.test(v || ''));
+        });
         paintKpiDyn();
     }
-
     function emptyShelvesHtml(pausedCount, totalCount) {
         const q = String(state.searchQuery || '').trim();
         const noun = state.listView === 'products' ? 'товаров' : 'кампаний';
@@ -1549,48 +1551,38 @@
         }
     }
 
+    const two = (a, b, cls) => '<td><b' + (cls ? ' class="' + cls + '"' : '') + '>' + a + '</b><small>' + (b || '&nbsp;') + '</small></td>';
+    /** Строка товара: те же пары цифр, что у кампаний (ads-pulse.js) */
     function renderProductRow(p) {
-        const fake = {
-            spendToday: p.spend, views: p.views, clicks: p.clicks, orders: p.orders,
-            atbs: p.atbs, revenue7: p.revenue,
-        };
+        const f = { spendToday: p.spend, views: p.views, clicks: p.clicks, orders: p.orders, atbs: p.atbs, revenue7: p.revenue };
+        const m = (k) => { const v = formatMetric(f, k); return v === 'Н/Д' ? '—' : v; };
+        const H = root.NrAdHq, x = H ? H.product(p.nmId, p.orders, p.spend) : { ready: true }, e = H ? H.edgeNm(p.nmId, p.orders, p.revenue) : null;
+        const drr = p.revenue > 0 ? p.spend / p.revenue * 100 : null, wait = '<i class="nrs"></i>';
+        const days = x.u && x.u.day > 0 ? Math.round(x.u.stock / x.u.day) : null;
         return '<tr class="ads-hq-wb-row" data-key="nm:' + esc(p.nmId) + '">' +
             '<td><div class="ads-hq-camp-name">' + campThumbHtml(p.photoUrl, p.nmId) +
             '<div class="ads-hq-camp-meta"><div class="ads-hq-wb-name">' + esc(p.name) + '</div>' +
-            '<div class="ads-hq-wb-id">' + esc(p.nmId) + '</div></div></div></td>' +
-            '<td>' + formatInt(p.campaigns) + '</td>' +
-            '<td>' + formatMetric(fake, 'spend') + '</td>' +
-            '<td>' + formatMetric(fake, 'views') + '</td>' +
-            '<td>' + formatMetric(fake, 'ctr') + '</td>' +
-            '<td>' + formatMetric(fake, 'orders') + '</td>' +
-            '<td>' + formatMetric(fake, 'cpc') + '</td></tr>';
+            '<div class="ads-hq-wb-id">' + esc(p.nmId) + ' · РК ' + formatInt(p.campaigns) + '</div></div></div></td>' +
+            two(p.spend > 0 ? formatInt(p.spend) : '—', '') + two(m('views'), m('ctr')) + two(m('clicks'), m('cpc')) + two(m('orders'), p.orders > 0 ? formatInt(p.spend / p.orders) : '') + two(m('revenue'), '') +
+            two(m('drr'), e == null ? '' : 'до ' + H.pc(e, 0), drr != null && e != null ? (drr > e ? 'bad' : 'good') : '') +
+            two(!x.ready ? wait : x.profit == null ? '—' : H.nf(x.profit), x.u && x.u.why, x.profit < 0 ? 'bad' : x.profit > 0 ? 'good' : '') +
+            two(!x.ready ? wait : x.u ? formatInt(x.u.stock) : '—', days == null ? '' : days > 365 ? '> года' : days + ' дн.', days != null && days < 7 ? 'bad' : '') + '</tr>';
     }
 
     function renderProducts() {
         const tb = document.getElementById('ads-hq-products-tbody');
         if (!tb || !state.model) return;
-        const rows = cabinetRows();
-        if (!rows.length) {
-            tb.innerHTML = '<tr><td colspan="7" class="text-center py-10 ads-hq-empty-cell">' + emptyShelvesHtml(0, 0) + '</td></tr>';
-            return;
-        }
-        const html = [];
-        let shown = 0;
         let paused = 0;
         let total = 0;
-        for (const cab of rows) {
-            const visible = visibleProducts(cab);
+        const html = [];
+        for (const cab of cabinetRows()) {
             const all = cab.products || [];
             paused += all.filter((p) => !p.live).length;
             total += all.length;
-            shown += visible.length;
-            for (const p of visible) html.push(renderProductRow(p));
+            for (const p of visibleProducts(cab)) html.push(renderProductRow(p));
         }
-        if (!shown) {
-            tb.innerHTML = '<tr><td colspan="7" class="text-center py-10 ads-hq-empty-cell">' + emptyShelvesHtml(paused, total) + '</td></tr>';
-            return;
-        }
-        tb.innerHTML = html.join('');
+        const out = html.join('') || '<tr><td colspan="9" class="text-center py-10 ads-hq-empty-cell">' + emptyShelvesHtml(paused, total) + '</td></tr>';
+        if (tb.__h !== out) { tb.__h = out; tb.innerHTML = out; }
     }
 
     const PHONE_CAMP_MAX_METRICS = 6; // карточка на телефоне не должна повторять весь набор колонок "Все" (17 шт.)
@@ -2588,6 +2580,9 @@
         onRendered: (fn) => { renderListeners.push(fn); },
         getDeps: () => state.deps,
         getModelReady: () => !!state.model,
+        getRange: activeHqRange,
+        getCampaigns: () => { const out = []; cabinetRows().forEach((r) => r.campaigns.forEach((c) => { c.ended = campaignEnded(c); out.push(c); })); return out; },
+        repaint: () => { if (state.model) paintModel(); },
         loadFailed: () => !state.model && !!state.loadErr,
         reload: () => { state.loadErr = false; return load(); },
         getFilterCabinetId: () => state.filterCabinetId,

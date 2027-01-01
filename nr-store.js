@@ -3,7 +3,7 @@
    Подключается в <head> до остальных модулей. */
 (function (root) {
     'use strict';
-    var CACHE = /^(nr_fin_v1_|nr_gpl_v1_|nr_leaks_v1_|nr_oz_(?!bal_|pay_)|nr_rng_v1_|nr_rnp_(core|logi|gh|photos|meas)_v\d+_|nr_rnp_pr_|nr_promo_v1_|nr_ru_(?!snap_)|nr_rp_(?!prefs_)|nr_season_raw_|nr_stk_(oz|sz)_|nr_an_(abc|season|price)_|nr_ads_hq_v1$|nr_supplies_list_|rnp_shell_)/;
+    var CACHE = /^(nr_fin_v1_|nr_gpl_v1_|nr_leaks_v1_|nr_oz_(?!bal_|pay_)|nr_rng_v1_|nr_rnp_(core|logi|gh|photos|meas)_v\d+_|nr_rnp_pr_|nr_promo_v1_|nr_ru_(?!snap_)|nr_rp_(?!prefs_)|nr_season_raw_|nr_stk_(oz|sz)_|nr_an_(abc|season|price)_|nr_ads_hq_v1$|nr_aq_(?!m$)|nr_supplies_list_|rnp_shell_)/;
     var SEEN = 'nr_store_seen', seen = null, timer = 0, raw = null, last = 0;
 
     function isCache(k) { return CACHE.test(k); }

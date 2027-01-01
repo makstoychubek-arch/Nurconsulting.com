@@ -862,6 +862,22 @@ serve(async (req) => {
                 break;
             }
 
+            // ── Остаток денег кампаний. Только чтение WB; у WB лимит 4 запроса в секунду ──
+            case 'advert_budgets': {
+                const ids = [...new Set((Array.isArray(params.ids) ? params.ids : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0))].slice(0, 40) as number[];
+                const budgets: Record<string, number> = {};
+                for (const [i, id] of ids.entries()) {
+                    if (i) await new Promise((r) => setTimeout(r, 270));
+                    const r = await fetch(`https://advert-api.wildberries.ru/adv/v1/budget?id=${id}`, { headers: { Authorization: WB_PROMO_TOKEN } });
+                    const t = await r.text();
+                    if (!r.ok) { console.warn('[wb-proxy] advert_budgets', r.status, t.slice(0, 120)); if (r.status === 429 || r.status === 401) break; continue; }
+                    const total = Number(JSON.parse(t || '{}').total);
+                    if (Number.isFinite(total)) budgets[id] = total;
+                }
+                result = { budgets };
+                break;
+            }
+
             // ── Пополнение баланса одной кампании ────────────────────────────
             // POST /adv/v1/budget/deposit?id={id} {sum, type:1 (баланс), return:true}.
             // Деньги списываются с баланса рекламного кабинета WB, поэтому сумма ограничена.

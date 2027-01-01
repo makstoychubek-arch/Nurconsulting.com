@@ -516,5 +516,5 @@
     }
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
-    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, abcAgg: abcAgg, total: total, xyz: xyz, pricesCalc: pricesCalc, seasonCalc: seasonCalc, monthsCalc: monthsCalc, seasonYear: seasonYear };
+    root.NrAnalytics = { sections: SECTIONS, mount: mount, show: showLive, abcCalc: abcCalc, abcAgg: abcAgg, rowsOf: rowsOf, total: total, xyz: xyz, pricesCalc: pricesCalc, seasonCalc: seasonCalc, monthsCalc: monthsCalc, seasonYear: seasonYear };
 })(window);

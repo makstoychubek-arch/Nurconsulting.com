@@ -329,15 +329,12 @@
         return '';
     }
     function campWord(n) { var m = n % 10, h = n % 100; return m === 1 && h !== 11 ? 'кампания' : (m >= 2 && m <= 4 && (h < 12 || h > 14)) ? 'кампании' : 'кампаний'; }
-    function drrOf(camp) {
-        var sp = Number(camp.spendToday) || 0, rev = Number(camp.revenue7) || 0;
-        return rev > 0 ? sp / rev * 100 : null;
-    }
     function fmtInt(v) { return Math.round(Number(v) || 0).toLocaleString('ru-RU').replace(/\u00a0/g, ' '); }
     /* Расход, заказы и ДРР за выбранный период прямо в строке */
     function balOf(key, camp) {
         var o = S.bal && S.bal[key];
         if (o != null) return o;
+        var h = root.NrAdHq && root.NrAdHq.row(camp); if (h && h.bal != null) return Number(h.bal);
         return camp.budget == null || !isFinite(Number(camp.budget)) ? null : Number(camp.budget);
     }
     function balHtml(key, camp) {
@@ -368,11 +365,6 @@
         /* Тип оплаты (СРС / СРМ) маленькой меткой на углу фото */
         return '<span class="adp2-ph">' + img + badge(kind, 's') + '</span>';
     }
-    function mainLine(cab, camp, nmCount) {
-        var t = camp.mainNm ? (camp.mainTitle || artName(cab.id, camp.mainNm)) : '';
-        if (!t || (nmCount || 0) < 2) return '';
-        return '<small class="adp2-main">главный: ' + esc(t) + '</small>';
-    }
 
     /* ───────── Список кампаний «как в макете» (от владельца, 8 декабря 2026) ───────── */
     var ADM_IC = {
@@ -402,24 +394,71 @@
         if (e && e.kop) return fmtInt(kopToSom(e.kop));
         return i && i.loaded ? '—' : '<span class="adm-bl">000</span>';
     }
-    function admRowHtml(cab, camp, skel) {
-        var key = keyOf(cab, camp), kind = payKind(camp), live = camp.live, c = camp;
+    /* ── цифры строки: пары «главное + пояснение», прибыль и порог ДРР считает nr-adhq.js ── */
+    var COLS = [
+        { k: 'spend', t: 'Расход', k2: 'share', t2: 'доля', tip: 'Расход за период и его доля во всей рекламе' },
+        { k: 'views', t: 'Показы', k2: 'ctr', t2: 'CTR', tip: 'Показы и доля кликов', c: 'x2' },
+        { k: 'clicks', t: 'Клики', k2: 'cpc', t2: 'цена', tip: 'Клики и цена клика', c: 'x1' },
+        { k: 'atbs', t: 'Корзины', k2: 'cr', t2: 'в заказ', tip: 'Корзины и какая их часть стала заказом', c: 'x3' },
+        { k: 'orders', t: 'Заказы', k2: 'cpo', t2: 'цена', tip: 'Заказы и цена одного заказа' },
+        { k: 'rev', t: 'Сумма', k2: 'check', t2: 'чек', tip: 'Сумма заказов и средний чек', c: 'x1' },
+        { k: 'drr', t: 'ДРР', k2: 'edge', t2: 'порог', tip: 'Доля расхода в сумме заказов. Порог: до какого ДРР кампания остаётся в плюсе' },
+        { k: 'profit', t: 'Прибыль', k2: 'k', t2: 'с заказа', tip: 'Заказы × прибыль с заказа по РНП за 28 дней − расход. «С заказа»: сколько остаётся до рекламы' },
+        { k: 'bal', t: 'Деньги', k2: 'hours', t2: 'хватит', tip: 'Остаток денег кампании и на сколько его хватит', c: 'x2' }
+    ];
+    function div(a, b, m) { return b > 0 ? a / b * (m || 1) : null; }
+    function mxOf(camp) {
+        var n = function (v) { return Number(v) || 0; }, H = root.NrAdHq, h = H ? H.row(camp) : { ready: true, flags: [] };
+        var x = { spend: n(camp.spendToday), views: n(camp.views), clicks: n(camp.clicks), atbs: n(camp.atbs), orders: n(camp.orders), rev: n(camp.revenue7), ready: h.ready, k: h.k, why: h.why, profit: h.profit, edge: h.edge, bal: camp.live ? h.bal : null, rec: h.rec, last: h.last, flags: h.flags };
+        x.ctr = div(x.clicks, x.views, 100); x.cpc = div(x.spend, x.clicks); x.cr = div(x.orders, x.atbs, 100); x.cpo = div(x.spend, x.orders); x.drr = div(x.spend, x.rev, 100); x.check = div(x.rev, x.orders);
+        x.hours = x.bal != null && h.burn > 0 ? x.bal / h.burn * 24 : null; x.share = div(x.spend, S.sumSpend, 100);
+        return x;
+    }
+    function hoursText(v) { return v == null ? '' : v < 1 ? 'пусто' : v < 48 ? Math.round(v) + ' ч' : v < 24 * 60 ? Math.round(v / 24) + ' дн.' : '> 60 дн.'; }
+    function mxText(k, v) {
+        if (v == null || !isFinite(v)) return '';
+        if (k === 'ctr' || k === 'cr' || k === 'drr') return v.toFixed(1).replace('.', ',') + '%';
+        if (k === 'share') return v < 0.5 ? '' : Math.round(v) + '%';
+        if (k === 'edge') return 'до ' + Math.round(v) + '%';
+        if (k === 'cpc') return v.toFixed(v < 10 ? 2 : 1).replace('.', ',');
+        if (k === 'hours') return hoursText(v);
+        return root.NrAdHq ? root.NrAdHq.nf(v) : fmtInt(v);
+    }
+    function tone(k, x) { return k === 'drr' ? (x.drr == null || x.edge == null ? '' : x.drr > x.edge ? 'bad' : 'good') : k === 'profit' ? (x.profit == null ? '' : x.profit < 0 ? 'bad' : 'good') : k === 'bal' ? (x.bal != null && (x.bal < 1 || x.hours != null && x.hours < 24) ? 'bad' : '') : ''; }
+    function cellHtml(c, x) {
+        var wait = (c.k === 'profit' || c.k === 'bal') && !x.ready, v = x.ready || c.k !== 'profit' ? mxText(c.k, x[c.k]) : '', s = c.k === 'profit' && x.k == null ? (x.why || '') : mxText(c.k2, x[c.k2]), tn = tone(c.k, x);
+        if (!x.spend && !x.views && !x.orders && c.k !== 'bal') { v = ''; s = ''; }
+        return '<span class="adm-n' + (c.c ? ' ' + c.c : '') + '" data-l="' + c.t + '"><b' + (tn ? ' class="' + tn + '"' : '') + '>' + (wait ? '<i class="nrs"></i>' : esc(v || '—')) + '</b><small>' + (esc(s) || '&nbsp;') + '</small></span>';
+    }
+    function admRowHtml(cab, camp) {
+        var key = keyOf(cab, camp), kind = payKind(camp), live = camp.live, x = mxOf(camp), H = root.NrAdHq, f = x.flags[0];
         var ov = S.ov[key]; if (ov && ov.paused != null) live = !ov.paused;
-        var A = root.AdsHQ, m = function (k) { return A && A.formatMetric ? A.formatMetric(c, k) : '—'; };
-        var f = (A && A.COL_PRESETS) ? '' : '';
         var open = !!(S.exp && S.exp[key]);
         var cp = '<span class="adm-cp" data-cp="' + esc(camp.wbId) + '" title="Копировать номер">' + esc(camp.wbId) + '</span>';
         return '<article class="adp2-row adm-row' + (open ? ' exp' : '') + (S.open[key] ? ' open' : '') + (live ? '' : ' off') + '" data-key="' + esc(key) + '">' +
             '<div class="adm-r" data-pact="exp" data-key="' + esc(key) + '">' +
             '<div class="adm-ph">' + mainPhotoHtml(cab, camp, kind) + '</div>' +
-            '<div class="adm-nm"><b>' + esc(camp.name) + '</b><small><span class="adm-dot' + (live ? '' : ' off') + '"></span>' + cp + (live ? '' : ' · пауза') + '</small></div>' +
-            admTypeHtml(camp, kind) +
-            '<span class="adm-mm"><span class="adm-n adm-bid" data-l="Ставка">' + admBidText(key, camp) + '</span>' +
-            '<span class="adm-n" data-l="Клики">' + esc(m('clicks')) + '</span><span class="adm-n adm-x" data-l="CTR">' + esc(m('ctr')) + '</span><span class="adm-n" data-l="Заказы">' + esc(m('orders')) + '</span></span>' +
-            '<span class="adm-fc">' + (root.AdvShelves ? root.AdvShelves.slotHtml(cab.id, camp.wbId) : '') + '</span><span class="adm-ar">›</span>' +
+            '<div class="adm-nm"><b>' + esc(camp.name) + '</b><small><span class="adm-dot' + (live ? '' : ' off') + '"></span>' + cp + (live ? '' : ' · пауза') + (f ? '<em class="' + (f.bad ? 'bad' : 'good') + '" title="' + esc(f.hint) + '">' + esc(f.t) + '</em>' : '') + (root.AdvShelves ? root.AdvShelves.slotHtml(cab.id, camp.wbId) : '') + '</small></div>' +
+            admTypeHtml(camp, kind) + '<span class="adm-n adm-bid" data-l="Ставка"><b>' + admBidText(key, camp) + '</b><small>&nbsp;</small></span>' +
+            '<span class="adm-mm">' + COLS.map(function (c) { return cellHtml(c, x); }).join('') + '</span>' +
+            '<span class="adm-sp x2">' + (H ? H.spark(x.rec, x.last || '2026-01-01') : '') + '</span><span class="adm-ar">›</span>' +
             '</div>' + (open ? admModalHtml(key, cab, camp, kind, live) : '') + (S.open[key] ? bodyHtml(key, cab, camp, kind, live) : '') + '</article>';
     }
-    /* Карточка кампании в окне по центру (вместо раскрытия строки вниз, 22 декабря 2026): стекло и размытый фон как у всех окон. */
+    /* Итог по строкам, которые сейчас видны */
+    function totalHtml(list) {
+        var x = { spend: 0, views: 0, clicks: 0, atbs: 0, orders: 0, rev: 0, bal: null, k: null, flags: [] }, H = root.NrAdHq, t = H && H.total(list);
+        list.forEach(function (c) { var m = mxOf(c); ['spend', 'views', 'clicks', 'atbs', 'orders', 'rev'].forEach(function (k) { x[k] += m[k]; }); if (m.bal != null) x.bal = (x.bal || 0) + m.bal; });
+        x.ctr = div(x.clicks, x.views, 100); x.cpc = div(x.spend, x.clicks); x.cr = div(x.orders, x.atbs, 100); x.cpo = div(x.spend, x.orders); x.drr = div(x.spend, x.rev, 100); x.check = div(x.rev, x.orders);
+        x.profit = t ? t.p : null; x.ready = !H || H.ready(); x.why = t && t.part ? 'не все' : ''; x.share = div(x.spend, S.sumSpend, 100);
+        return '<div class="adm-r adm-tot" data-key="tot"><span class="adm-ph"></span><div class="adm-nm"><b>Итого</b><small>' + list.length + ' ' + campWord(list.length) + '</small></div><span class="adm-ty"></span><span class="adm-n adm-bid"></span><span class="adm-mm">' + COLS.map(function (c) { return cellHtml(c, x); }).join('') + '</span><span class="adm-sp x2"></span><span class="adm-ar"></span></div>';
+    }
+    function sortOf() { if (!S.sort) { try { S.sort = JSON.parse(localStorage.getItem('nr_adl_sort') || 'null'); } catch (e) { /* без памяти */ } S.sort = S.sort && S.sort.k ? S.sort : { k: 'spend', d: -1 }; } return S.sort; }
+    /* Активные всегда выше; внутри порядок по выбранной колонке, пустые значения внизу */
+    function sortCamps(list) {
+        var s = sortOf(), v = {}; list.forEach(function (c) { var n = mxOf(c)[s.k]; v[c.wbId] = n == null || !isFinite(n) ? null : n; });
+        return list.slice().sort(function (a, b) { var x = v[a.wbId], y = v[b.wbId]; return (b.live ? 1 : 0) - (a.live ? 1 : 0) || (x == null) - (y == null) || (x == null ? 0 : (x - y) * s.d); });
+    }
+    /* Карточка кампании в окне по центру: стекло и размытый фон как у всех окон. */
     function admModalHtml(key, cab, camp, kind, live) {
         var sb = admSub(camp, kind);
         return '<div class="adm-mo" popover="manual" data-key="mo:' + esc(key) + '"><div class="adm-mc" role="dialog" aria-modal="true">' +
@@ -428,11 +467,18 @@
             admDetHtml(key, cab, camp, kind, live) + '</div></div>';
     }
     function admDetHtml(key, cab, camp, kind, live) {
-        var A = root.AdsHQ, m = function (k) { return A && A.formatMetric ? A.formatMetric(camp, k) : '—'; };
-        var info = S.info[key], nms = info && info.loaded ? effectiveNms(info.nms, S.ov[key]) : (camp.nmId ? [camp.nmId] : []);
-        var b = balOf(key, camp);
-        var kv = [['Показы', m('views')], ['Расход', m('spend')], ['Доля', m('drr')]].map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '<div><small>Баланс</small>' + balHtml(key, camp) + '</div>';
-        var arts = nms.slice(0, 12).map(function (n) { return '<span class="adm-cp adm-art" data-cp="' + n + '" title="Копировать артикул">' + n + '</span>'; }).join('') || '<span class="adp2-mut">артикулы подгружаются…</span>';
+        var info = S.info[key], nms = info && info.loaded ? effectiveNms(info.nms, S.ov[key]) : (camp.nmId ? [camp.nmId] : []), H = root.NrAdHq, x = mxOf(camp), sold = H ? H.arts(camp) : {};
+        var tile = function (t, v, s, tn) { return '<div><small>' + t + '</small><b' + (tn ? ' class="' + tn + '"' : '') + '>' + (esc(v) || '—') + '</b><em>' + (esc(s) || '&nbsp;') + '</em></div>'; };
+        var kv = COLS.slice(0, 8).map(function (c) { var s = mxText(c.k2, x[c.k2]); return tile(c.t, mxText(c.k, x[c.k]), c.k === 'profit' && x.k == null ? x.why : s ? (c.k2 === 'edge' ? 'порог ' + s.slice(3) : c.t2 + ' ' + s) : '', tone(c.k, x)); }).join('');
+        // Товары кампании: сначала те, что приносят заказы, включая заказанные «заодно»
+        var ids = nms.map(Number); Object.keys(sold).forEach(function (n) { if (ids.indexOf(Number(n)) < 0) ids.push(Number(n)); });
+        ids.sort(function (a, b) { return (sold[b] || 0) - (sold[a] || 0); });
+        var arts = ids.slice(0, 8).map(function (n) {
+            var u = H && H.unit(n), d = u && u.day > 0 ? Math.round(u.stock / u.day) : null;
+            return '<li>' + thumb(cab.id, n, 's') + '<div><b>' + esc(artName(cab.id, n)) + '</b><small><span class="adm-cp adm-art" data-cp="' + n + '" title="Копировать артикул">' + n + '</span>' + (nms.map(Number).indexOf(n) < 0 ? ' · заказан заодно' : '') + '</small></div>' +
+                '<span><b>' + fmtInt(sold[n] || 0) + '</b><small>заказов</small></span><span><b>' + (u ? fmtInt(u.stock) : '—') + '</b><small' + (d != null && d < 7 ? ' class="bad"' : '') + '>' + (d == null ? 'остаток' : d > 365 ? 'больше года' : 'на ' + d + ' дн.') + '</small></span><span><b>' + (u && u.k != null ? H.nf(u.k) : '—') + '</b><small>' + (u && u.why || 'с заказа') + '</small></span></li>';
+        }).join('') || '<li class="adp2-mut">Товары подгружаются…</li>';
+        var fl = x.flags.map(function (f) { return '<div class="adm-al"><i class="' + (f.bad ? 'bad' : 'up') + '"></i><b>' + esc(f.t) + '</b><span>' + esc(f.hint) + '</span></div>'; }).join('');
         var sb = admSub(camp, kind), keyFn = '';
         var bidFn = '<div class="adm-fn"><div class="adm-fh"><b>Ставка</b><span class="adp2-pos">' + switchHtml(key, camp, live) + abToggleHtml(key, camp, kind) + '</span></div>' +
             '<p>0 выключена, 1 включена, A автопилот сам ведёт ставку по ДРР.</p></div>';
@@ -443,28 +489,33 @@
                     '<button type="button" class="adm-go" data-pact="admkeys" data-key="' + esc(key) + '">' + (uni ? 'Включить «Полки»' : 'Разрешённые ключи') + '</button>') + '</div>' +
                 '<p>' + (uni ? '«Полки»: сайт сам исключает все ключи, показы идут только в рекомендациях и на полках. Проверка каждые 5–10 минут, 24/7.' : '«Разрешённые ключи»: платим только за релевантные, остальные исключаются сами.') + '</p></div>';
         } else keyFn = '<div class="adm-fn"><p class="adm-na">CPC: ключами управлять нельзя, доступны ставка, пауза и бюджет.</p></div>';
-        return '<div class="adm-det"><div class="adm-g"><div class="adm-cap">Показатели</div><div class="adm-kv">' + kv + '</div>' +
-            '<div class="adm-cap" style="margin-top:14px">Артикулы</div><div class="adm-arts">' + arts + '</div>' +
-            '<div class="adm-bar"><button type="button" class="adm-btn" data-pact="toggle" data-key="' + esc(key) + '">' + (live ? 'Пауза' : 'Запустить') + '</button>' +
-            '<button type="button" class="adm-btn" data-pact="open" data-key="' + esc(key) + '">Открыть кампанию</button></div></div>' +
+        var ch = H ? H.campChart(camp) : '';
+        return '<div class="adm-det"><div>' + fl + '</div><div class="adm-kv">' + kv + '</div><div class="aq aq-in">' + (ch || '<i class="nrs aq-w"></i>') + '</div>' +
+            '<div class="adm-bar"><span class="adm-bb"><small>Деньги кампании' + (x.hours != null ? ', хватит: ' + esc(hoursText(x.hours)) : '') + '</small>' + balHtml(key, camp) + '</span>' +
+            '<button type="button" class="adm-btn" data-pact="toggle" data-key="' + esc(key) + '">' + (live ? 'Пауза' : 'Запустить') + '</button>' +
+            '<button type="button" class="adm-btn" data-pact="open" data-key="' + esc(key) + '">Ставки, ключи, товары</button></div>' +
+            '<div class="adm-g"><div class="adm-cap">Товары, 28 дней</div><ul class="adm-arts">' + arts + '</ul></div>' +
             '<div class="adm-g"><div class="adm-cap">Функции кампании</div>' + bidFn + keyFn + '</div></div>';
     }
     function admHeadHtml() {
-        return '<div class="adm-hd" data-key="hd" aria-hidden="true"><span></span><span>Кампания</span><span class="c">Тип</span><span class="r">Ставка</span><span class="r">Клики</span><span class="r adm-x">CTR</span><span class="r">Заказы</span><span class="r">Функции</span><span></span></div>';
+        var s = sortOf(), b = function (k, t) { return '<button type="button" data-pact="sort" data-k="' + k + '"' + (s.k === k ? ' class="on" aria-sort="' + (s.d < 0 ? 'descending' : 'ascending') + '"' : '') + '>' + t + (s.k === k ? '<i>' + (s.d < 0 ? '↓' : '↑') + '</i>' : '') + '</button>'; };
+        return '<div class="adm-hd" data-key="hd"><span></span><span>Кампания</span><span class="c">Тип</span><span class="r">Ставка</span>' + COLS.map(function (c) { return '<span class="r' + (c.c ? ' ' + c.c : '') + '" title="' + esc(c.tip) + '">' + b(c.k, c.t) + '<small>' + b(c.k2, c.t2) + '</small></span>'; }).join('') + '<span class="r x2">14 дней</span><span></span></div>';
     }
-    function admSwHtml() {
+    function admSwHtml(n) {
         var on = admActiveOnly();
-        return '<div class="adm-sbar" data-key="flt"><button type="button" class="adm-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-pact="admact"><i></i>Только активные</button></div>';
+        return '<div class="adm-sbar" data-key="flt"><button type="button" class="adm-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-pact="admact"><i></i>Только активные</button>' +
+            '<button type="button" class="adm-only' + (S.only ? ' on' : '') + '" data-pact="admonly" aria-pressed="' + !!S.only + '"' + (n || S.only ? '' : ' hidden') + '>Требуют внимания <b>' + (n || 0) + '</b></button>' +
+            '<label class="adm-so"><span>Сначала</span><select data-pact-change="sort">' + [['spend', 'расход'], ['profit', 'прибыль'], ['drr', 'ДРР'], ['orders', 'заказы'], ['cpo', 'цена заказа']].map(function (o) { return '<option value="' + o[0] + '"' + (sortOf().k === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>';
     }
+    function setSort(k, flip) { var s = sortOf(); S.sort = { k: k, d: flip && s.k === k ? -s.d : -1 }; S.ord = null; try { localStorage.setItem('nr_adl_sort', JSON.stringify(S.sort)); } catch (e) { /* без памяти */ } render(); }
     function admActiveOnly() { try { return localStorage.getItem('nr_adl_active') !== '0'; } catch (_) { return true; } }
     /* Каркас готов сразу: те же строки, цифры размыты, пока идут данные */
     function admSkelRow(i) {
-        var b = function (t) { return '<span class="adm-n adm-bl">' + t + '</span>'; };
+        var b = '<i class="nrs"></i>', c = function (x) { return '<span class="adm-n' + (x ? ' ' + x : '') + '"><b>' + b + '</b><small>&nbsp;</small></span>'; };
         return '<article class="adp2-row adm-row skel" data-key="skel:' + i + '" aria-hidden="true"><div class="adm-r"><div class="adm-ph"><span class="adp2-ph"><i class="adp2-mph"></i></span></div>' +
-            '<div class="adm-nm"><b class="adm-bl">Название кампании</b><small class="adm-bl">00000000</small></div><span class="adm-ty"><b class="adm-bl">CPM</b></span>' +
-            '<span class="adm-mm">' + b('000') + b('000') + '<span class="adm-n adm-x adm-bl">0,0%</span>' + b('00') + '</span>' + '<span class="adm-fc"></span><span class="adm-ar"></span></div></article>';
+            '<div class="adm-nm"><b>' + b + '</b><small>' + b + '</small></div><span class="adm-ty">' + b + '</span>' + c('adm-bid') +
+            '<span class="adm-mm">' + COLS.map(function (o) { return c(o.c); }).join('') + '</span><span class="adm-sp x2"></span><span class="adm-ar"></span></div></article>';
     }
-    /* ───────── Автобиддер: отдельный ползунок в строке (только CPM) и окно первого включения ───────── */
     function abOn(key, camp) {
         if (S.ab && S.ab[key] != null) return !!S.ab[key];
         return (camp.rules || []).some(function (r) { return r.is_active !== false; });
@@ -547,38 +598,7 @@
             '<button type="button" class="adp2-trash" data-ctl="1" data-pact="finish" data-key="' + esc(key) + '" aria-label="Завершить кампанию" title="Завершить кампанию"' + offAttr('finish') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>';
     }
     /* Таблица на широком экране: тип кампании меткой и остальные колонки метрик справа (на телефоне прячутся CSS) */
-    function bidWord(camp) { var b = String(camp.bidType || '').toLowerCase(); return b === 'unified' ? 'единая' : (b === 'manual' ? 'ручная' : ''); }
-    function typeCellHtml(camp, kind, key) {
-        var w = bidWord(camp);
-        return '<div class="adp2-ty"><span class="adp2-tag2">' + (kind === 'cpc' ? 'CPC' : 'CPM') + (w ? ' · ' + w : '') + '</span>' + abToggleHtml(key, camp, kind, true) + '</div>';
-    }
     /* Колонки: «Основные» (макет от 19 ноября) или «Все»; выбор запоминается в браузере */
-    function colMode() { try { return localStorage.getItem('nr_adp2_cols') === 'all' ? 'all' : 'main'; } catch (_) { return 'main'; } }
-    function colPresetCols() {
-        var A = root.AdsHQ, P = A && A.COL_PRESETS || {};
-        return (colMode() === 'all' ? P.all : (P.main || P.all) ).cols || [];
-    }
-    function tableCols() {
-        return colPresetCols().filter(function (c) { return c.key !== 'budget'; });
-    }
-    var SHORT = { spend: 'Затраты', views: 'Показы', ctr: 'CTR', orders: 'Заказы', drr: 'Доля', pos: 'Позиция', clicks: 'Клики', atbs: 'Корзина', revenue: 'Сумма', cpc: 'CPC', cpo: 'CPO', cr: 'CR', cpm: 'CPM', roas: 'ROAS' };
-    function metricCellsHtml(camp) {
-        var A = root.AdsHQ;
-        var cell = function (c) { return '<div class="adp2-mc" data-l="' + esc(SHORT[c.key] || c.title) + '">' + esc(A && A.formatMetric ? A.formatMetric(camp, c.key) : '—') + '</div>'; };
-        var cols = tableCols();
-        /* На телефоне первые пять цифр сеткой, остальные в строке со свайпом; на ПК обе обёртки прозрачны */
-        return '<div class="adp2-mx"><div class="adp2-m5">' + cols.slice(0, 5).map(cell).join('') + '</div><div class="adp2-mmore">' + cols.slice(5).map(cell).join('') + '</div></div>';
-    }
-    function headerHtml() {
-        var all = colPresetCols();
-        var tip = function (t, x) { return '<div class="' + x + ' adp2-tip" data-tip="' + esc(t || '') + '"><span>'; };
-        return '<div class="adp2-hd" data-key="hd" aria-hidden="true">' +
-            tip('Выключена, включена или автопилот сам ведёт ставки. Правый ползунок: автобиддер сам ведёт ставки по ключам.', 'adp2-hpos') + 'Режим · автобиддер</span></div>' +
-            tip('Название, номер и статус кампании.', 'adp2-hnm') + 'Кампания</span></div>' +
-            tip('Как оплачивается реклама (CPM за показы, CPC за клики) и как ведётся ставка.', 'adp2-ty') + 'Тип</span></div>' +
-            all.map(function (c) { return tip(c.tip, c.key === 'budget' ? 'adp2-hbal' : 'adp2-mc') + esc(c.title) + '</span></div>'; }).join('') +
-            '</div>';
-    }
     /* Окно кампании — в верхнем слое браузера (popover): оно открывается поверх страницы, что бы ни стояло у родительских блоков
        (раньше при некоторых состояниях страницы оно «прилипало» к таблице и раскрывалось внутри неё). Без поддержки остаётся fixed в CSS. */
     var CAN_POP = !!(root.HTMLElement && root.HTMLElement.prototype && typeof root.HTMLElement.prototype.showPopover === 'function');
@@ -825,24 +845,6 @@
             ctlRun(key, 'rename', [key, v], function () { f.camp.name = old; }, function () { renameFlow(key); });
         });
     }
-    function rowHtml(cab, camp) {
-        var key = keyOf(cab, camp), kind = payKind(camp), open = !!S.open[key];
-        var ov = S.ov[key], live = ov && ov.paused != null ? !ov.paused : camp.live;
-        var c = Object.assign({}, camp, { live: live });
-        var info = S.info[key], nmCount = info && info.loaded ? effectiveNms(info.nms, ov).length : (camp.nmId ? 1 : 0);
-        return '<article class="adp2-row' + (open ? ' open' : '') + (live ? '' : ' off') + '" data-key="' + esc(key) + '">' +
-            '<div class="adp2-head" data-pact="open" data-key="' + esc(key) + '">' +
-            '<div class="adp2-tc">' + mainPhotoHtml(cab, camp, kind) + '</div>' +
-            '<div class="adp2-nm"><b><span class="adp2-dot' + (live ? '' : ' off') + '"></span>' + esc(camp.name) + (camp.auto ? '<span class="adp2-auto" title="Ставками управляет автопилот">авто</span>' : '') + '</b><small><span class="adp2-stt">' + (live ? 'Активна' : 'Приостановлена') + ' · </span>' + esc(camp.wbId) + (nmCount ? '<span class="adp2-nmc"> · ' + nmCount + ' тов.</span>' : '') + '</small>' + mainLine(cab, camp, nmCount) + (root.AdvShelves ? root.AdvShelves.slotHtml(cab.id, camp.wbId) : '') + '</div>' +
-            typeCellHtml(camp, kind, key) +
-            '<div class="adp2-r" data-nostop="1">' + balHtml(key, camp) + '<div class="adp2-pos">' + switchHtml(key, camp, live) + abToggleHtml(key, camp, kind) + '</div></div>' +
-            metricCellsHtml(c) +
-            '<div class="adp2-ch" data-chipbox="1">' + chipHtml(key) + '</div>' +
-            '<div class="adp2-shl">' + (root.AdvShelves ? root.AdvShelves.slotHtml(cab.id, camp.wbId) : '') + '</div>' +
-            '</div>' +
-            (open ? bodyHtml(key, cab, camp, kind, live) : '') +
-            '</article>';
-    }
     function virtualHtml() {
         return S.virtual.map(function (v) {
             var o = S.ops[v.opId] || {};
@@ -854,16 +856,6 @@
 
     /* Карточка-скелет той же формы, что и настоящая строка (ползунок/фото/имя/метрики/статус) —
        когда данные придут, меняется не форма блока, а только содержимое внутри неё. */
-    function skelRowHtml(i) {
-        var bar = function (w, h, extra) { return '<span class="adp2-skel" style="max-width:' + w + 'px;height:' + h + 'px' + (extra || '') + '"></span>'; };
-        return '<article class="adp2-row skel" data-key="skel:' + i + '" aria-hidden="true">' +
-            '<div class="adp2-head">' +
-            '<div class="adp2-pos">' + bar(84, 30, ';border-radius:10px') + '</div>' +
-            '<div class="adp2-tc">' + bar(40, 40, ';border-radius:50%') + '</div>' +
-            '<div class="adp2-nm">' + bar(150, 14, ';margin-bottom:6px') + bar(90, 11, '') + '</div>' +
-            '<div class="adp2-ch">' + bar(74, 22, ';border-radius:999px') + '</div>' +
-            '</div></article>';
-    }
     /* Порядок списка не прыгает после «Пауза/Запуск»: пока не сменили фильтр, поиск или кабинет, строки стоят там, где стояли */
     function orderSig() { var A = root.AdsHQ; return A && A.getCampFilter ? [A.getCampFilter(), A.getSearch ? A.getSearch() : '', (A.getFilterCabinetId && A.getFilterCabinetId()) || ''].join('|') : ''; }
     function holdOrder() { S.ord = {}; (S.rows || []).forEach(function (cab) { S.ord[cab.id] = cab.campaigns.map(function (c) { return keyOf(cab, c); }); }); S.ordSig = orderSig(); }
@@ -876,30 +868,28 @@
         });
     }
     /* Фильтр статусов как в кабинете WB: все, активные, приостановленные, архивные (с числом кампаний) */
-    function fltHtml() {
-        var A = root.AdsHQ; if (!A || !A.getStatusCounts || !A.getCampFilter) return '';
-        var c = A.getStatusCounts(), cur = A.getCampFilter() || 'all';
-        var items = [['all', 'Все'], ['active', 'Активные'], ['paused', 'Приостановленные'], ['archive', 'Архивные']];
-        return '<div class="adp2-flt" role="tablist" aria-label="Статус кампаний" data-key="flt">' + items.map(function (it) {
-            return '<button type="button" role="tab" aria-selected="' + (cur === it[0]) + '" class="' + (cur === it[0] ? 'on' : '') + '" data-pact="flt" data-f="' + it[0] + '">' + it[1] + '<em>' + (c[it[0]] || 0) + '</em></button>';
-        }).join('') + '<button type="button" class="adp2-colmode" data-pact="colmode" data-key="colmode">' + (colMode() === 'all' ? 'Основные колонки' : 'Все колонки') + '</button></div>';
-    }
     function render() {
         var host = $('adv-pulse'); if (!host || S.view !== 'pulse') return;
-        S.rows = (root.AdsHQ && root.AdsHQ.getVisibleRows) ? applyHeldOrder(root.AdsHQ.getVisibleRows()) : [];
+        var vis = (root.AdsHQ && root.AdsHQ.getVisibleRows) ? root.AdsHQ.getVisibleRows() : [], warn = 0;
+        S.sumSpend = root.AdsHQ && root.AdsHQ.getCampaigns ? root.AdsHQ.getCampaigns().reduce(function (s, c) { return s + (Number(c.spendToday) || 0); }, 0) : 0;
+        var alarm = function (c) { var f = root.NrAdHq ? root.NrAdHq.row(c).flags[0] : null; return !!(f && f.bad); };
+        vis.forEach(function (cab) { warn += cab.campaigns.filter(alarm).length; });
+        if (S.only && !warn) S.only = false;
+        S.rows = applyHeldOrder(vis.map(function (cab) { return Object.assign({}, cab, { campaigns: sortCamps(S.only ? cab.campaigns.filter(alarm) : cab.campaigns) }); }));
         // первый вход: фильтр «Только активные» по сохранённому выбору (по умолчанию включён)
         if (!S.admF && root.AdsHQ && root.AdsHQ.setCampFilter && root.AdsHQ.getModelReady && root.AdsHQ.getModelReady()) {
             S.admF = 1; var want = admActiveOnly() ? 'active' : 'all';
             if (root.AdsHQ.getCampFilter() !== want) { root.AdsHQ.setCampFilter(want); return; }
         }
-        var total = 0, html = '';
+        var total = 0, html = '', shown = [];
         S.rows.forEach(function (cab) {
             if (S.rows.length > 1 && cab.campaigns.length) html += '<h3 class="adp2-cab" data-key="cab:' + esc(cab.id) + '"><b>' + esc(cab.name) + '</b><span>' + cab.campaigns.length + ' ' + campWord(cab.campaigns.length) +'</span></h3>';
-            cab.campaigns.forEach(function (camp) { total++; html += admRowHtml(cab, camp); });
+            cab.campaigns.forEach(function (camp) { total++; shown.push(camp); html += admRowHtml(cab, camp); });
         });
-        if (!root.AdsHQ || !root.AdsHQ.getModelReady || !root.AdsHQ.getModelReady()) html = root.AdsHQ && root.AdsHQ.loadFailed && root.AdsHQ.loadFailed() ? '<div data-key="fail">' + root.NrUi.failHtml('ads', root.AdsHQ.reload) + '</div>' : [0, 1, 2, 3, 4, 5].map(admSkelRow).join('');
+        if (!root.AdsHQ || !root.AdsHQ.getModelReady || !root.AdsHQ.getModelReady()) html = root.AdsHQ && root.AdsHQ.loadFailed && root.AdsHQ.loadFailed() ? '<div data-key="fail">' + root.NrUi.failHtml('ads', root.AdsHQ.reload) + '</div>' : '<div class="adm-r adm-tot" data-key="tot"></div>' + [0, 1, 2, 3, 4, 5].map(admSkelRow).join('');
         else if (!total && !S.virtual.length) html = '<div class="adp2-empty" data-key="empty">Кампаний по выбранному фильтру нет. Нажмите «Новая РК», чтобы создать.</div>';
-        var full = admSwHtml() + admHeadHtml() + virtualHtml() + html;
+        else if (total) html = totalHtml(shown) + html;
+        var full = admSwHtml(warn) + admHeadHtml() + virtualHtml() + html;
         // Полная перерисовка списка на каждое обновление данных роняла фокус и сбрасывала ползунки
         // («трясло» при любом обновлении) — теперь патчим по data-key, как в ads-command-center.js.
         var fresh = null;
@@ -1334,7 +1324,7 @@
             // Баланс на экране меняется сразу; если WB откажет, возвращаем прежний и говорим об этом.
             S.bal[key] = (base || 0) + sum; patchRow(key);
             Promise.resolve(call('advert_deposit', { advertId: f.camp.wbId, sum: sum }, f.cab.id)).then(function (res) {
-                if (res && res.total != null && isFinite(Number(res.total))) S.bal[key] = Number(res.total);
+                if (res && res.total != null && isFinite(Number(res.total))) { S.bal[key] = Number(res.total); if (root.NrAdHq) root.NrAdHq.setBal(f.camp.wbId, S.bal[key]); }
                 patchRow(key);
                 toast('Баланс пополнен на ' + fmtInt(sum) + ' ₽');
                 setTimeout(function () { if (root.AdsHQ && root.AdsHQ.load) root.AdsHQ.load(); }, 2500);
@@ -1392,9 +1382,10 @@
         else if (act === 'topup') topupFlow(key);
         else if (act === 'abt') abToggle(key);
         else if (act === 'prodtgl') { if (e.target.closest('.cw-tools')) return; S.pc = S.pc || {}; S.pc[key] = !S.pc[key]; patchRow(key); }
-        else if (act === 'colmode') { try { localStorage.setItem('nr_adp2_cols', colMode() === 'all' ? 'main' : 'all'); } catch (_) {} render(); }
         else if (act === 'admact') { var on2 = !admActiveOnly(); try { localStorage.setItem('nr_adl_active', on2 ? '1' : '0'); } catch (_) {} if (root.AdsHQ && root.AdsHQ.setCampFilter) root.AdsHQ.setCampFilter(on2 ? 'active' : 'all'); render(); }
         else if (act === 'admkeys') { var fk = findCamp(key); if (fk && root.AdvShelves) { var uni2 = String(fk.camp.bidType || '').toLowerCase() === 'unified'; if (uni2 && root.AdvShelves.enable) root.AdvShelves.enable(fk.cab.id, fk.camp.wbId).then(function () { patchRow(key); }); else root.AdvShelves.openAllowed(fk.cab.id, fk.camp.wbId); } }
+        else if (act === 'sort') setSort(t.dataset.k, true);
+        else if (act === 'admonly') { S.only = !S.only; S.ord = null; render(); }
         else if (act === 'flt') { if (root.AdsHQ && root.AdsHQ.setCampFilter) { root.AdsHQ.setCampFilter(t.dataset.f); render(); } }
         else if (act === 'allowed') { var fa = findCamp(key); if (fa && root.AdvShelves && root.AdvShelves.openAllowed) root.AdvShelves.openAllowed(fa.cab.id, fa.camp.wbId); }
         else if (act === 'toggle') { holdOrder(); togglePause(key); }
@@ -1442,6 +1433,7 @@
     }
     function onChange(e) {
         var tg = e.target;
+        if (tg.dataset.pactChange === 'sort') { setSort(tg.value); return; }
         if (tg.classList.contains('cw-limit-in')) {
             var lk = tg.dataset.key, lf = findCamp(lk), lv = parseFloat(String(tg.value).replace(',', '.').replace(/\s/g, ''));
             if (!lf) return;
@@ -1470,6 +1462,15 @@
             if (en) applyBid(w.dataset.key, en.nm, en.placement, en.kop + (e.key === 'ArrowUp' ? 1 : -1) * somToKop(stepSom(payKind(f.camp))));
         }
     }
+
+    /* Открыть карточку из «Требует внимания»: если строка скрыта фильтром, показываем все */
+    function openCard(key) {
+        var go = function () { if (!findCamp(key)) return false; S.exp = S.exp || {}; Object.keys(S.exp).forEach(function (k) { if (S.exp[k] && k !== key) { S.exp[k] = false; patchRow(k); } }); S.exp[key] = true; var f = findCamp(key); artsOf(f.cab.id).then(function () { patchRow(key); }); ensureInfo(key); patchRow(key); return true; };
+        if (go()) return;
+        S.only = false; if (root.AdsHQ.getSearch()) root.AdsHQ.setSearch(''); try { localStorage.setItem('nr_adl_active', '0'); } catch (e) { /* без памяти */ }
+        root.AdsHQ.setCampFilter('all'); go();
+    }
+    function redrawOpen() { Object.keys(S.exp || {}).forEach(function (k) { if (S.exp[k]) patchRow(k); }); }
 
     /* ───────── переключатель вида и запуск ───────── */
     function setView(v) {
@@ -1565,7 +1566,7 @@
 
 
 
-    var api = { init: init, setView: setView, render: render, payKind: payKind, kopToSom: kopToSom, somToKop: somToKop, stepSom: stepSom, clampKop: clampKop, badge: badge, fmtSom: fmtSom, parseAdvertInfo: parseAdvertInfo, effectiveNms: effectiveNms, _state: S };
+    var api = { openCard: openCard, redrawOpen: redrawOpen, sortCamps: sortCamps, admHeadHtml: admHeadHtml, admSwHtml: admSwHtml, admSkelRow: admSkelRow, init: init, setView: setView, render: render, payKind: payKind, kopToSom: kopToSom, somToKop: somToKop, stepSom: stepSom, clampKop: clampKop, badge: badge, fmtSom: fmtSom, parseAdvertInfo: parseAdvertInfo, effectiveNms: effectiveNms, _state: S };
     root.AdsPulse = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
