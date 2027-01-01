@@ -5584,12 +5584,12 @@ html body .aoz-tc { border: 0; padding: 0; } html body .aoz th { font-size: 11.5
 
 /* «Акции» на телефоне: товар карточкой, а не строкой таблицы (слова рвались по буквам) */
 @media (max-width: 768px) {
-  html body #nr-ads-promo .pm-tw { overflow: visible; max-height: none; height: auto; }
+  html body #nr-ads-promo .pm-tw { overflow: visible; max-height: none; min-height: 0; height: auto; border: 0; margin-bottom: 12px; }
   html body #nr-ads-promo .pm-tb { display: block; width: 100%; min-width: 0; } html body #nr-ads-promo .pm-tb thead { display: none; } html body #nr-ads-promo .pm-tb tbody { display: grid; gap: 10px; }
   html body #nr-ads-promo .pm-tb tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 20px; background: none; }
   html body #nr-ads-promo .pm-tb td { display: block; width: auto; min-width: 0; max-width: none; height: auto; padding: 0; border: 0; background: none; text-align: left; white-space: normal; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; position: static; }
   html body #nr-ads-promo .pm-tb td:is(:nth-child(1), :nth-child(2), :nth-child(7), .pm-empty) { grid-column: 1 / -1; font-size: 13px; } html body #nr-ads-promo .pm-tb td:nth-child(7):empty { display: none; }
-  html body #nr-ads-promo .pm-tb td:nth-child(n+3):nth-child(-n+6)::before { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); content: 'Цена сейчас'; }
-  html body #nr-ads-promo .pm-tb td:nth-child(4)::before { content: 'Цена в акции'; } html body #nr-ads-promo .pm-tb td:nth-child(5)::before { content: 'Прибыль сейчас'; } html body #nr-ads-promo .pm-tb td:nth-child(6)::before { content: 'Прибыль в акции'; }
+  html body #nr-ads-promo .pm-tb td:nth-child(n+3):nth-child(-n+6)::before { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); content: var(--pl, 'Цена сейчас'); }
+  html body #nr-ads-promo .pm-tb td:nth-child(4) { --pl: 'Цена в акции'; } html body #nr-ads-promo .pm-tb td:nth-child(5) { --pl: 'Прибыль сейчас'; } html body #nr-ads-promo .pm-tb td:nth-child(6) { --pl: 'Прибыль в акции'; }
   html body #nr-ads-promo .pm-tb td small { display: inline; margin-left: 6px; }
 }
