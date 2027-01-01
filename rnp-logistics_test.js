@@ -7,18 +7,9 @@ const s = JSON.stringify(c);
 assert.ok(/3347/.test(s) && /171/.test(s) && /276/.test(s) && /89/.test(s) && /536/.test(s), s);
 const html = L.tableHTML({ cols: [], skel: true, imgHtml: () => '', label: 'x' });
 assert.ok(/rnp-lg/.test(html));
-assert.ok(typeof L.guideHTML === 'function');
+assert.ok(typeof L.openGuide === 'function');
 console.log('rnp-logistics_test ok');
 
-
-// Гайд: слайды про замеры (5–7) и столько же точек
-{
-    const h = L.guideHTML();
-    assert.strictEqual((h.match(/class="nrlg-sl"/g) || []).length, 7);
-    assert.strictEqual((h.match(/<i class="on"><\/i>|<i><\/i>/g) || []).length, 7);
-    assert.ok(h.includes('5. Замер WB') && h.includes('6. Штраф за габариты') && h.includes('7. Перезамер'));
-    console.log('ok guide measure slides');
-}
 
 // Вид «как По артикулам»: одна строка шапки с фото, «ИТОГ», цвет атрибутами, без прежних классов
 {

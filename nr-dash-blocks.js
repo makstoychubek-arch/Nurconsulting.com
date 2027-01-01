@@ -256,12 +256,12 @@
         if (c && Date.now() - ADV.at > 300000 && typeof root.callWbProxy === 'function') {
             ADV.at = Date.now();
             Promise.resolve(root.callWbProxy('advert_balance', {}, c)).then(function (r) {
-                var b = r && (r.balance != null ? r.balance : r.net);
-                if (b != null && ADV.cab === c) { ADV.v = Number(b); paint(); }
+                var w = r && root.NrAdBal ? root.NrAdBal.wallet(r) : null;
+                if (w && ADV.cab === c) { ADV.v = w.all; ADV.cur = w.cur; paint(); }
             }).catch(function () {});
         }
         var low = ADV.v != null && ADV.v < 500;
-        return '<div class="r' + (low ? ' neg' : '') + '"><span>Баланс РК WB</span><b>' + (ADV.v != null ? fmt(Math.round(ADV.v)) + ' ₽' : '—') + '</b></div>';
+        return '<div class="r' + (low ? ' neg' : '') + '"><span>Баланс РК WB</span><b>' + (ADV.v != null ? fmt(Math.round(ADV.v)) + ' ' + ADV.cur : '—') + '</b></div>';
     }
     function paint() {
         var row = ensure(), D = S.data;
