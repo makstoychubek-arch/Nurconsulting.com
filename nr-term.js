@@ -94,7 +94,7 @@
     // ===== Состояние =====
     var S = { cab: '', data: null, seq: 0, at: 0, mp: 'all', per: 'm0', mode: 'cum', met: 'np', on: { wb: 1, oz: 1, avg: 1, prev: 1, fc: 1 }, hid: 0, nm: null, arts: null, ch: null };
     try { var sv = JSON.parse(localStorage.getItem('nr_tm_view') || '{}'); ['per', 'mode', 'hid'].forEach(function (k) { if (sv[k]) S[k] = sv[k]; }); } catch (e) { /* без памяти */ }
-    function keep() { try { localStorage.setItem('nr_tm_view', JSON.stringify({ per: S.auto ? 'm0' : S.per, mode: S.mode, hid: S.hid })); } catch (e) { /* без памяти */ } }
+    function keep() { try { localStorage.setItem('nr_tm_view', JSON.stringify({ per: S.per, mode: S.mode, hid: S.hid })); } catch (e) { /* без памяти */ } }
     function $(id) { return doc.getElementById(id); }
     function put(id, h) { var el = $(id); if (el && el.__h !== h) { el.innerHTML = h; el.__h = h; } }
     function db() { try { return typeof supabase !== 'undefined' ? supabase : null; } catch (e) { return null; } }
@@ -298,8 +298,10 @@
         stockNow(); var M = getModel(), D = M.D, lastD = D[D.length - 1];
         put('tm-per', ['7', '14', '28', 'm0', 'm1', 'm2', 'all'].filter(function (p) { return range(D, p).b >= 0; }).map(function (p) { return '<button type="button" data-v="' + p + '">' + perName(p, lastD) + '</button>'; }).join(''));
         // Месяц только начался, а ни одного полного дня ещё нет: сами показываем прошлый, пока человек не выбрал период рукой
-        if (S.last && S.per !== S.last) S.pick = 1;
+        // (пометка nr_tm_auto: прошлый месяц выбрали мы, при следующем заходе он сам сменится текущим)
+        if (!S.last) { try { S.auto = S.per === 'm1' && localStorage.getItem('nr_tm_auto') ? 1 : 0; } catch (e) { /* без памяти */ } } else if (S.per !== S.last) S.pick = 1;
         if (S.pick) S.auto = 0; else if (S.auto || S.per === 'm0') { S.auto = early(M, range(D, 'm0')) ? 1 : 0; S.per = S.auto ? 'm1' : 'm0'; }
+        try { if (S.auto) localStorage.setItem('nr_tm_auto', '1'); else localStorage.removeItem('nr_tm_auto'); } catch (e) { /* без памяти */ }
         S.last = S.per;
         var R = range(D, S.per); if (R.b < 0) { S.per = 'm0'; R = range(D, 'm0'); }
         press('#tm-per button', 'data-v', S.per);
