@@ -70,4 +70,12 @@ console.log('pwa_test: ok');
 
 // Фото карточек WB хранятся у нас (WB кэширует их на сутки): сразу из кэша, свежая копия в фоне.
 assert.ok(sw.includes("const PHOTOS = 'nr-photos-v1'") && sw.includes('async function photoSwr(') && sw.includes("mode: 'cors'"), 'фото WB кэшируются сервис-воркером');
-assert.ok(sw.includes('k !== CACHE && k !== PHOTOS'), 'кэш фото не стирается при обновлении воркера');
+assert.ok(sw.includes('k !== CACHE && k !== PHOTOS && k !== ASSETS'), 'кэш фото не стирается при обновлении воркера');
+
+// Файлы сборки и шрифты хранятся на устройстве: только с отпечатком в имени, обычные скрипты и страницы всегда свежие.
+{
+    const isAsset = eval('(' + /const isAsset = (.+);/.exec(sw)[1] + ')');
+    for (const p of fs.readdirSync(path.join(__dirname, 'dist')).filter((f) => /\.(js|css)$/.test(f))) assert.ok(isAsset('/dist/' + p), p);
+    assert.ok(isAsset('/fonts/gf/Inter-400-latin.woff2'));
+    for (const p of ['/dashboard.html', '/nr-auth.js', '/version.json', '/sw.js', '/dist/app.js']) assert.ok(!isAsset(p), p);
+}
