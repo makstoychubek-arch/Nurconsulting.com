@@ -1685,8 +1685,6 @@ html body #tab-rnp-planfact .rnp-pfp-host, html body #tab-rnp-planning .rnp-pfp-
 html body #gg-view-cost-btn { display: none !important; }
 html body .rp-cost { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 html body .rp-cost span { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted, #777); }
-html body .rp-cost-in { border: 1px solid var(--text-primary); background: transparent; color: inherit; border-radius: 12px; height: 32px; padding: 0 10px; font: 800 14px inherit; font-family: inherit; width: 100%; box-sizing: border-box; }
-html body .rp-cost-in::placeholder { font-weight: 600; font-size: 11px; color: var(--text-muted, #777); }
 html body .rp-tools { display: flex; justify-content: flex-end; margin: 0 0 10px; }
 
 /* Логистика → «Остатки»: склейки строками, плитки артикулов по горизонтали с остатками по размерам (макет «Остатки на всю страницу») */
@@ -2093,10 +2091,6 @@ html body .rp-rings { gap: 6px; }
 html body .rp-ring { width: 44px; height: 44px; }
 html body .rp-ring b { font-size: 11px; letter-spacing: -.02em; }
 html body .rp-ring span { font-size: 6px; letter-spacing: .05em; }
-html body .rp-ring.cs { border-style: dashed; cursor: text; }
-html body .rp-ring.cs .rp-cost-in { width: 100%; height: auto; border: 0 !important; background: transparent !important; padding: 0; text-align: center; font: 900 11px inherit; font-family: inherit; color: inherit; outline: 0; border-radius: 0; }
-html body .rp-ring.cs .rp-cost-in::placeholder { font-size: 11px; }
-html body .rp-ring.cs:focus-within { border-style: solid; box-shadow: 0 0 0 2px var(--g-line, rgba(128,128,128,.4)); }
 html body .rp-tools { display: flex; justify-content: flex-end; margin: 0 0 4px; }
 html body .rp-gear { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--text-primary); background: transparent; color: var(--text-primary); display: grid; place-items: center; cursor: pointer; padding: 0; }
 html body .rp-gear:hover { background: var(--sel, rgba(128,128,128,.12)); }
@@ -2116,13 +2110,9 @@ html body .rps-o i { font-style: normal; color: var(--text-muted); width: 16px; 
 html body .rps-o b { flex: 1; font-weight: 800; }
 html body .rps-o span { display: flex; gap: 4px; }
 html body .rps-o button { border: 1px solid var(--border-strong, var(--border)); background: transparent; color: inherit; border-radius: 8px; width: 26px; height: 24px; cursor: pointer; font-size: 10px; }
-html body .rp-ring.cs { display: grid; place-content: center; gap: 0; }
-html body .rp-ring.cs .rp-cost-in { width: 34px; height: 16px; line-height: 16px; }
-html body .rp-ring.cs span { line-height: 1; margin-top: 1px; }
 
 /* ───── Юнит-экономика в стиле РНП (макет 17 ноября 2026): группы, фото артикулов, таблица «Снимок / Значения / Разница» ───── */
 /* кружок себестоимости: общий стиль полей ввода сайта (отступы 10px 14px, шрифт 13px) обрезал цифры до одной, перебиваем */
-html body .rp-ring.cs input.rp-cost-in { width: 100% !important; height: 16px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: center !important; font: 900 11px/16px inherit !important; font-family: inherit !important; letter-spacing: -.02em; }
 
 /* «Товары» и «Юнит-экономика»: одна страница, вкладки сверху слева, шестерёнка справа */
 html body .rp-tools { justify-content: space-between; align-items: center; }
@@ -3435,7 +3425,8 @@ html body .rp-auto.on i { background: var(--green, #1a9d55); }
   html body .rp-row { grid-template-columns: minmax(0, 1fr) 92px; gap: 6px 10px; }
   html body .rp-row > .rp-nm { grid-column: 1 / -1; }
   html body .rp-row > .rp-nm b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html body .rp-rings { display: none; }
+  html body .rp-rings { display: grid; gap: 6px; } html body .rp-rings > .rp-ring:first-child { display: none; }
+  html body .rp-row .rp-ring.cs { width: 100%; height: 34px; border-radius: 999px; }
 }
 /* Окно «Цена»: вкладки, выбор цветов, правила */
 html body .rp-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--mono-4, #ececec); border-radius: 999px; padding: 3px; gap: 2px; }
@@ -3661,50 +3652,6 @@ html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b
 .rnp-vt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 
-/* гайд «За что WB берёт деньги за логистику» */
-.nrlg-ov { position: fixed; inset: 0; z-index: 10100; display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px; background: rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.nrlg-dlg { --fg: #0b0b0b; position: relative; width: min(600px, 100%); max-height: 100%; overflow: auto; background: #fff; color: #0b0b0b; border: 1px solid #0b0b0b; border-radius: 26px; padding: 22px 22px 18px; }
-.nrlg-dlg h3 { margin: 0 0 2px; font-size: 20px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
-.nrlg-sub { color: #6b6b6b; font-size: 12px; margin-bottom: 14px; }
-.nrlg-x { all: unset; cursor: pointer; position: absolute; top: 14px; right: 16px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; color: #0b0b0b; }
-.nrlg-car { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -4px; }
-.nrlg-car::-webkit-scrollbar { display: none; }
-.nrlg-sl { flex: 0 0 100%; scroll-snap-align: start; padding: 0 4px; min-width: 0; }
-.nrlg-st { display: flex; flex-direction: column; margin-bottom: 6px; }
-.nrlg-st b { font-size: 18px; font-weight: 900; letter-spacing: -.02em; }
-.nrlg-st small { color: #6b6b6b; font-size: 12px; }
-.nrlg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.nrlg-two img { width: 100%; height: auto; display: block; border-radius: 18px; background: #fff; }
-.nrlg-say { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-.nrlg-gl { width: 120px; height: auto; flex: none; border-radius: 16px; }
-.nrlg-bub { flex: 1; min-width: 0; }
-.nrlg-bub p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
-.nrlg-cst { display: inline-block; font-size: 12px; font-weight: 800; border: 1.5px solid #0b0b0b; border-radius: 999px; padding: 4px 12px; }
-.nrlg-tp { position: relative; cursor: help; border-bottom: 1px dashed #0b0b0b; outline: 0; }
-.nrlg-bub .nrlg-tp { display: inline-block; margin: 8px 0 0 8px; font-size: 12px; font-weight: 600; }
-.nrlg-tp::after { content: attr(data-t); position: absolute; left: 0; bottom: calc(100% + 8px); white-space: nowrap; background: #fff; border: 1px solid #0b0b0b; border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #0b0b0b; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 5; }
-.nrlg-tp:hover::after, .nrlg-tp:focus::after { opacity: 1; }
-.nrlg-cr .nrlg-tp::after { left: auto; right: 0; }
-.nrlg-calc { border: 1px solid #0b0b0b; border-radius: 18px; padding: 6px 14px; }
-.nrlg-cr { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #e3e3e3; font-size: 13px; }
-.nrlg-cr b { font-size: 14px; font-weight: 900; }
-.nrlg-cr.tot { border: 0; }
-.nrlg-cr.tot b { font-size: 16px; }
-.nrlg-ch { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6b6b6b; padding: 8px 0 2px; }
-.nrlg-nv { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0 2px; }
-.nrlg-ar { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #0b0b0b; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; color: #0b0b0b; }
-.nrlg-ar:hover { background: #0b0b0b; color: #fff; }
-.nrlg-dots { display: flex; gap: 8px; }
-.nrlg-dots i { width: 8px; height: 8px; border-radius: 50%; background: #e3e3e3; }
-.nrlg-dots i.on { background: #0b0b0b; }
-@media (max-width: 520px) {
-  .nrlg-ov { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
-  .nrlg-dlg { max-width: 360px; max-height: 600px; padding: 18px 16px 14px; }
-  .nrlg-two { grid-template-columns: 1fr; }
-  .nrlg-gl { width: 84px; }
-}
-
-
 /* РНП: кнопки «Общее» без слов, только значок слоёв (владелец, 10 декабря 2026) */
 html body .rnp-cat-sigma { width: 26px; height: 26px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
 html body .rnp-cat-sigma svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -3713,8 +3660,6 @@ html body .rnp-all-btn.active { background: var(--text-primary, #0b0b0b); color:
 html body .rnp-all-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Гайд «Логистика»: окно белое в любой теме, заголовок и текст всегда чёрные (в тёмной теме h3 брал светлый цвет) */
-html body .nrlg-dlg h3, html body .nrlg-dlg .nrlg-st b, html body .nrlg-dlg .nrlg-bub p, html body .nrlg-dlg .nrlg-cst, html body .nrlg-dlg .nrlg-cr { color: #0b0b0b; }
-html body .nrlg-dlg .nrlg-sub, html body .nrlg-dlg .nrlg-st small, html body .nrlg-dlg .nrlg-ch { color: #6b6b6b; }
 /* РНП: при смене периода колонки с датами видны сразу, цифры под ними размыты, пока идёт загрузка (владелец, 10 декабря 2026) */
 #rnp-sheet-body[data-rnp-wait] .rnp-sheet-table tbody td:not(.rnp-metric-col) { filter: none !important; color: transparent !important; text-shadow: none !important; background: var(--nrs-bg) 100% 0 / 300% 100% !important; border-radius: 6px; animation: nrs-sh 1.5s linear infinite; opacity: 1 !important; transition: filter .15s; }
 
@@ -4906,7 +4851,6 @@ html body #nr-ads-give .gs-top:has(> .gs-title > h2:only-child) > button { point
   html body .pm-hd { top: -44px; }
 }
 /* Себестоимость по моделям склейки: подпись модели длиннее, кружок шире */
-html body .rp-ring.cs.md { width: 60px; border-radius: 22px; }
 
 /* Один блик на таблицу (23 декабря 2026). Раньше блик шёл отдельно в каждой клетке: 1700 анимаций в «План/факте», 700 в ABC, 600 в отчёте,
    и сама заставка занимала браузер на секунды, цифры приходили позже. Клетки теперь стоят спокойно, а светлая полоса одна
@@ -5670,3 +5614,53 @@ html body .pp-f { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var
 html body .pp-f div:first-child { font-size: 14px; color: var(--text-primary); } html body .pp-f div:first-child dd { font-weight: 900; } html body .pp-n { margin: 14px 0 0; color: var(--text-muted); font-size: 13px; }
 html body .nrx-plan { display: block; width: 100%; height: 44px; margin: 10px 0 4px; border: 1px solid var(--text-primary); border-radius: 999px; background: none; color: var(--text-primary); font-weight: 700; }
 @media (max-width: 768px) { html body .nru-win.pp-win { width: min(360px, 100%); } html body .pp-l li { grid-template-columns: 48px minmax(0, 1fr) auto 84px; gap: 6px; font-size: 13px; } html body .pp-l small { font-size: 11px; } }
+/* Девушка NR объясняет страницу (nr-guide.js): окно одно на весь сайт, цвета из темы */
+html body .nrlg-ov { position: fixed; inset: 0; z-index: 10400; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; overflow: hidden; color: inherit; display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px; background: rgba(0, 0, 0, .34); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: nra-fade .16s ease; }
+html body .nrlg-dlg { position: relative; display: flex; flex-direction: column; width: min(560px, 100%); max-height: 100%; background: var(--surface-solid, #fff); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 26px; padding: 20px 22px 18px; }
+html:not([data-lg="off"]) body .nrlg-dlg { --lg-bf: blur(26px) saturate(1.6); background-color: var(--lg-win); background-image: linear-gradient(135deg, var(--lg-sheen), rgba(255,255,255,0) 38%); -webkit-backdrop-filter: var(--lg-bf); backdrop-filter: var(--lg-bf); border-color: var(--lg-edge); box-shadow: inset 1px 1px 1px var(--lg-hi), inset -1px -1px 1px var(--lg-lo), 0 24px 70px var(--lg-sh); }
+html body .nrlg-sub { color: var(--text-muted); font-size: 13px; margin-bottom: 8px; padding-inline-end: 36px; }
+html body .nrlg-x { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+html body .nrlg-car { display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; min-height: 0; } html body .nrlg-car::-webkit-scrollbar { display: none; }
+html body .nrlg-sl { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: none; }
+html body .nrlg-st { margin-bottom: 12px; } html body .nrlg-st b { display: block; font-size: 24px; line-height: 1.15; font-weight: 900; letter-spacing: -.02em; } html body .nrlg-st small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 13px; }
+html body .nrlg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } html body .nrlg-two img { width: 100%; height: auto; display: block; border-radius: 16px; } html[data-theme="neon"] body .nrlg-two img { filter: brightness(.88); }
+html body .nrlg-calc { border: 1px solid var(--border-strong); border-radius: 18px; padding: 4px 16px; font-variant-numeric: tabular-nums; }
+html body .nrlg-cr { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; border-bottom: 1px solid var(--border); font-size: 14px; } html body .nrlg-cr:last-child { border: 0; } html body .nrlg-cr b { font-weight: 700; text-align: end; } html body .nrlg-cr.tot :is(span, b) { font-weight: 900; }
+html body .nrlg-say { display: flex; align-items: flex-end; gap: 14px; margin-top: auto; padding-top: 14px; }
+html body .nrlg-gl { width: 148px; height: auto; flex: none; } html body .nrlg-bub { flex: 1; min-width: 0; align-self: center; position: relative; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: 18px 18px 18px 4px; }
+html body .nrlg-bub p { margin: 0; font-size: 14px; line-height: 1.45; } html body .nrlg-cst { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 800; background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 4px 12px; }
+html body .nrlg-tp { position: relative; cursor: help; text-decoration: underline dashed 1px; text-underline-offset: 4px; outline: 0; } html body .nrlg-bub .nrlg-tp { display: inline-block; margin: 10px 0 0 10px; font-size: 12px; font-weight: 600; }
+html body .nrlg-tp::after { content: attr(data-t); position: absolute; right: 0; bottom: calc(100% + 6px); width: max-content; max-width: 240px; background: var(--accent); color: var(--on-accent); border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 600; text-align: start; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 5; } html body .nrlg-tp:is(:hover, :focus)::after { opacity: 1; } html body .nrlg-bub .nrlg-tp::after { right: auto; left: -60px; }
+html body .nrlg-nv { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+html body .nrlg-ar { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-strong); background: none; display: grid; place-items: center; font-size: 22px; line-height: 1; color: var(--text-primary); cursor: pointer; } html body .nrlg-ar:disabled { opacity: .3; cursor: default; } html body .nrlg-ar[hidden] { display: none; }
+html body .nrlg-go { min-width: 112px; height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 14px; cursor: pointer; } html body .nrlg-go:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+html body .nrlg-dots { display: flex; gap: 7px; } html body .nrlg-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); opacity: .35; transition: width .16s ease, opacity .16s ease; } html body .nrlg-dots i.on { width: 20px; border-radius: 4px; background: var(--text-primary); opacity: 1; }
+html body .ng-d { display: flex; gap: 4px; padding: 12px 0 8px; } html body .ng-d i { flex: 1; min-width: 0; height: 34px; display: grid; place-items: center; border-radius: 9px; font-style: normal; font-size: 12px; font-weight: 700; }
+html body .ng-w .x { background: color-mix(in srgb, var(--text-primary) 14%, transparent); } html body .ng-w .y { background: color-mix(in srgb, var(--wb) 30%, transparent); } html body .ng-d .x.e { background: var(--accent); color: var(--on-accent); } html body .ng-d .y.e { background: var(--wb); color: #fff; }
+html body .ng-w .nrlg-cr i { display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: 3px; } html body .ng-w .nrlg-cr i.x { background: var(--accent); } html body .ng-w .nrlg-cr i.y { background: var(--wb); }
+/* лицо девушки: кнопка у названия страницы */
+html body .ng-b { position: relative; flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid color-mix(in srgb, var(--text-primary) 35%, transparent); border-radius: 50% !important; background: #fff; overflow: visible; cursor: pointer; transition: scale .14s ease; } html body .ng-b img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; } html body .ng-b:hover { scale: 1.1; } html body .ng-b:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; } html body .ng-b::before { content: ''; position: absolute; inset: -8px; }
+html body .ng-p { display: none; }
+@media (min-width: 769px) { html body header.glass.app-header .header-page-title { display: flex; align-items: center; gap: 12px; } }
+@media (max-width: 768px) {
+  html body header.glass.app-header .header-page-title { position: relative; } html body:not(#nr-x) header.glass.app-header .header-page-title { overflow: visible !important; } html body header.glass.app-header .header-page-title > .ng-b { position: absolute; right: 2px; bottom: -11px; width: 26px; height: 26px; }
+  html body .tm .ng-p { display: inline-block; width: 26px; height: 26px; margin-inline-start: 4px; vertical-align: middle; }
+  html body .nrlg-dlg { max-width: 360px; max-height: min(640px, 100%); padding: 16px 16px 14px; } html body .nrlg-st b { font-size: 21px; } html body .nrlg-gl { width: 104px; } html body .nrlg-say { gap: 8px; } html body .nrlg-bub { padding: 11px 12px; } html body .nrlg-bub p { font-size: 13px; } html body .nrlg-two { gap: 6px; } html body .nrlg-cr { font-size: 13px; }
+}
+/* деньги рекламы (nr-adbal.js) */
+html body .adb { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; border: 1px solid var(--border-strong); border-radius: 22px; overflow: hidden; } html[data-viewer="1"] body .adb, html[data-mp="ozon"] body .adb { display: none; }
+html body .adb > button { min-width: 0; height: 68px; padding: 0 18px; border: 0; border-inline-end: 1px solid var(--border); background: none; color: var(--text-primary); text-align: start; cursor: pointer; } html body .adb > button:last-child { border: 0; } html body .adb > button:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+html body .adb > button:not(.adb-g) > span { display: block; font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } html body .adb em { font-style: normal; } html body .adb b { display: block; height: 26px; line-height: 26px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; } html body .adb > button:first-child b { font-size: 22px; font-weight: 900; } html body .adb b small { font-size: 12px; font-weight: 600; color: var(--text-muted); } html body .adb.low > button:first-child b { color: var(--red); }
+html body .adb-g { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; } html body .adb-g img { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border-strong); background: #fff; }
+html body .pp .adb-g { width: 100%; height: 54px; margin-top: 14px; padding: 0 14px 0 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-primary); cursor: pointer; }
+html body .adb-w > div { padding: 9px 4px 10px; text-align: center; } html body .pp-l.adb-l li { grid-template-columns: 56px minmax(0, 1fr) auto; } html body .pp-l.adb-l small { border: 1px solid var(--border-strong); border-radius: 999px; padding: 1px 8px; }
+@media (max-width: 768px) { html body .adb { grid-template-columns: 1fr 1fr; } html body .adb > button { height: 58px; padding: 0 14px; } html body .adb > button:nth-child(1) { border: 0; } html body .adb > button:nth-child(3) { border: 0; } html body .adb > button:nth-child(-n+2) { order: -2; } html body .adb > .adb-g { order: -1; justify-content: flex-end; text-align: end; line-height: 1.2; } html body .adb > button:nth-child(1) { order: -3; } html body .adb > .adb-g { order: -2; } html body .adb > button:nth-child(2) { order: 1; border-top: 1px solid var(--border); } html body .adb > button:nth-child(3) { order: 2; border-top: 1px solid var(--border); } html body .adb > button > span { font-size: 11px; } html body .adb .adb-g span { font-size: 12px; } }
+/* Себестоимость: кружок в «Товарах», окно по цветам и плашка «нет себестоимости» (nr-cost.js) */
+html body .rp-ring.cs { border-style: dashed; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; } html body .rp-ring.cs:hover, html body .rp-ring.cs:focus-visible { border-style: solid; outline: 0; box-shadow: 0 0 0 2px var(--g-line, rgba(128,128,128,.4)); } html body .rp-ring.cs.no { border-color: var(--red); } html body .rp-ring.cs.no b { color: var(--red); } html body .rp-ring.cs b { display: block; } html body .rp-ring.cs span { display: block; line-height: 1; }
+@media (min-width: 761px) { html body .rp-ring.cs.md { width: auto; min-width: 60px; padding: 0 9px; border-radius: 22px; } }
+html body .nc input { width: 100%; height: 34px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 12px; background: none; color: var(--text-primary); text-align: center; font: inherit; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; } html body .nc input:focus { outline: 2px solid var(--text-primary); outline-offset: 0; } html body .nc input::placeholder { color: var(--red); font-weight: 700; }
+html body .nc-all { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); } html body .nc-all span { min-width: 0; font-size: 15px; font-weight: 800; } html body .nc-all small { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); } html body .nc .nc-all input { flex: none; width: 130px; height: 40px; } html body .nc .nc-all input::placeholder { color: var(--text-muted); font-size: 13px; }
+html body .nc-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; } html body .nc-g label { min-width: 0; cursor: text; } html body .nc-p { display: block; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--text-primary) 8%, transparent); } html body .nc-p img { width: 100%; height: 100%; object-fit: cover; display: block; } html body .nc-g small { display: block; margin: 6px 0; font-size: 11px; line-height: 14px; height: 28px; color: var(--text-muted); overflow: hidden; overflow-wrap: anywhere; }
+html body .nc-bar { position: fixed; z-index: 60; left: calc(50% + var(--nr-rail-w, 0px) / 2); bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-solid, #fff); color: var(--text-primary); } html body .nc-bar img { width: 38px; height: 38px; flex: none; border-radius: 50%; background: #fff; } html body .nc-bar p { margin: 0; min-width: 0; line-height: 1.25; } html body .nc-bar b { display: block; font-size: 14px; font-weight: 800; } html body .nc-bar span { font-size: 12px; color: var(--text-muted); } html body .nc-go { flex: none; height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; } html body .nc-x { flex: none; width: 34px; height: 34px; border: 0; background: none; color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; }
+html[data-viewer="1"] body .nc-bar { display: none; }
+@media (max-width: 768px) { html body .nc-bar { left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: none; border-radius: 22px; gap: 8px; } html body .nc-bar p { flex: 1; } html body .nc-bar b { font-size: 13px; } html body .nc-go { padding: 0 14px; } html body .nc-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

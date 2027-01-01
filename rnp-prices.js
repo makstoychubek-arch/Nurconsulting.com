@@ -209,12 +209,12 @@
             '<span class="rp-ck" role="checkbox" aria-checked="' + (sel ? 'true' : 'false') + '" aria-label="Выбрать" data-ck="' + a.nm_id + '">' + (sel ? '✓' : '') + '</span>' +
             '<i' + (S.load.prices && !a._p ? ' class="rp-ld"' : '') + '>' + (a._p ? fmt(a._p) : '—') + '</i></div>';
     }
-    // Кружок себестоимости: нажал на цифру и правишь. Несколько моделей в склейке (оверсайз и укороч) — у каждой свой кружок
+    // Кружок себестоимости: нажал, и в окне (nr-cost.js) у каждого цвета своё поле. Несколько моделей в склейке: у каждой свой кружок
     function costRings(key, g) {
-        var ms = costModels(g.items);
+        var ms = costModels(g.items), many = ms.length > 1;
         return ms.map(function (m) {
-            var c = gcost(m), many = ms.length > 1, cap = many ? m.t : 'себест.';
-            return '<label class="rp-ring cs' + (many ? ' md' : '') + '"' + (many ? ' title="Себестоимость: ' + m.t + ', ' + m.items.length + ' арт."' : '') + '><input class="rp-cost-in" data-gc="' + key + '"' + (many ? ' data-cm="' + m.t + '"' : '') + ' inputmode="decimal" autocomplete="off" aria-label="Себестоимость' + (many ? ': ' + m.t : '') + '" placeholder="' + (c < 0 ? '…' : '0') + '" value="' + (c > 0 ? c : '') + '"><span>' + cap + '</span></label>';
+            var v = root.NrCost.ring(m.items);
+            return '<button type="button" class="rp-ring cs' + (many || v.length > 5 ? ' md' : '') + (v && v[0] !== '?' ? '' : ' no') + '" data-gc="' + key + '"' + (many ? ' data-cm="' + m.t + '"' : '') + ' aria-label="Себестоимость' + (many ? ': ' + m.t : '') + '"><b>' + (v || 'нет') + '</b><span>' + (many ? m.t : 'себест.') + '</span></button>';
         }).join('');
     }
     function rings(g, key) {
@@ -355,17 +355,11 @@
         if (a === 'price') openOzPrice(b.getAttribute('data-og'));
     }
 
-    /** Поле себестоимости, в котором сейчас набирают (значение ещё не сохранено). */
-    function costTyping() { var a = doc.activeElement; return !!(a && a.classList && a.classList.contains('rp-cost-in') && a.value !== a.defaultValue); }
     function paint() {
         var pane = doc.getElementById('rnp-prices-pane'); if (!pane || S.view !== 'prices') return;
-        if (costTyping()) { S.later = true; return; } // пришли цены или остатки: набранное не стираем, дорисуем после выхода из поля
-        S.later = false;
-        var act = doc.activeElement, cf = act && act.classList && act.classList.contains('rp-cost-in') ? '.rp-cost-in[data-gc="' + act.getAttribute('data-gc') + '"]' + (act.getAttribute('data-cm') ? '[data-cm="' + act.getAttribute('data-cm') + '"]' : '') : '';
         var sh = {}; [].forEach.call(pane.querySelectorAll('.rp-shelf[data-sh]'), function (x) { if (x.scrollLeft) sh[x.getAttribute('data-sh')] = x.scrollLeft; });
         paintPage(pane);
         [].forEach.call(pane.querySelectorAll('.rp-shelf[data-sh]'), function (x) { var l = sh[x.getAttribute('data-sh')]; if (l) x.scrollLeft = l; }); // пролистанный ряд остаётся на месте
-        var f = cf && pane.querySelector(cf); if (f) { f.focus({ preventScroll: true }); f.select(); }
     }
     function paintPage(pane) {
         var m = mpMode();
@@ -540,8 +534,7 @@
         if (fill) fill.addEventListener('click', function () { var t = d.el.querySelector('#rp-ci'); if (t) t.value = COST_TABLE_1114.split(',').map(function (p) { var q = p.split(':'); return q[0] + '\t' + q[1]; }).join('\n'); });
     }
 
-    /* Себестоимость по моделям внутри склейки (владелец, 22 декабря 2026): модель узнаём по артикулу продавца, у её артикулов одно значение.
-       Одна модель в склейке — одно поле на всех. Новая модель: слово и подпись в COST_MODELS. */
+    /* Себестоимость по моделям внутри склейки (владелец, 22 декабря 2026): модель узнаём по артикулу продавца, у каждой модели свой кружок. Новая модель: слово и подпись в COST_MODELS. */
     var COST_MODELS = [['овер', 'оверсайз'], ['укор', 'укороч'], ['длин', 'длинный'], ['корот', 'короткий']];
     function costModelOf(a) {
         var n = String(a.name || '').toLowerCase();
@@ -553,26 +546,15 @@
         items.forEach(function (a) { var t = costModelOf(a); if (!by[t]) out.push(by[t] = { t: t, items: [] }); by[t].items.push(a); });
         return out;
     }
-    function gcost(g) {
-        var v = g.items.map(function (a) { return Number(a.cost_price) || 0; }), first = v[0];
-        return v.every(function (x) { return x === first; }) ? first : -1;
-    }
     var CED = {}; // последние правки себестоимости: артикул → { cab, v, at }
-    function saveGroupCost(key, raw, model) {
-        var g = S.gmap[key], cab = S.cab; if (!g || !cab) return;
-        var nms = model ? g.nms.filter(function (nm) { var a = artOf(nm); return a && costModelOf(a) === model; }) : g.nms;
-        if (!nms.length) return;
-        var val = Math.max(0, Math.round((Number(String(raw).replace(',', '.').replace(/\s/g, '')) || 0) * 100) / 100);
-        var prev = {}; nms.forEach(function (nm) { var a = artOf(nm); if (a) { prev[nm] = a.cost_price; a.cost_price = val; CED[nm] = { cab: cab, v: val, at: Date.now() }; } });
-        writeCache(); setTimeout(paint, 0); // сначала браузер переводит фокус (Tab), потом рисуем
-        Promise.resolve(sb().from('rnp_articles').update({ cost_price: val }).eq('cabinet_id', cab).in('nm_id', nms)).then(function (r) {
-            if (r && r.error) throw new Error(r.error.message);
-            toast('success', 'Себестоимость сохранена', g.title + (model ? ', ' + model : '') + ': ' + (val ? fmt(val) + ' сом на ' + nms.length + ' арт.' : 'сброшена'));
-            try { doc.dispatchEvent(new root.Event('nr-articles-changed')); } catch (_) {}
-        }).catch(function (e) {
-            nms.forEach(function (nm) { var a = artOf(nm); if (a) a.cost_price = prev[nm]; delete CED[nm]; }); writeCache(); paint();
-            toast('error', 'Себестоимость не сохранилась', String(e && e.message || e).slice(0, 120));
-        });
+    doc.addEventListener('nr-cost', function (e) { // окно себестоимости: новые значения сразу, при ошибке прежние
+        var d = e.detail; if (d.cab !== S.cab) return;
+        Object.keys(d.map).forEach(function (nm) { var a = artOf(nm); if (a) a.cost_price = d.map[nm]; CED[nm] = { cab: d.cab, v: d.map[nm], at: Date.now() }; });
+        writeCache(); paint();
+    });
+    function openCost(b) {
+        var g = S.gmap[b.getAttribute('data-gc')], m = b.getAttribute('data-cm'); if (!g) return;
+        root.NrCost.open(g.nms.map(artOf).filter(function (a) { return a && (!m || costModelOf(a) === m); }), g.title + (m ? ', ' + m : ''));
     }
     function artOf(nm) { for (var i = 0; i < S.arts.length; i++) if (String(S.arts[i].nm_id) === String(nm)) return S.arts[i]; return null; }
     function toast(type, title, text) { try { if (root.NrUi && root.NrUi.toast) root.NrUi.toast(type, title, text || ''); } catch (_) {} }
@@ -932,6 +914,7 @@
         setTimeout(kick, 0);
         bar.addEventListener('click', function (e) { var b = e.target.closest('[data-rv]'); if (b) setView(b.getAttribute('data-rv')); });
         pane.addEventListener('click', function (e) {
+            var gc = e.target.closest('[data-gc]'); if (gc) { openCost(gc); return; }
             var b;
             if ((b = e.target.closest('[data-vw]'))) { setView(b.getAttribute('data-vw')); return; }
             if ((b = e.target.closest('[data-pk]'))) { togglePick(b.getAttribute('data-pk'), b.getAttribute('data-v') || ''); paint(); return; }
@@ -946,9 +929,7 @@
                 openModal(act, b.getAttribute('data-g')); var tb = b.getAttribute('data-tab'); if (tb && S.modal && S.modal.rule) { S.modal.tab = tb; paintModal(); } return;
             }
         });
-        pane.addEventListener('change', function (e) { var i = e.target.closest && e.target.closest('.rp-cost-in'); if (i) { i.defaultValue = i.value; saveGroupCost(i.getAttribute('data-gc'), i.value, i.getAttribute('data-cm')); } });
-        pane.addEventListener('focusout', function (e) { if (S.later && e.target.classList && e.target.classList.contains('rp-cost-in')) setTimeout(paint, 0); });
-        pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); return; } if (e.target.classList && e.target.classList.contains('rp-cost-in')) { if (e.key === 'Enter') e.target.blur(); return; } });
+        pane.addEventListener('keydown', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-ock') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); } });
         // с кнопки РНП на левой панели всегда открывается сам РНП
         doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rail-btn[data-tab="rnp"]') && S.view !== 'rnp') setView('rnp'); }, true);
     }

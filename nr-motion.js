@@ -269,7 +269,7 @@
             if (Date.now() - (m.advAt || 0) < 300000) return;
             m.advAt = Date.now();
             Promise.resolve(callWbProxy('advert_balance', {}, cab)).then(function (res) {
-                var b = res && (res.balance != null ? res.balance : res.net); if (b != null) { m.adv = Number(b); paint(); }
+                var b = res && root.NrAdBal ? root.NrAdBal.wallet(res).all : null; if (b != null) { m.adv = Number(b); paint(); }
             }).catch(function () {});
         }
         // ===== Остатки: коротко (владелец, 3 декабря 2026, макет «Телефон: весь дашборд»): итог, полоса долей WB и Ozon, две цифры. Подробности в окне. =====

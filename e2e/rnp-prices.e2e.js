@@ -77,7 +77,7 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now()
         // кружки итогов
         const rg = await page.evaluate(() => [...document.querySelectorAll('.rp-row')[0].querySelectorAll('.rp-ring')].map((e) => e.textContent.replace(/\s/g, '')));
         assert.strictEqual(rg.length, 2, 'у склейки два кружка (ср. цена и себестоимость): ' + rg);
-        assert.ok(await page.evaluate(() => !!document.querySelector('.rp-row .rp-ring.cs input.rp-cost-in')), 'себестоимость кружком с полем ввода');
+        assert.ok(await page.evaluate(() => !!document.querySelector('.rp-row .rp-ring.cs[data-gc]')), 'себестоимость кружком, нажатие открывает окно');
         assert.ok(await page.evaluate(() => ![...document.querySelectorAll('.rp-row .rp-btn')].some((b) => /Перенести/.test(b.textContent))), 'кнопки «Перенести» в строке нет');
         assert.ok(await page.evaluate(() => !!document.querySelector('.rp-row .rp-catg') && /Категория/.test(document.querySelector('.rp-row .rp-catg').textContent)), 'над названием серая строка «Категория»');
         console.log('ok   два кружка (ср. цена, себест.), категория над названием, без «Перенести»: ' + rg.join(' | '));
