@@ -12,6 +12,7 @@ const tables = {
     rnp_articles: [{ id: 'a0', cabinet_id: CAB, nm_id: 1001, seller_article: 'a', name: 'Кимоно_черный', category: 'К', is_active: true, cost_price: 80, sort_order: 0 }],
     rnp_daily_data: [], rnp_settings: [], dash_fin_daily: fin.slice().reverse(), exchange_rates: [{ pair: 'RUB_KGS', rate: 1.05, date: iso(1) }], fin_expenses: [{ id: 'e1', cabinet_id: CAB, d: iso(1), cat: 'pay', amount: 70000 }],
     wb_balance_daily: [{ cabinet_id: CAB, date: iso(1), current: 600000 }], ozon_balance_daily: [{ cabinet_id: CAB, d: iso(1), closing: 1000000 }], dash_snapshots: [],
+    payout_plan: [-3, -10, -20, -40].map((n, i) => ({ cabinet_id: CAB, d: iso(n), mp: i % 2 ? 'oz' : 'wb', amount: 1000000 + i, ad: 100, profit: 300000 })),
 };
 const dg = (s) => Number(String(s).replace('−', '-').replace(/[^\d-]/g, ''));
 async function run(b, base, w, theme, guest) {
@@ -31,6 +32,13 @@ async function run(b, base, w, theme, guest) {
     await page.waitForFunction(() => document.querySelectorAll('#tm-gl .q').length === 2 && !document.querySelector('#tm-gl .nrs, #tm-rows .nrs, #tm-cash .nrs, #tm-pay .nrs, #tm-mps .nrs'));
     assert.strictEqual(await geo(), g0, name + ': данные не сдвинули каркас');
     { const p = await page.evaluate(() => [...document.querySelectorAll('#tm-pay div')].map((x) => x.textContent)); assert.ok(p.length === 2 && /^WB .*\d$/.test(p[0]) && /^Ozon .*≈ [\d ]+$/.test(p[1]), 'ближайшие выплаты ' + p); }
+    { // нажатие на «Ближайшие выплаты» открывает план вывода; на телефоне из «Истории выводов»
+        if (phone) await page.evaluate(() => NrPayPlan.open()); else await page.click('#tm-pay');
+        await page.waitForSelector('.pp-l li'); const n = await page.evaluate(() => { const w = document.querySelector('.pp-win'), r = w.getBoundingClientRect(); return { tabs: w.querySelectorAll('[data-pp]').length, over: w.scrollWidth - w.clientWidth, li: [...w.querySelectorAll('.pp-l li')].some((e) => e.scrollWidth > e.clientWidth + 1), h: Math.round(r.height), in: r.left >= 0 && r.right <= innerWidth }; });
+        assert.ok(n.tabs >= 1 && n.over < 2 && !n.li && n.in, 'план вывода помещается ' + JSON.stringify(n)); if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOT + '/pp-' + w + '-' + theme + '.png' }); }
+        await page.evaluate(() => [...document.querySelectorAll('[data-pp]')].pop().click()); assert.strictEqual(await page.evaluate(() => Math.round(document.querySelector('.pp-win').getBoundingClientRect().height)), n.h, 'окно не прыгает при смене месяца');
+        await page.click('.pp-win .nru-x'); await page.waitForFunction(() => !document.querySelector('.pp-win')); await page.evaluate(() => NrTerm._S && scrollTo(0, 0));
+    }
     if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOT + '/tm-' + w + '-' + theme + '.png', fullPage: phone }); }
     const rows = () => page.evaluate(() => [...document.querySelectorAll('#tm-rows button')].map((x) => [x.dataset.k, x.querySelector('b').textContent])), big = () => page.evaluate(() => document.querySelector('#tm-big b').textContent);
     const check = async (n) => { const r = await rows(), s = r.slice(0, -1).reduce((q, x) => q + dg(x[1]), 0); assert.ok(Math.abs(s - dg(r[r.length - 1][1])) < 9, n + ': строки складываются в прибыль ' + JSON.stringify(r)); assert.strictEqual(await big(), r[r.length - 1][1]); return r; };

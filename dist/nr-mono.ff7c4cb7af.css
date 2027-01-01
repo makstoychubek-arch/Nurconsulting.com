@@ -5653,3 +5653,20 @@ html body .rp-db { grid-auto-rows: max-content; }
   html body .rp-tbl th:nth-child(5) { white-space: normal; }
 }
 html body .tm .tm-mps button.wt { grid-template-columns: 32px minmax(0, 1fr) auto; } html body .tm-mps .wt svg { display: none; }
+/* План вывода: окно по «Ближайшим выплатам» (nr-payplan.js) */
+html body .tm .tm-money[data-payplan] { width: calc(100% + 16px); margin-inline: -8px; padding: 8px; margin-block: -8px; border-radius: 12px; text-align: start; cursor: pointer; }
+html body .tm .tm-money[data-payplan]:hover { background: var(--tm-up); } html body .tm .tm-money[data-payplan]:focus-visible { outline: 2px solid var(--text-primary); }
+html body .tm-money[data-payplan] h3::after { content: '›'; margin-inline-start: 6px; color: var(--text-muted); font-weight: 600; }
+html body .nru-win.pp-win { width: 440px; } html body .pp { font-variant-numeric: tabular-nums; }
+html body .pp-m { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--border-strong); border-radius: 18px; }
+html body .pp-m button { padding: 9px 4px 10px; border: 0; border-radius: 14px; background: none; color: var(--text-primary); text-align: center; cursor: pointer; }
+html body .pp-m span, html body .pp-m small { display: block; font-size: 12px; color: var(--text-muted); } html body .pp-m b { display: block; font-size: 22px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
+html body .pp-m button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); } html body .pp-m button[aria-selected="true"] :is(span, small) { color: inherit; opacity: .7; }
+html body .pp-l { list-style: none; margin: 14px 0 0; padding: 0; min-height: calc(var(--n, 2) * 36px); }
+html body .pp-l li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto 92px; gap: 8px; align-items: center; height: 36px; font-size: 14px; white-space: nowrap; }
+html body .pp-l em { display: flex; align-items: center; gap: 8px; font-style: normal; } html body .pp-l small { font-size: 12px; color: var(--text-muted); } html body .pp-l b { text-align: end; font-weight: 700; }
+html body .pp-l .past { opacity: .5; } html body .pp-l .next :is(span, em) { font-weight: 700; } html body .pp-l .next b { font-weight: 900; }
+html body .pp-f { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border-strong); } html body .pp-f div { display: flex; justify-content: space-between; height: 26px; align-items: center; font-size: 13px; color: var(--text-muted); } html body .pp-f dd { margin: 0; color: var(--text-primary); font-weight: 700; }
+html body .pp-f div:first-child { font-size: 14px; color: var(--text-primary); } html body .pp-f div:first-child dd { font-weight: 900; } html body .pp-n { margin: 14px 0 0; color: var(--text-muted); font-size: 13px; }
+html body .nrx-plan { display: block; width: 100%; height: 44px; margin: 10px 0 4px; border: 1px solid var(--text-primary); border-radius: 999px; background: none; color: var(--text-primary); font-weight: 700; }
+@media (max-width: 768px) { html body .nru-win.pp-win { width: min(360px, 100%); } html body .pp-l li { grid-template-columns: 48px minmax(0, 1fr) auto 84px; gap: 6px; font-size: 13px; } html body .pp-l small { font-size: 11px; } }

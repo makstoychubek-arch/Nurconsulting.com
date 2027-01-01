@@ -421,7 +421,7 @@
         function sheetPay() {
             var cab = cabId(), M = S.money[cab] || {}, av = avail(), plat = SH.arg === 'oz' ? 'oz' : (av.wb === false ? 'oz' : SH.plat), today = iso(new Date());
             if (SH.arg === 'oz') SH.plat = 'oz';
-            var h = '<div class="nmd-lbl">История выводов</div>' + platTabs(av), rows = [];
+            var h = '<div class="nmd-lbl">История выводов</div>' + platTabs(av) + '<button type="button" class="nrx-plan" data-payplan>План вывода</button>', rows = [];
             if (SH.plat === 'wb' && av.wb !== false) {
                 rows = (M.pays || []).slice().sort(function (a, b) { return String(b.pay_date).localeCompare(String(a.pay_date)); }).map(function (x) {
                     var paid = String(x.pay_date) < today, st = paid ? 'выплачено' : (x.closed ? 'ожидает' : 'неделя идёт');
