@@ -6,8 +6,8 @@ assert.equal(typeof AdsHQ.buildHqModel, 'function');
 // Динамика метрик берёт прошлый период только по существующим колонкам (иначе база отвечает ошибкой и стрелок нет)
 {
     const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ads-command-center.js'), 'utf8');
-    assert.ok(src.includes("'cabinet_id,stat_date,spend,sum_price,views,clicks'"), 'advertising_daily_stats: only real columns');
-    assert.ok(src.includes("'campaign_id,date,spend,revenue,impressions,clicks'"), 'adv_daily_stats: only real columns');
+    assert.ok(src.includes("'cabinet_id,stat_date,spend,sum_price,views,clicks,orders'"), 'advertising_daily_stats: only real columns');
+    assert.ok(src.includes("'campaign_id,date,spend,revenue,impressions,clicks,orders'"), 'adv_daily_stats: only real columns');
 }
 assert.match(AdsHQ.formatMoney(4200), /4.200/);
 assert.equal(AdsHQ.formatDrrLabel(AdsHQ.formatDrr(4200, 20000)), '21,0%');
@@ -503,15 +503,14 @@ global.document = {
     assert.match(els['ads-hq-phone'].innerHTML, /Пиджак/);
     assert.match(els['ads-hq-phone'].innerHTML, /Затраты/);
     assert.match(els['ads-hq-kpis'].innerHTML, /Сумма заказов/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /Затраты/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /Доля затрат/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /ROAS/);
+    assert.match(els['ads-hq-kpis'].innerHTML, /Расход/);
+    assert.match(els['ads-hq-kpis'].innerHTML, /ДРР/);
+    assert.match(els['ads-hq-kpis'].innerHTML, /После рекламы/);
     assert.match(els['ads-hq-kpis'].innerHTML, /CTR/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Подменный артикул/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Активные полки/);
     assert.match(els['ads-hq-kpis'].innerHTML, /4,00%/);
     assert.match(els['ads-hq-kpis'].innerHTML, /21,00%/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /4.76/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Расход сегодня/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /ДРР 7д/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Сэкономлено/);
@@ -564,7 +563,7 @@ global.document = {
     assert.doesNotMatch(els['ads-hq-phone'].innerHTML, /adp-tg/, 'отдельного переключателя авто на карточке нет');
 
     AdsHQ.setCabinet('cab-empty');
-    assert.match(els['ads-hq-kpis'].innerHTML, /—/, 'stale active count must clear as soon as the cabinet changes');
+    assert.match(els['ads-hq-kpis'].innerHTML, /nrs/, 'stale active count must clear as soon as the cabinet changes');
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, />1</);
     assert.match(els['ads-hq-tbody'].innerHTML, /Загрузка кампаний/);
     rowsByTable.cabinets = [{ id: 'cab-empty', name: 'Zevina' }];

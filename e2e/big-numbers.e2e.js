@@ -56,7 +56,7 @@ const scan = () => {
                 await page.evaluate((g) => { try { (0, eval)(g); } catch (e) { console.warn(e); } }, go); await page.waitForTimeout(n === 'ozon' ? 3000 : 1800);
                 const r = await page.evaluate(scan), k = Object.keys(r).length; bad += k;
                 console.log(phone ? 'телефон' : tab ? 'планшет' : 'ПК' + (fs ? ' крупно' : ''), n, k ? JSON.stringify(r) : 'ок');
-                if (n === 'ads' && phone) assert.ok(await page.$eval('#ads-hq-kpi-spend', (e) => e.scrollWidth <= e.closest('.ads-hq-kpi-value').clientWidth + 1 && e.offsetWidth <= e.closest('.ads-hq-kpi').clientWidth), 'затраты помещаются');
+                if (n === 'ads' && phone) assert.ok(await page.$eval('#ads-hq-kpi-spend', (e) => e.scrollWidth <= e.closest('.aqk > div').clientWidth), 'затраты помещаются');
                 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/bn-' + n + (phone ? 'p' : tab || fs) + '.png' });
             }
             if (tab) { // «Скопировано» только когда буфер принял текст
