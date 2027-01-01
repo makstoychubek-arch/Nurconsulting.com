@@ -28,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="5d8ff6a496">
+    <meta name="nr-build" content="c54f43af93">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -5759,11 +5759,11 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
 <link rel="stylesheet" href="/dist/content-factory.e90044b6a6.css">
 <link rel="stylesheet" href="/dist/nr-motion.79c3a34d26.css">
 <link rel="stylesheet" href="/dist/rnp-extra.ea18ed20de.css">
-<link rel="stylesheet" href="/dist/ads-pulse.f9e582b861.css">
+<link rel="stylesheet" href="/dist/ads-pulse.7ee518019a.css">
 <link rel="stylesheet" href="/dist/adv-stats.d029cc6228.css">
 <link rel="stylesheet" href="/dist/nr-admin.01adc2bc54.css">
 <link rel="stylesheet" href="/dist/cabinets-hub.c3e3cd94b2.css">
-<link rel="stylesheet" href="/dist/nr-mono.80eae4a7ae.css">
+<link rel="stylesheet" href="/dist/nr-mono.94cc06875b.css">
 <style id="adx-style">#adv-view-ads .adv-camp-action-btn{display:none!important}
 #adv-view-ads .ads-hq-phone-pick .ads-sl{order:5;margin-left:auto}#adv-view-ads .tg-switch.ads-hq-toggle.on{background:#22c55e}
 #adv-view-ads.space-y-5>*+*{margin-top:8px!important}#adv-view-ads .ads-hq-kpi-bar{padding:8px 12px}#ads-hq-tools{flex-wrap:nowrap}
@@ -6379,7 +6379,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             <div id="ad-autopilot-card" style="display:none"></div>
             <div id="adv-view-ads" class="space-y-5">
                 <section id="nr-adb" class="adb" aria-label="Деньги рекламы WB"><button type="button" data-adb><span>Баланс рекламы WB</span><b id="adb-b"><i class="nrs" style="width:110px;height:18px"></i></b></button><button type="button" data-adb><span>Копится, <em id="adb-nd"></em></span><b id="adb-n"><i class="nrs" style="width:84px;height:18px"></i></b></button><button type="button" data-adb><span>Списали <em id="adb-ld"></em></span><b id="adb-l"><i class="nrs" style="width:84px;height:18px"></i></b></button><button type="button" class="adb-g" data-guide="Списания рекламы"><img src="/assets/guide/face.webp" width="96" height="96" alt=""><span>Как списывают рекламу</span></button></section>
-                <div id="ads-hq-kpis" class="aqk" aria-label="Итоги рекламы WB"><div><span>Расход</span><b id="ads-hq-kpi-spend"><i class="nrs"></i></b><em id="ads-hq-kpi-d-spend"></em></div><div><span>Сумма заказов</span><b id="ads-hq-kpi-revenue"><i class="nrs"></i></b><em id="ads-hq-kpi-d-revenue"></em></div><div><span>Заказы</span><b id="ads-hq-kpi-orders"><i class="nrs"></i></b><em id="ads-hq-kpi-d-orders"></em></div><div><span>ДРР</span><b id="ads-hq-kpi-drr"><i class="nrs"></i></b><em id="ads-hq-kpi-d-drr"></em></div><div><span>Цена заказа</span><b id="ads-hq-kpi-cpo"><i class="nrs"></i></b><em id="ads-hq-kpi-d-cpo"></em></div><div><span>CTR</span><b id="ads-hq-kpi-ctr"><i class="nrs"></i></b><em id="ads-hq-kpi-d-ctr"></em></div><div><span>Цена клика</span><b id="ads-hq-kpi-cpc"><i class="nrs"></i></b><em id="ads-hq-kpi-d-cpc"></em></div><div><span>После рекламы</span><b id="ads-hq-kpi-profit"><i class="nrs"></i></b><em id="ads-hq-kpi-d-profit"></em></div></div>
+                <div id="ads-hq-kpis" class="aqk" aria-label="Итоги рекламы WB"><div><span>Расход</span><b id="ads-hq-kpi-spend"><i class="nrs"></i></b><em id="ads-hq-kpi-d-spend"></em></div><div><span>Сумма</span><b id="ads-hq-kpi-revenue"><i class="nrs"></i></b><em id="ads-hq-kpi-d-revenue"></em></div><div><span>Заказы</span><b id="ads-hq-kpi-orders"><i class="nrs"></i></b><em id="ads-hq-kpi-d-orders"></em></div><div><span>ДРР</span><b id="ads-hq-kpi-drr"><i class="nrs"></i></b><em id="ads-hq-kpi-d-drr"></em></div><div><span>Цена заказа</span><b id="ads-hq-kpi-cpo"><i class="nrs"></i></b><em id="ads-hq-kpi-d-cpo"></em></div><div><span>CTR</span><b id="ads-hq-kpi-ctr"><i class="nrs"></i></b><em id="ads-hq-kpi-d-ctr"></em></div><div><span>Цена клика</span><b id="ads-hq-kpi-cpc"><i class="nrs"></i></b><em id="ads-hq-kpi-d-cpc"></em></div><div><span>Прибыль</span><b id="ads-hq-kpi-profit"><i class="nrs"></i></b><em id="ads-hq-kpi-d-profit"></em></div></div>
                 <section id="nr-adq" aria-label="Реклама по дням и сигналы"><div class="aq" id="aq-c"><div class="aq-hd"><div class="aq-tb"><button type="button" class="on">Расход</button><button type="button">Заказы</button><button type="button">ДРР</button><button type="button">Прибыль</button></div><div class="aq-rd"><i class="nrs" style="width:260px;height:12px"></i></div></div><div class="aq-bars"><i class="nrs aq-w"></i></div></div><div class="aq" id="aq-f"><div class="aq-hd"><b class="aq-t">Требует внимания</b><em></em></div><div class="aq-l"><i class="nrs aq-wl"></i><i class="nrs aq-wl"></i><i class="nrs aq-wl"></i><i class="nrs aq-wl"></i></div></div></section>
                 <div class="ads-hq-bulk">
                     <div class="ads-hq-filters">
@@ -7751,7 +7751,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/rnp-plan-fact.d46595e0b8.min.js"></script>
 <script src="/dist/wb-formulas.67b6ad4046.min.js"></script>
 <script src="/dist/evidence-report.040b9b65db.min.js"></script>
-<script src="/dist/adv-shelves-ui.365a45749b.min.js"></script><script src="/dist/ads-command-center.cb47fddbad.min.js"></script>
+<script src="/dist/adv-shelves-ui.365a45749b.min.js"></script><script src="/dist/ads-command-center.a146915079.min.js"></script>
 <script src="/dist/ads-pulse.2c36ab65d1.min.js"></script>
 <script src="/dist/adv-controls.c6f92b0845.min.js"></script>
 <script src="/dist/adv-stats.a93bba8b35.min.js"></script>

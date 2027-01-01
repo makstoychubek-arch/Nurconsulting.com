@@ -8,6 +8,7 @@
 // Ставки уходят через очередь adv_ops (повторы и проверка есть), комментарии в РНП до 100 символов, отчёт в Telegram.
 // deno-lint-ignore-file no-explicit-any
 
+import '../_shared/wb-user-agent.ts';
 import { adminClient, CORS, json } from '../_shared/akylai-server.ts';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
 import { CABINET_TOKEN_SELECT, pickCabinetToken } from '../_shared/wb-cabinet-tokens.ts';

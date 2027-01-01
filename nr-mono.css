@@ -544,7 +544,6 @@ html body #nr-ads-tabs [data-av="content"]::after { margin-left: 6px; vertical-a
   html body .nrt-per { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   html body .nrt-per button { min-height: 40px; padding: 8px 6px; }
 
-
   html body .adp2-km, html body .rnp-cat-arrow { font-size: 10px; }
   html body .rnp-plan-input { min-height: 28px; min-width: 40px; }
 }
@@ -770,14 +769,7 @@ html body .ads-hq-tip::after { content: attr(data-tip); position: absolute; left
 html body .ads-hq-tip:hover::after { opacity: 1; }
 /* Полоса метрик: пять показателей с динамикой к прошлому периоду, «Доля затрат» чёрная */
 
-
-
-
-
 /* пустая таблетка динамики занимает место готовой (скрыта), чтобы карточка не росла, когда придут проценты */
-
-
-
 
 html body .dashboard-app-shell > .main-rail, html body .main-rail > .main-content { min-width: 0; max-width: 100%; }
 
@@ -797,8 +789,7 @@ html body #adv-pulse .adp2-bal { border: 1px solid var(--border-strong, var(--bo
 html body #adv-pulse .adp2-bal b { font-weight: inherit; font-size: inherit; }
 html body #adv-pulse .adp2-bal i { font-style: normal; }
 html body #adv-pulse .adp2-bal.low, html body #adv-pulse .adp2-bal b.bad { color: var(--red); border-color: var(--red); }
-html body #adv-pulse .adp2-r { display: contents; }
-html body #adv-pulse .adp2-m5, html body #adv-pulse .adp2-mmore, html body #adv-pulse .adp2-mx { display: contents; }
+html body #adv-pulse .adp2-r { display: contents; } html body #adv-pulse .adp2-mx { display: contents; }
 html body #adv-pulse .adp2-shl { display: none; }
 html body #adv-pulse .adp2-pos { cursor: default; }
 html body #adv-pulse .adp2-tip::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); width: 210px; background: var(--accent); color: var(--on-accent, #fff); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.35; text-align: left; padding: 8px 10px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 40; }
@@ -809,14 +800,7 @@ html body .ads-hq-tip:hover::after { opacity: 1; }
 
 /* полоса метрик */
 
-
-
-
-
-
 /* пустая таблетка динамики занимает место готовой (скрыта), чтобы карточка не росла, когда придут проценты */
-
-
 
 /* панель кнопок: + Новая РК, Кампании, Товары, поиск, шестерёнка */
 html body #adv-view-ads .ads-hq-filters [data-camp-filter] { display: none; }
@@ -861,43 +845,19 @@ html#nr-root.nr-f-gear header.glass.app-header :is(.header-page-title, button, .
   html body #adv-view-ads > .ads-hq-bulk { order: 2; }
   html body #adv-view-ads > .ads-hq-list-card { order: 3; min-width: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
   html body #adv-view-ads > #ad-autopilot-card { order: 4; }
-  html body #adv-pulse { overflow-x: auto; overflow-y: visible; position: relative; padding-bottom: 6px; max-width: 100%; min-width: 0; }
-  html body #adv-pulse .adp2-hd, html body #adv-pulse .adp2-head { display: flex; align-items: center; width: max-content; min-width: 100%; padding: 0; gap: 0; }
-  html body #adv-pulse .adp2-hd { position: sticky; top: 0; z-index: 6; min-height: 28px; background: var(--surface-solid, var(--surface)); border-bottom: 1px solid var(--border-strong, var(--border)); }
-  html body #adv-pulse .adp2-row { width: max-content; min-width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: var(--surface-solid, var(--surface)); overflow: visible; }
+  html body #adv-pulse { overflow-x: auto; overflow-y: visible; position: relative; padding-bottom: 6px; max-width: 100%; min-width: 0; } html body #adv-pulse .adp2-head { display: flex; align-items: center; width: max-content; min-width: 100%; padding: 0; gap: 0; }
   html body #adv-pulse .adp2-head { height: 36px; min-height: 36px; }
   html body #adv-pulse .adp2-head > * { align-self: center; }
-  html body #adv-pulse .adp2-pos, html body #adv-pulse .adp2-hpos { order: 1; flex: none; width: 116px; box-sizing: border-box; display: flex; justify-content: center; position: sticky; left: 0; z-index: 5; background: var(--surface-solid, var(--surface)); padding: 0; }
+  html body #adv-pulse .adp2-pos{ order: 1; flex: none; width: 116px; box-sizing: border-box; display: flex; justify-content: center; position: sticky; left: 0; z-index: 5; background: var(--surface-solid, var(--surface)); padding: 0; }
   html body #adv-pulse .adp2-tc { order: 2; flex: none; width: 34px; position: sticky; left: 116px; z-index: 4; display: flex; align-items: center; padding-left: 10px; background: var(--surface-solid, var(--surface)); }
   html body #adv-pulse .adp2-mph, html body #adv-pulse .adp2-ph { width: 22px; height: 22px; border-radius: 6px; }
-  html body #adv-pulse .adp2-nm, html body #adv-pulse .adp2-hnm { order: 3; flex: none; width: 286px; box-sizing: border-box; position: sticky; left: 118px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 0 8px; overflow: hidden; white-space: nowrap; background: var(--surface-solid, var(--surface)); }
-  html body #adv-pulse .adp2-hd .adp2-hnm { width: 320px; padding-left: 44px; justify-content: flex-start; left: 116px; }
+  html body #adv-pulse .adp2-nm{ order: 3; flex: none; width: 286px; box-sizing: border-box; position: sticky; left: 118px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 0 8px; overflow: hidden; white-space: nowrap; background: var(--surface-solid, var(--surface)); }
   html body #adv-pulse .adp2-nm b { flex: none; max-width: 190px; font-size: 12px; }
-  html body #adv-pulse .adp2-nm small { display: inline; margin: 0; }
-  html body #adv-pulse .adp2-stt, html body #adv-pulse .adp2-nmc, html body #adv-pulse .adp2-nm .adp2-main, html body #adv-pulse .adp2-nm .shv-slot, html body #adv-pulse .adp2-ch, html body #adv-pulse .adp2-cur, html body #adv-pulse .adp2-bal i { display: none; }
+  html body #adv-pulse .adp2-nm small { display: inline; margin: 0; } html body #adv-pulse .adp2-nm .shv-slot, html body #adv-pulse .adp2-ch, html body #adv-pulse .adp2-cur, html body #adv-pulse .adp2-bal i { display: none; }
   html body #adv-pulse .adp2-ty { order: 4; flex: none; width: 76px; display: flex; justify-content: center; align-items: center; text-align: center; align-self: stretch; box-shadow: -1px 0 0 var(--border); background: var(--surface-solid, var(--surface)); }
-  html body #adv-pulse .adp2-head .adp2-bal, html body #adv-pulse .adp2-hd > .adp2-hbal { order: 5; flex: none; width: 70px; margin: 0; box-sizing: border-box; justify-content: center; }
+  html body #adv-pulse .adp2-head .adp2-bal{ order: 5; flex: none; width: 70px; margin: 0; box-sizing: border-box; justify-content: center; }
   html body #adv-pulse .adp2-head .adp2-bal { border: 0; padding: 0; background: transparent; }
   html body #adv-pulse .adp2-head .adp2-bal b { font-size: 13px; font-weight: 600; }
-  html body #adv-pulse .adp2-mc { order: 6; flex: none; box-sizing: border-box; align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 0 6px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; border-left: 1px solid var(--border); }
-  html body #adv-pulse .adp2-hd > div { display: flex; align-items: center; justify-content: center; position: relative; padding: 0 6px; box-sizing: border-box; text-align: center; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; line-height: 1.15; color: var(--text-muted); cursor: help; }
-  html body #adv-pulse .adp2-hd > .adp2-hpos, html body #adv-pulse .adp2-hd > .adp2-hnm { position: sticky; }
-  html body #adv-pulse .adp2-hd > .adp2-ty { z-index: 1; box-shadow: none; }
-  html body #adv-pulse .adp2-hd > div > span { border-bottom: 1px dotted var(--border); }
-  html body #adv-pulse .adp2-m5 > :nth-child(1), html body #adv-pulse .adp2-hd > :nth-child(5) { width: 88px; }
-  html body #adv-pulse .adp2-m5 > :nth-child(2), html body #adv-pulse .adp2-hd > :nth-child(6) { width: 78px; }
-  html body #adv-pulse .adp2-m5 > :nth-child(3), html body #adv-pulse .adp2-hd > :nth-child(7) { width: 66px; }
-  html body #adv-pulse .adp2-m5 > :nth-child(4), html body #adv-pulse .adp2-hd > :nth-child(8) { width: 60px; }
-  html body #adv-pulse .adp2-m5 > :nth-child(5), html body #adv-pulse .adp2-hd > :nth-child(9) { width: 96px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(1), html body #adv-pulse .adp2-hd > :nth-child(10) { width: 110px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(2), html body #adv-pulse .adp2-hd > :nth-child(11) { width: 80px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(3), html body #adv-pulse .adp2-hd > :nth-child(12) { width: 118px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(4), html body #adv-pulse .adp2-hd > :nth-child(13) { width: 104px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(5), html body #adv-pulse .adp2-hd > :nth-child(14) { width: 76px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(6), html body #adv-pulse .adp2-hd > :nth-child(15) { width: 84px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(7), html body #adv-pulse .adp2-hd > :nth-child(16) { width: 66px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(8), html body #adv-pulse .adp2-hd > :nth-child(17) { width: 76px; }
-  html body #adv-pulse .adp2-mmore > :nth-child(9), html body #adv-pulse .adp2-hd > :nth-child(18) { width: 76px; }
 }
 
 /* Телефон: карточка (макет «Кампании телефон»): фото, название и режим; тип и баланс; пять главных цифр */
@@ -905,13 +865,6 @@ html#nr-root.nr-f-gear header.glass.app-header :is(.header-page-title, button, .
   html body #adv-view-ads .ads-hq-list-card { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
   html body #adv-view-ads .ads-hq-bulk { padding: 6px 8px !important; border: 1px solid var(--border-strong, var(--border)) !important; border-radius: 18px !important; }
   html body #adv-view-ads .adp2-newbtn { padding: 0 10px; }
-
-
-
-
-
-  html body #adv-pulse .adp2-hd, html body #adv-pulse .adp2-mmore { display: none; }
-  html body #adv-pulse .adp2-row { margin-bottom: 8px; border: 1px solid var(--border-strong, var(--border)); border-radius: 18px; background: var(--surface-solid, var(--surface)); overflow: hidden; }
   html body #adv-pulse .adp2-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tc nm ps" "ty ty bl" "m5 m5 m5"; gap: 8px 10px; padding: 10px 12px; align-items: center; }
   html body #adv-pulse .adp2-tc { grid-area: tc; }
   html body #adv-pulse .adp2-mph, html body #adv-pulse .adp2-ph { width: 34px; height: 34px; border-radius: 9px; }
@@ -920,9 +873,6 @@ html#nr-root.nr-f-gear header.glass.app-header :is(.header-page-title, button, .
   html body #adv-pulse .adp2-head .adp2-pos { grid-area: ps; justify-self: end; }
   html body #adv-pulse .adp2-head .adp2-ty { grid-area: ty; display: flex; justify-content: flex-start; }
   html body #adv-pulse .adp2-head .adp2-bal { grid-area: bl; justify-self: end; }
-  html body #adv-pulse .adp2-head .adp2-m5 { grid-area: m5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-  html body #adv-pulse .adp2-head .adp2-mc { display: block; text-align: left; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  html body #adv-pulse .adp2-head .adp2-mc::before { content: attr(data-l); display: block; font-size: 8px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1px; }
   html body #adv-pulse .adp2-head .adp2-ph .adp2-ty { display: none; }
   html body #adv-pulse .adp2-head .adp2-bal { min-height: 0; height: auto; padding: 3px 10px; }
   html body #adv-pulse .adp2-sl button { min-height: 0; height: 22px; min-width: 24px; }
@@ -1085,11 +1035,6 @@ html body .abw-b.k { background: var(--text-primary); color: var(--surface-solid
 }
 
 /* Фильтр статусов кампаний (как в кабинете WB) */
-html body #adv-pulse .adp2-flt { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 12px; }
-html body #adv-pulse .adp2-flt::-webkit-scrollbar { display: none; }
-html body #adv-pulse .adp2-flt button { flex: none; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-html body #adv-pulse .adp2-flt button em { font-style: normal; font-size: 11px; font-weight: 800; opacity: .7; }
-html body #adv-pulse .adp2-flt button.on { border-color: var(--text-primary); color: var(--text-primary); background: transparent; box-shadow: inset 0 0 0 1px var(--text-primary); }
 
 /* Окна, открытые из окна кампании (верхний слой браузера) */
 html body .adp2-ov[popover] { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 16px; overflow: visible; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; }
@@ -1797,7 +1742,6 @@ html body #tab-dashboard #nrdb-bal .hint { margin: 0; }
 /* Тёмная тема: кнопки с инлайн-градиентом акцента (светлый фон) получают тёмный текст, а не белый */
 [data-theme="neon"] :is([style*="background:var(--accent-gradient)"], [style*="background: var(--accent-gradient)"]) { color: var(--on-accent) !important; }
 
-
 /* Продвижение: Ozon. Переключатель WB | Ozon | Вместе; у Ozon свой блок с кампаниями рекламного кабинета (nr-ads-ozon.js) */
 html body #adv-view-ozon { display: none; }
 html[data-mp="ozon"] body #adv-view-ozon, html[data-mp="all"] body #adv-view-ozon { display: block; }
@@ -2433,12 +2377,6 @@ html body #tab-settings .nr-gt-off { display: none !important; }
 /* «Кампании», главный экран по макету (от владельца, 19 ноября 2026): полоса метрик карточками в один ряд, фото крупнее, основные колонки */
 @media (min-width: 769px) {
 
-
-
-
-
-
-
   html body #ads-hq-camps-wrap .ads-hq-table .ads-hq-camp-name img, html body #ads-hq-camps-wrap .ads-hq-table .ads-hq-thumb { width: 48px !important; height: 64px !important; border-radius: 9px !important; object-fit: cover; }
   html body #ads-hq-camps-wrap .ads-hq-table tbody td { height: 74px; }
   html body #ads-hq-camps-wrap .ads-hq-table .ads-hq-wb-name { font-size: 14px; }
@@ -2451,9 +2389,6 @@ html body #adv-pulse .adp2-colmode:hover { border-color: var(--text-primary); }
   html body #adv-pulse .adp2-nm b { font-size: 14px; }
   html body #adv-pulse .adp2-nm { width: 330px; gap: 12px; }
 }
-
-
-
 
 /* ───── А/Б тесты: лента на 4 фото, кнопки-иконки, кольцо до смены фото (от владельца, 20 ноября 2026) ───── */
 .abtest-strip { position: relative; flex: 0 0 382px; width: 382px; max-width: 100%; min-width: 0; }
@@ -2548,7 +2483,6 @@ html body .ab-report-card .ab-report-img-wrap { align-self: center; width: min(1
 .abtest-camps.edit button { border: 0; background: transparent; color: var(--text-muted); font-size: 14px; line-height: 1; padding: 0 0 0 2px; cursor: pointer; }
 .abtest-camps.edit button:hover { color: var(--red); }
 
-
 /* ===== Живое стекло (Liquid Glass) на плавающих элементах (от владельца, 20 ноября 2026: «делай и на ПК тоже») =====
    Стекло у того, что реально плавает над содержимым: нижнее меню и круглые кнопки шапки (телефон), уведомления, список кабинетов, окна. Страницы и таблицы остаются плотными.
    Материал: полупрозрачная заливка, размытие с насыщением, световая кромка и блик. В Chrome и Edge по краям ещё преломление фона (SVG-карта смещения строит nr-ui.js);
@@ -2606,7 +2540,6 @@ html[data-rnp-fs="2"] .rnp-sheet-table { --fs-label: 13px; --fs-micro: 12px; --f
 .rnp-ht-font[data-heat-font="mono"] .rnp-ht-fs { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .rnp-ht-font b { font-size: 12px; }
 .rnp-ht-card .rnp-ht-seg { margin-bottom: 8px; }
-
 
 /* ===== Вид сайта «Стекло» (Настройки → Вид сайта, html[data-design="glass"], только компьютер) =====
    Разделы кнопками в стеклянной полосе сверху, подразделы выпадают под своей кнопкой, окна из живого стекла на мягком цветном фоне.
@@ -2751,8 +2684,6 @@ html[data-nr-privacy] .rnp-gh-li > span { filter: blur(9px) !important; -webkit-
   html body #adv-pulse .adp2-tc { width: 66px; padding-left: 12px; }
   html body #adv-pulse .adp2-nm { width: 340px; left: 182px; }
   html body #adv-pulse .adp2-nm b { max-width: 270px; }
-  html body #adv-pulse .adp2-hd .adp2-hnm { width: 406px; padding-left: 74px; left: 116px; }
-
 
 }
 /* Переключатель площадки WB / Ozon: высота как у соседних кнопок (дата, масштаб, кабинет = 32px), логотипы чуть крупнее (от владельца, 30 ноября 2026) */
@@ -3150,7 +3081,6 @@ html body #tab-dashboard #pnl-chart-card { display: none; }
   html body .rnp-sheet-table { width: 100% !important; min-width: 100% !important; }
 }
 
-
 /* Телефон: кабинет по центру сверху с колокольчиком справа, как в приложении WB (владелец, 2 декабря 2026).
    Ниже одной строкой название страницы, переключатель площадок и период. Только телефон. Элементы шапки на телефоне плоские (display: contents), порядок задаёт order. */
 @media (max-width: 768px) {
@@ -3290,7 +3220,6 @@ html[data-mp-split] #nr-mp [data-mp="all"] { display: none !important; }
   html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn { pointer-events: none; cursor: default; }
   html:not(.nr-f-dash) body header.glass.app-header #cabinet-picker-btn .cabinet-picker-chevron { display: none !important; }
 }
-
 
 /* Телефон: единая шапка страницы (владелец, 4 декабря 2026, «надпись и дата во всех в одном месте»).
    Слева место под стрелку «назад» всегда занято (даже когда её нет), над названием строка пути всегда занята (даже когда пустая),
@@ -3489,7 +3418,6 @@ html body .nru-toast[role="alert"] .nru-tx span { display: -webkit-box !importan
 html body .nru-toast .nru-act { margin-top: 3px; font-size: 11.5px; }
 html body .nru-toast .nru-x { font-size: 16px; margin: 0; }
 
-
 /* Владелец, 5 декабря 2026: «Штрафы» убраны из дашборда на ПК (теперь страница «Штрафы» на телефоне), у А/Б на телефоне нет кнопки-квадрата «Завершить» */
 html body #tab-dashboard .dash-cost-card { display: none !important; }
 @media (max-width: 768px) { html body #abtests-list button[onclick^="finishABTest"] { display: none !important; } }
@@ -3514,7 +3442,7 @@ html body img.nr-img-bad { opacity: 0; }
   html body [onclick*="RNP.toggleSplit"] { min-height: 32px; min-width: 40px; }
   html body [onclick*="RNP.pick('general')"] { min-height: 36px; padding-left: 10px; padding-right: 10px; }
   /* Фильтр статусов кампаний прокручивается: справа лёгкое затухание, чтобы было видно, что есть ещё */
-  html body #adv-pulse .adp2-flt { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 28px; }
+
 }
 @media (max-width: 768px) { html body tr.rnp-section-hdr > td, html body tr.rnp-section-hdr > th { height: 36px; } }
 @media (max-width: 768px) { html body .rnp-byart-total-th small { display: none; } }
@@ -3593,7 +3521,6 @@ html body #tab-ab-testing .ab-mp button svg[viewBox="0 0 30 14"] { width: 26px !
 /* Настройки: полоса групп стоит в разметке с первого кадра, страница не съезжает на 44px при её появлении */
 html body #settings-groups { min-height: 36px; }
 
-
 /* ─── РНП → Логистика (владелец, 10 декабря 2026): таблетка из иконок вместо «Общий / Общее по артикулам» и страница «Логистика» ─── */
 html body .rnp-vpill { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1.5px solid var(--text-primary, #0b0b0b); border-radius: 999px; background: transparent; margin-right: 8px; flex: none; }
 html body .rnp-vpill .rnp-sheet-tab { width: 42px; height: 28px; padding: 0; border: 0 !important; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: transparent !important; color: var(--text-muted, #8a8a8a); box-shadow: none; }
@@ -3601,7 +3528,6 @@ html body .rnp-vpill .rnp-sheet-tab svg { width: 18px; height: 18px; fill: none;
 html body .rnp-vpill .rnp-sheet-tab:hover { color: var(--text-primary, #0b0b0b); }
 html body .rnp-vpill .rnp-sheet-tab.active { background: var(--text-primary, #0b0b0b) !important; color: var(--bg, #fff) !important; }
 .rnp-vt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
 
 /* РНП: кнопки «Общее» без слов, только значок слоёв (владелец, 10 декабря 2026) */
 html body .rnp-cat-sigma { width: 26px; height: 26px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
@@ -3625,12 +3551,9 @@ html body .rnp-first-skel.rnp-boot span { font: 700 13px/1 inherit; color: var(-
 @keyframes rnp-boot-pulse { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { html body #tab-rnp #rnp-sheet-body:empty::before, html body .rnp-first-skel.rnp-boot img { animation: none; } }
 
-
 /* РНП → Общий: блок со списком артикулов, литражом и остатком группы сверху убран (владелец, 10 декабря 2026).
    Сам узел остаётся в разметке (из него берутся артикулы для цены группы ▲▼), просто не занимает места. */
 html body #rnp-sheet-body .rnp-general-topbar:has(> .rnp-gs) { display: none !important; }
-
-
 
 /* Ползунок «Степень живого стекла» в Настройки → Вид сайта (владелец, 15 декабря 2026) */
 html body .nr-dz-glass { display: grid; gap: 12px; margin-top: 14px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 18px; }
@@ -3829,9 +3752,6 @@ html body .nsk-lst { display: block; height: calc(var(--n, 4) * 56px); width: 10
   html:not([data-theme="neon"]) body .nrob { --nrs-bg-d: linear-gradient(90deg, rgba(0,0,0,.06) 0, rgba(0,0,0,.06) 38%, rgba(0,0,0,.14) 50%, rgba(0,0,0,.06) 62%, rgba(0,0,0,.06) 100%); }
 }
 /* главная карточка рекламы: чёрная в светлой теме, светлая в тёмной, плашки подбираем под неё */
-
-
-
 
 /* «Заказы и выкупы» на ПК: обычный белый блок на белом фоне, в тёмной теме тёмный (владелец, 16 декабря 2026) */
 @media (min-width: 769px) {
@@ -4038,8 +3958,6 @@ html body .pm-tw { max-height: calc(100vh - 250px); min-height: 280px; overflow:
 html body .pm-tb thead th { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); }
 @media (max-width: 768px) { html body .an2-sheet .an2-scroll, html body .pm-tw { max-height: calc(100vh - 230px); } }
 
-
-
 /* Логистика → Задачи и Акции в том же виде, что Аналитика и РНП (владелец, 17 декабря 2026, «логистику тоже под такую»):
    тонкая полоса фильтров-таблеток, таблица без рамок и линий на всю высоту, шапка закреплена, прокрутка внутри. */
 html body .fz-cards { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 10px; }
@@ -4053,9 +3971,6 @@ html body .fz-tb td:first-child, html body .fz-tb th:first-child { position: sti
 html body .fz-tb thead th:first-child { z-index: 3; background: var(--sel, rgba(0,0,0,.05)); }
 html body .fz-tb tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text-primary, #000) 3%, var(--bg, #fff)); }
 html body .pm-tw { border: 0; border-top: 1px solid var(--border, #e6e6e6); border-radius: 0; }
-
-
-
 
 /* Акции и Задачи: масштаб как в РНП и Аналитике (владелец, 17 декабря 2026, «сделай такое же в Акциях и Задачах»):
    строки ~20px, шрифт 12px, шапка с серой заливкой 10px, подписи жирные, без линий, таблица сразу под полосой фильтров. */
@@ -4373,7 +4288,6 @@ html body .nrp-b, html body .an2-b { min-width: 42px; width: 42px; padding: 0 !i
 /* РНП: закреплённая полоса артикула при прокрутке непрозрачная, цвета страницы (владелец, 21 декабря 2026) */
 html body .rnp-sheet-tabs { background: var(--surface-solid, var(--bg)); }
 
-
 /* Вход в админку супер-админа (владелец, 21 декабря 2026, «где админка оранжевая»): плашка «Space» оранжевая в полном меню,
    в тонком меню (плашки нет) оранжевый квадрат у знака NR. Оранжевый здесь исключение из «Минимализма»: это метка входа в админку. */
 html body .sidebar-rail .rail-logo-name.nra-entry { border-color: #ff7a00 !important; color: #ff7a00 !important; cursor: pointer; }
@@ -4513,7 +4427,6 @@ html body #adv-pulse .adm-cls:hover { background: var(--sel, rgba(127,127,127,.1
   html body #adv-pulse .adm-row.exp > .adm-mo[popover] { width: min(360px, calc(100vw - 24px)); max-height: min(600px, calc(100dvh - env(safe-area-inset-top, 0px) - 60px)); border-radius: 28px; }
 }
 html body #adv-pulse .adm-row.exp .adm-ar { transform: none; }
-
 
 /* Аналитика: строка таблицы шириной со все колонки, иначе название слева и «Итог» справа отрывались при прокрутке; таблица до низа страницы */
 html body .an2-t.an2-tr { width: max-content; min-width: 100%; }
@@ -5611,10 +5524,10 @@ html[data-viewer="1"] body .nc-bar { display: none; }
 
 /* реклама WB, «Кампании» (nr-adhq.js, ads-pulse.js): итоги полосой, дни и сигналы рядом, плотная таблица */
 html body .aqk { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border: 1px solid var(--border-strong); border-radius: 22px; overflow: hidden; }
-html body .aqk > div { min-width: 0; height: 62px; padding: 10px 6px 0 16px; border-inline-end: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 3px 7px; } html body .aqk > div:last-child { border: 0; }
-html body .aqk span { grid-column: 1 / -1; font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html body .aqk b { font-size: 18px; line-height: 22px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; } html body .aqk b .nrs { display: block; width: 74px; height: 16px; margin-top: 3px; }
-html body .aqk em { align-self: center; font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; color: var(--red); } html body .aqk em.up { color: var(--green); }
+html body .aqk > div { min-width: 0; height: 62px; padding: 10px 12px 0 16px; border-inline-end: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 3px 7px; } html body .aqk > div:last-child { border: 0; }
+html body .aqk span { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .aqk b { grid-area: 2 / 1 / 3 / 3; font-size: 18px; line-height: 22px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; } html body .aqk b .nrs { display: block; width: 74px; height: 16px; margin-top: 3px; }
+html body .aqk em { grid-area: 1 / 2; align-self: center; font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; color: var(--red); } html body .aqk em.up { color: var(--green); }
 html body :is(.aqk, .aq, #adv-pulse, #ads-hq-products-wrap) .bad { color: var(--red); } html body :is(.aqk, .aq, #adv-pulse, #ads-hq-products-wrap) .good { color: var(--green); }
 html body #nr-adq { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 8px; }
 html body .aq { border: 1px solid var(--border-strong); border-radius: 22px; padding: 10px 14px 8px; height: 206px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -5630,7 +5543,7 @@ html body #adv-pulse { --adm: 36px minmax(150px, 1.9fr) 52px 48px repeat(9, minm
 html body #adv-pulse .adm-hd, html body #adv-pulse .adm-r { display: grid; grid-template-columns: var(--adm); gap: 10px; align-items: center; padding: 0 8px; }
 html body #adv-pulse .adm-hd { height: 42px; border-bottom: 1px solid var(--text-primary); font-size: 11.5px; font-weight: 700; color: var(--text-muted); } html body #adv-pulse .adm-hd .r { text-align: end; min-width: 0; } html body #adv-pulse .adm-hd small { display: block; }
 html body #adv-pulse .adm-hd button { height: 16px; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 16px; white-space: nowrap; cursor: pointer; } html body #adv-pulse .adm-hd small button { font-size: 10.5px; font-weight: 500; } html body #adv-pulse .adm-hd button:hover, html body #adv-pulse .adm-hd button.on { color: var(--text-primary); } html body #adv-pulse .adm-hd button i { font-style: normal; margin-inline-start: 2px; }
-html body #adv-pulse .adm-r { height: 54px; cursor: pointer; } html body #adv-pulse .adm-tot { height: 46px; cursor: default; border-bottom: 1px solid var(--border-strong); background: var(--hover, rgba(127,127,127,.06)); }
+html body #adv-pulse .adm-row { display: block; } html body #adv-pulse .adm-r { height: 54px; cursor: pointer; } html body #adv-pulse .adm-tot { height: 46px; cursor: default; border-bottom: 1px solid var(--border-strong); background: var(--hover, rgba(127,127,127,.06)); }
 html body #adv-pulse .adm-ph .adp2-ph { display: block; width: 34px; height: 44px; position: relative; } html body #adv-pulse .adm-ph .adp2-mph { display: block; width: 34px; height: 44px; border-radius: 9px; object-fit: cover; background: var(--border); } html body #adv-pulse .adm-ph .adp2-ty { display: none; }
 html body #adv-pulse .adm-nm { min-width: 0; } html body #adv-pulse .adm-nm > b { display: block; font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); } html body #adv-pulse .adm-nm small { display: flex; align-items: center; gap: 6px; height: 18px; color: var(--text-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; } html body #adv-pulse .adm-nm em { font-style: normal; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; } html body #adv-pulse .adm-nm .shv-slot { flex: none; } html body #adv-pulse .adm-nm .shv-sub { display: none; } html body #adv-pulse .adm-nm .shv-pill { height: 17px; min-height: 0; padding: 0 7px; font-size: 10.5px; line-height: 15px; white-space: nowrap; }
 html body #adv-pulse .adm-ty { display: flex; flex-direction: column; align-items: center; line-height: 1.2; color: var(--text-muted); } html body #adv-pulse .adm-ty b { font-size: 12px; font-weight: 800; color: var(--text-primary); } html body #adv-pulse .adm-ty > span { display: flex; gap: 3px; height: 16px; } html body #adv-pulse .adm-ty svg { width: 15px; height: 15px; }
@@ -5656,13 +5569,13 @@ html body .aoz-tc { border: 0; padding: 0; } html body .aoz th { font-size: 11.5
 @media (max-width: 1500px) { html body #adv-pulse { --adm: 36px minmax(150px, 1.9fr) 52px 48px repeat(8, minmax(0, 1fr)) 84px 12px; } html body #adv-pulse .x3 { display: none; } }
 @media (max-width: 1340px) { html body #adv-pulse { --adm: 36px minmax(140px, 1.8fr) 52px 48px repeat(6, minmax(0, 1fr)) 12px; } html body #adv-pulse :is(.x2, .x3) { display: none; } html body .aqk, html body .aoz-k { grid-template-columns: repeat(4, minmax(0, 1fr)); } html body .aqk > div:nth-child(-n+4), html body .aoz-k .aoz-card:nth-child(-n+4) { border-bottom: 1px solid var(--border); } html body .aqk > div:nth-child(4), html body .aoz-k .aoz-card:nth-child(4) { border-inline-end: 0; } html body .aq-rd > span:nth-of-type(n+3) { display: none; } }
 @media (max-width: 768px) {
-  html body .aqk > div, html body .aoz-k .aoz-card { height: 58px; padding: 9px 2px 0 10px; } html body .aqk > div { grid-template-columns: 1fr; gap: 1px; position: relative; } html body :is(.aqk, .aoz-k) span { font-size: 10.5px; letter-spacing: -.01em; } html body .aqk b, html body .aoz-k b { font-size: 14px; line-height: 18px; } html body .aqk em { font-size: 9.5px; line-height: 10px; justify-self: start; } html body .aqk b .nrs { width: 46px; height: 12px; }
+  html body .aqk > div, html body .aoz-k .aoz-card { height: 58px; padding: 9px 2px 0 10px; } html body .aqk > div { grid-template-columns: 1fr; gap: 1px; position: relative; } html body :is(.aqk, .aoz-k) span { font-size: 10.5px; letter-spacing: -.01em; } html body .aqk b, html body .aoz-k b { font-size: 14px; line-height: 18px; } html body .aqk em { grid-area: 3 / 1; font-size: 9.5px; line-height: 10px; justify-self: start; } html body .aqk b { grid-area: 2 / 1; } html body .aqk b .nrs { width: 46px; height: 12px; }
   html body #nr-adq { grid-template-columns: minmax(0, 1fr); } html body .aq { height: 176px; padding: 8px 12px 6px; } html body #aq-c .aq-hd, html body .aq-in .aq-hd { height: 48px; flex-wrap: wrap; gap: 2px 8px; } html body .aq-rd { margin: 0 4px; gap: 9px; font-size: 11.5px; width: 100%; } html body .aq-rd > span:nth-of-type(3) { display: inline; } html body .aq-tb button { padding: 0 10px; }
   html body .aq-l button { grid-template-columns: 8px minmax(0, 1fr); height: 40px; } html body .aq-l em { display: none; }
   html body #adv-pulse .adm-hd { display: none; } html body #adv-pulse .adm-r { grid-template-columns: 34px minmax(0, 1fr) auto auto; grid-template-areas: "p n t b" "m m m m"; gap: 6px 10px; height: auto; min-height: 104px; padding: 9px 4px; align-content: center; } html body #adv-pulse .adm-ph { grid-area: p; } html body #adv-pulse .adm-nm { grid-area: n; } html body #adv-pulse .adm-ty { grid-area: t; } html body #adv-pulse .adm-bid { grid-area: b; min-width: 30px; } html body #adv-pulse .adm-bid small { font-size: 0; } html body #adv-pulse .adm-bid small::after { content: "ставка"; font-size: 10px; }
   html body #adv-pulse .adm-mm { grid-area: m; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } html body #adv-pulse .adm-mm .adm-n { text-align: start; } html body #adv-pulse .adm-mm .adm-n::before { content: attr(data-l); display: block; font-size: 10.5px; line-height: 13px; color: var(--text-muted); } html body #adv-pulse .adm-mm .x1, html body #adv-pulse .adm-ar { display: none; }
   html body #adv-pulse .adm-tot { grid-template-areas: "n n n n" "m m m m"; min-height: 92px; } html body #adv-pulse .adm-tot :is(.adm-ph, .adm-ty, .adm-bid) { display: none; } html body #adv-pulse .adm-tot .adm-nm { display: flex; gap: 8px; align-items: baseline; }
-  html body #adv-pulse .adm-sbar { gap: 8px; } html body #adv-pulse .adm-only { padding: 0 9px; font-size: 11px; letter-spacing: -.01em; } html body #adv-pulse .adm-so { display: flex; margin-inline-start: auto; } html body #adv-pulse .adm-so span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } html body #adv-pulse .adm-so select { height: 28px; min-height: 0; width: 84px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 99px; background: transparent; color: var(--text-primary); font-size: 11px; font-weight: 700; }
+  html body #adv-pulse .adm-sbar { gap: 8px; } html body #adv-pulse .adm-sw { gap: 6px; font-size: 12px; letter-spacing: -.02em; white-space: nowrap; } html body #adv-pulse .adm-only { padding: 0 9px; font-size: 11px; letter-spacing: -.01em; } html body #adv-pulse .adm-so { display: flex; margin-inline-start: auto; } html body #adv-pulse .adm-so span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } html body #adv-pulse .adm-so select { height: 28px; min-height: 0; width: 84px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 99px; background: transparent; color: var(--text-primary); font-size: 11px; font-weight: 700; }
   html body #adv-pulse .adm-row.exp > .adm-mo[popover] { width: min(360px, calc(100vw - 24px)); } html body #adv-pulse .adm-det { padding: 8px 16px 18px; } html body #adv-pulse .adm-al { grid-template-columns: 8px minmax(0, 1fr); gap: 2px 10px; padding: 4px 0; } html body #adv-pulse .adm-al span { grid-column: 2; font-size: 12px; } html body #adv-pulse .adm-kv { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } html body #adv-pulse .adm-kv > div + div { border: 0; padding: 0; } html body #adv-pulse .adm-kv b { font-size: 14px; } html body #adv-pulse .adm-arts li { grid-template-columns: 34px minmax(0, 1fr) 46px 62px 50px; gap: 6px; } html body #adv-pulse .adm-arts :is(b, small) { font-size: 11px; }
   html body #ads-hq-products-wrap { overflow-x: auto; } html body #ads-hq-products-wrap :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--bg); max-width: 170px; }
   html body #adv-view-ozon.aoz { margin-top: 14px; }

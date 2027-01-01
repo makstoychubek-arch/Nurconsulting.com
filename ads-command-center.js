@@ -1296,13 +1296,13 @@ pb.innerHTML = pb.__h = Array(6).fill('<tr class="nrs-trw">' + Array(9).fill('<t
     /* Динамика к прошлому периоду той же длины. up: рост это хорошо (заказы, CTR); для расхода, ДРР и цены заказа наоборот. */
     const KPI_DEFS = [
         { id: 'spend', label: 'Расход', goodUp: false },
-        { id: 'revenue', label: 'Сумма заказов', goodUp: true },
+        { id: 'revenue', label: 'Сумма', goodUp: true },
         { id: 'orders', label: 'Заказы', goodUp: true },
         { id: 'drr', label: 'ДРР', goodUp: false },
         { id: 'cpo', label: 'Цена заказа', goodUp: false },
         { id: 'ctr', label: 'CTR', goodUp: true },
         { id: 'cpc', label: 'Цена клика', goodUp: false },
-        { id: 'profit', label: 'После рекламы', goodUp: true },
+        { id: 'profit', label: 'Прибыль', goodUp: true },
     ];
     function kpiDynHtml(def) {
         const d = state.kpiDyn && state.kpiDyn[def.id];

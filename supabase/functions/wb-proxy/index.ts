@@ -862,17 +862,15 @@ serve(async (req) => {
                 break;
             }
 
-            // ── Остаток денег кампаний. Только чтение WB; у WB лимит 4 запроса в секунду ──
+            // ── Остаток денег кампаний. Только чтение WB, одним запросом ──
             case 'advert_budgets': {
                 const ids = [...new Set((Array.isArray(params.ids) ? params.ids : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0))].slice(0, 40) as number[];
                 const budgets: Record<string, number> = {};
-                for (const [i, id] of ids.entries()) {
-                    if (i) await new Promise((r) => setTimeout(r, 270));
-                    const r = await fetch(`https://advert-api.wildberries.ru/adv/v1/budget?id=${id}`, { headers: { Authorization: WB_PROMO_TOKEN } });
+                if (ids.length) {
+                    const r = await fetch('https://advert-api.wildberries.ru/api/advert/v2/budget', { method: 'POST', headers: { Authorization: WB_PROMO_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ advertIds: ids }) });
                     const t = await r.text();
-                    if (!r.ok) { console.warn('[wb-proxy] advert_budgets', r.status, t.slice(0, 120)); if (r.status === 429 || r.status === 401) break; continue; }
-                    const total = Number(JSON.parse(t || '{}').total);
-                    if (Number.isFinite(total)) budgets[id] = total;
+                    if (r.ok) for (const a of JSON.parse(t || '{}').adverts ?? []) budgets[a.advertId] = Number(a.total) || 0;
+                    else console.warn('[wb-proxy] advert_budgets', r.status, t.slice(0, 120));
                 }
                 result = { budgets };
                 break;

@@ -9,6 +9,7 @@
 // Кампании не включает и не выключает, бюджет не трогает.
 // deno-lint-ignore-file no-explicit-any
 
+import '../_shared/wb-user-agent.ts';
 import { adminClient, CORS, isStaffUser, json, userFromRequest } from '../_shared/akylai-server.ts';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
 import { filterFeatureActive } from '../_shared/cabinet-features.ts';

@@ -2,6 +2,7 @@
 // getAdverts → adv_campaigns; listClusters → adv_clusters (пропавшие is_active=false).
 // Кабинеты параллельно (Promise.allSettled). Хелперы: wb-adv-proxy.ts.
 
+import '../_shared/wb-user-agent.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
 import { parseAdvState } from '../_shared/adv-state.ts';
