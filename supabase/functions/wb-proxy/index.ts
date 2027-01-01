@@ -845,6 +845,23 @@ serve(async (req) => {
                 break;
             }
 
+            // ── Деньги рекламы: три кошелька (счёт, баланс, бонусы), списания и пополнения за период (до 31 дня). Только чтение ──
+            case 'advert_money': {
+                const day = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+                const from = day(params.from), to = day(params.to);
+                if (!from || !to) return json({ error: 'from, to: YYYY-MM-DD' }, 400);
+                const get = async (path: string) => {
+                    const r = await fetch('https://advert-api.wildberries.ru/adv/v1/' + path, { headers: { Authorization: WB_PROMO_TOKEN } });
+                    const t = await r.text();
+                    if (r.status === 204) return { data: [] };
+                    if (!r.ok) { console.warn('[wb-proxy] advert_money', path.split('?')[0], r.status, t.slice(0, 200)); return { error: r.status }; }
+                    return { data: t ? JSON.parse(t) : [] };
+                };
+                const [balance, spend, payments] = await Promise.all([get('balance'), get(`upd?from=${from}&to=${to}`), get(`payments?from=${from}&to=${to}`)]);
+                result = { balance, spend, payments };
+                break;
+            }
+
             // ── Пополнение баланса одной кампании ────────────────────────────
             // POST /adv/v1/budget/deposit?id={id} {sum, type:1 (баланс), return:true}.
             // Деньги списываются с баланса рекламного кабинета WB, поэтому сумма ограничена.
