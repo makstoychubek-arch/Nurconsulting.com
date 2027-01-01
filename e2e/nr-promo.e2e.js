@@ -29,6 +29,7 @@ const OK = { promos: [{ id: 7, name: 'Распродажа', start: day(2) + 'T0
       let rows = await page.$$eval('#nr-ads-promo tbody tr', (a) => a.map((e) => ({ c: e.className, t: e.textContent.replace(/\s+/g, ' ') })));
       assert.strictEqual(rows.length, 1); assert.ok(rows[0].c === 'bad' && /кимоно/.test(rows[0].t) && /Выйти в кабинете WB/.test(rows[0].t), JSON.stringify(rows[0]));
       await page.click('#nr-ads-promo .pm-c[data-f="all"]'); assert.strictEqual(await page.$$eval('#nr-ads-promo tbody tr', (a) => a.length), 3);
+      if (await page.evaluate(() => innerWidth < 769)) assert.deepStrictEqual(await page.$$eval('#nr-ads-promo tbody tr:first-child td', (a) => a.slice(2, 6).map((e) => getComputedStyle(e, '::before').content.replace(/"/g, ''))), ['Цена сейчас', 'Цена в акции', 'Прибыль сейчас', 'Прибыль в акции'], 'подписи в карточке');
       await page.click('#nr-ads-promo .pm-c[data-f="unk"]'); assert.ok(/укажи себестоимость/.test(await page.$eval('#nr-ads-promo tbody', (e) => e.textContent)));
       await page.click('#nr-ads-promo .pm-c[data-f="all"]');
       await page.screenshot({ path: out + '/promo-' + tag + '.png' });
