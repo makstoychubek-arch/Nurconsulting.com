@@ -76,6 +76,14 @@
         return { a: a, b: b, pa: pa, pb: pb };
     }
     function perName(per, lastDay) { return per === 'all' ? 'Всё время' : per[0] === 'm' ? MONTH[(+lastDay.slice(5, 7) - 1 - Number(per[1]) + 12) % 12] : per + ' дней'; }
+    /** Прогноз до конца месяца: средний день за последнюю полную неделю (день без отчёта не считаем), разовые расходы не повторяем. */
+    function forecast(A, D, k) {
+        var end0 = D.length - 1, last = end0, av = 0; while (last > 0 && A[last].wt) last--;
+        var from = Math.max(0, last - 6), out = [], end = monthEnd(D[end0]);
+        for (var i = from; i <= last; i++) av += (k === 'np' ? A[i].np + A[i].exp : A[i][k]) / (last - from + 1);
+        for (var d = addDays(D[end0], 1), v = 0; d <= end; d = addDays(d, 1)) out.push([d, v += av]);
+        return out;
+    }
     /** Месяц только начался, а ни одного полного дня ещё нет: сами показываем прошлый, пока человек не выбрал период рукой
      *  пометка nr_tm_auto: прошлый месяц выбрали мы, при следующем заходе он сам сменится текущим */
     function month0(M) {
@@ -88,14 +96,6 @@
     }
     function early(M, R) { if (R.b < 0 || R.pa < 0) return false; for (var i = R.a; i <= R.b; i++) if (!M.all[i].wt) return false; return true; }
     model.early = early;
-    /** Прогноз до конца месяца: средний день за последнюю полную неделю (день без отчёта не считаем), разовые расходы не повторяем. */
-    function forecast(A, D, k) {
-        var end0 = D.length - 1, last = end0, av = 0; while (last > 0 && A[last].wt) last--;
-        var from = Math.max(0, last - 6), out = [], end = monthEnd(D[end0]);
-        for (var i = from; i <= last; i++) av += (k === 'np' ? A[i].np + A[i].exp : A[i][k]) / (last - from + 1);
-        for (var d = addDays(D[end0], 1), v = 0; d <= end; d = addDays(d, 1)) out.push([d, v += av]);
-        return out;
-    }
     var COLOR = { черный: 'чёрный', черная: 'чёрная', желтый: 'жёлтый', зеленый: 'зелёный' };
     function pretty(s) {
         var t = String(s || '').replace(/[_-]+/g, ' ').replace(/(^|\s)(костюм|брючный|новый|ип|осоо)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim().split(' ').map(function (w) { return COLOR[w.toLowerCase()] || w; }).join(' ');
