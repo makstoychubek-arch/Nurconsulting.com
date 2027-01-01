@@ -4680,7 +4680,7 @@ html body #frp-ov .frp-go { display: flex; gap: 8px; margin-top: 16px; } html bo
 html body #frp-ov .frp-its { max-height: 150px; overflow-y: auto; } html body #frp-ov .frp-it { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 html body #frp-ov .frp-it span { flex: 1; min-width: 0; overflow-wrap: anywhere; } html body #frp-ov .frp-it button { width: 30px; height: 30px; color: var(--text-muted); font-size: 18px; }
 @media (max-width: 768px) {
-  html body #frp-host { --frp-l: 112px; --frp-c: max(66px, calc((100vw - 24px - 112px - 82px) / 3)); height: auto; } html body #frp-host .frp-t .t { min-width: 82px; }
+  html body #frp-host { --frp-l: 106px; --frp-c: calc((100vw - 24px - 106px - 72px) / 3); height: auto; } html body #frp-host .frp-t .t { min-width: 72px; }
   /* рядом с «ИТОГ» видны ровно три недели, без обрезанной колонки */
   html body #frp-host .frp-t { font-size: 11px; } html body #frp-host .frp-t :is(th, td) { padding: 0 3px; letter-spacing: -.025em; } html body #frp-host .frp-t .l { padding-left: 8px; }
   html body #frp-host .frp-t :is(td, thead tr + tr th):not(.l):not(.t):not([colspan]) { min-width: var(--frp-c); box-sizing: border-box; } html body #frp-host .frp-t thead tr + tr th:not(.l):not(.t) { font-size: 9px; letter-spacing: -.02em; padding: 0 2px 0 0; } html body #frp-host .frp-t .l { letter-spacing: -.025em; }
@@ -5580,4 +5580,16 @@ html body .aoz-tc { border: 0; padding: 0; } html body .aoz th { font-size: 11.5
   html body #adv-pulse .adm-sbar { gap: 8px; } html body #adv-pulse .adm-sw { gap: 6px; font-size: 12px; letter-spacing: -.02em; white-space: nowrap; } html body #adv-pulse .adm-only { padding: 0 9px; font-size: 11px; letter-spacing: -.01em; } html body #adv-pulse .adm-so { display: flex; margin-inline-start: auto; } html body #adv-pulse .adm-so span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } html body #adv-pulse .adm-so select { height: 28px; min-height: 0; width: 92px; padding: 0 8px; line-height: 26px; border: 1px solid var(--border-strong); border-radius: 99px; background: transparent; color: var(--text-primary); font-size: 11px; font-weight: 700; }
   html body #adv-pulse .adm-row.exp > .adm-mo[popover] { width: min(360px, calc(100vw - 24px)); } html body #adv-pulse .adm-det { padding: 8px 16px 18px; } html body #adv-pulse .adm-al { grid-template-columns: 8px minmax(0, 1fr); gap: 2px 10px; padding: 4px 0; } html body #adv-pulse .adm-al span { grid-column: 2; font-size: 12px; } html body #adv-pulse .adm-kv { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } html body #adv-pulse .adm-kv > div + div { border: 0; padding: 0; } html body #adv-pulse .adm-kv b { font-size: 14px; } html body #adv-pulse .adm-arts li { grid-template-columns: 34px minmax(0, 1fr) 46px 62px 50px; gap: 6px; } html body #adv-pulse .adm-arts :is(b, small) { font-size: 11px; }
   html body #ads-hq-products-wrap { overflow-x: auto; } html body #ads-hq-products-wrap :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--bg); max-width: 170px; }
+}
+
+/* «Акции» на телефоне: товар карточкой, а не строкой таблицы (слова рвались по буквам) */
+@media (max-width: 768px) {
+  html body #nr-ads-promo .pm-tw { overflow: visible; max-height: none; height: auto; }
+  html body #nr-ads-promo .pm-tb { display: block; width: 100%; min-width: 0; } html body #nr-ads-promo .pm-tb thead { display: none; } html body #nr-ads-promo .pm-tb tbody { display: grid; gap: 10px; }
+  html body #nr-ads-promo .pm-tb tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 20px; background: none; }
+  html body #nr-ads-promo .pm-tb td { display: block; width: auto; min-width: 0; max-width: none; height: auto; padding: 0; border: 0; background: none; text-align: left; white-space: normal; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; position: static; }
+  html body #nr-ads-promo .pm-tb td:is(:nth-child(1), :nth-child(2), :nth-child(7), .pm-empty) { grid-column: 1 / -1; font-size: 13px; } html body #nr-ads-promo .pm-tb td:nth-child(7):empty { display: none; }
+  html body #nr-ads-promo .pm-tb td:nth-child(n+3):nth-child(-n+6)::before { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); content: 'Цена сейчас'; }
+  html body #nr-ads-promo .pm-tb td:nth-child(4)::before { content: 'Цена в акции'; } html body #nr-ads-promo .pm-tb td:nth-child(5)::before { content: 'Прибыль сейчас'; } html body #nr-ads-promo .pm-tb td:nth-child(6)::before { content: 'Прибыль в акции'; }
+  html body #nr-ads-promo .pm-tb td small { display: inline; margin-left: 6px; }
 }
