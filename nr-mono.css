@@ -1221,7 +1221,7 @@ html body .rv-load b, html body .rv-load .t, html body .rv-load .rv-item { filte
 /* Отзывы: вкладки аналитики */
 
 /* РНП → Цены: полки со склейками (rnp-prices.js) */
-html body #tab-rnp.rp-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-prices-pane) { display: none !important; }
+html body #tab-rnp.rp-on > :not(.nrp-bar):not(.nc-bar):not(#rnp-views):not(#rnp-prices-pane) { display: none !important; }
 html body #rnp-prices-pane { display: none; }
 html body #tab-rnp.rp-on #rnp-prices-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
 html body #rnp-views { display: flex; gap: 6px; margin: 0 0 10px; }
@@ -1317,7 +1317,7 @@ html body .rp-it u.rp-by { display: block; text-decoration: none; font-size: 9px
 /* «Цены»: строки вне экрана не рисуем, прокрутка не лагает */
 html body .rp-row { content-visibility: auto; contain-intrinsic-size: auto 190px; }
 /* РНП → Юнит-экономика (rnp-prices.js) */
-html body #tab-rnp.ru-on > :not(.nrp-bar):not(#rnp-views):not(#rnp-unit-pane) { display: none !important; }
+html body #tab-rnp.ru-on > :not(.nrp-bar):not(.nc-bar):not(#rnp-views):not(#rnp-unit-pane) { display: none !important; }
 html body #rnp-unit-pane { display: none; }
 html body #tab-rnp.ru-on #rnp-unit-pane { display: block; flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; }
 
@@ -3426,7 +3426,7 @@ html body .rp-auto.on i { background: var(--green, #1a9d55); }
   html body .rp-row > .rp-nm { grid-column: 1 / -1; }
   html body .rp-row > .rp-nm b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html body .rp-rings { display: grid; gap: 6px; } html body .rp-rings > .rp-ring:first-child { display: none; }
-  html body .rp-row .rp-ring.cs { width: 100%; height: 34px; border-radius: 999px; }
+  html body .rp-row .rp-ring.cs { width: 100%; height: 34px; border-radius: 999px !important; }
 }
 /* Окно «Цена»: вкладки, выбор цветов, правила */
 html body .rp-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--mono-4, #ececec); border-radius: 999px; padding: 3px; gap: 2px; }
@@ -5656,8 +5656,8 @@ html body .pp .adb-g { width: 100%; height: 54px; margin-top: 14px; padding: 0 1
 html body .adb-w > div { padding: 9px 4px 10px; text-align: center; } html body .pp-l.adb-l li { grid-template-columns: 56px minmax(0, 1fr) auto; } html body .pp-l.adb-l small { border: 1px solid var(--border-strong); border-radius: 999px; padding: 1px 8px; }
 @media (max-width: 768px) { html body .adb { grid-template-columns: 1fr 1fr; } html body .adb > button { height: 58px; padding: 0 14px; } html body .adb > button:nth-child(1) { border: 0; } html body .adb > button:nth-child(3) { border: 0; } html body .adb > button:nth-child(-n+2) { order: -2; } html body .adb > .adb-g { order: -1; justify-content: flex-end; text-align: end; line-height: 1.2; } html body .adb > button:nth-child(1) { order: -3; } html body .adb > .adb-g { order: -2; } html body .adb > button:nth-child(2) { order: 1; border-top: 1px solid var(--border); } html body .adb > button:nth-child(3) { order: 2; border-top: 1px solid var(--border); } html body .adb > button > span { font-size: 11px; } html body .adb .adb-g span { font-size: 12px; } }
 /* Себестоимость: кружок в «Товарах», окно по цветам и плашка «нет себестоимости» (nr-cost.js) */
-html body .rp-ring.cs { border-style: dashed; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; } html body .rp-ring.cs:hover, html body .rp-ring.cs:focus-visible { border-style: solid; outline: 0; box-shadow: 0 0 0 2px var(--g-line, rgba(128,128,128,.4)); } html body .rp-ring.cs.no { border-color: var(--red); } html body .rp-ring.cs.no b { color: var(--red); } html body .rp-ring.cs b { display: block; } html body .rp-ring.cs span { display: block; line-height: 1; }
-@media (min-width: 761px) { html body .rp-ring.cs.md { width: auto; min-width: 60px; padding: 0 9px; border-radius: 22px; } }
+html body .rp-ring.cs { border-style: dashed; border-radius: 50% !important; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; } html body .rp-ring.cs:hover, html body .rp-ring.cs:focus-visible { border-style: solid; outline: 0; box-shadow: 0 0 0 2px var(--g-line, rgba(128,128,128,.4)); } html body .rp-ring.cs.no { border-color: var(--red); } html body .rp-ring.cs.no b { color: var(--red); } html body .rp-ring.cs b { display: block; } html body .rp-ring.cs span { display: block; line-height: 1; }
+@media (min-width: 761px) { html body .rp-ring.cs.md { width: auto; min-width: 60px; padding: 0 9px; border-radius: 22px !important; } }
 html body .nc input { width: 100%; height: 34px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 12px; background: none; color: var(--text-primary); text-align: center; font: inherit; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; } html body .nc input:focus { outline: 2px solid var(--text-primary); outline-offset: 0; } html body .nc input::placeholder { color: var(--red); font-weight: 700; }
 html body .nc-all { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); } html body .nc-all span { min-width: 0; font-size: 15px; font-weight: 800; } html body .nc-all small { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); } html body .nc .nc-all input { flex: none; width: 130px; height: 40px; } html body .nc .nc-all input::placeholder { color: var(--text-muted); font-size: 13px; }
 html body .nc-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; } html body .nc-g label { min-width: 0; cursor: text; } html body .nc-p { display: block; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--text-primary) 8%, transparent); } html body .nc-p img { width: 100%; height: 100%; object-fit: cover; display: block; } html body .nc-g small { display: block; margin: 6px 0; font-size: 11px; line-height: 14px; height: 28px; color: var(--text-muted); overflow: hidden; overflow-wrap: anywhere; }
