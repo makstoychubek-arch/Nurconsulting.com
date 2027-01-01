@@ -502,10 +502,10 @@ global.document = {
     assert.doesNotMatch(els['ads-hq-tbody'].innerHTML, /Baza/);
     assert.match(els['ads-hq-phone'].innerHTML, /Пиджак/);
     assert.match(els['ads-hq-phone'].innerHTML, /Затраты/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /Сумма заказов/);
+    assert.match(els['ads-hq-kpis'].innerHTML, />Сумма</);
     assert.match(els['ads-hq-kpis'].innerHTML, /Расход/);
     assert.match(els['ads-hq-kpis'].innerHTML, /ДРР/);
-    assert.match(els['ads-hq-kpis'].innerHTML, /После рекламы/);
+    assert.match(els['ads-hq-kpis'].innerHTML, /Прибыль/);
     assert.match(els['ads-hq-kpis'].innerHTML, /CTR/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Подменный артикул/);
     assert.doesNotMatch(els['ads-hq-kpis'].innerHTML, /Активные полки/);

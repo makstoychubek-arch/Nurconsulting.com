@@ -154,36 +154,9 @@ export async function fetchAdvertById(
     return null;
 }
 
-function parseMinBidsPayload(data: unknown, fallbackPlacement: BidPlacement): ExtractedBid[] {
-    const out: ExtractedBid[] = [];
-    const walk = (node: unknown) => {
-        if (!node) return;
-        if (Array.isArray(node)) {
-            for (const item of node) walk(item);
-            return;
-        }
-        const rec = asRecord(node);
-        if (!rec) return;
-        const nm = Number(rec.nm_id ?? rec.nmId ?? rec.nm ?? 0);
-        const bid = Number(rec.bid_kopecks ?? rec.bid ?? rec.min_bid ?? rec.minBid ?? 0);
-        const placement = String(rec.placement || fallbackPlacement) as BidPlacement;
-        if (nm && bid) {
-            out.push({
-                nm_id: nm,
-                placement: (['search', 'recommendations', 'combined'].includes(placement)
-                    ? placement
-                    : fallbackPlacement),
-                bid_kopecks: normalizeBidKopecks(bid),
-            });
-        }
-        for (const key of ['items', 'nms', 'nm_bids', 'bids', 'result']) {
-            if (rec[key]) walk(rec[key]);
-        }
-    };
-    walk(data);
-    const map = new Map<string, ExtractedBid>();
-    for (const b of out) map.set(`${b.nm_id}:${b.placement}`, b);
-    return [...map.values()];
+export function parseMinBids(data: unknown, placement: BidPlacement): ExtractedBid[] {
+    const rows = (asRecord(data)?.bids ?? []) as { nm_id: number; bids?: { type: string; value: number }[] }[];
+    return rows.flatMap((r) => { const v = Number(r.bids?.[0]?.value ?? 0); return v > 0 ? [{ nm_id: Number(r.nm_id), placement, bid_kopecks: v }] : []; });
 }
 
 export async function fetchMinBids(
@@ -192,31 +165,23 @@ export async function fetchMinBids(
     nmIds: number[] = [],
     placement: BidPlacement = 'search',
 ): Promise<ExtractedBid[]> {
-    const bodies: unknown[] = [
-        { items: [{ advert_id: advertId, nm_ids: nmIds }] },
-        { advert_id: advertId, nm_ids: nmIds },
-        { ids: [advertId] },
-    ];
-    for (const body of bodies) {
-        try {
-            const res = await fetch(`${ADV_API}/adv/v1/bids/min`, {
-                method: 'POST',
-                headers: { Authorization: token, 'Content-Type': 'application/json' },
-                body: JSON.stringify(body),
-            });
-            const text = await res.text();
-            if (!res.ok) {
-                console.warn('[wb-advert-bids] bids/min', res.status, text.slice(0, 200));
-                continue;
-            }
-            const data = text ? JSON.parse(text) : null;
-            const parsed = parseMinBidsPayload(data, placement);
-            if (parsed.length) return parsed;
-        } catch (e) {
-            console.warn('[wb-advert-bids] bids/min error:', String(e));
-        }
+    if (!nmIds.length) return [];
+    try {
+        const ad = await fetchAdvertById(token, advertId), st = asRecord(ad?.settings) ?? {};
+        const unified = String(ad?.bid_type ?? '') === 'unified';
+        const res = await fetch(`${ADV_API}/api/advert/v1/bids/min`, {
+            method: 'POST',
+            headers: { Authorization: token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ advert_id: advertId, nm_ids: nmIds.slice(0, 100), payment_type: String(st.payment_type ?? 'cpm'), placement_types: [unified ? 'combined' : placement === 'recommendations' ? 'recommendation' : 'search'] }),
+        });
+        const text = await res.text();
+        if (!res.ok) { console.warn('[wb-advert-bids] bids/min', res.status, text.slice(0, 200)); return []; }
+        // value уже в копейках базовой валюты
+        return parseMinBids(text ? JSON.parse(text) : null, placement);
+    } catch (e) {
+        console.warn('[wb-advert-bids] bids/min error:', String(e));
+        return [];
     }
-    return [];
 }
 
 export async function setAdvertBids(

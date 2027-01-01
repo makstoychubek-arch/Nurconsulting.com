@@ -5,6 +5,7 @@
 // Деньги не пополняет, ставки и бюджеты не меняет.
 // deno-lint-ignore-file no-explicit-any
 
+import '../_shared/wb-user-agent.ts';
 import { adminClient, CORS, json } from '../_shared/akylai-server.ts';
 import { isServiceAuthorized } from '../_shared/service-auth.ts';
 import { CABINET_TOKEN_SELECT, pickCabinetToken } from '../_shared/wb-cabinet-tokens.ts';

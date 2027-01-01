@@ -203,15 +203,11 @@ html#nr-root.nr-f-pulse #adv-view-ads #ads-hq-schedule { display: none !importan
 #adv-view-ads .ads-hq-camp-name .ads-hq-thumb{width:44px;height:56px;border-radius:10px;object-fit:cover}
 [data-theme="dark"] #adv-view-ads .ads-sl-b.on{background:#3f3f46;color:#fff}
 
-.adp2-nm small.adp2-main{color:var(--text-muted)}
-
-
 /* Таблица: колонка с ползунком 0 / 1 / A шире, остальные закреплённые колонки сдвинуты */
 #ads-hq-camps-wrap .ads-hq-table .ads-hq-pin-tg{width:100px!important;min-width:100px!important;max-width:100px!important;padding-left:8px!important}
 #ads-hq-camps-wrap .ads-hq-table .ads-hq-pin-camp{left:100px!important}
 #ads-hq-camps-wrap .ads-hq-table .ads-hq-pin-sku{left:320px!important}
 #ads-hq-camps-wrap .ads-hq-table .ads-hq-pin-type{left:392px!important}
-
 
 /* Баланс кампании в строке и окно пополнения */
 .adp2-pre{display:flex;gap:6px;flex-wrap:wrap}
