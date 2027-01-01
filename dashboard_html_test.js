@@ -516,10 +516,8 @@ assert.ok(
     'dashboard KPI numbers use the same Inter/13px scale as RNP, with a small unit'
 );
 assert.ok(
-    html.includes('.ads-hq-kpi-value {') &&
-    html.includes('font-size: var(--fs-kpi)') &&
-    !/ads-hq-kpi-value \{[^}]*font-display/.test(html),
-    'ads HQ KPI uses the same 13px Inter as dashboard, not 18px Poppins'
+    html.includes('id="ads-hq-kpis" class="aqk"') && html.includes('id="nr-adq"') && !html.includes('ads-hq-kpi-value'),
+    'ads KPI strip, chart and alerts stand in the static markup; old KPI cards are gone'
 );
 assert.ok(
     html.includes('font-size: var(--fs-sheet)') &&
@@ -1430,7 +1428,7 @@ assert.ok(html.includes('contain: layout style'),
     'KPI and stock blocks keep their box while values change');
 {
     const adsHqSrc = fs.readFileSync(path.join(__dirname, 'ads-command-center.js'), 'utf8');
-    assert.ok(adsHqSrc.includes("'ads-hq-kpi-spend'") && adsHqSrc.includes('tickText') && adsHqSrc.includes('document.getElementById(id)'),
+    assert.ok(adsHqSrc.includes("'ads-hq-kpi-spend'") && adsHqSrc.includes('NrWow.tickText(node, v)'),
         'ads KPI tiles must update the number in place');
     assert.ok(adsHqSrc.includes("morphList(tb, html.join(''), 'data-key')"),
         'ads HQ table must morph keyed rows instead of replacing tbody');

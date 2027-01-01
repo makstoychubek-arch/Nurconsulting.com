@@ -1235,6 +1235,8 @@
         const campsWrap = document.getElementById('ads-hq-camps-wrap');
         const productsWrap = document.getElementById('ads-hq-products-wrap');
         if (campsWrap && campsWrap.classList) campsWrap.classList.toggle('is-products', state.listView === 'products');
+        const pulse = document.getElementById('adv-pulse');
+        if (pulse && pulse.classList) pulse.classList.toggle('hidden', state.listView === 'products');
         if (productsWrap && productsWrap.classList) productsWrap.classList.toggle('hidden', state.listView !== 'products');
         paintSearch();
     }
@@ -1388,7 +1390,7 @@ pb.innerHTML = pb.__h = Array(6).fill('<tr class="nrs-trw">' + Array(9).fill('<t
             const node = document.getElementById('ads-hq-kpi-' + def.id), v = pending ? null : values[def.id];
             if (!node) return;
             // ответ пришёл: прочерк здесь окончательный («нет данных»), а не загрузка
-            if (v == null) { node.removeAttribute('data-nr-ready'); node.innerHTML = wait; } else { node.setAttribute('data-nr-ready', ''); if (node.textContent !== v) node.textContent = v; }
+            if (v == null) { node.removeAttribute('data-nr-ready'); node.innerHTML = wait; } else { node.setAttribute('data-nr-ready', ''); if (node.textContent !== v) { if (root.NrWow && !node.querySelector('.nrs')) root.NrWow.tickText(node, v); else node.textContent = v; } }
             if (def.id === 'profit') node.classList.toggle('bad', /^−/.test(v || ''));
         });
         paintKpiDyn();
