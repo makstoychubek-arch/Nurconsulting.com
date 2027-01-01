@@ -25,6 +25,11 @@
         });
         return out;
     }
+    /** Последний закрытый день: WB отдал его цифры уже после полуночи по Москве (иначе день записан наполовину) */
+    function closed(rows, before) {
+        var mx = ''; (rows || []).forEach(function (x) { var d = String(x.stat_date || '').slice(0, 10), u = Date.parse(x.updated_at || ''); if (d > mx && d < before && (isNaN(u) || u >= Date.parse(d + 'T21:00:00Z'))) mx = d; });
+        return mx;
+    }
     /** Свод РНП по артикулам (NrAnalytics.abcAgg) → прибыль с одного заказа до рекламы, остаток и запас в днях */
     function units(list) {
         var u = {};
@@ -88,18 +93,18 @@
     function line(d, a, note) {
         return '<b>' + d + (note ? '<em>' + note + '</em>' : '') + '</b><span>расход <i>' + nf(a[M.sp]) + '</i></span><span>заказов <i>' + nf(a[M.o]) + '</i></span><span>ДРР <i>' + (a[M.r] > 0 ? pc(a[M.sp] / a[M.r] * 100) : '—') + '</i></span>' + (a[6] == null ? '' : '<span>прибыль <i class="' + (a[6] < 0 ? 'bad' : 'good') + '">' + nf(a[6]) + '</i></span>');
     }
-    /** Столбики по дням. days: [[день, [расход, показы, клики, корзины, заказы, сумма, прибыль|null]]], today это ещё не закрытый день */
-    function chart(days, metric, today) {
+    /** Столбики по дням. days: [[день, [расход, показы, клики, корзины, заказы, сумма, прибыль|null]]], full это последний закрытый день */
+    function chart(days, metric, full) {
         var has = days.some(function (x) { return x[1][6] != null; }), m = metric === 'p' && !has ? 'sp' : metric, hi = 0, lo = 0, t = [0, 0, 0, 0, 0, 0, has ? 0 : null];
         days.forEach(function (x) { var v = val(x[1], m); if (v > hi) hi = v; if (v < lo) lo = v; x[1].forEach(function (n, i) { if (n != null && t[i] != null) t[i] += n; }); });
         var H = hi - lo || 1, zero = -lo / H * 100, step = Math.ceil(days.length / 8) || 1, all = line(days.length ? dm(days[0][0]) + ' – ' + dm(days[days.length - 1][0]) : 'Нет данных', t);
         return '<div class="aq-hd"><div class="aq-tb" role="tablist">' + TABS.map(function (x) { return x[0] === 'p' && !has ? '' : '<button type="button" role="tab" data-aqm="' + x[0] + '" aria-selected="' + (x[0] === m) + '" class="' + (x[0] === m ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div class="aq-rd" data-all="' + esc(all) + '">' + all + '</div></div>' +
             '<div class="aq-bars">' + days.map(function (x, i) {
                 var v = val(x[1], m), h = Math.abs(v) / H * 100;
-                return '<span class="aq-d' + (x[0] === today ? ' now' : '') + '" data-rd="' + esc(line(dm(x[0]), x[1], x[0] === today ? 'день ещё идёт' : '')) + '"><u><i class="' + (v < 0 ? 'neg' : '') + '" style="height:' + h.toFixed(1) + '%;bottom:' + (v < 0 ? zero - h : zero).toFixed(1) + '%"></i></u><small>' + ((days.length - 1 - i) % step === 0 ? +x[0].slice(8) + (x[0].slice(8) === '01' || i === 0 ? '.' + x[0].slice(5, 7) : '') : '') + '</small></span>';
+                return '<span class="aq-d' + (x[0] > full ? ' now' : '') + '" data-rd="' + esc(line(dm(x[0]), x[1], x[0] > full ? 'не полный день' : '')) + '"><u><i class="' + (v < 0 ? 'neg' : '') + '" style="height:' + h.toFixed(1) + '%;bottom:' + (v < 0 ? zero - h : zero).toFixed(1) + '%"></i></u><small>' + ((days.length - 1 - i) % step === 0 ? +x[0].slice(8) + (x[0].slice(8) === '01' || i === 0 ? '.' + x[0].slice(5, 7) : '') : '') + '</small></span>';
             }).join('') + '</div>';
     }
-    var api = { reduce: reduce, units: units, campK: campK, profit: profit, edge: edge, flags: flags, sum: sum, spark: spark, chart: chart, nf: nf, pc: pc };
+    var api = { reduce: reduce, closed: closed, units: units, campK: campK, profit: profit, edge: edge, flags: flags, sum: sum, spark: spark, chart: chart, nf: nf, pc: pc };
     root.NrAdHq = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
@@ -107,10 +112,9 @@
     var S = { cab: '', at: 0, rec: null, u: null, tax: 0, bal: {}, balAt: 0, m: 'sp', fl: {} };
     function today() { return root.NrTax ? root.NrTax.today() : new Date(Date.now() + 216e5).toISOString().slice(0, 10); }
     function cabId() { return root.AdsHQ && root.AdsHQ.getFilterCabinetId && root.AdsHQ.getFilterCabinetId() || ''; }
-    function mine(c) { if (!doc || !c) return false; if (S.cab !== c) { S.cab = c; S.at = 0; S.balAt = 0; S.rec = S.u = null; S.bal = {}; S.fl = {}; var d = null; try { d = JSON.parse(localStorage.getItem('nr_aq_' + c) || 'null'); } catch (e) { /* без памяти */ } if (d && d.v === 1) { S.rec = d.rec; S.u = d.u; S.tax = d.tax; S.bal = d.bal || {}; } } return true; }
-    function save() { try { localStorage.setItem('nr_aq_' + S.cab, JSON.stringify({ v: 1, rec: S.rec, u: S.u, tax: S.tax, bal: S.bal })); } catch (e) { /* место кончилось */ } }
-    /** Последний полный день, по которому WB уже отдал цифры */
-    function last() { var y = shift(today(), -1), mx = ''; if (S.rec) Object.keys(S.rec).forEach(function (id) { Object.keys(S.rec[id].d).forEach(function (d) { if (d > mx && d <= y) mx = d; }); }); return mx || y; }
+    function mine(c) { if (!doc || !c) return false; if (S.cab !== c) { S.cab = c; S.at = 0; S.balAt = 0; S.rec = S.u = null; S.last = ''; S.bal = {}; S.fl = {}; var d = null; try { d = JSON.parse(localStorage.getItem('nr_aq_' + c) || 'null'); } catch (e) { /* без памяти */ } if (d && d.v === 1) { S.rec = d.rec; S.last = d.last; S.u = d.u; S.tax = d.tax; S.bal = d.bal || {}; } } return true; }
+    function save() { try { localStorage.setItem('nr_aq_' + S.cab, JSON.stringify({ v: 1, last: S.last, rec: S.rec, u: S.u, tax: S.tax, bal: S.bal })); } catch (e) { /* место кончилось */ } }
+    function last() { return S.last || shift(today(), -1); }
     function kOf(c) { return S.u ? campK(S.rec && S.rec[c.wbId], S.u, c.mainNm) : { k: null, why: '' }; }
     api.ready = function () { return !!S.u; };
     /** Цифры строки таблицы: прибыль, порог ДРР, с заказа, запас, остаток денег */
@@ -132,7 +136,7 @@
         var r = S.rec && S.rec[c.wbId]; if (!r) return ''; var t = today(), k = kOf(c).k, out = [];
         for (var i = 27; i >= 0; i--) { var d = shift(t, -i), a = r.d[d] || [0, 0, 0, 0, 0, 0]; out.push([d, a.concat(k == null ? [null] : [profit(a[M.o], a[M.sp], k, S.tax)])]); }
         while (out.length > 7 && !out[0][1][0] && !out[0][1][1]) out.shift();
-        return chart(out, S.m, t);
+        return chart(out, S.m, last());
     };
     api.arts = function (c) { var r = S.rec && S.rec[c.wbId]; return r ? r.n : {}; };
     api.unit = function (nm) { return S.u && S.u[nm] || null; };
@@ -154,7 +158,7 @@
     }
     function paint() {
         if (!root.AdsHQ || !root.AdsHQ.getModelReady || !root.AdsHQ.getModelReady() || !mine(cabId())) return;
-        put(doc.getElementById('aq-c'), chart(period(), S.m, today()));
+        put(doc.getElementById('aq-c'), chart(period(), S.m, last()));
         var L = last(), all = []; S.fl = {};
         if (S.rec && S.u) camps().forEach(function (c) {
             if (c.ended) return; var f = flags({ live: c.live, kind: String(c.paymentType).toLowerCase() === 'cpc' ? 'cpc' : 'cpm', unified: String(c.bidType).toLowerCase() === 'unified', shelves: !!(root.AdvShelves && root.AdvShelves.has(S.cab, c.wbId)), bal: S.bal[c.wbId] }, { rec: S.rec[c.wbId], unit: S.u[c.mainNm], k: kOf(c).k, tax: S.tax, last: L });
@@ -178,7 +182,7 @@
             var r = await Promise.all([A.rowsOf(sb, 'advertising_daily_stats', c, from, t, '*', 'stat_date'), A.rowsOf(sb, 'rnp_daily_data', c, from, to, '*', 'date'), A.rowsOf(sb, 'rnp_articles', c, '', '', '*'), A.rowsOf(sb, 'wb_stocks', c, '', '', '*'), sb.from('rnp_settings').select('options').eq('cabinet_id', c).limit(1)]);
             if (r[4].error) throw r[4].error; if (S.cab !== c) return;
             var op = r[4].data && r[4].data[0] && r[4].data[0].options || {}, T = root.NrTax; S.tax = T ? num(T.avg(T.rule(op), from, to)) : 0;
-            S.rec = reduce(r[0]); S.u = units(A.abcAgg({ daily: r[1], arts: r[2], stocks: r[3], ads: [], taxPct: S.tax }, from)); save(); changed();
+            S.rec = reduce(r[0]); S.last = closed(r[0], t); S.u = units(A.abcAgg({ daily: r[1], arts: r[2], stocks: r[3], ads: [], taxPct: S.tax }, from)); save(); changed();
         } catch (e) { if (S.cab === c) S.at = Date.now() - 570000; if (root.console) console.warn('[nr-adhq]', e && e.message); }
     }
     /** Остаток денег активных кампаний: одним запросом, раз в 5 минут */
