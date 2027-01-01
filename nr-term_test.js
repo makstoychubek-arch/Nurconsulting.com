@@ -25,7 +25,7 @@ const f = T.forecast(M.all, D, 'np'); a.strictEqual(f.length, 5); a.strictEqual(
 }
 { // 1 января без отчёта WB: месяц ещё пустой, дашборд сам показывает декабрь; пришёл полный день, показывает январь
     const mk = (wt) => ({ all: [{}, {}, { wt }] }), R1 = { a: 2, b: 2, pa: 0, pb: 0 };
-    a.strictEqual(T.early(mk('w'), R1), true); a.strictEqual(T.early(mk(''), R1), false); a.strictEqual(T.early(mk('w'), { a: 2, b: 2, pa: -1, pb: -1 }), false, 'прошлого месяца нет');
+    a.strictEqual(T.model.early(mk('w'), R1), true); a.strictEqual(T.model.early(mk(''), R1), false); a.strictEqual(T.model.early(mk('w'), { a: 2, b: 2, pa: -1, pb: -1 }), false, 'прошлого месяца нет');
 }
 a.strictEqual(T.pretty('Пиджак_черный_ИП'), 'Пиджак чёрный'); a.strictEqual(T.span('2026-12-01', '2026-12-26'), '1–26 дек'); a.strictEqual(T.kf(-1234567), '−1,23 млн'); a.strictEqual(T.growth(250, 3.5), 'в 3,5 раза');
 { // ближайшие выплаты: WB в понедельник за позапрошлую неделю, Ozon 15-го и 30-го

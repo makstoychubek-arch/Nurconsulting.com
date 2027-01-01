@@ -76,7 +76,6 @@
         return { a: a, b: b, pa: pa, pb: pb };
     }
     function perName(per, lastDay) { return per === 'all' ? 'Всё время' : per[0] === 'm' ? MONTH[(+lastDay.slice(5, 7) - 1 - Number(per[1]) + 12) % 12] : per + ' дней'; }
-    /** Прогноз до конца месяца: средний день за последнюю полную неделю (день без отчёта не считаем), разовые расходы не повторяем. */
     /** Месяц только начался, а ни одного полного дня ещё нет: сами показываем прошлый, пока человек не выбрал период рукой
      *  пометка nr_tm_auto: прошлый месяц выбрали мы, при следующем заходе он сам сменится текущим */
     function month0(M) {
@@ -88,6 +87,8 @@
         return M;
     }
     function early(M, R) { if (R.b < 0 || R.pa < 0) return false; for (var i = R.a; i <= R.b; i++) if (!M.all[i].wt) return false; return true; }
+    model.early = early;
+    /** Прогноз до конца месяца: средний день за последнюю полную неделю (день без отчёта не считаем), разовые расходы не повторяем. */
     function forecast(A, D, k) {
         var end0 = D.length - 1, last = end0, av = 0; while (last > 0 && A[last].wt) last--;
         var from = Math.max(0, last - 6), out = [], end = monthEnd(D[end0]);
@@ -420,7 +421,6 @@
         refresh(); setTimeout(refresh, 0); setTimeout(refresh, 1500); [3000, 6000, 12000].forEach(function (t) { setTimeout(function () { S.late = t === 12000; if (S.data) paint(); }, t); }); // остатки считает общий загрузчик дашборда
     }
     var api = { payDates: payDates, wbPay: wbPay, compact: compact, spreadAds: spreadAds, model: model, range: range, sum: sum, forecast: forecast, pretty: pretty, perName: perName, span: span, growth: growth, kf: kf, refresh: refresh, paint: paint, _S: S };
-    api.early = early;
     root.NrTerm = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!doc) return;
