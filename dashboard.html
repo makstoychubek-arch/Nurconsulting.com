@@ -28,7 +28,7 @@ addEventListener('load',function(){ld=1});iv=setInterval(function(){var a=Date.n
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#262624">
-    <meta name="nr-build" content="702a70f375">
+    <meta name="nr-build" content="ef2533c82a">
     <script>/* Версия сайта: вышла новая или не загрузился файл из /dist/ (вкладка во время выкладки), страница обновляется сама */(function(){var a=document.querySelector('meta[name="nr-build"]'),o=a&&a.content,u="nr_skew_n";function c(){try{var n=JSON.parse(sessionStorage.getItem(u)||"[]").filter(function(e){return Date.now()-e<12e4});return n.length>=2?!1:(n.push(Date.now()),sessionStorage.setItem(u,JSON.stringify(n)),!0)}catch(e){return!1}}if(window.addEventListener("error",function(n){var e=n.target;if(!(!e||!e.tagName||e.tagName!=="LINK"&&e.tagName!=="SCRIPT")){var f=e.src||e.href||"";f.indexOf("/dist/")<0||c()&&setTimeout(function(){location.reload()},400)}},!0),!o||o==="dev")return;var r=0,t=null;function d(){t||!document.body||(t=document.createElement("button"),t.type="button",t.id="nr-newver",t.textContent="\u0412\u044B\u0448\u043B\u0430 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \xB7 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",t.className="nr-newver",t.onclick=function(){location.reload()},document.body.appendChild(t))}function i(n){fetch("/version.json?"+Date.now(),{cache:"no-store"}).then(function(e){return e.ok?e.json():null}).then(function(e){!e||!e.id||e.id===o||(n?location.reload():d())}).catch(function(){})}document.addEventListener("visibilitychange",function(){if(document.hidden){r=Date.now();return}var n=r&&Date.now()-r>3e4;r=0,n&&i(!0)}),window.addEventListener("pageshow",function(n){n.persisted&&i(!0)}),setInterval(function(){document.hidden||i(!1)},3e5),window.NrVersion={check:i}})();</script>
     <script>try{if(localStorage.getItem('nr_rail_min')==='1'){document.documentElement.classList.add('nr-rail-min');if(localStorage.getItem('nr_rail_lock')==='1')document.documentElement.classList.add('nr-rail-lock')}
     /* планшет: пока человек сам не выбрал меню, оно тонкое, иначе названия и цифры не помещаются */
@@ -7786,7 +7786,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
 <script src="/dist/nr-goods-ui.bb4e4540b3.min.js"></script>
 <script src="/dist/nr-abc.5432f24091.min.js"></script><script src="/dist/nr-unit.e0eb11c57d.min.js"></script><script src="/dist/nr-analytics.6bdebad65a.min.js"></script><script src="/dist/nr-seasons.3b4f2177ea.min.js"></script><script src="/dist/nr-launch.d078393980.min.js"></script><script src="/dist/nr-top50.901a68c3e0.min.js"></script><script src="/dist/nr-strip.6152f23e75.min.js"></script><script src="/dist/nr-prodorders.6895382932.min.js"></script><script src="/dist/nr-finrep.c1960c9ab8.min.js"></script><script src="/dist/nr-expenses.be38b16fc5.min.js"></script><script src="/dist/nr-marking.5b38aefe7d.min.js"></script>
 <script src="/dist/rnp-prices.5ebf12d8e6.min.js"></script>
-<script src="/dist/nr-ab-rotation.82aba47e78.min.js"></script>
+<script src="/dist/nr-ab-rotation.d3ff0c68f2.min.js"></script>
 <script src="/dist/nr-ab-ozon.fdcee34cf5.min.js"></script>
 <script src="/dist/nr-ads-ozon.7970942778.min.js"></script>
 <script src="/dist/nr-nav.9834f77280.min.js"></script>
@@ -15352,7 +15352,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
         const pend = !withRate.length ? abPending[test.id] : null;
         const variantsHtml = pend ? pend.previews.map((u, i) => `
             <div class="abtest-variant is-pending" title="Фото загружается">
-                ${u ? `<img src="${escapeHtml(u)}" alt="">` : '<div class="abtest-ph"></div>'}
+                ${u ? `<img loading="lazy" decoding="async" src="${escapeHtml(u)}" alt="">` : '<div class="abtest-ph"></div>'}
                 <span class="abtest-pend-ring" aria-hidden="true"></span>
                 <div class="abtest-variant-meta"><div class="abtest-ctr">&nbsp;</div></div>
             </div>`).join('') : withRate.map(v => {
@@ -15369,7 +15369,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
             return `
             <div class="abtest-variant ${isWinner ? 'winner' : ''} ${isActive ? 'current-active' : ''}">
                 ${isActive ? '<div class="abtest-active-badge">сейчас</div>' : ''}
-                <img src="${escapeHtml(window.NrAbImg?.u(v.photo_url) || v.photo_url)}" onerror="this.src='https://placehold.co/100x100/888/fff?text=${escapeHtml(v.variant_label)}'">
+                <img loading="lazy" decoding="async" src="${escapeHtml(window.NrAbImg?.u(v.photo_url) || v.photo_url)}" onerror="this.src='https://placehold.co/100x100/888/fff?text=${escapeHtml(v.variant_label)}'">
                 <div class="abtest-variant-meta">
                     <div class="abtest-ctr">${scoreStr}</div>
                     ${deltaHtml}
@@ -15832,7 +15832,7 @@ b.addEventListener('click',function(e){e.preventDefault();if(pop)close();else op
                     ${!isLive ? `<button class="ab-report-apply-btn" ${testRunning ? 'disabled' : ''} title="${testRunning ? 'Доступно после окончания теста: пока тест идёт, фото меняются сами' : 'Поставить это фото на WB'}" onclick="applyWinningVariant('${test.id}','${v.id}')">Установить на ВБ</button>` : ''}
                     <span class="ab-report-tag ${isLive ? 'live' : ''}">${isLive ? 'Сейчас на WB' : `${isNext ? '↳ ' : ''}Вариант ${escapeHtml(String(v.variant_label))}`}</span>
                 </div>
-                <div class="ab-report-img-wrap"><img src="${escapeHtml(window.NrAbImg?.u(v.photo_url) || v.photo_url)}" onerror="this.src='https://placehold.co/200x150/888/fff?text=${escapeHtml(v.variant_label)}'"></div>
+                <div class="ab-report-img-wrap"><img loading="lazy" decoding="async" src="${escapeHtml(window.NrAbImg?.u(v.photo_url) || v.photo_url)}" onerror="this.src='https://placehold.co/200x150/888/fff?text=${escapeHtml(v.variant_label)}'"></div>
                 <div class="ab-report-ctr-row">
                     <span class="ab-report-ctr-val">${ctr.toFixed(2).replace('.', ',')}%</span>
                     ${delta != null && impressions > 0 ? `<span class="ab-report-ctr-delta ${delta >= 0 ? 'pos' : 'neg'}">${delta >= 0 ? '+' : ''}${delta.toFixed(2).replace('.', ',')}</span>` : ''}

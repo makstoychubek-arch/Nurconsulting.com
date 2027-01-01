@@ -211,7 +211,6 @@
             if (n > 4) { if (st.getAttribute('data-more') !== '+' + (n - 4)) st.setAttribute('data-more', '+' + (n - 4)); } else { st.removeAttribute('data-more'); st.removeAttribute('data-end'); }
         });
         tickRings();
-        if (root.NrAbImg) root.NrAbImg.warmDom();
     }
     function stripScroll(e) {
         var r = e.target;
@@ -284,23 +283,24 @@
             });
         }
         function u(url) { return (url && map[url]) || url; }
-        function warmDom() {
-            var urls = []; doc.querySelectorAll('.abtest-variant img[src^="http"], .ab-report-img-wrap img[src^="http"]').forEach(function (im) { urls.push(im.getAttribute('src')); });
-            if (urls.length) warm(urls);
-        }
+        // Лёгкую копию делаем только с фото, которое человек уже увидел: скрытые тесты не тянут мегабайты
+        doc.addEventListener('load', function (e) {
+            var im = e.target; if (!im || im.tagName !== 'IMG' || !im.closest('.abtest-variant, .ab-report-img-wrap')) return;
+            warm([im.getAttribute('src')]);
+        }, true);
         function warmSaved() {
             var urls = [];
             try {
                 for (var i = 0; i < root.localStorage.length; i++) {
                     var k = root.localStorage.key(i); if (!/^nr_ab_[0-9a-f-]{20,}$/i.test(k)) continue;
                     var arr = JSON.parse(root.localStorage.getItem(k) || 'null'); if (!Array.isArray(arr)) continue;
-                    arr.forEach(function (t) { (t.variants || []).forEach(function (v) { if (v.photo_url) urls.push(v.photo_url); }); });
+                    arr.forEach(function (t) { if (t.status === 'active') (t.variants || []).forEach(function (v) { if (v.photo_url) urls.push(v.photo_url); }); });
                 }
             } catch (e) { /* нет сохранённого списка */ }
-            if (urls.length) warm(urls.slice(0, 160));
+            if (urls.length) warm(urls.slice(0, 24));
         }
         (root.requestIdleCallback || function (f) { return root.setTimeout(f, 1500); })(warmSaved);
-        return { u: u, warm: warm, warmDom: warmDom, swap: swap };
+        return { u: u, warm: warm, swap: swap };
     })();
 
     /* ───── РК теста: аккуратный ряд, убрать лишнюю можно в «Редактировать» ───── */
