@@ -77,6 +77,7 @@
     }
     function perName(per, lastDay) { return per === 'all' ? 'Всё время' : per[0] === 'm' ? MONTH[(+lastDay.slice(5, 7) - 1 - Number(per[1]) + 12) % 12] : per + ' дней'; }
     /** Прогноз до конца месяца: средний день за последнюю полную неделю (день без отчёта не считаем), разовые расходы не повторяем. */
+    function early(M, R) { if (R.b < 0 || R.pa < 0) return false; for (var i = R.a; i <= R.b; i++) if (!M.all[i].wt) return false; return true; }
     function forecast(A, D, k) {
         var end0 = D.length - 1, last = end0, av = 0; while (last > 0 && A[last].wt) last--;
         var from = Math.max(0, last - 6), out = [], end = monthEnd(D[end0]);
@@ -93,7 +94,7 @@
     // ===== Состояние =====
     var S = { cab: '', data: null, seq: 0, at: 0, mp: 'all', per: 'm0', mode: 'cum', met: 'np', on: { wb: 1, oz: 1, avg: 1, prev: 1, fc: 1 }, hid: 0, nm: null, arts: null, ch: null };
     try { var sv = JSON.parse(localStorage.getItem('nr_tm_view') || '{}'); ['per', 'mode', 'hid'].forEach(function (k) { if (sv[k]) S[k] = sv[k]; }); } catch (e) { /* без памяти */ }
-    function keep() { try { localStorage.setItem('nr_tm_view', JSON.stringify({ per: S.per, mode: S.mode, hid: S.hid })); } catch (e) { /* без памяти */ } }
+    function keep() { try { localStorage.setItem('nr_tm_view', JSON.stringify({ per: S.auto ? 'm0' : S.per, mode: S.mode, hid: S.hid })); } catch (e) { /* без памяти */ } }
     function $(id) { return doc.getElementById(id); }
     function put(id, h) { var el = $(id); if (el && el.__h !== h) { el.innerHTML = h; el.__h = h; } }
     function db() { try { return typeof supabase !== 'undefined' ? supabase : null; } catch (e) { return null; } }
@@ -296,6 +297,10 @@
         if (!ok) { put('tm-hl', got ? 'Цифры появятся после первых продаж' : 'Чистая прибыль'); return; }
         stockNow(); var M = getModel(), D = M.D, lastD = D[D.length - 1];
         put('tm-per', ['7', '14', '28', 'm0', 'm1', 'm2', 'all'].filter(function (p) { return range(D, p).b >= 0; }).map(function (p) { return '<button type="button" data-v="' + p + '">' + perName(p, lastD) + '</button>'; }).join(''));
+        // Месяц только начался, а ни одного полного дня ещё нет: сами показываем прошлый, пока человек не выбрал период рукой
+        if (S.last && S.per !== S.last) S.pick = 1;
+        if (S.pick) S.auto = 0; else if (S.auto || S.per === 'm0') { S.auto = early(M, range(D, 'm0')) ? 1 : 0; S.per = S.auto ? 'm1' : 'm0'; }
+        S.last = S.per;
         var R = range(D, S.per); if (R.b < 0) { S.per = 'm0'; R = range(D, 'm0'); }
         press('#tm-per button', 'data-v', S.per);
         if (S.met === 'exp' && !showExp(m) || S.met === 'tax' && !num(S.data.tax)) S.met = 'np';
@@ -409,6 +414,7 @@
         refresh(); setTimeout(refresh, 0); setTimeout(refresh, 1500); [3000, 6000, 12000].forEach(function (t) { setTimeout(function () { S.late = t === 12000; if (S.data) paint(); }, t); }); // остатки считает общий загрузчик дашборда
     }
     var api = { payDates: payDates, wbPay: wbPay, compact: compact, spreadAds: spreadAds, model: model, range: range, sum: sum, forecast: forecast, pretty: pretty, perName: perName, span: span, growth: growth, kf: kf, refresh: refresh, paint: paint, _S: S };
+    api.early = early;
     root.NrTerm = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!doc) return;
