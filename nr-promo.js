@@ -56,6 +56,7 @@
         d.promos.forEach(function (p) { p.rows.forEach(function (r) { all.push({ p: p, r: r }); }); });
         if (root.NrStrip) all = all.filter(function (x) { return root.NrStrip.has('promo', x.r.nm_id); });
         var bad = all.filter(function (x) { return x.r.bad; }).sort(function (x, y) { return x.r.b.profit - y.r.b.profit; }), unk = all.filter(function (x) { return !x.r.known; });
+        if (!S.fp) S.f = bad.length || !all.length ? 'bad' : 'all'; // ниже минимума никого нет: сразу показываем все товары в акциях
         var list = S.f === 'bad' ? bad : S.f === 'unk' ? unk : all.slice().sort(function (x, y) { return (x.r.known ? x.r.b.margin : 999) - (y.r.known ? y.r.b.margin : 999); });
         var cards = '<div class="pm-cards"><button type="button" class="pm-c' + (S.f === 'bad' ? ' on' : '') + '" data-f="bad"><span>Ниже минимума</span><b>' + bad.length + '</b><em>маржа по акции &lt; ' + String(min).replace('.', ',') + '%</em></button>' +
             '<button type="button" class="pm-c' + (S.f === 'all' ? ' on' : '') + '" data-f="all"><span>Товаров в акциях</span><b>' + all.length + '</b><em>' + d.promos.length + ' обычных акций</em></button>' +
@@ -127,7 +128,7 @@
             S.host.addEventListener('click', function (e) {
                 if (e.target.closest('.pm-q')) return help();
                 if (e.target.closest('.pm-retry')) { S.err = ''; S.data = null; paint(); return load(); }
-                var c = e.target.closest('button.pm-c'); if (c) { S.f = c.getAttribute('data-f'); paint(); }
+                var c = e.target.closest('button.pm-c'); if (c) { S.fp = 1; S.f = c.getAttribute('data-f'); paint(); }
             });
         }
         if (root.NrStrip && root.document.querySelector) root.NrStrip.attach('promo', { bar: root.document.querySelector('.nrp-bar[data-nrp-bar="advertising"]'), host: S.host, db: S.sb, cabinetId: S.cab, onChange: paint });

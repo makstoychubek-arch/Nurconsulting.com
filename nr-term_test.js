@@ -23,6 +23,10 @@ const f = T.forecast(M.all, D, 'np'); a.strictEqual(f.length, 5); a.strictEqual(
     a.strictEqual(late[late.length - 1].wt, 'w'); a.strictEqual(L.wb[L.wb.length - 1].np, 0, 'день WB без отчёта это ноль, а не минус');
     near(T.forecast(L.all, L.D, 'np')[0][1], L.all.slice(-8, -1).reduce((s, x) => s + x.np, 0) / 7, 'прогноз по полным дням');
 }
+{ // 1 января без отчёта WB: месяц ещё пустой, дашборд сам показывает декабрь; пришёл полный день, показывает январь
+    const mk = (wt) => ({ all: [{}, {}, { wt }] }), R1 = { a: 2, b: 2, pa: 0, pb: 0 };
+    a.strictEqual(T.early(mk('w'), R1), true); a.strictEqual(T.early(mk(''), R1), false); a.strictEqual(T.early(mk('w'), { a: 2, b: 2, pa: -1, pb: -1 }), false, 'прошлого месяца нет');
+}
 a.strictEqual(T.pretty('Пиджак_черный_ИП'), 'Пиджак чёрный'); a.strictEqual(T.span('2026-12-01', '2026-12-26'), '1–26 дек'); a.strictEqual(T.kf(-1234567), '−1,23 млн'); a.strictEqual(T.growth(250, 3.5), 'в 3,5 раза');
 { // ближайшие выплаты: WB в понедельник за позапрошлую неделю, Ozon 15-го и 30-го
     const P = (t) => { const p = T.payDates(t); return [p.wb.d, p.wb.a, p.wb.b, p.oz.d, p.oz.b].join(' '); };
